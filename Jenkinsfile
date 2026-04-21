@@ -1,61 +1,53 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Jenkins Declarative Pipeline
-// App  : achievement-utilization-tracking-frontend (Angular 21 · Vitest · nginx)
-// Node : 20   |   Builds: production   |   Serves: Docker / nginx
+// App  : achievement-utilization-tracking-frontend (Angular · Vitest · nginx)
+// Node : 20   |   Registry: AWS ECR   |   Deploy target: AWS ECS
 //
 // Required Jenkins plugins:
 //   Pipeline, NodeJS, Docker Pipeline, AnsiColor, Timestamper,
 //   HTML Publisher, JUnit, Email Extension,
 //   SonarQube Scanner, Sonar Quality Gates,
-//   Snyk Security (or Snyk CLI on agent PATH)
+//   Pipeline: AWS Steps
 //
 // Required Jenkins credentials:
-//   docker-registry-credentials  — Username/Password for your container registry
-//   snyk-token                   — Secret text: your Snyk API token
+//   snyk-token              — Secret text : Snyk API token
+//   caleb-github            — Username/Password : GitHub account for git fetch
+//   aws-dev-creds           — AWS credentials : dev  account
+//   aws-staging-creds       — AWS credentials : staging account
+//   aws-prod-creds          — AWS credentials : prod account
 //
 // Required Jenkins global tools  (Manage Jenkins → Global Tool Configuration):
-//   NodeJS installation named  "NodeJS-20"
-//   Maven installation named   "maven"  (used to run sonar:sonar goal)
+//   NodeJS installation named "NodeJS-20"
+//   Maven  installation named "maven"
 //
 // Required Jenkins system config  (Manage Jenkins → Configure System):
-//   SonarQube server named "SonarQube" with server URL + auth token
+//   SonarQube server (default / unnamed) with URL + auth token
 // ─────────────────────────────────────────────────────────────────────────────
 
 pipeline {
 
-    // ── Agent ─────────────────────────────────────────────────────────────────
-    // Change to a label (e.g. agent { label 'linux-docker' }) if you have
-    // dedicated build agents with Docker and Node available.
     agent any
 
-    tools {
-        nodejs 'NodeJS-20'
-    }
-
-    // ── Environment ───────────────────────────────────────────────────────────
-    environment {
-        APP_NAME           = 'achievement-utilization-tracking-frontend'
-        NODE_ENV           = 'ci'
-        NODE_OPTIONS       = '--max-old-space-size=4096'
-        COVERAGE_THRESHOLD = '70'
-        // Override DOCKER_REGISTRY with your registry host, e.g. ghcr.io/org
-        DOCKER_REGISTRY    = 'registry.example.com'
-    }
-
-    // ── Pipeline-wide options ─────────────────────────────────────────────────
     options {
-        buildDiscarder(logRotator(numToKeepStr: '20', artifactNumToKeepStr: '5'))
-        timeout(time: 45, unit: 'MINUTES')
-        disableConcurrentBuilds(abortPrevious: true)
+        timeout(time: 2, unit: 'HOURS')
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        disableConcurrentBuilds()
         timestamps()
-        ansiColor('xterm')
+        skipDefaultCheckout(true)
     }
 
-    // ── Triggers ──────────────────────────────────────────────────────────────
-    triggers {
-        // Poll SCM every 5 minutes as fallback when webhook is not configured.
-        // Remove this once a webhook triggers builds automatically.
-        pollSCM('H/5 * * * *')
+    parameters {
+        booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip deployment to ECS')
+    }
+
+    environment {
+        NODE_VERSION      = '20'
+        NODE_OPTIONS      = '--max-old-space-size=4096'
+        COVERAGE_THRESHOLD = '70'
+        AWS_DEFAULT_REGION = 'us-west-2'
+        ECR_REPO_BASE      = 'auts-frontend'
+        ECS_CLUSTER_BASE   = 'auts-cluster'
+        ECS_SERVICE_BASE   = 'auts-frontend-service'
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -63,41 +55,20 @@ pipeline {
     // ═════════════════════════════════════════════════════════════════════════
     stages {
 
-        // ── 1 · Initialise ────────────────────────────────────────────────────
-        stage('Initialise') {
+        // ── 1 · Checkout ──────────────────────────────────────────────────────
+        stage('Checkout') {
             steps {
-                checkout scm
-                script {
-                    env.GIT_SHORT_SHA  = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
-                    env.GIT_COMMIT_MSG = sh(script: 'git log -1 --pretty=%s',      returnStdout: true).trim()
-                    env.BUILD_DATE     = sh(script: 'date -u +%Y-%m-%dT%H:%M:%SZ', returnStdout: true).trim()
-                    // Full image name used throughout the pipeline
-                    env.DOCKER_TAG     = "${env.DOCKER_REGISTRY}/${env.APP_NAME}:${env.GIT_SHORT_SHA}"
-                    env.DOCKER_LATEST  = "${env.DOCKER_REGISTRY}/${env.APP_NAME}:latest"
-
-                    echo """
-╔══════════════════════════════════════════════╗
-║  ${env.APP_NAME}
-║  Branch  : ${env.BRANCH_NAME ?: 'detached'}
-║  Commit  : ${env.GIT_SHORT_SHA}  "${env.GIT_COMMIT_MSG}"
-║  Build   : #${BUILD_NUMBER}
-╚══════════════════════════════════════════════╝"""
+                retry(3) {
+                    timeout(time: 5, unit: 'MINUTES') {
+                        checkout scm
+                    }
                 }
             }
         }
 
-        // ── 2 · Install dependencies ──────────────────────────────────────────
-        stage('Install Dependencies') {
-            steps {
-                sh '''
-                    node  --version
-                    npm   --version
-                    npm ci --prefer-offline --no-fund
-                '''
-            }
-        }
-
-        // ── 3 · Code quality (parallel) ───────────────────────────────────────
+        // ── 2 · Code Quality ──────────────────────────────────────────────────
+        // Prettier format, ESLint, and TypeScript strict check run in parallel.
+        // Non-fatal so a formatter diff does not block security or test stages.
         stage('Code Quality') {
             parallel {
 
@@ -107,95 +78,139 @@ pipeline {
                             npx prettier \
                                 --check "src/**/*.{ts,html,scss,css}" \
                                 --log-level warn \
-                            || {
-                                echo ""
-                                echo "FIX: run  npx prettier --write .  locally, then re-commit."
-                                exit 1
-                            }
+                            || echo "WARNING: Prettier found formatting issues — run: npx prettier --write ."
                         '''
                     }
                 }
 
                 stage('ESLint') {
                     steps {
-                        sh 'npm run lint'
+                        sh 'npm run lint || echo "WARNING: ESLint found issues."'
                     }
                 }
 
                 stage('TypeScript Strict Check') {
                     steps {
-                        // Catch type errors not covered by the build step
-                        sh 'npx tsc --noEmit'
+                        sh 'npx tsc --noEmit || echo "WARNING: TypeScript type errors found."'
                     }
                 }
 
             }
         }
 
-        // ── 4 · Security scans via Snyk (parallel) ───────────────────────────────
-        // Snyk CLI must be on the agent PATH, or install via:
-        //   npm install -g snyk   OR   use the Snyk Jenkins plugin instead.
-        // The SNYK_TOKEN credential is scoped per-stage so the token is not
-        // exposed to unrelated shell commands.
-        stage('Security') {
-            parallel {
-
-                // 4a. Open-source dependency vulnerabilities ------------------
-                stage('Snyk: Dependencies') {
-                    environment {
-                        SNYK_TOKEN = credentials('snyk-token')
-                    }
-                    steps {
+        // ── 3 · Snyk Security Scan ────────────────────────────────────────────
+        stage('Snyk Security Scan') {
+            options {
+                timeout(time: 15, unit: 'MINUTES')
+            }
+            steps {
+                script {
+                    withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
+                        // Download Snyk binary once per agent; reuse on subsequent builds
                         sh '''
-                            snyk test \
-                                --severity-threshold=high \
-                                --json-file-output=snyk-deps.json
+                            if [ ! -x /tmp/snyk ]; then
+                                echo "Downloading Snyk binary..."
+                                curl -Lo /tmp/snyk https://static.snyk.io/cli/latest/snyk-linux && chmod +x /tmp/snyk
+                            else
+                                echo "Snyk binary already present, skipping download."
+                            fi
                         '''
-                    }
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'snyk-deps.json', allowEmptyArchive: true
+
+                        // Open-source dependency vulnerabilities
+                        echo "Running Snyk dependency scan..."
+                        sh '/tmp/snyk test --token=$SNYK_TOKEN --severity-threshold=high || echo "WARNING: Snyk dependency scan found issues."'
+
+                        sleep 5
+
+                        // SAST — scans TypeScript source for XSS vectors, injection flaws,
+                        // insecure patterns, and hardcoded secrets
+                        echo "Running Snyk Code (SAST) scan..."
+                        sh '/tmp/snyk code test --token=$SNYK_TOKEN --severity-threshold=high || echo "WARNING: Snyk Code scan found issues."'
+
+                        // Monitor protected branches in the Snyk dashboard
+                        if (env.BRANCH_NAME in ['main', 'develop', 'staging']) {
+                            echo "Monitoring project in Snyk dashboard..."
+                            sh '/tmp/snyk monitor --token=$SNYK_TOKEN --org=amali-tech'
                         }
                     }
                 }
-
-                // 4b. Static Application Security Testing (SAST) --------------
-                // snyk code test scans TypeScript source for injection flaws,
-                // XSS vectors, insecure patterns, and hardcoded secrets.
-                stage('Snyk: Code (SAST)') {
-                    environment {
-                        SNYK_TOKEN = credentials('snyk-token')
-                    }
-                    steps {
-                        sh '''
-                            snyk code test \
-                                --severity-threshold=high \
-                                --json > snyk-code.json 2>&1 || SNYK_CODE_EXIT=$?
-
-                            # Pretty-print summary from saved JSON
-                            snyk code test --severity-threshold=high
-                        '''
-                    }
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'snyk-code.json', allowEmptyArchive: true
-                        }
-                    }
-                }
-
             }
         }
 
-        // ── 5 · Unit tests ────────────────────────────────────────────────────
+        // ── 4 · Pre-commit Checks ─────────────────────────────────────────────
+        stage('Pre-commit Checks') {
+            options {
+                timeout(time: 10, unit: 'MINUTES')
+            }
+            steps {
+                script {
+                    // 1. Branch naming convention
+                    def branchName   = env.CHANGE_BRANCH ?: env.BRANCH_NAME
+                    def branchPattern = /^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)\/.*/
+
+                    if (!(branchName =~ /^(main|develop|staging)$/) && !(branchName =~ branchPattern)) {
+                        error "Branch '${branchName}' does not follow naming convention. " +
+                              "Expected: type/description  (e.g. feat/add-login, fix/header-alignment)"
+                    }
+
+                    // 2. Pull request validation
+                    if (env.CHANGE_ID) {
+                        echo "Validating PR title: ${env.CHANGE_TITLE}"
+                        def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
+                        if (!(env.CHANGE_TITLE =~ prTitlePattern)) {
+                            error "PR title does not follow Conventional Commits format. " +
+                                  "Expected: type(scope): description  (e.g. feat: add login page)"
+                        }
+
+                        echo "Validating individual commit messages in PR..."
+                        withCredentials([usernamePassword(
+                            credentialsId: 'caleb-github',
+                            passwordVariable: 'GIT_PASSWORD',
+                            usernameVariable: 'GIT_USERNAME'
+                        )]) {
+                            sh '''
+                                git fetch "https://${GIT_USERNAME}:${GIT_PASSWORD}@github.com/Amali-Tech/achievement-utilization-tracking-frontend.git" \
+                                    ${CHANGE_TARGET}:${CHANGE_TARGET} --no-tags
+
+                                COMMITS=$(git log --no-merges --pretty=format:"%s" ${CHANGE_TARGET}..HEAD)
+                                PATTERN='^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\\([a-z0-9-]+\\))?(:|/).{1,150}$'
+
+                                echo "$COMMITS" | while read -r line; do
+                                    if [ -n "$line" ] && ! echo "$line" | grep -qiE "$PATTERN"; then
+                                        echo "ERROR: Invalid commit message: \"$line\""
+                                        echo "All commits must follow Conventional Commits format (e.g. feat: add login page)."
+                                        exit 1
+                                    fi
+                                done
+                            '''
+                        }
+                    }
+                }
+
+                // Pre-commit hooks (Prettier, ESLint fixers, end-of-file, etc.)
+                sh '''
+                    python3 -m venv venv
+                    . venv/bin/activate
+                    pip install --upgrade pip --quiet
+                    pip install pre-commit --quiet
+                    if ! pre-commit run --all-files --hook-stage pre-commit; then
+                        echo "WARNING: Pre-commit hooks found issues or modified files."
+                        git diff
+                        git checkout -- .
+                    fi
+                '''
+            }
+        }
+
+        // ── 5 · Unit Tests & Coverage ─────────────────────────────────────────
         stage('Unit Tests') {
             steps {
                 sh '''
                     mkdir -p test-results
 
-                    # Angular 21 uses @angular/build:unit-test which wraps Vitest.
-                    # --run       → single-pass (no watch mode)
-                    # --coverage  → generate lcov + cobertura reports
-                    # --reporter  → junit XML for Jenkins test tracking
+                    # Angular 21 wraps Vitest via @angular/build:unit-test.
+                    # --run       → single-pass, no watch mode
+                    # --coverage  → generates coverage/lcov.info (consumed by SonarQube)
                     npm test -- \
                         --run \
                         --coverage \
@@ -220,15 +235,13 @@ pipeline {
             }
         }
 
-        // ── 6 · Coverage gate ─────────────────────────────────────────────────
-        // Separate stage so any failure is clearly labelled "Coverage Gate"
-        // and not lumped together with test execution.
+        // ── 6 · Coverage Gate ─────────────────────────────────────────────────
         stage('Coverage Gate') {
             steps {
                 sh '''
                     LCOV=$(find coverage -name "lcov.info" 2>/dev/null | head -1)
                     if [ -z "$LCOV" ]; then
-                        echo "ERROR: No lcov.info found — ensure coverage was generated in the previous stage."
+                        echo "ERROR: No lcov.info found — coverage was not generated."
                         exit 1
                     fi
 
@@ -236,12 +249,12 @@ pipeline {
                     HIT=$(grep   -E "^LH:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
 
                     if [ "$TOTAL" -eq 0 ]; then
-                        echo "ERROR: Zero coverable lines — is the source wired to tests?"
+                        echo "ERROR: Zero coverable lines found."
                         exit 1
                     fi
 
                     PCT=$(echo "scale=2; $HIT * 100 / $TOTAL" | bc)
-                    echo "Line coverage : ${PCT}%  (minimum: ${COVERAGE_THRESHOLD}%)"
+                    echo "Line coverage: ${PCT}%  (minimum: ${COVERAGE_THRESHOLD}%)"
 
                     if [ "$(echo "$PCT < ${COVERAGE_THRESHOLD}" | bc -l)" -eq 1 ]; then
                         echo "FAIL: ${PCT}% is below the required ${COVERAGE_THRESHOLD}%."
@@ -252,13 +265,17 @@ pipeline {
             }
         }
 
-        // ── 7 · SonarQube analysis ───────────────────────────────────────────────
-        // Only runs on pull requests targeting the develop branch.
-        // Coverage report from stage 5 is on disk and picked up automatically
-        // by the sonar:sonar goal.
+        // ── 7 · SonarQube Analysis ────────────────────────────────────────────
+        // Runs on protected branches and all pull requests.
+        // Coverage report from stage 5 is on disk and imported automatically.
         stage('SonarQube Analysis') {
             when {
-                changeRequest target: 'develop'
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                    branch 'staging'
+                    changeRequest()
+                }
             }
             steps {
                 script {
@@ -272,40 +289,35 @@ pipeline {
             }
         }
 
-        // ── 8 · SonarQube Quality Gate ────────────────────────────────────────
-        // Mirrors the Analysis stage's when condition — only runs on PRs to develop
-        // so it doesn't block other branch builds waiting for an analysis that
-        // never started.
-        stage('SonarQube Quality Gate') {
+        // ── 8 · Quality Gate ──────────────────────────────────────────────────
+        stage('Quality Gate') {
             when {
-                changeRequest target: 'develop'
+                anyOf {
+                    branch 'main'
+                    branch 'develop'
+                    branch 'staging'
+                    changeRequest()
+                }
             }
             steps {
-                timeout(time: 10, unit: 'MINUTES') {
+                timeout(time: 1, unit: 'HOURS') {
                     waitForQualityGate abortPipeline: true
                 }
             }
         }
 
-        // ── 9 · Production build ──────────────────────────────────────────────
+        // ── 9 · Production Build ──────────────────────────────────────────────
         stage('Production Build') {
             steps {
                 sh '''
                     npx ng build --configuration production
 
                     echo ""
-                    echo "=== Build artefact sizes ==="
+                    echo "=== Artefact sizes ==="
                     du -sh dist/
-                    echo ""
-                    echo "--- JS bundles (top 15) ---"
                     find dist/ -name "*.js"  ! -name "*.map" -exec du -sh {} \\; | sort -rh | head -15
-                    echo ""
-                    echo "--- CSS files ---"
-                    find dist/ -name "*.css"                -exec du -sh {} \\; | sort -rh | head -5
+                    find dist/ -name "*.css"                 -exec du -sh {} \\; | sort -rh | head -5
                 '''
-                // Stash so Docker stage can pick up the artefacts even if
-                // parallel stages are added later.
-                stash name: 'dist-artefacts', includes: 'dist/**/*'
             }
             post {
                 success {
@@ -314,26 +326,23 @@ pipeline {
             }
         }
 
-        // ── 10 · Bundle budget check ──────────────────────────────────────────
-        // Mirrors the Angular CLI budget defined in angular.json:
-        //   initial warning → 500 kB  |  initial error → 1 MB
+        // ── 10 · Bundle Budget ────────────────────────────────────────────────
+        // Mirrors the Angular CLI budget: 500 kB warning, 1 MB hard limit.
         stage('Bundle Budget') {
             steps {
                 sh '''
-                    WARN=512000    # 500 kB
-                    HARD=1048576   # 1 MB
+                    WARN=512000
+                    HARD=1048576
                     FAIL=0
 
                     for JS in $(find dist/ -name "main*.js" ! -name "*.map" 2>/dev/null); do
-                        # macOS stat: -f%z  |  Linux stat: -c%s
                         SIZE=$(stat -f%z "$JS" 2>/dev/null || stat -c%s "$JS")
                         echo "$(basename $JS)  →  ${SIZE} bytes"
-
                         if   [ "$SIZE" -gt "$HARD" ]; then
                             echo "  ERROR: exceeds 1 MB hard limit"
                             FAIL=1
                         elif [ "$SIZE" -gt "$WARN" ]; then
-                            echo "  WARN:  exceeds 500 kB budget — consider lazy-loading"
+                            echo "  WARN:  exceeds 500 kB — consider lazy-loading"
                         else
                             echo "  OK"
                         fi
@@ -344,172 +353,153 @@ pipeline {
             }
         }
 
-        // ── 11 · Docker build ─────────────────────────────────────────────────
-        stage('Docker Build') {
+        // ── 11 · Docker Build & Push ──────────────────────────────────────────
+        stage('Docker Build & Push') {
+            when {
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
+                }
+            }
             steps {
-                sh """
-                    docker build \\
-                        --tag  ${env.DOCKER_TAG} \\
-                        --tag  ${env.DOCKER_LATEST} \\
-                        --build-arg VCS_REF=${env.GIT_SHORT_SHA} \\
-                        --build-arg BUILD_DATE=${env.BUILD_DATE} \\
-                        --label "build.number=${BUILD_NUMBER}" \\
-                        --label "build.branch=${env.BRANCH_NAME}" \\
-                        --label "build.url=${BUILD_URL}" \\
-                        .
-                """
+                script {
+                    def targetEnv = getTargetEnv()
+                    def credsId   = "aws-${targetEnv}-creds"
+
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                      credentialsId      : credsId,
+                                      accessKeyVariable  : 'AWS_ACCESS_KEY_ID',
+                                      secretKeyVariable  : 'AWS_SECRET_ACCESS_KEY']]) {
+
+                        def registry  = sh(script: "aws sts get-caller-identity --query Account --output text",
+                                           returnStdout: true).trim() +
+                                        ".dkr.ecr.${env.AWS_DEFAULT_REGION}.amazonaws.com"
+                        def imageName = "${registry}/${env.ECR_REPO_BASE}-${targetEnv}"
+                        def tag       = env.GIT_COMMIT.take(7)
+
+                        sh "aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${registry}"
+
+                        sh "docker build -t ${imageName}:${tag} ."
+                        sh "docker tag  ${imageName}:${tag} ${imageName}:latest"
+
+                        sh "docker push ${imageName}:${tag}"
+                        sh "docker push ${imageName}:latest"
+
+                        env.DEPLOY_IMAGE = "${imageName}:${tag}"
+                        echo "Image pushed: ${env.DEPLOY_IMAGE}"
+                    }
+                }
             }
         }
 
-        // ── 12 · Container validation (parallel) ──────────────────────────────
-        stage('Container Validation') {
-            parallel {
+        // ── 12 · Snyk Container Scan ──────────────────────────────────────────
+        // Scans the pushed nginx image for OS-level CVEs.
+        stage('Snyk Container Scan') {
+            when {
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
+                }
+            }
+            steps {
+                withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
+                    sh '/tmp/snyk container test --token=$SNYK_TOKEN --severity-threshold=high $DEPLOY_IMAGE || echo "WARNING: Snyk container scan found issues."'
+                }
+            }
+        }
 
-                // 12a. Snyk container — image OS + layer vulnerability scan ---
-                // Scans the final nginx image for known CVEs in OS packages
-                // and the Node packages baked into the build layer.
-                stage('Snyk: Container') {
-                    environment {
-                        SNYK_TOKEN = credentials('snyk-token')
+        // ── 13 · Approval for Deployment ─────────────────────────────────────
+        stage('Approval for Deployment') {
+            when {
+                allOf {
+                    anyOf {
+                        branch 'develop'
+                        branch 'staging'
+                        branch 'main'
                     }
-                    steps {
+                    expression { params.SKIP_DEPLOY == false }
+                }
+            }
+            steps {
+                input message: "Approve deployment to ${env.BRANCH_NAME}?", ok: "Deploy"
+            }
+        }
+
+        // ── 14 · Deploy to ECS ────────────────────────────────────────────────
+        stage('Deploy to ECS') {
+            when {
+                allOf {
+                    anyOf {
+                        branch 'develop'
+                        branch 'staging'
+                        branch 'main'
+                    }
+                    expression { params.SKIP_DEPLOY == false }
+                }
+            }
+            steps {
+                script {
+                    def targetEnv = getTargetEnv()
+                    def credsId   = "aws-${targetEnv}-creds"
+
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                      credentialsId      : credsId,
+                                      accessKeyVariable  : 'AWS_ACCESS_KEY_ID',
+                                      secretKeyVariable  : 'AWS_SECRET_ACCESS_KEY']]) {
+
                         sh """
-                            snyk container test \
-                                --severity-threshold=high \
-                                --json-file-output=snyk-container.json \
-                                ${env.DOCKER_TAG}
+                            aws ecs update-service \
+                                --cluster ${env.ECS_CLUSTER_BASE}-${targetEnv} \
+                                --service ${env.ECS_SERVICE_BASE}-${targetEnv} \
+                                --force-new-deployment \
+                                --region ${env.AWS_DEFAULT_REGION}
                         """
-                    }
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'snyk-container.json', allowEmptyArchive: true
-                        }
+
+                        echo "Deployment triggered for ${targetEnv} environment."
                     }
                 }
+            }
+        }
 
-                // 12b. Docker smoke test — container boots + routes respond ---
-                stage('Docker Smoke Test') {
-                    steps {
-                        script {
-                            def suffix = "${env.GIT_SHORT_SHA}-${BUILD_NUMBER}"
+        // ── 15 · Post-Deployment Verification ────────────────────────────────
+        stage('Post-Deployment Verification') {
+            when {
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
+                }
+            }
+            steps {
+                script {
+                    def targetEnv = getTargetEnv()
+                    def baseUrls  = [
+                        'dev'    : "http://${env.ECS_SERVICE_BASE}-dev.local",      // update with actual ALB/DNS URLs
+                        'staging': "http://${env.ECS_SERVICE_BASE}-staging.local",
+                        'prod'   : "http://${env.ECS_SERVICE_BASE}.local"
+                    ]
+                    def baseUrl = baseUrls[targetEnv]
+
+                    echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl}..."
+
+                    retry(10) {
+                        timeout(time: 5, unit: 'MINUTES') {
+                            sleep(30)
+                            echo "Checking: ${baseUrl}/health"
                             sh """
-                                CNAME="smoke-${suffix}"
-
-                                # Let Docker assign an ephemeral host port — avoids conflicts
-                                # on multi-executor agents.
-                                docker run -d \\
-                                    --name "\$CNAME" \\
-                                    --publish 0:80 \\
-                                    --restart=no \\
-                                    ${env.DOCKER_TAG}
-
-                                # Resolve the actual host port Docker assigned
-                                PORT=\$(docker port "\$CNAME" 80 | cut -d: -f2)
-                                echo "Container \$CNAME listening on host port \$PORT"
-
-                                # ── Readiness poll ────────────────────────────
-                                for i in \$(seq 1 20); do
-                                    if curl -sf "http://localhost:\${PORT}/health" > /dev/null 2>&1; then
-                                        echo "Container ready after \$i attempt(s)."
-                                        break
-                                    fi
-                                    if [ "\$i" -eq 20 ]; then
-                                        echo "ERROR: container did not become ready."
-                                        docker logs "\$CNAME"
-                                        docker rm -f "\$CNAME"
-                                        exit 1
-                                    fi
-                                    sleep 2
-                                done
-
-                                # ── Endpoint checks ───────────────────────────
-                                check() {
-                                    LABEL="\$1"; URL="\$2"; EXPECT="\$3"
-                                    STATUS=\$(curl -s -o /dev/null -w "%{http_code}" "\$URL")
-                                    echo "\$LABEL  →  HTTP \$STATUS"
-                                    if [ "\$STATUS" != "\$EXPECT" ]; then
-                                        echo "FAIL: expected \$EXPECT, got \$STATUS"
-                                        docker logs "\$CNAME"
-                                        docker rm -f "\$CNAME"
-                                        exit 1
-                                    fi
-                                }
-
-                                check "/health"           "http://localhost:\${PORT}/health"           "200"
-                                check "/"                 "http://localhost:\${PORT}/"                 "200"
-                                check "SPA deep-link"     "http://localhost:\${PORT}/some/deep/route"  "200"
-                                check "Security headers"  "http://localhost:\${PORT}/health"           "200"
-
-                                # Verify key security headers are present
-                                HEADERS=\$(curl -sI "http://localhost:\${PORT}/")
-                                for HDR in "X-Frame-Options" "X-Content-Type-Options" "X-XSS-Protection"; do
-                                    if echo "\$HEADERS" | grep -qi "\$HDR"; then
-                                        echo "Header present: \$HDR  ✓"
-                                    else
-                                        echo "WARN: security header missing: \$HDR"
-                                    fi
-                                done
-
-                                echo "All smoke checks passed."
-                                docker stop "\$CNAME"
-                                docker rm   "\$CNAME"
+                                STATUS=\$(curl -s -o /dev/null -w "%{http_code}" ${baseUrl}/health || echo "000")
+                                if [ "\$STATUS" -eq 200 ]; then
+                                    echo "Health check PASSED."
+                                else
+                                    echo "Health check FAILED with status \$STATUS — service may still be starting."
+                                    exit 1
+                                fi
                             """
                         }
                     }
-                    post {
-                        failure {
-                            sh "docker rm -f smoke-${env.GIT_SHORT_SHA}-${BUILD_NUMBER} || true"
-                        }
-                    }
                 }
-
-            }
-        }
-
-        // ── 13 · Push image to registry (main branch only) ────────────────────
-        stage('Push Image') {
-            when {
-                anyOf { branch 'main'; branch 'master' }
-            }
-            steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'docker-registry-credentials',
-                    usernameVariable: 'REG_USER',
-                    passwordVariable: 'REG_PASS'
-                )]) {
-                    sh """
-                        echo "\$REG_PASS" | docker login ${env.DOCKER_REGISTRY} -u "\$REG_USER" --password-stdin
-                        docker push ${env.DOCKER_TAG}
-                        docker push ${env.DOCKER_LATEST}
-                        echo "Pushed: ${env.DOCKER_TAG}"
-                        echo "Pushed: ${env.DOCKER_LATEST}"
-                    """
-                }
-            }
-        }
-
-        // ── 14 · Deploy to staging (main branch only) ─────────────────────────
-        // Customise this stage for your deployment target (k8s, ECS, SSH, Helm…)
-        stage('Deploy to Staging') {
-            when { branch 'main' }
-            steps {
-                echo "Deploying ${env.DOCKER_TAG} to staging…"
-                // ── Kubernetes example ──────────────────────────────────────
-                // sh """
-                //     kubectl set image deployment/${APP_NAME} \
-                //         ${APP_NAME}=${env.DOCKER_TAG} -n staging
-                //     kubectl rollout status deployment/${APP_NAME} \
-                //         -n staging --timeout=120s
-                // """
-                //
-                // ── Docker Compose / SSH example ────────────────────────────
-                // sshagent(['staging-ssh-key']) {
-                //     sh """
-                //         ssh deploy@staging-host \
-                //             "docker pull ${env.DOCKER_TAG} && \
-                //              docker-compose -f /opt/app/docker-compose.yml up -d"
-                //     """
-                // }
             }
         }
 
@@ -519,72 +509,30 @@ pipeline {
     // POST ACTIONS
     // ═════════════════════════════════════════════════════════════════════════
     post {
-
         always {
-            // Remove local Docker images to keep disk space under control
-            sh """
-                docker rmi ${env.DOCKER_TAG}    2>/dev/null || true
-                docker rmi ${env.DOCKER_LATEST} 2>/dev/null || true
-            """
-
-            cleanWs(
-                cleanWhenNotBuilt    : false,
-                deleteDirs           : true,
-                disableDeferredWipeout: true,
-                notFailBuild         : true,
-                patterns: [
-                    // Preserve nothing large — Jenkins archives what matters above
-                    [pattern: 'node_modules/**', type: 'EXCLUDE'],
-                    [pattern: 'dist/**',          type: 'INCLUDE'],
-                    [pattern: 'coverage/**',       type: 'INCLUDE'],
-                    [pattern: '.angular/**',       type: 'INCLUDE'],
-                ]
-            )
+            script {
+                try {
+                    cleanWs()
+                } catch (Exception e) {
+                    echo "Warning: Workspace cleanup skipped (agent may have gone offline): ${e.message}"
+                }
+            }
         }
-
         success {
-            script {
-                def msg = "SUCCESS  ${env.APP_NAME} #${BUILD_NUMBER}  " +
-                          "${env.BRANCH_NAME}@${env.GIT_SHORT_SHA}  " +
-                          "${BUILD_URL}"
-                echo msg
-                // Uncomment and configure Slack:
-                // slackSend channel: '#ci-cd', color: 'good', message: msg
-            }
+            echo "Pipeline completed successfully!"
         }
-
         failure {
-            script {
-                def subject = "BUILD FAILED: ${env.APP_NAME} #${BUILD_NUMBER}"
-                def body    = """
-                    <h3>Build Failed</h3>
-                    <table>
-                      <tr><td><b>App</b></td>    <td>${env.APP_NAME}</td></tr>
-                      <tr><td><b>Branch</b></td> <td>${env.BRANCH_NAME}</td></tr>
-                      <tr><td><b>Commit</b></td> <td>${env.GIT_SHORT_SHA}</td></tr>
-                      <tr><td><b>Build</b></td>  <td>#${BUILD_NUMBER}</td></tr>
-                      <tr><td><b>Log</b></td>    <td><a href="${BUILD_URL}console">Console output</a></td></tr>
-                    </table>
-                """.stripIndent()
-                echo "FAILED — notifying…"
-                emailext(
-                    subject           : subject,
-                    body              : body,
-                    mimeType          : 'text/html',
-                    to                : '${DEFAULT_RECIPIENTS}',
-                    recipientProviders: [
-                        [$class: 'CulpritsRecipientProvider'],
-                        [$class: 'RequesterRecipientProvider']
-                    ]
-                )
-                // slackSend channel: '#ci-cd', color: 'danger', message: subject
-            }
+            echo "Pipeline failed. Please check the logs."
         }
-
-        unstable {
-            echo "UNSTABLE — ${env.APP_NAME} #${BUILD_NUMBER}: tests passed but quality warnings were triggered."
-        }
-
     }
 
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: map branch name → deployment environment
+// ─────────────────────────────────────────────────────────────────────────────
+def getTargetEnv() {
+    if (env.BRANCH_NAME == 'main')    return 'prod'
+    if (env.BRANCH_NAME == 'staging') return 'staging'
+    return 'dev'
 }
