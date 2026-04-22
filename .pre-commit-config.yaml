@@ -1,0 +1,57 @@
+# Pre-commit hook configuration
+# Used by Jenkins Stage 4 (Pre-commit Checks) and locally via `pre-commit run`.
+#
+# Install locally:
+#   python3 -m venv venv && source venv/bin/activate
+#   pip install pre-commit
+#   pre-commit run --all-files   ← run against every file
+#   pre-commit install           ← register as an additional git hook
+#
+# Hooks run in declaration order. File-hygiene hooks run first because they
+# are fast and language-agnostic; Node-based checks run last.
+
+repos:
+
+  # ── File hygiene (language-agnostic) ────────────────────────────────────────
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: detect-private-key
+      - id: no-commit-to-branch
+        args: [--branch, main, --branch, master, --branch, staging]
+
+  # ── Prettier (formatting) ────────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: prettier-check
+        name: Prettier (format check)
+        language: system
+        entry: bash -c 'cd frontend && npx prettier --check "src/**/*.{ts,html,scss,css}"'
+        pass_filenames: false
+        files: ^frontend/src/.*\.(ts|html|scss|css)$
+
+  # ── ESLint (code quality) ────────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: eslint-check
+        name: ESLint
+        language: system
+        entry: bash -c 'cd frontend && npm run lint'
+        pass_filenames: false
+        files: ^frontend/src/.*\.(ts|html)$
+
+  # ── TypeScript (type safety) ─────────────────────────────────────────────────
+  - repo: local
+    hooks:
+      - id: typescript-check
+        name: TypeScript type check
+        language: system
+        entry: bash -c 'cd frontend && npx tsc --noEmit'
+        pass_filenames: false
+        files: ^frontend/src/.*\.ts$
