@@ -98,13 +98,31 @@ pipeline {
             }
         }
 
-        // ── 3 · Snyk Security Scan ────────────────────────────────────────────
-        stage('Snyk Security Scan') {
+        // ── 3 · Security Scans ──────────────────────────────────────────────
+        stage('Security Scans') {
             options {
-                timeout(time: 15, unit: 'MINUTES')
+                timeout(time: 25, unit: 'MINUTES')
             }
             steps {
                 script {
+                    // 1. Secret Scan (Gitleaks)
+                    echo "Running Secret Scan..."
+                    sh '''
+                        if ! command -v gitleaks &> /dev/null; then
+                            echo "Gitleaks not found, installing..."
+                            curl -Lo /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/gitleaks_8.18.2_linux_x64.tar.gz
+                            tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
+                        fi
+                        /tmp/gitleaks detect --source=. --verbose --redact || echo "WARNING: Gitleaks found potential secrets. Check the logs."
+                        # For now, we warn to avoid breaking builds on old history, 
+                        # but in a fully hardened pipeline, we should fail.
+                    '''
+
+                    // 2. NPM Audit
+                    echo "Running npm audit..."
+                    sh 'npm audit --audit-level=high'
+
+                    // 2. Snyk
                     withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
                         // Download Snyk binary once per agent; reuse on subsequent builds
                         sh '''
@@ -118,14 +136,14 @@ pipeline {
 
                         // Open-source dependency vulnerabilities
                         echo "Running Snyk dependency scan..."
-                        sh '/tmp/snyk test --token=$SNYK_TOKEN --severity-threshold=high || echo "WARNING: Snyk dependency scan found issues."'
+                        sh '/tmp/snyk test --token=$SNYK_TOKEN --severity-threshold=high'
 
                         sleep 5
 
                         // SAST — scans TypeScript source for XSS vectors, injection flaws,
                         // insecure patterns, and hardcoded secrets
                         echo "Running Snyk Code (SAST) scan..."
-                        sh '/tmp/snyk code test --token=$SNYK_TOKEN --severity-threshold=high || echo "WARNING: Snyk Code scan found issues."'
+                        sh '/tmp/snyk code test --token=$SNYK_TOKEN --severity-threshold=high'
 
                         // Monitor protected branches in the Snyk dashboard
                         if (env.BRANCH_NAME in ['main', 'develop', 'staging']) {
@@ -193,11 +211,7 @@ pipeline {
                     . venv/bin/activate
                     pip install --upgrade pip --quiet
                     pip install pre-commit --quiet
-                    if ! pre-commit run --all-files --hook-stage pre-commit; then
-                        echo "WARNING: Pre-commit hooks found issues or modified files."
-                        git diff
-                        git checkout -- .
-                    fi
+                    pre-commit run --all-files --hook-stage pre-commit
                 '''
             }
         }
@@ -405,7 +419,7 @@ pipeline {
             }
             steps {
                 withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
-                    sh '/tmp/snyk container test --token=$SNYK_TOKEN --severity-threshold=high $DEPLOY_IMAGE || echo "WARNING: Snyk container scan found issues."'
+                    sh '/tmp/snyk container test --token=$SNYK_TOKEN --severity-threshold=high $DEPLOY_IMAGE'
                 }
             }
         }

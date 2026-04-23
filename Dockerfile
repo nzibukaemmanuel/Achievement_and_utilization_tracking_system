@@ -49,13 +49,18 @@ RUN set -eux; \
     echo "Angular output located at: $OUTPUT_DIR"; \
     cp -r "$OUTPUT_DIR"/. /usr/share/nginx/html/; \
     rm -rf /tmp/dist; \
-    # Ensure nginx can read the files
+    # Ensure nginx can read the files and run as non-root
+    chown -R nginx:nginx /usr/share/nginx/html /var/cache/nginx /var/log/nginx /etc/nginx/conf.d; \
+    touch /var/run/nginx.pid; \
+    chown nginx:nginx /var/run/nginx.pid; \
     chmod -R 755 /usr/share/nginx/html
 
-EXPOSE 80
+EXPOSE 8080
 
-# Container-level health check (uses wget — available in BusyBox/alpine by default)
+USER nginx
+
+# Container-level health check
 HEALTHCHECK --interval=30s --timeout=10s --start-period=15s --retries=3 \
-    CMD wget --quiet --tries=1 --spider http://localhost:80/health || exit 1
+    CMD wget --quiet --tries=1 --spider http://localhost:8080/health || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]
