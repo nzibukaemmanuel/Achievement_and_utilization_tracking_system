@@ -1,23 +1,23 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-    /* 1. Core Strictness */
-    "strict": true,                           // Enables all strict type-checking options
-    "noImplicitAny": true,                    // Error on expressions and declarations with an implied 'any' type
-    "strictNullChecks": true,                 // Ensures you handle 'null' and 'undefined'
-    "strictFunctionTypes": true,              // Ensures function parameters are checked thoroughly
-    "strictBindCallApply": true,              // Checks bind, call, and apply methods
-    "strictPropertyInitialization": true,     // Ensures class properties are initialized in the constructor
-    
-    /* 2. Additional Restrictions (The "Senior" Checks) */
-    "noImplicitReturns": true,                // Report error when not all code paths in function return a value
-    "noFallthroughCasesInSwitch": true,       // Report errors for fallthrough cases in switch statement
-    "noUnusedLocals": true,                   // Report errors on unused local variables
-    "noUnusedParameters": true,               // Report errors on unused parameters
-    "noImplicitOverride": true,               // Ensure 'override' keyword is used in inherited classes
-    "noPropertyAccessFromIndexSignature": true, // Prevents accessing properties using obj['prop'] if they aren't defined
-    
-    /* 3. Environment & Module Resolution */
+
+    "strict": true,
+    "noImplicitAny": true,
+    "strictNullChecks": true,
+    "strictFunctionTypes": true,
+    "strictBindCallApply": true,
+    "strictPropertyInitialization": true,
+
+
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+
+
     "target": "ES2022",
     "module": "ES2022",
     "lib": ["ES2022", "DOM"],
@@ -30,10 +30,10 @@
     "experimentalDecorators": true
   },
   "angularCompilerOptions": {
-    /* 4. Strict Angular Template Checks */
-    "strictTemplates": true,                  // Checks types in your HTML files (very important!)
-    "strictInjectionParameters": true,        // Checks types in your Constructors (Dependency Injection)
-    "strictInputAccessModifiers": true,       // Ensures @Input properties follow access rules
+
+    "strictTemplates": true,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
     "enableI18nLegacyMessageIdFormat": false
   }
 }
