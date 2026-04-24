@@ -9,6 +9,11 @@
     "strictBindCallApply": true,
     "strictPropertyInitialization": true,
 
+     "types": [
+      "jest",
+      "node"
+    ],
+
 
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
