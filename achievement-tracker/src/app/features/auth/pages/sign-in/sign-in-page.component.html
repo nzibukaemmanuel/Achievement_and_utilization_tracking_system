@@ -1,0 +1,81 @@
+<main class="min-h-screen w-full bg-white">
+  <div class="relative flex min-h-screen flex-col lg:h-screen lg:flex-row">
+    <section class="relative h-[320px] w-full bg-brandOrange-50 lg:h-full lg:w-1/2">
+      <div
+        class="absolute left-4 top-8 flex h-[11px] w-[122.83px] items-center justify-start lg:top-[45.96px]"
+        aria-label="AUTS logo"
+      >
+        <img
+          ngSrc="/auts-logo.svg"
+          width="123"
+          height="11"
+          alt="AUTS logo"
+          class="h-[11px] w-[122.83px]"
+          priority
+        />
+      </div>
+
+      <div
+        class="absolute left-4 top-[112px] flex w-[328px] flex-col gap-4 lg:left-4 lg:top-[185px] lg:w-[480px] lg:gap-8"
+      >
+        <div class="flex w-full flex-col gap-2">
+          <p class="font-poppins text-[24px] font-medium leading-[36px] text-brandDarkBlue-800">
+            AUTS
+          </p>
+          <p class="font-inter text-[18px] font-normal leading-[27px] text-brandDarkBlue">
+            Track performance, Calculate fairly
+          </p>
+        </div>
+      </div>
+
+      <div
+        class="absolute bottom-4 left-1/2 w-[300px] -translate-x-1/2 lg:bottom-auto lg:left-1/2 lg:top-[430px] lg:h-[391px] lg:w-[479px] lg:-translate-x-1/2"
+      >
+        <img
+          ngSrc="/auth-illustration.svg"
+          width="479"
+          height="391"
+          alt="Illustration of analytics dashboard and performance tracking"
+          class="h-auto w-full"
+          priority
+        />
+      </div>
+    </section>
+
+    <section
+      class="relative flex w-full items-start justify-center bg-white px-4 pb-10 pt-10 lg:h-full lg:w-1/2 lg:items-center lg:justify-center lg:px-0 lg:pb-0 lg:pt-0"
+    >
+      <div class="flex h-[129px] w-[360px] flex-col items-center gap-6 p-1">
+        <div
+          class="flex h-[11px] w-[122.83px] items-center justify-center self-center"
+          aria-label="AUTS logo"
+        >
+          <img
+            ngSrc="/auts-logo.svg"
+            width="123"
+            height="11"
+            alt="AUTS logo"
+            class="h-[11px] w-[122.83px]"
+            priority
+          />
+        </div>
+
+        <div class="flex h-[76px] w-[88px] flex-col items-center gap-3">
+          <h1
+            class="h-[30px] w-[88px] text-center font-inter text-[20px] font-semibold leading-[30px] text-brandDarkBlue-800"
+          >
+            Sign in
+          </h1>
+
+          <auts-auth-sso-button
+            label="Sign in"
+            ariaLabel="Sign in with SSO"
+            (pressed)="onSsoSignIn()"
+          />
+        </div>
+
+        <auts-auth-quick-links [links]="quickLinks" />
+      </div>
+    </section>
+  </div>
+</main>
