@@ -1,7 +1,6 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
-
     "strict": true,
     "noImplicitAny": true,
     "strictNullChecks": true,
@@ -9,11 +8,7 @@
     "strictBindCallApply": true,
     "strictPropertyInitialization": true,
 
-     "types": [
-      "jest",
-      "node"
-    ],
-
+    "types": ["jest", "node"],
 
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
@@ -22,12 +17,11 @@
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
 
-
     "target": "ES2022",
     "module": "ES2022",
-    "lib": ["ES2022", "DOM"],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "moduleResolution": "bundler",
-    "useDefineForClassFields": false,
+
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "isolatedModules": true,
