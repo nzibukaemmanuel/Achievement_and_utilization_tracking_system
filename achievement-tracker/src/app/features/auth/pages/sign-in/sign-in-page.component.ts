@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { AuthQuickLinksComponent } from '../../components/auth-quick-links.component';
 import { AuthSsoButtonComponent } from '../../components/auth-sso-button.component';
+import { AuthService } from '../../../../core/services/auth.service';
 
 @Component({
   selector: 'auts-sign-in-page',
@@ -16,7 +17,9 @@ export class SignInPageComponent {
     { label: 'Contact Support', href: '#' },
   ] as const;
 
+  private readonly auth = inject(AuthService);
+
   protected onSsoSignIn(): void {
-    // Intentionally left without behavior until auth wiring is added.
+    this.auth.login();
   }
 }

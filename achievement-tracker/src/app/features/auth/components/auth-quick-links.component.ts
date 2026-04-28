@@ -26,5 +26,5 @@ type AuthQuickLink = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthQuickLinksComponent {
-  readonly links = input.required<readonly AuthQuickLink[]>();
+  public readonly links = input.required<readonly AuthQuickLink[]>();
 }

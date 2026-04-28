@@ -6218,6 +6218,7 @@ __metadata:
     jest-preset-angular: "npm:^16.1.4"
     jsdom: "npm:^28.0.0"
     lucide-angular: "npm:^1.0.0"
+    ngx-cookie-service: "npm:^21.3.1"
     postcss: "npm:8.4.33"
     prettier: "npm:^3.8.1"
     rxjs: "npm:~7.8.0"
@@ -11492,6 +11493,18 @@ __metadata:
   version: 2.6.2
   resolution: "neo-async@npm:2.6.2"
   checksum: 10c0/c2f5a604a54a8ec5438a342e1f356dff4bc33ccccdb6dc668d94fe8e5eccfc9d2c2eea6064b0967a767ba63b33763f51ccf2cd2441b461a7322656c1f06b3f5d
+  languageName: node
+  linkType: hard
+
+"ngx-cookie-service@npm:^21.3.1":
+  version: 21.3.1
+  resolution: "ngx-cookie-service@npm:21.3.1"
+  dependencies:
+    tslib: "npm:^2.8.1"
+  peerDependencies:
+    "@angular/common": ^21.0.0
+    "@angular/core": ^21.0.0
+  checksum: 10c0/5d1d60dfa8b92b7b2b569100e47dfa9dc9bac19976994d28117de405e5570b5610ba10b751572e94011aaa3f6ed5e594fc303da09961b71257ef161bfd24dc6e
   languageName: node
   linkType: hard
 

@@ -16,7 +16,7 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuthSsoButtonComponent {
-  readonly label = input.required<string>();
-  readonly ariaLabel = input<string>('Sign in with SSO');
-  readonly pressed = output<void>();
+  public readonly label = input.required<string>();
+  public readonly ariaLabel = input<string>('Sign in with SSO');
+  public readonly pressed = output<void>();
 }
