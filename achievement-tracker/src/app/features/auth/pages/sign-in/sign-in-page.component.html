@@ -67,14 +67,29 @@
             Sign in
           </h1>
 
-          <auts-auth-sso-button
-            label="Sign in"
-            ariaLabel="Sign in with SSO"
-            (pressed)="onSsoSignIn()"
-          />
+          <button
+            type="button"
+            class="flex h-[37px] w-[88px] items-center justify-center gap-2 rounded-[8px] bg-brandOrange-700 px-3 py-2 font-inter text-[12px] font-medium leading-[18px] text-brandBase-50"
+            aria-label="Sign in with SSO"
+            (click)="onSsoSignIn()"
+          >
+            Sign in
+          </button>
         </div>
 
-        <auts-auth-quick-links [links]="quickLinks" />
+        <nav
+          class="flex h-[21px] w-[352px] items-center justify-center gap-[1px] px-1"
+          aria-label="Quick links"
+        >
+          @for (link of quickLinks; track link.label) {
+            <a
+              class="h-[21px] w-[117px] text-center font-inter text-[14px] font-normal leading-[21px] text-brandDarkBlue-400 underline-offset-2 hover:underline focus-visible:rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandDarkBlue"
+              [href]="link.href"
+            >
+              {{ link.label }}
+            </a>
+          }
+        </nav>
       </div>
     </section>
   </div>

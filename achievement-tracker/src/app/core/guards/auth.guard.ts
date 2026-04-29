@@ -1,10 +1,10 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { CookieService } from 'ngx-cookie-service';
+import { AuthService } from '../services/auth.service';
 
 export const authGuard: CanActivateFn = () => {
-  const cookies = inject(CookieService);
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  return cookies.check('app-token') ? true : router.createUrlTree(['/login']);
+  return auth.token !== null ? true : router.createUrlTree(['/login']);
 };

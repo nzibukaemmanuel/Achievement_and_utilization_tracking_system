@@ -3,8 +3,11 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CookieService } from 'ngx-cookie-service';
 import { catchError, firstValueFrom, of, throwError } from 'rxjs';
-import { SSO_LOGIN_PATH, SSO_LOGIN_TOKEN_PATH, SSO_LOGOUT_PATH } from './auth.constants';
 import { AppConfigService } from './app-config.service';
+
+const SSO_LOGIN_PATH = '/v2/login';
+const SSO_LOGIN_TOKEN_PATH = '/login-token';
+const SSO_LOGOUT_PATH = '/logout';
 
 type LoginTokenResponse = {
   app_token?: string;
@@ -19,6 +22,16 @@ export class AuthService {
   private readonly router = inject(Router);
   private readonly cookies = inject(CookieService);
   private readonly config = inject(AppConfigService);
+
+  // Kept in memory only — never written to document.cookie.
+  // ngx-cookie-service is a JS library and cannot set httpOnly cookies; those require a server.
+  // Storing credentials in document.cookie exposes them to XSS.
+  private _token: string | null = null;
+  private _loggingOut = false;
+
+  public get token(): string | null {
+    return this._token;
+  }
 
   public login(): void {
     window.location.href = `${this.config.ssoBaseUrl}${SSO_LOGIN_PATH}`;
@@ -40,14 +53,16 @@ export class AuthService {
   }
 
   public async initializeAuth(): Promise<void> {
-    if (this.cookies.check('app-token')) {
+    this.purgeLegacyCookies();
+
+    if (this._token !== null) {
       return;
     }
 
     const response = await firstValueFrom(this.fetchToken().pipe(catchError(() => of(null))));
 
     if (response?.app_token) {
-      this.storeCookies(response);
+      this.storeTokens(response);
       return;
     }
 
@@ -55,10 +70,14 @@ export class AuthService {
   }
 
   public logout(options?: { account?: string; redirectUrl?: string }): void {
+    if (this._loggingOut) return;
+    this._loggingOut = true;
+
     const loginHint = this.cookies.get('login-hint');
     const account = options?.account ?? loginHint;
     const redirectUrl = options?.redirectUrl ?? `${window.location.origin}/login`;
 
+    this._token = null;
     this.clearCookies();
 
     const url = new URL(`${this.config.ssoBaseUrl}${SSO_LOGOUT_PATH}`);
@@ -73,67 +92,27 @@ export class AuthService {
     window.location.href = url.toString();
   }
 
-  private storeCookies(tokens: LoginTokenResponse): void {
-    const expiresAtMs = this.coerceExpiresAtMs(tokens.expires_at);
-    const expiresDate = expiresAtMs ? new Date(expiresAtMs) : undefined;
+  private storeTokens(tokens: LoginTokenResponse): void {
+    this._token = tokens.app_token ?? null;
 
-    const secure = window.location.protocol === 'https:';
-    const sameSite: 'Lax' | 'Strict' | 'None' = 'Lax';
-    const path = '/';
-
-    if (tokens.app_token) {
-      this.cookies.set(
-        'app-token',
-        tokens.app_token,
-        expiresDate,
-        path,
-        undefined,
-        secure,
-        sameSite,
-      );
-    }
-    if (tokens.ms_refresh_token) {
-      this.cookies.set(
-        'ms-refresh-token',
-        tokens.ms_refresh_token,
-        expiresDate,
-        path,
-        undefined,
-        secure,
-        sameSite,
-      );
-    }
     if (tokens.login_hint) {
-      this.cookies.set(
-        'login-hint',
-        tokens.login_hint,
-        expiresDate,
-        path,
-        undefined,
-        secure,
-        sameSite,
-      );
-    }
-    if (tokens.expires_at !== undefined) {
-      this.cookies.set(
-        'expires-at',
-        String(tokens.expires_at),
-        expiresDate,
-        path,
-        undefined,
-        secure,
-        sameSite,
-      );
+      const expiresAtMs = this.coerceExpiresAtMs(tokens.expires_at);
+      const expiresDate = expiresAtMs ? new Date(expiresAtMs) : undefined;
+      const secure = window.location.protocol === 'https:';
+
+      this.cookies.set('login-hint', tokens.login_hint, expiresDate, '/', undefined, secure, 'Lax');
     }
   }
 
   private clearCookies(): void {
-    const path = '/';
+    this.cookies.delete('login-hint', '/');
+  }
 
-    this.cookies.delete('app-token', path);
-    this.cookies.delete('ms-refresh-token', path);
-    this.cookies.delete('login-hint', path);
-    this.cookies.delete('expires-at', path);
+  // Removes sensitive cookies written by a previous version of this service.
+  private purgeLegacyCookies(): void {
+    this.cookies.delete('app-token', '/');
+    this.cookies.delete('ms-refresh-token', '/');
+    this.cookies.delete('expires-at', '/');
   }
 
   private coerceExpiresAtMs(expiresAt: LoginTokenResponse['expires_at']): number | null {
