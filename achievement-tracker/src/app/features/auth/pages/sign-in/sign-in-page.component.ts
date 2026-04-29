@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import { AuthService } from '../../../../core/services/auth.service';
+import { AUTH_QUICK_LINKS } from '../../constants/auth.constants';
 
 @Component({
   selector: 'auts-sign-in-page',
@@ -9,11 +10,7 @@ import { AuthService } from '../../../../core/services/auth.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SignInPageComponent {
-  protected readonly quickLinks = [
-    { label: 'Terms of service', href: '#' },
-    { label: 'Privacy Policy', href: '#' },
-    { label: 'Contact Support', href: '#' },
-  ] as const;
+  protected readonly quickLinks = AUTH_QUICK_LINKS;
 
   private readonly auth = inject(AuthService);
 
