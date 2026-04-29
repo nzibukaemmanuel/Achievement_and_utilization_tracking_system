@@ -1,4 +1,5 @@
 import { Injectable } from '@angular/core';
+import { environment } from '@environments/environment';
 
 type RuntimeConfig = {
   ssoBaseUrl?: string;
@@ -6,42 +7,30 @@ type RuntimeConfig = {
 
 @Injectable({ providedIn: 'root' })
 export class AppConfigService {
-  private loaded = false;
-  private readonly defaults: Required<RuntimeConfig> = {
-    // Safe default for local dev; deployments should override via /public/config.json.
-    ssoBaseUrl: 'https://amalitech-sso.amalitech-dev.net',
-  };
-
-  private config: Required<RuntimeConfig> = { ...this.defaults };
+  private _loadPromise: Promise<void> | null = null;
+  private _ssoBaseUrl = environment.ssoBaseUrl;
 
   public get ssoBaseUrl(): string {
-    return this.config.ssoBaseUrl;
+    return this._ssoBaseUrl;
   }
 
-  public async load(): Promise<void> {
-    if (this.loaded) {
-      return;
-    }
+  public load(): Promise<void> {
+    return (this._loadPromise ??= this._doLoad());
+  }
 
-    this.loaded = true;
-
+  private async _doLoad(): Promise<void> {
     // Jest / non-browser environments may not have fetch.
-    if (typeof fetch !== 'function') {
-      return;
-    }
+    if (typeof fetch !== 'function') return;
 
     try {
       const response = await fetch('/config.json', { cache: 'no-store' });
-      if (!response.ok) {
-        return;
+      if (!response.ok) return;
+      const { ssoBaseUrl } = (await response.json()) as RuntimeConfig;
+      if (ssoBaseUrl) {
+        this._ssoBaseUrl = this.normalizeBaseUrl(ssoBaseUrl);
       }
-
-      const json = (await response.json()) as RuntimeConfig;
-      this.config = {
-        ssoBaseUrl: this.normalizeBaseUrl(json.ssoBaseUrl ?? this.defaults.ssoBaseUrl),
-      };
     } catch {
-      // No-op: keep defaults when config fetch fails.
+      // keep environment default
     }
   }
 

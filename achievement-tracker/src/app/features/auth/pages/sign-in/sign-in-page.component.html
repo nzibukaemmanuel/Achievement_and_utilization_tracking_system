@@ -3,15 +3,14 @@
     <section class="relative h-[320px] w-full bg-brandOrange-50 lg:h-full lg:w-1/2">
       <div
         class="absolute left-4 top-8 flex h-[11px] w-[122.83px] items-center justify-start lg:top-[45.96px]"
-        aria-label="AUTS logo"
       >
-        <img
-          ngSrc="/auts-logo.svg"
-          width="123"
-          height="11"
+        <auts-image
+          src="/auts-logo.svg"
+          [width]="123"
+          [height]="11"
           alt="AUTS logo"
-          class="h-[11px] w-[122.83px]"
-          priority
+          cssClass="h-[11px] w-[122.83px]"
+          [priority]="true"
         />
       </div>
 
@@ -31,13 +30,13 @@
       <div
         class="absolute bottom-4 left-1/2 w-[300px] -translate-x-1/2 lg:bottom-auto lg:left-1/2 lg:top-[430px] lg:h-[391px] lg:w-[479px] lg:-translate-x-1/2"
       >
-        <img
-          ngSrc="/auth-illustration.svg"
-          width="479"
-          height="391"
+        <auts-image
+          src="/auth-illustration.svg"
+          [width]="479"
+          [height]="391"
           alt="Illustration of analytics dashboard and performance tracking"
-          class="h-auto w-full"
-          priority
+          cssClass="h-auto w-full"
+          [priority]="true"
         />
       </div>
     </section>
@@ -45,51 +44,29 @@
     <section
       class="relative flex w-full items-start justify-center bg-white px-4 pb-10 pt-10 lg:h-full lg:w-1/2 lg:items-center lg:justify-center lg:px-0 lg:pb-0 lg:pt-0"
     >
-      <div class="flex h-[129px] w-[360px] flex-col items-center gap-6 p-1">
-        <div
-          class="flex h-[11px] w-[122.83px] items-center justify-center self-center"
-          aria-label="AUTS logo"
-        >
-          <img
-            ngSrc="/auts-logo.svg"
-            width="123"
-            height="11"
+      <div class="flex h-auto w-[360px] flex-col items-center gap-6 p-1">
+        <div class="flex h-[11px] w-[122.83px] items-center justify-center self-center">
+          <auts-image
+            src="/auts-logo.svg"
+            [width]="123"
+            [height]="11"
             alt="AUTS logo"
-            class="h-[11px] w-[122.83px]"
-            priority
+            cssClass="h-[11px] w-[122.83px]"
+            [priority]="true"
           />
         </div>
 
-        <div class="flex h-[76px] w-[88px] flex-col items-center gap-3">
+        <div class="flex h-[79px] w-[88px] flex-col items-center gap-3">
           <h1
             class="h-[30px] w-[88px] text-center font-inter text-[20px] font-semibold leading-[30px] text-brandDarkBlue-800"
           >
             Sign in
           </h1>
 
-          <button
-            type="button"
-            class="flex h-[37px] w-[88px] items-center justify-center gap-2 rounded-[8px] bg-brandOrange-700 px-3 py-2 font-inter text-[12px] font-medium leading-[18px] text-brandBase-50"
-            aria-label="Sign in with SSO"
-            (click)="onSsoSignIn()"
-          >
-            Sign in
-          </button>
+          <auts-auth-sso-button (loginClick)="onSsoSignIn()" />
         </div>
 
-        <nav
-          class="flex h-[21px] w-[352px] items-center justify-center gap-[1px] px-1"
-          aria-label="Quick links"
-        >
-          @for (link of quickLinks; track link.label) {
-            <a
-              class="h-[21px] w-[117px] text-center font-inter text-[14px] font-normal leading-[21px] text-brandDarkBlue-400 underline-offset-2 hover:underline focus-visible:rounded-[2px] focus-visible:outline focus-visible:outline-2 focus-visible:outline-brandDarkBlue"
-              [href]="link.href"
-            >
-              {{ link.label }}
-            </a>
-          }
-        </nav>
+        <auts-auth-quick-links [links]="quickLinks" />
       </div>
     </section>
   </div>

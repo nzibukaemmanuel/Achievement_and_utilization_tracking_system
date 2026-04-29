@@ -1,20 +1,15 @@
 import { inject, Injectable } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { CookieService } from 'ngx-cookie-service';
-import { catchError, firstValueFrom, of, throwError } from 'rxjs';
-import { AppConfigService } from './app-config.service';
+import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
+import { AppConfigService } from '@core/services/app-config.service';
+import type { LoginTokenResponse } from '@core/types/auth.types';
 
 const SSO_LOGIN_PATH = '/v2/login';
 const SSO_LOGIN_TOKEN_PATH = '/login-token';
 const SSO_LOGOUT_PATH = '/logout';
-
-type LoginTokenResponse = {
-  app_token?: string;
-  ms_refresh_token?: string;
-  login_hint?: string;
-  expires_at?: string | number;
-};
+const SSO_REFRESH_TOKEN_PATH = '/refresh-token';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -28,6 +23,7 @@ export class AuthService {
   // Storing credentials in document.cookie exposes them to XSS.
   private _token: string | null = null;
   private _loggingOut = false;
+  private _refresh$: Observable<boolean> | null = null;
 
   public get token(): string | null {
     return this._token;
@@ -37,19 +33,27 @@ export class AuthService {
     window.location.href = `${this.config.ssoBaseUrl}${SSO_LOGIN_PATH}`;
   }
 
-  public fetchToken() {
+  public fetchToken(): Observable<LoginTokenResponse> {
     const url = `${this.config.ssoBaseUrl}${SSO_LOGIN_TOKEN_PATH}`;
+    return this.http.post<LoginTokenResponse>(url, null, { withCredentials: true });
+  }
 
-    // Docs mention POST, but existing client examples use GET.
-    // Try GET first, then fall back to POST when required.
-    return this.http.get<LoginTokenResponse>(url, { withCredentials: true }).pipe(
-      catchError((error: unknown) => {
-        if (error instanceof HttpErrorResponse && error.status === 405) {
-          return this.http.post<LoginTokenResponse>(url, null, { withCredentials: true });
-        }
-        return throwError(() => error);
-      }),
-    );
+  public refresh(): Observable<boolean> {
+    if (!this._refresh$) {
+      const url = `${this.config.ssoBaseUrl}${SSO_REFRESH_TOKEN_PATH}`;
+      this._refresh$ = this.http
+        .post<LoginTokenResponse>(url, null, { withCredentials: true })
+        .pipe(
+          tap((response) => {
+            if (response.app_token) this.storeTokens(response);
+          }),
+          map((response) => !!response.app_token),
+          catchError(() => of(false)),
+          finalize(() => (this._refresh$ = null)),
+          shareReplay(1),
+        );
+    }
+    return this._refresh$;
   }
 
   public async initializeAuth(): Promise<void> {
@@ -81,12 +85,8 @@ export class AuthService {
     this.clearCookies();
 
     const url = new URL(`${this.config.ssoBaseUrl}${SSO_LOGOUT_PATH}`);
-    if (loginHint) {
-      url.searchParams.set('login-hint', loginHint);
-    }
-    if (account) {
-      url.searchParams.set('account', account);
-    }
+    if (loginHint) url.searchParams.set('login-hint', loginHint);
+    if (account) url.searchParams.set('account', account);
     url.searchParams.set('redirect-url', redirectUrl);
 
     window.location.href = url.toString();
