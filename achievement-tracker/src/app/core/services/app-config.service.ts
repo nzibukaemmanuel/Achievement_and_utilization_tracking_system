@@ -1,12 +1,10 @@
-import { Injectable } from '@angular/core';
+import { ErrorHandler, inject, Injectable } from '@angular/core';
 import { environment } from '@environments/environment';
-
-type RuntimeConfig = {
-  ssoBaseUrl?: string;
-};
+import type { RuntimeConfig } from '@core/types/app-config.types';
 
 @Injectable({ providedIn: 'root' })
 export class AppConfigService {
+  private readonly errorHandler = inject(ErrorHandler);
   private _loadPromise: Promise<void> | null = null;
   private _ssoBaseUrl = environment.ssoBaseUrl;
 
@@ -19,18 +17,24 @@ export class AppConfigService {
   }
 
   private async _doLoad(): Promise<void> {
-    // Jest / non-browser environments may not have fetch.
     if (typeof fetch !== 'function') return;
 
     try {
       const response = await fetch('/config.json', { cache: 'no-store' });
-      if (!response.ok) return;
+      if (!response.ok) {
+        this.errorHandler.handleError(
+          new Error(`AppConfigService: /config.json returned ${response.status}`),
+        );
+        return;
+      }
       const { ssoBaseUrl } = (await response.json()) as RuntimeConfig;
       if (ssoBaseUrl) {
         this._ssoBaseUrl = this.normalizeBaseUrl(ssoBaseUrl);
       }
-    } catch {
-      // keep environment default
+    } catch (error) {
+      this.errorHandler.handleError(
+        new Error('AppConfigService: failed to load /config.json', { cause: error }),
+      );
     }
   }
 

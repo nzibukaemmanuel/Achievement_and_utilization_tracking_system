@@ -11,6 +11,8 @@ const SSO_LOGIN_TOKEN_PATH = '/login-token';
 const SSO_LOGOUT_PATH = '/logout';
 const SSO_REFRESH_TOKEN_PATH = '/refresh-token';
 
+const EXPIRY_SKEW_MS = 30_000;
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
@@ -18,15 +20,17 @@ export class AuthService {
   private readonly cookies = inject(CookieService);
   private readonly config = inject(AppConfigService);
 
-  // Kept in memory only — never written to document.cookie.
-  // ngx-cookie-service is a JS library and cannot set httpOnly cookies; those require a server.
-  // Storing credentials in document.cookie exposes them to XSS.
   private _token: string | null = null;
+  private _expiresAtMs: number | null = null;
   private _loggingOut = false;
-  private _refresh$: Observable<boolean> | null = null;
+  private _refreshRequest$: Observable<boolean> | null = null;
 
   public get token(): string | null {
-    return this._token;
+    return this.hasFreshToken() ? this._token : null;
+  }
+
+  public get isAuthenticated(): boolean {
+    return this.hasFreshToken();
   }
 
   public login(): void {
@@ -39,34 +43,33 @@ export class AuthService {
   }
 
   public refresh(): Observable<boolean> {
-    if (!this._refresh$) {
+    if (!this._refreshRequest$) {
       const url = `${this.config.ssoBaseUrl}${SSO_REFRESH_TOKEN_PATH}`;
-      this._refresh$ = this.http
+      this._refreshRequest$ = this.http
         .post<LoginTokenResponse>(url, null, { withCredentials: true })
         .pipe(
-          tap((response) => {
-            if (response.app_token) this.storeTokens(response);
-          }),
-          map((response) => !!response.app_token),
+          map((response) => this.tryStoreTokens(response)),
           catchError(() => of(false)),
-          finalize(() => (this._refresh$ = null)),
+          tap((success) => {
+            if (!success) this.clearTokens();
+          }),
+          finalize(() => (this._refreshRequest$ = null)),
           shareReplay(1),
         );
     }
-    return this._refresh$;
+    return this._refreshRequest$;
   }
 
   public async initializeAuth(): Promise<void> {
     this.purgeLegacyCookies();
 
-    if (this._token !== null) {
+    if (this.isAuthenticated) {
       return;
     }
 
     const response = await firstValueFrom(this.fetchToken().pipe(catchError(() => of(null))));
 
-    if (response?.app_token) {
-      this.storeTokens(response);
+    if (response && this.tryStoreTokens(response)) {
       return;
     }
 
@@ -81,7 +84,7 @@ export class AuthService {
     const account = options?.account ?? loginHint;
     const redirectUrl = options?.redirectUrl ?? `${window.location.origin}/login`;
 
-    this._token = null;
+    this.clearTokens();
     this.clearCookies();
 
     const url = new URL(`${this.config.ssoBaseUrl}${SSO_LOGOUT_PATH}`);
@@ -92,23 +95,46 @@ export class AuthService {
     window.location.href = url.toString();
   }
 
-  private storeTokens(tokens: LoginTokenResponse): void {
-    this._token = tokens.app_token ?? null;
+  private hasFreshToken(): boolean {
+    if (this._token === null || this._expiresAtMs === null) return false;
+    const now = Date.now();
+    return now < this._expiresAtMs - EXPIRY_SKEW_MS;
+  }
+
+  private clearTokens(): void {
+    this._token = null;
+    this._expiresAtMs = null;
+  }
+
+  private tryStoreTokens(tokens: LoginTokenResponse): boolean {
+    const expiresAtMs = this.coerceExpiresAtMs(tokens.expires_at);
+    if (!tokens.app_token || expiresAtMs === null) {
+      return false;
+    }
+
+    this._token = tokens.app_token;
+    this._expiresAtMs = expiresAtMs;
 
     if (tokens.login_hint) {
-      const expiresAtMs = this.coerceExpiresAtMs(tokens.expires_at);
-      const expiresDate = expiresAtMs ? new Date(expiresAtMs) : undefined;
       const secure = window.location.protocol === 'https:';
-
-      this.cookies.set('login-hint', tokens.login_hint, expiresDate, '/', undefined, secure, 'Lax');
+      this.cookies.set(
+        'login-hint',
+        tokens.login_hint,
+        new Date(expiresAtMs),
+        '/',
+        undefined,
+        secure,
+        'Lax',
+      );
     }
+
+    return true;
   }
 
   private clearCookies(): void {
     this.cookies.delete('login-hint', '/');
   }
 
-  // Removes sensitive cookies written by a previous version of this service.
   private purgeLegacyCookies(): void {
     this.cookies.delete('app-token', '/');
     this.cookies.delete('ms-refresh-token', '/');
@@ -125,7 +151,6 @@ export class AuthService {
       return null;
     }
 
-    // SSO typically returns epoch seconds. If the value looks like epoch milliseconds, keep it.
     return numeric > 1_000_000_000_000 ? numeric : numeric * 1000;
   }
 
