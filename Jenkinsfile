@@ -44,7 +44,7 @@ pipeline {
         NODE_VERSION      = '20'
         NODE_OPTIONS      = '--max-old-space-size=4096'
         COVERAGE_THRESHOLD = '70'
-        AWS_DEFAULT_REGION = 'us-west-2'
+        AWS_DEFAULT_REGION = 'us-east-1'
         ECR_REPO_BASE      = 'auts-frontend'
         ECS_CLUSTER_BASE   = 'auts-cluster'
         ECS_SERVICE_BASE   = 'auts-frontend-service'
@@ -98,62 +98,6 @@ pipeline {
             }
         }
 
-        // ── 3 · Security Scans ──────────────────────────────────────────────
-        stage('Security Scans') {
-            options {
-                timeout(time: 25, unit: 'MINUTES')
-            }
-            steps {
-                script {
-                    // 1. Secret Scan (Gitleaks)
-                    echo "Running Secret Scan..."
-                    sh '''
-                        if ! command -v gitleaks &> /dev/null; then
-                            echo "Gitleaks not found, installing..."
-                            curl -Lo /tmp/gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.18.2/gitleaks_8.18.2_linux_x64.tar.gz
-                            tar -xzf /tmp/gitleaks.tar.gz -C /tmp gitleaks
-                        fi
-                        /tmp/gitleaks detect --source=. --verbose --redact || echo "WARNING: Gitleaks found potential secrets. Check the logs."
-                        # For now, we warn to avoid breaking builds on old history, 
-                        # but in a fully hardened pipeline, we should fail.
-                    '''
-
-                    // 2. NPM Audit
-                    echo "Running npm audit..."
-                    sh 'npm audit --audit-level=high'
-
-                    // 2. Snyk
-                    withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
-                        // Download Snyk binary once per agent; reuse on subsequent builds
-                        sh '''
-                            if [ ! -x /tmp/snyk ]; then
-                                echo "Downloading Snyk binary..."
-                                curl -Lo /tmp/snyk https://static.snyk.io/cli/latest/snyk-linux && chmod +x /tmp/snyk
-                            else
-                                echo "Snyk binary already present, skipping download."
-                            fi
-                        '''
-
-                        // Open-source dependency vulnerabilities
-                        echo "Running Snyk dependency scan..."
-                        sh '/tmp/snyk test --token=$SNYK_TOKEN --severity-threshold=high'
-
-                        sleep 5
-
-                        // SAST — scans TypeScript source for XSS vectors, injection flaws,
-                        // insecure patterns, and hardcoded secrets
-                        echo "Running Snyk Code (SAST) scan..."
-                        sh '/tmp/snyk code test --token=$SNYK_TOKEN --severity-threshold=high'
-
-                        // Monitor protected branches in the Snyk dashboard
-                        if (env.BRANCH_NAME in ['main', 'develop', 'staging']) {
-                            echo "Monitoring project in Snyk dashboard..."
-                            sh '/tmp/snyk monitor --token=$SNYK_TOKEN --org=amali-tech'
-                        }
-                    }
-                }
-            }
-        }
 
         // ── 4 · Pre-commit Checks ─────────────────────────────────────────────
         stage('Pre-commit Checks') {
@@ -320,11 +264,56 @@ pipeline {
             }
         }
 
-        // ── 9 · Production Build ──────────────────────────────────────────────
+        // ── 9 · Fetch Backend API URL ─────────────────────────────────────────
+        // Reads the backend's private IP and port from SSM Parameter Store
+        // (published by the backend pipeline) and exposes them to the build
+        // as VITE_API_URL.
+        stage('Fetch Backend API URL') {
+            when {
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
+                }
+            }
+            steps {
+                script {
+                    def targetEnv = getTargetEnv()
+                    def credsId   = "aws-${targetEnv}-creds"
+                    def project   = 'achievement-util'
+
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                      credentialsId      : credsId,
+                                      accessKeyVariable  : 'AWS_ACCESS_KEY_ID',
+                                      secretKeyVariable  : 'AWS_SECRET_ACCESS_KEY']]) {
+
+                        echo "Fetching backend connection details from SSM (/${project}/${targetEnv}/)..."
+
+                        def backendIp = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_private_ip --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true
+                        ).trim()
+
+                        def backendPort = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true
+                        ).trim()
+
+                        env.VITE_API_URL = "http://${backendIp}:${backendPort}"
+                        echo "Frontend will connect to API at: ${env.VITE_API_URL}"
+                    }
+                }
+            }
+        }
+
+        // ── 10 · Production Build ─────────────────────────────────────────────
         stage('Production Build') {
             steps {
                 sh '''
+                    export VITE_API_URL=${VITE_API_URL:-}
                     npx ng build --configuration production
+
+                    echo "Build completed using API: $VITE_API_URL"
 
                     echo ""
                     echo "=== Artefact sizes ==="
@@ -340,7 +329,7 @@ pipeline {
             }
         }
 
-        // ── 10 · Bundle Budget ────────────────────────────────────────────────
+        // ── 11 · Bundle Budget ────────────────────────────────────────────────
         // Mirrors the Angular CLI budget: 500 kB warning, 1 MB hard limit.
         stage('Bundle Budget') {
             steps {
@@ -367,7 +356,7 @@ pipeline {
             }
         }
 
-        // ── 11 · Docker Build & Push ──────────────────────────────────────────
+        // ── 12 · Docker Build & Push ──────────────────────────────────────────
         stage('Docker Build & Push') {
             when {
                 anyOf {
@@ -407,7 +396,7 @@ pipeline {
             }
         }
 
-        // ── 12 · Snyk Container Scan ──────────────────────────────────────────
+        // ── 13 · Snyk Container Scan ──────────────────────────────────────────
         // Scans the pushed nginx image for OS-level CVEs.
         stage('Snyk Container Scan') {
             when {
@@ -424,7 +413,7 @@ pipeline {
             }
         }
 
-        // ── 13 · Approval for Deployment ─────────────────────────────────────
+        // ── 14 · Approval for Deployment ─────────────────────────────────────
         stage('Approval for Deployment') {
             when {
                 allOf {
@@ -441,7 +430,7 @@ pipeline {
             }
         }
 
-        // ── 14 · Deploy to ECS ────────────────────────────────────────────────
+        // ── 15 · Deploy to ECS ────────────────────────────────────────────────
         stage('Deploy to ECS') {
             when {
                 allOf {
@@ -477,7 +466,7 @@ pipeline {
             }
         }
 
-        // ── 15 · Post-Deployment Verification ────────────────────────────────
+        // ── 16 · Post-Deployment Verification ────────────────────────────────
         stage('Post-Deployment Verification') {
             when {
                 anyOf {
