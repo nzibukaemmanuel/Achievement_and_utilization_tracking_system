@@ -73,7 +73,9 @@ pipeline {
         // ── 2 · Code Quality ──────────────────────────────────────────────────
         // Prettier format, ESLint, and TypeScript strict check run in parallel.
         // Non-fatal so a formatter diff does not block security or test stages.
+        // Skipped until an Angular project is present in the workspace.
         stage('Code Quality') {
+            when { expression { fileExists('angular.json') } }
             parallel {
 
                 stage('Prettier') {
@@ -241,9 +243,9 @@ pipeline {
         stage('SonarQube Analysis') {
             when {
                 anyOf {
-                    branch 'main'
                     branch 'develop'
                     branch 'staging'
+                    branch 'main'
                     changeRequest()
                 }
             }
@@ -262,11 +264,14 @@ pipeline {
         // ── 8 · Quality Gate ──────────────────────────────────────────────────
         stage('Quality Gate') {
             when {
-                anyOf {
-                    branch 'main'
-                    branch 'develop'
-                    branch 'staging'
-                    changeRequest()
+                allOf {
+                    expression { fileExists('angular.json') }
+                    anyOf {
+                        branch 'main'
+                        branch 'develop'
+                        branch 'staging'
+                        changeRequest()
+                    }
                 }
             }
             steps {
