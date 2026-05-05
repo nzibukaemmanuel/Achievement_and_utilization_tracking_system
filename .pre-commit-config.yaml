@@ -26,6 +26,41 @@ repos:
       - id: no-commit-to-branch
         args: [--branch, main, --branch, master, --branch, staging]
 
+  # ── Git hygiene (branch and commit validation) ──────────────────────────────
+  - repo: local
+    hooks:
+      - id: branch-naming-check
+        name: Branch naming check
+        language: system
+        entry: |
+          bash -c '
+          if ! BRANCH_NAME=$(git symbolic-ref --short -q HEAD); then
+            echo "Skipping branch-naming-check: HEAD is detached (CI checkout)."
+            exit 0
+          fi
+          PATTERN="^(main|develop|staging)$|^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)\/.*"
+          if ! [[ "$BRANCH_NAME" =~ $PATTERN ]]; then
+            echo "ERROR: Branch \"$BRANCH_NAME\" does not follow naming convention."
+            echo "Expected: type/description  (e.g. feat/add-login, fix/header-alignment)"
+            exit 1
+          fi'
+        pass_filenames: false
+        stages: [pre-commit]
+
+      - id: commit-msg-check
+        name: Commit message check
+        language: system
+        entry: |
+          bash -c '
+          COMMIT_MSG=$(cat "$1")
+          PATTERN="^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|/).{1,150}$"
+          if ! [[ "$COMMIT_MSG" =~ $PATTERN ]] && ! [[ "$COMMIT_MSG" =~ ^Merge\ branch ]]; then
+            echo "ERROR: Invalid commit message format: \"$COMMIT_MSG\""
+            echo "Expected: type(scope): description  (e.g. feat: add login page)"
+            exit 1
+          fi' --
+        stages: [commit-msg]
+
   # ── Prettier (formatting) ────────────────────────────────────────────────────
   - repo: local
     hooks:

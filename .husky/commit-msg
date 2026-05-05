@@ -1,0 +1,23 @@
+#!/bin/sh
+
+# Conventional Commits pattern
+# type(scope): description
+PATTERN='^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|/).{1,150}$'
+
+# Get the commit message from the file provided by git
+COMMIT_MSG_FILE=$1
+COMMIT_MSG=$(cat "$COMMIT_MSG_FILE")
+
+# Skip validation for merge commits
+if echo "$COMMIT_MSG" | grep -qE "^Merge branch"; then
+  exit 0
+fi
+
+if ! echo "$COMMIT_MSG" | grep -qiE "$PATTERN"; then
+  echo ""
+  echo "ERROR: Invalid commit message format: \"$COMMIT_MSG\""
+  echo "Expected: type(scope): description  (e.g. feat: add login page)"
+  echo "Types: feat, fix, chore, docs, refactor, test, hotfix, release, build, ci"
+  echo ""
+  exit 1
+fi

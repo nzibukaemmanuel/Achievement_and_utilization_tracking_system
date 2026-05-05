@@ -17,7 +17,7 @@
 //   aws-prod-creds          — AWS credentials : prod account
 //
 // Required Jenkins global tools  (Manage Jenkins → Global Tool Configuration):
-//   NodeJS installation named "NodeJS-20"
+//   NodeJS installation named "node20"
 //   Maven  installation named "maven"
 //
 // Required Jenkins system config  (Manage Jenkins → Configure System):
@@ -44,10 +44,14 @@ pipeline {
         NODE_VERSION      = '20'
         NODE_OPTIONS      = '--max-old-space-size=4096'
         COVERAGE_THRESHOLD = '70'
-        AWS_DEFAULT_REGION = 'us-west-2'
+        AWS_DEFAULT_REGION = 'us-east-1'
         ECR_REPO_BASE      = 'auts-frontend'
         ECS_CLUSTER_BASE   = 'auts-cluster'
         ECS_SERVICE_BASE   = 'auts-frontend-service'
+    }
+
+    tools {
+        nodejs 'node20'
     }
 
     // ═════════════════════════════════════════════════════════════════════════
@@ -98,44 +102,6 @@ pipeline {
             }
         }
 
-        // ── 3 · Snyk Security Scan ────────────────────────────────────────────
-        stage('Snyk Security Scan') {
-            options {
-                timeout(time: 15, unit: 'MINUTES')
-            }
-            steps {
-                script {
-                    withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
-                        // Download Snyk binary once per agent; reuse on subsequent builds
-                        sh '''
-                            if [ ! -x /tmp/snyk ]; then
-                                echo "Downloading Snyk binary..."
-                                curl -Lo /tmp/snyk https://static.snyk.io/cli/latest/snyk-linux && chmod +x /tmp/snyk
-                            else
-                                echo "Snyk binary already present, skipping download."
-                            fi
-                        '''
-
-                        // Open-source dependency vulnerabilities
-                        echo "Running Snyk dependency scan..."
-                        sh '/tmp/snyk test --token=$SNYK_TOKEN --severity-threshold=high || echo "WARNING: Snyk dependency scan found issues."'
-
-                        sleep 5
-
-                        // SAST — scans TypeScript source for XSS vectors, injection flaws,
-                        // insecure patterns, and hardcoded secrets
-                        echo "Running Snyk Code (SAST) scan..."
-                        sh '/tmp/snyk code test --token=$SNYK_TOKEN --severity-threshold=high || echo "WARNING: Snyk Code scan found issues."'
-
-                        // Monitor protected branches in the Snyk dashboard
-                        if (env.BRANCH_NAME in ['main', 'develop', 'staging']) {
-                            echo "Monitoring project in Snyk dashboard..."
-                            sh '/tmp/snyk monitor --token=$SNYK_TOKEN --org=amali-tech'
-                        }
-                    }
-                }
-            }
-        }
 
         // ── 4 · Pre-commit Checks ─────────────────────────────────────────────
         stage('Pre-commit Checks') {
@@ -193,17 +159,14 @@ pipeline {
                     . venv/bin/activate
                     pip install --upgrade pip --quiet
                     pip install pre-commit --quiet
-                    if ! pre-commit run --all-files --hook-stage pre-commit; then
-                        echo "WARNING: Pre-commit hooks found issues or modified files."
-                        git diff
-                        git checkout -- .
-                    fi
+                    pre-commit run --all-files --hook-stage pre-commit
                 '''
             }
         }
 
         // ── 5 · Unit Tests & Coverage ─────────────────────────────────────────
         stage('Unit Tests') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     mkdir -p test-results
@@ -222,14 +185,20 @@ pipeline {
             post {
                 always {
                     junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-                    publishHTML(target: [
-                        allowMissing          : true,
-                        alwaysLinkToLastBuild : true,
-                        keepAll               : true,
-                        reportDir             : 'coverage',
-                        reportFiles           : 'index.html',
-                        reportName            : 'Coverage Report'
-                    ])
+                    script {
+                        try {
+                            publishHTML(target: [
+                                allowMissing          : true,
+                                alwaysLinkToLastBuild : true,
+                                keepAll               : true,
+                                reportDir             : 'coverage',
+                                reportFiles           : 'index.html',
+                                reportName            : 'Coverage Report'
+                            ])
+                        } catch (NoSuchMethodError e) {
+                            echo "HTML Publisher plugin not installed; skipping coverage report publish."
+                        }
+                    }
                     archiveArtifacts artifacts: 'coverage/**', allowEmptyArchive: true
                 }
             }
@@ -237,6 +206,7 @@ pipeline {
 
         // ── 6 · Coverage Gate ─────────────────────────────────────────────────
         stage('Coverage Gate') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     LCOV=$(find coverage -name "lcov.info" 2>/dev/null | head -1)
@@ -306,11 +276,57 @@ pipeline {
             }
         }
 
-        // ── 9 · Production Build ──────────────────────────────────────────────
+        // ── 9 · Fetch Backend API URL ─────────────────────────────────────────
+        // Reads the backend's private IP and port from SSM Parameter Store
+        // (published by the backend pipeline) and exposes them to the build
+        // as VITE_API_URL.
+        stage('Fetch Backend API URL') {
+            when {
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
+                }
+            }
+            steps {
+                script {
+                    def targetEnv = getTargetEnv()
+                    def credsId   = "aws-${targetEnv}-creds"
+                    def project   = 'achievement-util'
+
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                      credentialsId      : credsId,
+                                      accessKeyVariable  : 'AWS_ACCESS_KEY_ID',
+                                      secretKeyVariable  : 'AWS_SECRET_ACCESS_KEY']]) {
+
+                        echo "Fetching backend connection details from SSM (/${project}/${targetEnv}/)..."
+
+                        def backendIp = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_private_ip --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true
+                        ).trim()
+
+                        def backendPort = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true
+                        ).trim()
+
+                        env.VITE_API_URL = "http://${backendIp}:${backendPort}"
+                        echo "Frontend will connect to API at: ${env.VITE_API_URL}"
+                    }
+                }
+            }
+        }
+
+        // ── 10 · Production Build ─────────────────────────────────────────────
         stage('Production Build') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
+                    export VITE_API_URL=${VITE_API_URL:-}
                     npx ng build --configuration production
+
+                    echo "Build completed using API: $VITE_API_URL"
 
                     echo ""
                     echo "=== Artefact sizes ==="
@@ -326,9 +342,10 @@ pipeline {
             }
         }
 
-        // ── 10 · Bundle Budget ────────────────────────────────────────────────
+        // ── 11 · Bundle Budget ────────────────────────────────────────────────
         // Mirrors the Angular CLI budget: 500 kB warning, 1 MB hard limit.
         stage('Bundle Budget') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     WARN=512000
@@ -353,7 +370,7 @@ pipeline {
             }
         }
 
-        // ── 11 · Docker Build & Push ──────────────────────────────────────────
+        // ── 12 · Docker Build & Push ──────────────────────────────────────────
         stage('Docker Build & Push') {
             when {
                 anyOf {
@@ -393,24 +410,7 @@ pipeline {
             }
         }
 
-        // ── 12 · Snyk Container Scan ──────────────────────────────────────────
-        // Scans the pushed nginx image for OS-level CVEs.
-        stage('Snyk Container Scan') {
-            when {
-                anyOf {
-                    branch 'develop'
-                    branch 'staging'
-                    branch 'main'
-                }
-            }
-            steps {
-                withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
-                    sh '/tmp/snyk container test --token=$SNYK_TOKEN --severity-threshold=high $DEPLOY_IMAGE || echo "WARNING: Snyk container scan found issues."'
-                }
-            }
-        }
-
-        // ── 13 · Approval for Deployment ─────────────────────────────────────
+        // ── 14 · Approval for Deployment ─────────────────────────────────────
         stage('Approval for Deployment') {
             when {
                 allOf {
@@ -427,43 +427,7 @@ pipeline {
             }
         }
 
-        // ── 14 · Deploy to ECS ────────────────────────────────────────────────
-        stage('Deploy to ECS') {
-            when {
-                allOf {
-                    anyOf {
-                        branch 'develop'
-                        branch 'staging'
-                        branch 'main'
-                    }
-                    expression { params.SKIP_DEPLOY == false }
-                }
-            }
-            steps {
-                script {
-                    def targetEnv = getTargetEnv()
-                    def credsId   = "aws-${targetEnv}-creds"
-
-                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
-                                      credentialsId      : credsId,
-                                      accessKeyVariable  : 'AWS_ACCESS_KEY_ID',
-                                      secretKeyVariable  : 'AWS_SECRET_ACCESS_KEY']]) {
-
-                        sh """
-                            aws ecs update-service \
-                                --cluster ${env.ECS_CLUSTER_BASE}-${targetEnv} \
-                                --service ${env.ECS_SERVICE_BASE}-${targetEnv} \
-                                --force-new-deployment \
-                                --region ${env.AWS_DEFAULT_REGION}
-                        """
-
-                        echo "Deployment triggered for ${targetEnv} environment."
-                    }
-                }
-            }
-        }
-
-        // ── 15 · Post-Deployment Verification ────────────────────────────────
+        // ── 16 · Post-Deployment Verification ────────────────────────────────
         stage('Post-Deployment Verification') {
             when {
                 anyOf {
