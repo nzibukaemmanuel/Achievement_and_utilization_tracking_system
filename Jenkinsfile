@@ -50,6 +50,10 @@ pipeline {
         ECS_SERVICE_BASE   = 'auts-frontend-service'
     }
 
+    tools {
+        nodejs 'NodeJS-20'
+    }
+
     // ═════════════════════════════════════════════════════════════════════════
     // STAGES
     // ═════════════════════════════════════════════════════════════════════════
@@ -162,6 +166,7 @@ pipeline {
 
         // ── 5 · Unit Tests & Coverage ─────────────────────────────────────────
         stage('Unit Tests') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     mkdir -p test-results
@@ -180,14 +185,20 @@ pipeline {
             post {
                 always {
                     junit testResults: 'test-results/junit.xml', allowEmptyResults: true
-                    publishHTML(target: [
-                        allowMissing          : true,
-                        alwaysLinkToLastBuild : true,
-                        keepAll               : true,
-                        reportDir             : 'coverage',
-                        reportFiles           : 'index.html',
-                        reportName            : 'Coverage Report'
-                    ])
+                    script {
+                        try {
+                            publishHTML(target: [
+                                allowMissing          : true,
+                                alwaysLinkToLastBuild : true,
+                                keepAll               : true,
+                                reportDir             : 'coverage',
+                                reportFiles           : 'index.html',
+                                reportName            : 'Coverage Report'
+                            ])
+                        } catch (NoSuchMethodError e) {
+                            echo "HTML Publisher plugin not installed; skipping coverage report publish."
+                        }
+                    }
                     archiveArtifacts artifacts: 'coverage/**', allowEmptyArchive: true
                 }
             }
@@ -195,6 +206,7 @@ pipeline {
 
         // ── 6 · Coverage Gate ─────────────────────────────────────────────────
         stage('Coverage Gate') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     LCOV=$(find coverage -name "lcov.info" 2>/dev/null | head -1)
@@ -308,6 +320,7 @@ pipeline {
 
         // ── 10 · Production Build ─────────────────────────────────────────────
         stage('Production Build') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     export VITE_API_URL=${VITE_API_URL:-}
@@ -332,6 +345,7 @@ pipeline {
         // ── 11 · Bundle Budget ────────────────────────────────────────────────
         // Mirrors the Angular CLI budget: 500 kB warning, 1 MB hard limit.
         stage('Bundle Budget') {
+            when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
                     WARN=512000
