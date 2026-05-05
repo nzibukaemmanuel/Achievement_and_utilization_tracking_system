@@ -32,7 +32,8 @@ repos:
       - id: branch-naming-check
         name: Branch naming check
         language: system
-        entry: bash -c '
+        entry: |
+          bash -c '
           BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
           PATTERN="^(main|develop|staging)$|^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)\/.*"
           if ! [[ "$BRANCH_NAME" =~ $PATTERN ]]; then
@@ -46,15 +47,15 @@ repos:
       - id: commit-msg-check
         name: Commit message check
         language: system
-        entry: bash -c '
-          COMMIT_MSG=$(cat $1)
+        entry: |
+          bash -c '
+          COMMIT_MSG=$(cat "$1")
           PATTERN="^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|/).{1,150}$"
           if ! [[ "$COMMIT_MSG" =~ $PATTERN ]] && ! [[ "$COMMIT_MSG" =~ ^Merge\ branch ]]; then
             echo "ERROR: Invalid commit message format: \"$COMMIT_MSG\""
             echo "Expected: type(scope): description  (e.g. feat: add login page)"
             exit 1
-          fi'
-        args: [$1]
+          fi' --
         stages: [commit-msg]
 
   # ── Prettier (formatting) ────────────────────────────────────────────────────
