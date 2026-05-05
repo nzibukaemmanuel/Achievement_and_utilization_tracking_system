@@ -8,7 +8,7 @@
     "strictBindCallApply": true,
     "strictPropertyInitialization": true,
 
-    "types": ["jest", "node"],
+    "types": ["node"],
 
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
