@@ -17,7 +17,7 @@
 //   aws-prod-creds          — AWS credentials : prod account
 //
 // Required Jenkins global tools  (Manage Jenkins → Global Tool Configuration):
-//   NodeJS installation named "NodeJS-20"
+//   NodeJS installation named "node20"
 //   Maven  installation named "maven"
 //
 // Required Jenkins system config  (Manage Jenkins → Configure System):
@@ -51,7 +51,7 @@ pipeline {
     }
 
     tools {
-        nodejs 'NodeJS-20'
+        nodejs 'node20'
     }
 
     // ═════════════════════════════════════════════════════════════════════════
