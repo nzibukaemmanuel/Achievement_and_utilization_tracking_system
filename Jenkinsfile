@@ -18,7 +18,7 @@
 //
 // Required Jenkins global tools  (Manage Jenkins → Global Tool Configuration):
 //   NodeJS installation named "node20"
-//   Maven  installation named "maven"
+//   SonarQube Scanner installation named "SonarScanner"
 //
 // Required Jenkins system config  (Manage Jenkins → Configure System):
 //   SonarQube server (default / unnamed) with URL + auth token
@@ -242,20 +242,23 @@ pipeline {
         // Coverage report from stage 5 is on disk and imported automatically.
         stage('SonarQube Analysis') {
             when {
-                anyOf {
-                    branch 'develop'
-                    branch 'staging'
-                    branch 'main'
-                    changeRequest()
+                allOf {
+                    expression { fileExists('angular.json') }
+                    anyOf {
+                        branch 'develop'
+                        branch 'staging'
+                        branch 'main'
+                        changeRequest()
+                    }
                 }
             }
             steps {
                 script {
-                    def mvn = tool 'maven'
+                    def scannerHome = tool 'SonarScanner'
                     withSonarQubeEnv() {
-                        sh "${mvn}/bin/mvn clean verify sonar:sonar " +
+                        sh "${scannerHome}/bin/sonar-scanner " +
                            "-Dsonar.projectKey=Amali-Tech_achievement-utilization-tracking-frontend_863e5093-b6ca-4a21-93a4-6b8cc3e24092 " +
-                           "-Dsonar.projectName='achievement-utilization-tracking-frontend'"
+                           "-Dsonar.projectName=achievement-utilization-tracking-frontend"
                     }
                 }
             }
