@@ -427,7 +427,6 @@ pipeline {
             }
         }
 
-       
         // ── 16 · Post-Deployment Verification ────────────────────────────────
         stage('Post-Deployment Verification') {
             when {
