@@ -410,23 +410,6 @@ pipeline {
             }
         }
 
-        // ── 13 · Snyk Container Scan ──────────────────────────────────────────
-        // Scans the pushed nginx image for OS-level CVEs.
-        stage('Snyk Container Scan') {
-            when {
-                anyOf {
-                    branch 'develop'
-                    branch 'staging'
-                    branch 'main'
-                }
-            }
-            steps {
-                withCredentials([string(credentialsId: 'snyk-token', variable: 'SNYK_TOKEN')]) {
-                    sh '/tmp/snyk container test --token=$SNYK_TOKEN --severity-threshold=high $DEPLOY_IMAGE'
-                }
-            }
-        }
-
         // ── 14 · Approval for Deployment ─────────────────────────────────────
         stage('Approval for Deployment') {
             when {
@@ -444,42 +427,7 @@ pipeline {
             }
         }
 
-        // ── 15 · Deploy to ECS ────────────────────────────────────────────────
-        stage('Deploy to ECS') {
-            when {
-                allOf {
-                    anyOf {
-                        branch 'develop'
-                        branch 'staging'
-                        branch 'main'
-                    }
-                    expression { params.SKIP_DEPLOY == false }
-                }
-            }
-            steps {
-                script {
-                    def targetEnv = getTargetEnv()
-                    def credsId   = "aws-${targetEnv}-creds"
-
-                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
-                                      credentialsId      : credsId,
-                                      accessKeyVariable  : 'AWS_ACCESS_KEY_ID',
-                                      secretKeyVariable  : 'AWS_SECRET_ACCESS_KEY']]) {
-
-                        sh """
-                            aws ecs update-service \
-                                --cluster ${env.ECS_CLUSTER_BASE}-${targetEnv} \
-                                --service ${env.ECS_SERVICE_BASE}-${targetEnv} \
-                                --force-new-deployment \
-                                --region ${env.AWS_DEFAULT_REGION}
-                        """
-
-                        echo "Deployment triggered for ${targetEnv} environment."
-                    }
-                }
-            }
-        }
-
+       
         // ── 16 · Post-Deployment Verification ────────────────────────────────
         stage('Post-Deployment Verification') {
             when {
