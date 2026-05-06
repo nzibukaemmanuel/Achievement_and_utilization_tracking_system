@@ -36,7 +36,15 @@
         </p>
       </div>
 
-      <auts-auth-sso-button class="w-full" (loginClick)="onSsoSignIn()" />
+      <button
+        type="button"
+        class="flex w-full items-center justify-center gap-2 rounded-lg bg-brandDarkBlue px-5 py-2.5 font-inter text-sm font-medium leading-normal text-brandBase-50 transition-colors duration-150 hover:bg-brandDarkBlue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange"
+        aria-label="Sign in with Microsoft"
+        (click)="onSsoSignIn()"
+      >
+        <auts-image src="/microsoft-logo.svg" alt="" [width]="20" [height]="20" cssClass="h-5 w-5" />
+        <span>Sign in with Microsoft</span>
+      </button>
     </section>
   </div>
 </main>

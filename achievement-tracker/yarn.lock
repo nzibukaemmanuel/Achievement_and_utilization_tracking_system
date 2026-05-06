@@ -4732,6 +4732,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@types/js-cookie@npm:^3.0.6":
+  version: 3.0.6
+  resolution: "@types/js-cookie@npm:3.0.6"
+  checksum: 10c0/173afaf5ea9d86c22395b9d2a00b6adb0006dcfef165d6dcb0395cdc32f5a5dcf9c3c60f97194119963a15849b8f85121e1ae730b03e40bc0c29b84396ba22f9
+  languageName: node
+  linkType: hard
+
 "@types/json-schema@npm:*, @types/json-schema@npm:^7.0.15, @types/json-schema@npm:^7.0.9":
   version: 7.0.15
   resolution: "@types/json-schema@npm:7.0.15"
@@ -5551,6 +5558,7 @@ __metadata:
     "@commitlint/config-conventional": "npm:17.8.0"
     "@ngrx/signals": "npm:^21.1.0"
     "@tailwindcss/postcss": "npm:^4.0.0"
+    "@types/js-cookie": "npm:^3.0.6"
     "@types/node": "npm:^22"
     "@typescript-eslint/eslint-plugin": "npm:7.11.0"
     "@typescript-eslint/parser": "npm:7.11.0"
@@ -5560,9 +5568,9 @@ __metadata:
     dompurify: "npm:^3.4.1"
     eslint: "npm:8.57.1"
     graphql: "npm:^16.13.2"
+    js-cookie: "npm:^3.0.5"
     jsdom: "npm:^28.0.0"
     lucide-angular: "npm:^1.0.0"
-    ngx-cookie-service: "npm:^21.3.1"
     prettier: "npm:^3.8.1"
     rxjs: "npm:~7.8.0"
     tailwindcss: "npm:^4.0.0"
@@ -8762,6 +8770,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"js-cookie@npm:^3.0.5":
+  version: 3.0.5
+  resolution: "js-cookie@npm:3.0.5"
+  checksum: 10c0/04a0e560407b4489daac3a63e231d35f4e86f78bff9d792011391b49c59f721b513411cd75714c418049c8dc9750b20fcddad1ca5a2ca616c3aca4874cce5b3a
+  languageName: node
+  linkType: hard
+
 "js-tokens@npm:^4.0.0":
   version: 4.0.0
   resolution: "js-tokens@npm:4.0.0"
@@ -9766,18 +9781,6 @@ __metadata:
   version: 2.6.2
   resolution: "neo-async@npm:2.6.2"
   checksum: 10c0/c2f5a604a54a8ec5438a342e1f356dff4bc33ccccdb6dc668d94fe8e5eccfc9d2c2eea6064b0967a767ba63b33763f51ccf2cd2441b461a7322656c1f06b3f5d
-  languageName: node
-  linkType: hard
-
-"ngx-cookie-service@npm:^21.3.1":
-  version: 21.3.1
-  resolution: "ngx-cookie-service@npm:21.3.1"
-  dependencies:
-    tslib: "npm:^2.8.1"
-  peerDependencies:
-    "@angular/common": ^21.0.0
-    "@angular/core": ^21.0.0
-  checksum: 10c0/5d1d60dfa8b92b7b2b569100e47dfa9dc9bac19976994d28117de405e5570b5610ba10b751572e94011aaa3f6ed5e594fc303da09961b71257ef161bfd24dc6e
   languageName: node
   linkType: hard
 

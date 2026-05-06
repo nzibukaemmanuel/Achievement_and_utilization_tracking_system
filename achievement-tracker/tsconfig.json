@@ -25,12 +25,11 @@
     "isolatedModules": true,
     "importHelpers": true,
     "experimentalDecorators": true,
-    "baseUrl": ".",
     "paths": {
-      "@core/*": ["src/app/core/*"],
-      "@features/*": ["src/app/features/*"],
-      "@shared/*": ["src/app/shared/*"],
-      "@environments/*": ["src/environments/*"]
+      "@core/*": ["./src/app/core/*"],
+      "@features/*": ["./src/app/features/*"],
+      "@shared/*": ["./src/app/shared/*"],
+      "@environments/*": ["./src/environments/*"]
     }
   },
   "angularCompilerOptions": {
@@ -38,5 +37,10 @@
     "strictInjectionParameters": true,
     "strictInputAccessModifiers": true,
     "enableI18nLegacyMessageIdFormat": false
-  }
+  },
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.spec.json" }
+  ]
 }

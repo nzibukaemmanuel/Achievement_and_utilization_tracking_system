@@ -1,11 +1,10 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { AuthService } from '@core/services/auth.service';
 import { AppImageComponent } from '@shared/components/app-image.component';
-import { AuthSsoButtonComponent } from '@features/auth/components/auth-sso-button.component';
 
 @Component({
   selector: 'auts-sign-in-page',
-  imports: [AppImageComponent, AuthSsoButtonComponent],
+  imports: [AppImageComponent],
   templateUrl: './sign-in-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

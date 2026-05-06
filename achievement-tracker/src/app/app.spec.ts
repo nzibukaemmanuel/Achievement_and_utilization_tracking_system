@@ -2,14 +2,13 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { CookieService } from 'ngx-cookie-service';
 import { routes } from './app.routes';
 import { SignInPageComponent } from './features/auth/pages/sign-in/sign-in-page.component';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      providers: [provideRouter(routes), provideHttpClient(), CookieService],
+      providers: [provideRouter(routes), provideHttpClient()],
     }).compileComponents();
   });
 

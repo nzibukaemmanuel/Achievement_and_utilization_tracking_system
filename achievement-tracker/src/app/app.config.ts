@@ -6,7 +6,6 @@ import {
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter, Router } from '@angular/router';
-import { CookieService } from 'ngx-cookie-service';
 
 import { routes } from './app.routes';
 import { AppConfigService } from '@core/services/app-config.service';
@@ -18,7 +17,6 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
-    CookieService,
     provideAppInitializer(() => {
       const config = inject(AppConfigService);
       const auth = inject(AuthService);
