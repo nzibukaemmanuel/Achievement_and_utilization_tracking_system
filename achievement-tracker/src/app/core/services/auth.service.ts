@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import Cookies from 'js-cookie';
+import { jwtDecode } from 'jwt-decode';
 import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { AppConfigService } from '@core/services/app-config.service';
 import type { LoginTokenResponse } from '@core/types/auth.types';
@@ -14,11 +15,10 @@ const SSO_REFRESH_TOKEN_PATH = '/refresh-token';
 const COOKIE_APP_TOKEN = 'app-token';
 const COOKIE_LOGIN_HINT = 'login-hint';
 const COOKIE_REFRESH_TOKEN = 'ms-refresh-token';
-const COOKIE_EXPIRES = 'expires';
 
 const EXPIRY_SKEW_MS = 30_000;
 const LOGIN_HINT_LIFETIME_MS = 24 * 60 * 60 * 1000;
-const DEFAULT_LANDING_PATH = '/dashboard';
+const REFRESH_TOKEN_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -34,9 +34,10 @@ export class AuthService {
   }
 
   public get isAuthenticated(): boolean {
-    if (!Cookies.get(COOKIE_APP_TOKEN)) return false;
-    const expiresAtMs = this.coerceExpiresAtMs(Cookies.get(COOKIE_EXPIRES));
-    if (expiresAtMs === null) return true;
+    const token = Cookies.get(COOKIE_APP_TOKEN);
+    if (!token) return false;
+    const expiresAtMs = this.getTokenExpiryMs(token);
+    if (expiresAtMs === null) return false;
     return Date.now() < expiresAtMs - EXPIRY_SKEW_MS;
   }
 
@@ -44,9 +45,6 @@ export class AuthService {
     window.location.href = `${this.config.ssoBaseUrl}${SSO_LOGIN_PATH}`;
   }
 
-  // Spec docs say POST; the inline React example in the same docs uses GET.
-  // Keeping POST until verified end-to-end (SSO team currently unreachable).
-  // If this 405s in production, swap `post` -> `get`.
   public fetchToken(): Observable<LoginTokenResponse> {
     const url = `${this.config.ssoBaseUrl}${SSO_LOGIN_TOKEN_PATH}`;
     return this.http.post<LoginTokenResponse>(url, null, { withCredentials: true });
@@ -86,7 +84,7 @@ export class AuthService {
       return;
     }
 
-    await this.safeNavigateToLogin();
+    this.login();
   }
 
   public logout(options?: { account?: string; redirectUrl?: string }): void {
@@ -95,7 +93,7 @@ export class AuthService {
 
     const loginHint = Cookies.get(COOKIE_LOGIN_HINT);
     const account = options?.account ?? loginHint;
-    const redirectUrl = options?.redirectUrl ?? `${window.location.origin}/login`;
+    const redirectUrl = options?.redirectUrl ?? `${window.location.origin}/`;
 
     this.clearAuth();
 
@@ -108,10 +106,10 @@ export class AuthService {
   }
 
   private tryStoreTokens(tokens: LoginTokenResponse): boolean {
-    const expiresAtMs = this.coerceExpiresAtMs(tokens.expires_at);
-    if (!tokens.app_token || expiresAtMs === null) {
-      return false;
-    }
+    if (!tokens.app_token) return false;
+
+    const expiresAtMs = this.getTokenExpiryMs(tokens.app_token);
+    if (expiresAtMs === null) return false;
 
     const secure = window.location.protocol === 'https:';
     const sameSite: 'Lax' | 'None' = secure ? 'None' : 'Lax';
@@ -119,12 +117,12 @@ export class AuthService {
     const baseAttrs = { path: '/', secure, sameSite } as const;
 
     Cookies.set(COOKIE_APP_TOKEN, tokens.app_token, { ...baseAttrs, expires: tokenExpiry });
-    Cookies.set(COOKIE_EXPIRES, String(tokens.expires_at), { ...baseAttrs, expires: tokenExpiry });
 
     if (tokens.ms_refresh_token) {
+      const refreshExpiry = new Date(Date.now() + REFRESH_TOKEN_LIFETIME_MS);
       Cookies.set(COOKIE_REFRESH_TOKEN, tokens.ms_refresh_token, {
         ...baseAttrs,
-        expires: tokenExpiry,
+        expires: refreshExpiry,
       });
     }
 
@@ -143,42 +141,25 @@ export class AuthService {
     Cookies.remove(COOKIE_APP_TOKEN, { path: '/' });
     Cookies.remove(COOKIE_LOGIN_HINT, { path: '/' });
     Cookies.remove(COOKIE_REFRESH_TOKEN, { path: '/' });
-    Cookies.remove(COOKIE_EXPIRES, { path: '/' });
   }
 
   private async handlePostLoginRedirect(): Promise<void> {
-    if (!window.location.pathname.startsWith('/login')) {
-      return;
-    }
-    const params = new URLSearchParams(window.location.search);
-    const returnTo = params.get('return_to');
-    const target = returnTo || DEFAULT_LANDING_PATH;
+    const returnTo = new URLSearchParams(window.location.search).get('return_to');
+    if (!returnTo) return;
     try {
-      await this.router.navigateByUrl(target);
+      await this.router.navigateByUrl(returnTo);
     } catch {
-      window.location.href = target;
+      window.location.href = returnTo;
     }
   }
 
-  private coerceExpiresAtMs(expiresAt: string | number | null | undefined): number | null {
-    if (expiresAt === undefined || expiresAt === null || expiresAt === '') {
+  private getTokenExpiryMs(token: string): number | null {
+    try {
+      const { exp } = jwtDecode<{ exp?: number }>(token);
+      return typeof exp === 'number' ? exp * 1000 : null;
+    } catch {
       return null;
     }
-    const numeric = typeof expiresAt === 'number' ? expiresAt : Number(expiresAt);
-    if (!Number.isFinite(numeric)) {
-      return null;
-    }
-    return numeric > 1_000_000_000_000 ? numeric : numeric * 1000;
   }
 
-  private async safeNavigateToLogin(): Promise<void> {
-    try {
-      if (this.router.url === '/login') {
-        return;
-      }
-      await this.router.navigateByUrl('/login');
-    } catch {
-      window.location.href = '/login';
-    }
-  }
 }

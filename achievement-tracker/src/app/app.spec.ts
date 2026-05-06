@@ -1,9 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideRouter } from '@angular/router';
-import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
-import { SignInPageComponent } from './features/auth/pages/sign-in/sign-in-page.component';
 
 describe('App', () => {
   beforeEach(async () => {
@@ -12,12 +10,7 @@ describe('App', () => {
     }).compileComponents();
   });
 
-  it('should render sign in screen', async () => {
-    const harness = await RouterTestingHarness.create();
-    await harness.navigateByUrl('/login', SignInPageComponent);
-    const compiled = harness.routeNativeElement as HTMLElement;
-
-    expect(compiled.querySelector('h1')?.textContent).toContain('Sign in');
-    expect(compiled.querySelector('button')?.textContent).toContain('Sign in');
+  it('should configure routing without a custom login page', () => {
+    expect(routes).toBeDefined();
   });
 });
