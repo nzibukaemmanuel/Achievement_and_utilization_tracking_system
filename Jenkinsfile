@@ -44,7 +44,7 @@ pipeline {
         NODE_VERSION      = '20'
         NODE_OPTIONS      = '--max-old-space-size=4096'
         COVERAGE_THRESHOLD = '70'
-        AWS_DEFAULT_REGION = 'us-east-1'
+        AWS_DEFAULT_REGION = 'eu-west-1'
         ECR_REPO_BASE      = 'auts-frontend'
         SSM_PROJECT        = 'achievement-util'
     }
