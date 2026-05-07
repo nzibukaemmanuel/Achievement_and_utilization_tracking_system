@@ -34,8 +34,13 @@ LABEL org.opencontainers.image.title="Achievement Utilization Tracking Frontend"
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
-# Replace default nginx site config with our SPA config
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# SPA + reverse-proxy config. The official nginx image's entrypoint runs
+# envsubst on /etc/nginx/templates/*.template at startup, rendering them to
+# /etc/nginx/conf.d/. NGINX_ENVSUBST_FILTER restricts substitution to our
+# BACKEND_* env vars so nginx's own $variables (e.g. $host, $uri) are left
+# alone.
+COPY nginx.conf.template /etc/nginx/templates/default.conf.template
+ENV NGINX_ENVSUBST_FILTER="^BACKEND_"
 
 # Copy Angular build output from Stage 1.
 # Angular 16 outputs to:  dist/<app-name>/
