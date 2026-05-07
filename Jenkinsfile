@@ -72,31 +72,37 @@ pipeline {
         // ── 2 · Code Quality ──────────────────────────────────────────────────
         // Prettier format, ESLint, and TypeScript strict check run in parallel.
         // Non-fatal so a formatter diff does not block security or test stages.
-        // Skipped until an Angular project is present in the workspace.
+        // Angular project lives in achievement-tracker/ subfolder.
         stage('Code Quality') {
-            when { expression { fileExists('angular.json') } }
+            when { expression { fileExists('achievement-tracker/angular.json') } }
             parallel {
 
                 stage('Prettier') {
                     steps {
-                        sh '''
-                            npx prettier \
-                                --check "src/**/*.{ts,html,scss,css}" \
-                                --log-level warn \
-                            || echo "WARNING: Prettier found formatting issues — run: npx prettier --write ."
-                        '''
+                        dir('achievement-tracker') {
+                            sh '''
+                                npx prettier \
+                                    --check "src/**/*.{ts,html,scss,css}" \
+                                    --log-level warn \
+                                || echo "WARNING: Prettier found formatting issues — run: npx prettier --write ."
+                            '''
+                        }
                     }
                 }
 
                 stage('ESLint') {
                     steps {
-                        sh 'npm run lint || echo "WARNING: ESLint found issues."'
+                        dir('achievement-tracker') {
+                            sh 'npm run lint || echo "WARNING: ESLint found issues."'
+                        }
                     }
                 }
 
                 stage('TypeScript Strict Check') {
                     steps {
-                        sh 'npx tsc --noEmit || echo "WARNING: TypeScript type errors found."'
+                        dir('achievement-tracker') {
+                            sh 'npx tsc --noEmit || echo "WARNING: TypeScript type errors found."'
+                        }
                     }
                 }
 
@@ -176,32 +182,34 @@ pipeline {
 
         // ── 5 · Unit Tests & Coverage ─────────────────────────────────────────
         stage('Unit Tests') {
-            when { expression { fileExists('angular.json') } }
+            when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                sh '''
-                    mkdir -p test-results
+                dir('achievement-tracker') {
+                    sh '''
+                        mkdir -p test-results
 
-                    # Angular 21 wraps Vitest via @angular/build:unit-test.
-                    # --run       → single-pass, no watch mode
-                    # --coverage  → generates coverage/lcov.info (consumed by SonarQube)
-                    npm test -- \
-                        --run \
-                        --coverage \
-                        --reporter=verbose \
-                        --reporter=junit \
-                        --outputFile.junit=test-results/junit.xml
-                '''
+                        # Angular 21 wraps Vitest via @angular/build:unit-test.
+                        # --run       → single-pass, no watch mode
+                        # --coverage  → generates coverage/lcov.info (consumed by SonarQube)
+                        npm test -- \
+                            --run \
+                            --coverage \
+                            --reporter=verbose \
+                            --reporter=junit \
+                            --outputFile.junit=test-results/junit.xml
+                    '''
+                }
             }
             post {
                 always {
-                    junit testResults: 'test-results/junit.xml', allowEmptyResults: true
+                    junit testResults: 'achievement-tracker/test-results/junit.xml', allowEmptyResults: true
                     script {
                         try {
                             publishHTML(target: [
                                 allowMissing          : true,
                                 alwaysLinkToLastBuild : true,
                                 keepAll               : true,
-                                reportDir             : 'coverage',
+                                reportDir             : 'achievement-tracker/coverage',
                                 reportFiles           : 'index.html',
                                 reportName            : 'Coverage Report'
                             ])
@@ -209,49 +217,54 @@ pipeline {
                             echo "HTML Publisher plugin not installed; skipping coverage report publish."
                         }
                     }
-                    archiveArtifacts artifacts: 'coverage/**', allowEmptyArchive: true
+                    archiveArtifacts artifacts: 'achievement-tracker/coverage/**', allowEmptyArchive: true
                 }
             }
         }
 
         // ── 6 · Coverage Gate ─────────────────────────────────────────────────
         stage('Coverage Gate') {
-            when { expression { fileExists('angular.json') } }
+            when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                sh '''
-                    LCOV=$(find coverage -name "lcov.info" 2>/dev/null | head -1)
-                    if [ -z "$LCOV" ]; then
-                        echo "ERROR: No lcov.info found — coverage was not generated."
-                        exit 1
-                    fi
+                dir('achievement-tracker') {
+                    sh '''
+                        LCOV=$(find coverage -name "lcov.info" 2>/dev/null | head -1)
+                        if [ -z "$LCOV" ]; then
+                            echo "ERROR: No lcov.info found — coverage was not generated."
+                            exit 1
+                        fi
 
-                    TOTAL=$(grep -E "^LF:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
-                    HIT=$(grep   -E "^LH:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
+                        TOTAL=$(grep -E "^LF:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
+                        HIT=$(grep   -E "^LH:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
 
-                    if [ "$TOTAL" -eq 0 ]; then
-                        echo "ERROR: Zero coverable lines found."
-                        exit 1
-                    fi
+                        if [ "$TOTAL" -eq 0 ]; then
+                            echo "ERROR: Zero coverable lines found."
+                            exit 1
+                        fi
 
-                    PCT=$(echo "scale=2; $HIT * 100 / $TOTAL" | bc)
-                    echo "Line coverage: ${PCT}%  (minimum: ${COVERAGE_THRESHOLD}%)"
+                        PCT=$(echo "scale=2; $HIT * 100 / $TOTAL" | bc)
+                        echo "Line coverage: ${PCT}%  (minimum: ${COVERAGE_THRESHOLD}%)"
 
-                    if [ "$(echo "$PCT < ${COVERAGE_THRESHOLD}" | bc -l)" -eq 1 ]; then
-                        echo "FAIL: ${PCT}% is below the required ${COVERAGE_THRESHOLD}%."
-                        exit 1
-                    fi
-                    echo "PASS: Coverage meets threshold."
-                '''
+                        if [ "$(echo "$PCT < ${COVERAGE_THRESHOLD}" | bc -l)" -eq 1 ]; then
+                            echo "FAIL: ${PCT}% is below the required ${COVERAGE_THRESHOLD}%."
+                            exit 1
+                        fi
+                        echo "PASS: Coverage meets threshold."
+                    '''
+                }
             }
         }
 
         // ── 7 · SonarQube Analysis ────────────────────────────────────────────
         // Runs on protected branches and all pull requests.
         // Coverage report from stage 5 is on disk and imported automatically.
+        // sonar-project.properties (at repo root) points sonar.sources at
+        // achievement-tracker/src and the lcov path at achievement-tracker/coverage,
+        // so the scanner is invoked from the workspace root.
         stage('SonarQube Analysis') {
             when {
                 allOf {
-                    expression { fileExists('angular.json') }
+                    expression { fileExists('achievement-tracker/angular.json') }
                     anyOf {
                         branch 'develop'
                         branch 'staging'
@@ -276,7 +289,7 @@ pipeline {
         stage('Quality Gate') {
             when {
                 allOf {
-                    expression { fileExists('angular.json') }
+                    expression { fileExists('achievement-tracker/angular.json') }
                     anyOf {
                         branch 'main'
                         branch 'develop'
@@ -337,26 +350,28 @@ pipeline {
 
         // ── 10 · Production Build ─────────────────────────────────────────────
         stage('Production Build') {
-            when { expression { fileExists('angular.json') } }
+            when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                sh '''
-                    # Browser hits /api on the same origin; nginx proxies to the
-                    # private-subnet backend. No backend IP is baked into the bundle.
-                    export VITE_API_URL=/api
-                    npx ng build --configuration production
+                dir('achievement-tracker') {
+                    sh '''
+                        # Browser hits /api on the same origin; nginx proxies to the
+                        # private-subnet backend. No backend IP is baked into the bundle.
+                        export VITE_API_URL=/api
+                        npx ng build --configuration production
 
-                    echo "Build completed using API: $VITE_API_URL"
+                        echo "Build completed using API: $VITE_API_URL"
 
-                    echo ""
-                    echo "=== Artefact sizes ==="
-                    du -sh dist/
-                    find dist/ -name "*.js"  ! -name "*.map" -exec du -sh {} \\; | sort -rh | head -15
-                    find dist/ -name "*.css"                 -exec du -sh {} \\; | sort -rh | head -5
-                '''
+                        echo ""
+                        echo "=== Artefact sizes ==="
+                        du -sh dist/
+                        find dist/ -name "*.js"  ! -name "*.map" -exec du -sh {} \\; | sort -rh | head -15
+                        find dist/ -name "*.css"                 -exec du -sh {} \\; | sort -rh | head -5
+                    '''
+                }
             }
             post {
                 success {
-                    archiveArtifacts artifacts: 'dist/**/*', fingerprint: true
+                    archiveArtifacts artifacts: 'achievement-tracker/dist/**/*', fingerprint: true
                 }
             }
         }
@@ -364,28 +379,30 @@ pipeline {
         // ── 11 · Bundle Budget ────────────────────────────────────────────────
         // Mirrors the Angular CLI budget: 500 kB warning, 1 MB hard limit.
         stage('Bundle Budget') {
-            when { expression { fileExists('angular.json') } }
+            when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                sh '''
-                    WARN=512000
-                    HARD=1048576
-                    FAIL=0
+                dir('achievement-tracker') {
+                    sh '''
+                        WARN=512000
+                        HARD=1048576
+                        FAIL=0
 
-                    for JS in $(find dist/ -name "main*.js" ! -name "*.map" 2>/dev/null); do
-                        SIZE=$(stat -f%z "$JS" 2>/dev/null || stat -c%s "$JS")
-                        echo "$(basename $JS)  →  ${SIZE} bytes"
-                        if   [ "$SIZE" -gt "$HARD" ]; then
-                            echo "  ERROR: exceeds 1 MB hard limit"
-                            FAIL=1
-                        elif [ "$SIZE" -gt "$WARN" ]; then
-                            echo "  WARN:  exceeds 500 kB — consider lazy-loading"
-                        else
-                            echo "  OK"
-                        fi
-                    done
+                        for JS in $(find dist/ -name "main*.js" ! -name "*.map" 2>/dev/null); do
+                            SIZE=$(stat -f%z "$JS" 2>/dev/null || stat -c%s "$JS")
+                            echo "$(basename $JS)  →  ${SIZE} bytes"
+                            if   [ "$SIZE" -gt "$HARD" ]; then
+                                echo "  ERROR: exceeds 1 MB hard limit"
+                                FAIL=1
+                            elif [ "$SIZE" -gt "$WARN" ]; then
+                                echo "  WARN:  exceeds 500 kB — consider lazy-loading"
+                            else
+                                echo "  OK"
+                            fi
+                        done
 
-                    exit $FAIL
-                '''
+                        exit $FAIL
+                    '''
+                }
             }
         }
 
