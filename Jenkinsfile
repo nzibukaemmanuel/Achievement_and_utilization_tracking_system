@@ -206,14 +206,10 @@ pipeline {
                         mkdir -p test-results
 
                         # Angular 21 wraps Vitest via @angular/build:unit-test.
-                        # --run       → single-pass, no watch mode
-                        # --coverage  → generates coverage/lcov.info (consumed by SonarQube)
-                        npm test -- \
-                            --run \
-                            --coverage \
-                            --reporter=verbose \
-                            --reporter=junit \
-                            --outputFile.junit=test-results/junit.xml
+                        # The builder only accepts its own kebab-case options;
+                        # vitest reporters/outputFile are configured in
+                        # vitest.config.ts so JUnit + lcov land on disk.
+                        npx ng test --no-watch --code-coverage
                     '''
                 }
             }
