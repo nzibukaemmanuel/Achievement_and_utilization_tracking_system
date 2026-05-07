@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Jenkins Declarative Pipeline
 // App  : achievement-utilization-tracking-frontend (Angular · Vitest · nginx)
-// Node : 20   |   Registry: AWS ECR   |   Deploy target: AWS ECS
+// Node : 20   |   Registry: AWS ECR   |   Deploy target: AWS EC2
 //
 // Required Jenkins plugins:
 //   Pipeline, NodeJS, Docker Pipeline, AnsiColor, Timestamper,
@@ -37,7 +37,7 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip deployment to ECS')
+        booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip deployment to EC2')
     }
 
     environment {
@@ -46,8 +46,7 @@ pipeline {
         COVERAGE_THRESHOLD = '70'
         AWS_DEFAULT_REGION = 'us-east-1'
         ECR_REPO_BASE      = 'auts-frontend'
-        ECS_CLUSTER_BASE   = 'auts-cluster'
-        ECS_SERVICE_BASE   = 'auts-frontend-service'
+        SSM_PROJECT        = 'achievement-util'
     }
 
     tools {
@@ -156,12 +155,21 @@ pipeline {
                 }
 
                 // Pre-commit hooks (Prettier, ESLint fixers, end-of-file, etc.)
+                // Prefer an isolated venv. Fall back to a --user install when
+                // python3-venv is missing on the agent (PEP 668 systems need
+                // --break-system-packages for user installs into the system Python).
                 sh '''
-                    python3 -m venv venv
-                    . venv/bin/activate
-                    pip install --upgrade pip --quiet
-                    pip install pre-commit --quiet
-                    pre-commit run --all-files --hook-stage pre-commit
+                    if python3 -m venv venv 2>/dev/null; then
+                        . venv/bin/activate
+                        pip install --upgrade pip --quiet
+                        pip install pre-commit --quiet
+                        PRECOMMIT=pre-commit
+                    else
+                        echo "python3-venv unavailable; using --user install"
+                        python3 -m pip install --user --break-system-packages --quiet pre-commit
+                        PRECOMMIT="$(python3 -m site --user-base)/bin/pre-commit"
+                    fi
+                    "$PRECOMMIT" run --all-files --hook-stage pre-commit
                 '''
             }
         }
@@ -284,11 +292,13 @@ pipeline {
             }
         }
 
-        // ── 9 · Fetch Backend API URL ─────────────────────────────────────────
+        // ── 9 · Fetch Backend Endpoint ────────────────────────────────────────
         // Reads the backend's private IP and port from SSM Parameter Store
-        // (published by the backend pipeline) and exposes them to the build
-        // as VITE_API_URL.
-        stage('Fetch Backend API URL') {
+        // (published by the backend pipeline). The backend lives in a private
+        // subnet, so the browser can't reach it directly — instead, nginx on
+        // the frontend EC2 reverse-proxies /api/* to BACKEND_HOST:BACKEND_PORT.
+        // These values are injected into the running container at deploy time.
+        stage('Fetch Backend Endpoint') {
             when {
                 anyOf {
                     branch 'develop'
@@ -300,7 +310,7 @@ pipeline {
                 script {
                     def targetEnv = getTargetEnv()
                     def credsId   = "aws-${targetEnv}-creds"
-                    def project   = 'achievement-util'
+                    def project   = env.SSM_PROJECT
 
                     withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
                                       credentialsId      : credsId,
@@ -309,18 +319,17 @@ pipeline {
 
                         echo "Fetching backend connection details from SSM (/${project}/${targetEnv}/)..."
 
-                        def backendIp = sh(
+                        env.BACKEND_HOST = sh(
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_private_ip --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true
                         ).trim()
 
-                        def backendPort = sh(
+                        env.BACKEND_PORT = sh(
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true
                         ).trim()
 
-                        env.VITE_API_URL = "http://${backendIp}:${backendPort}"
-                        echo "Frontend will connect to API at: ${env.VITE_API_URL}"
+                        echo "nginx will proxy /api/* to ${env.BACKEND_HOST}:${env.BACKEND_PORT}"
                     }
                 }
             }
@@ -331,7 +340,9 @@ pipeline {
             when { expression { fileExists('angular.json') } }
             steps {
                 sh '''
-                    export VITE_API_URL=${VITE_API_URL:-}
+                    # Browser hits /api on the same origin; nginx proxies to the
+                    # private-subnet backend. No backend IP is baked into the bundle.
+                    export VITE_API_URL=/api
                     npx ng build --configuration production
 
                     echo "Build completed using API: $VITE_API_URL"
@@ -435,7 +446,112 @@ pipeline {
             }
         }
 
+        // ── 15 · Deploy to EC2 ───────────────────────────────────────────────
+        // Pulls the freshly pushed image onto the target EC2 host via SSM
+        // Run Command (no SSH). The IaC repo provisions the instance and
+        // publishes its instance-id + app port to SSM Parameter Store.
+        //
+        // Required EC2 prerequisites:
+        //   • IAM role: AmazonSSMManagedInstanceCore + ECR read
+        //   • Docker installed, SSM agent running
+        //
+        // Required SSM parameters (per env):
+        //   /<project>/<env>/frontend_ec2_instance_id
+        //   /<project>/<env>/frontend_app_port
+        stage('Deploy to EC2') {
+            when {
+                allOf {
+                    anyOf {
+                        branch 'develop'
+                        branch 'staging'
+                        branch 'main'
+                    }
+                    expression { params.SKIP_DEPLOY == false }
+                }
+            }
+            steps {
+                script {
+                    def targetEnv = getTargetEnv()
+                    def credsId   = "aws-${targetEnv}-creds"
+                    def project   = env.SSM_PROJECT
+
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                      credentialsId    : credsId,
+                                      accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                                      secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
+
+                        def instanceId = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_ec2_instance_id --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
+                        def appPort = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
+                        def registry  = env.DEPLOY_IMAGE.split('/')[0]
+                        def container = "auts-frontend-${targetEnv}"
+
+                        // Script executed on the EC2 host by SSM agent.
+                        // BACKEND_HOST/PORT are read by nginx envsubst at container
+                        // start to render the /api/ proxy_pass target.
+                        // Container listens on 8080 (see nginx.conf.template + Dockerfile).
+                        def remoteScript = """
+                            set -euo pipefail
+                            aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} \\
+                              | docker login --username AWS --password-stdin ${registry}
+                            docker pull ${env.DEPLOY_IMAGE}
+                            docker rm -f ${container} 2>/dev/null || true
+                            docker run -d --name ${container} --restart unless-stopped \\
+                              -e BACKEND_HOST=${env.BACKEND_HOST} \\
+                              -e BACKEND_PORT=${env.BACKEND_PORT} \\
+                              -p ${appPort}:8080 ${env.DEPLOY_IMAGE}
+                            docker image prune -f
+                        """.stripIndent().trim()
+
+                        // Pass the script as a JSON file to avoid shell-quoting hell
+                        writeFile file: 'ssm-params.json',
+                                  text: groovy.json.JsonOutput.toJson([commands: [remoteScript]])
+
+                        def cmdId = sh(
+                            script: """
+                                aws ssm send-command \\
+                                  --region ${env.AWS_DEFAULT_REGION} \\
+                                  --instance-ids ${instanceId} \\
+                                  --document-name AWS-RunShellScript \\
+                                  --comment "Deploy ${env.DEPLOY_IMAGE}" \\
+                                  --parameters file://ssm-params.json \\
+                                  --query Command.CommandId --output text
+                            """, returnStdout: true).trim()
+
+                        echo "SSM command dispatched: ${cmdId} → ${instanceId}"
+
+                        sh "aws ssm wait command-executed --region ${env.AWS_DEFAULT_REGION} --command-id ${cmdId} --instance-id ${instanceId}"
+
+                        sh """
+                            echo '─── stdout ───'
+                            aws ssm get-command-invocation \\
+                              --region ${env.AWS_DEFAULT_REGION} \\
+                              --command-id ${cmdId} \\
+                              --instance-id ${instanceId} \\
+                              --query StandardOutputContent --output text
+                            echo '─── stderr ───'
+                            aws ssm get-command-invocation \\
+                              --region ${env.AWS_DEFAULT_REGION} \\
+                              --command-id ${cmdId} \\
+                              --instance-id ${instanceId} \\
+                              --query StandardErrorContent --output text
+                        """
+                    }
+                }
+            }
+        }
+
         // ── 16 · Post-Deployment Verification ────────────────────────────────
+        // Reads the public-facing URL from SSM (published by the IaC repo —
+        // typically an ALB DNS name or EC2 EIP) and runs a smoke test.
+        //
+        // Required SSM parameter (per env):
+        //   /<project>/<env>/frontend_url
         stage('Post-Deployment Verification') {
             when {
                 anyOf {
@@ -447,28 +563,34 @@ pipeline {
             steps {
                 script {
                     def targetEnv = getTargetEnv()
-                    def baseUrls  = [
-                        'dev'    : "http://${env.ECS_SERVICE_BASE}-dev.local",      // update with actual ALB/DNS URLs
-                        'staging': "http://${env.ECS_SERVICE_BASE}-staging.local",
-                        'prod'   : "http://${env.ECS_SERVICE_BASE}.local"
-                    ]
-                    def baseUrl = baseUrls[targetEnv]
+                    def credsId   = "aws-${targetEnv}-creds"
+                    def project   = env.SSM_PROJECT
 
-                    echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl}..."
+                    withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
+                                      credentialsId    : credsId,
+                                      accessKeyVariable: 'AWS_ACCESS_KEY_ID',
+                                      secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
 
-                    retry(10) {
-                        timeout(time: 5, unit: 'MINUTES') {
-                            sleep(30)
-                            echo "Checking: ${baseUrl}/health"
-                            sh """
-                                STATUS=\$(curl -s -o /dev/null -w "%{http_code}" ${baseUrl}/health || echo "000")
-                                if [ "\$STATUS" -eq 200 ]; then
-                                    echo "Health check PASSED."
-                                else
-                                    echo "Health check FAILED with status \$STATUS — service may still be starting."
-                                    exit 1
-                                fi
-                            """
+                        def baseUrl = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_url --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
+                        echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl}..."
+
+                        retry(10) {
+                            timeout(time: 5, unit: 'MINUTES') {
+                                sleep(30)
+                                echo "Checking: ${baseUrl}/health"
+                                sh """
+                                    STATUS=\$(curl -s -o /dev/null -w "%{http_code}" ${baseUrl}/health || echo "000")
+                                    if [ "\$STATUS" -eq 200 ]; then
+                                        echo "Health check PASSED."
+                                    else
+                                        echo "Health check FAILED with status \$STATUS — service may still be starting."
+                                        exit 1
+                                    fi
+                                """
+                            }
                         }
                     }
                 }
