@@ -17,7 +17,6 @@ const COOKIE_LOGIN_HINT = 'login-hint';
 const COOKIE_REFRESH_TOKEN = 'ms-refresh-token';
 
 const EXPIRY_SKEW_MS = 30_000;
-const LOGIN_HINT_LIFETIME_MS = 24 * 60 * 60 * 1000;
 const REFRESH_TOKEN_LIFETIME_MS = 24 * 60 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
@@ -127,10 +126,9 @@ export class AuthService {
     }
 
     if (tokens.login_hint) {
-      const loginHintExpiry = new Date(Date.now() + LOGIN_HINT_LIFETIME_MS);
       Cookies.set(COOKIE_LOGIN_HINT, tokens.login_hint, {
         ...baseAttrs,
-        expires: loginHintExpiry,
+        expires: tokenExpiry,
       });
     }
 
