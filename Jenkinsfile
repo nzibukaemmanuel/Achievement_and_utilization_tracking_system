@@ -69,6 +69,23 @@ pipeline {
             }
         }
 
+        // ── 1b · Install Dependencies ─────────────────────────────────────────
+        // Yarn 4 (Berry) is pinned via package.json#packageManager. Corepack
+        // (bundled with Node 20) reads that field and downloads the right
+        // yarn version on first run. nodeLinker is node-modules, so npx/ng
+        // resolve normally from node_modules/.bin after install.
+        stage('Install Dependencies') {
+            when { expression { fileExists('achievement-tracker/angular.json') } }
+            steps {
+                dir('achievement-tracker') {
+                    sh '''
+                        corepack enable
+                        yarn install --immutable
+                    '''
+                }
+            }
+        }
+
         // ── 2 · Code Quality ──────────────────────────────────────────────────
         // Prettier format, ESLint, and TypeScript strict check run in parallel.
         // Non-fatal so a formatter diff does not block security or test stages.
