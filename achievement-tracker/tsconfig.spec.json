@@ -1,14 +1,15 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
-    "types": ["jest", "node"],
+    "outDir": "./out-tsc/spec",
+    "rootDir": "./src",
+    "types": ["vitest/globals", "node"],
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "isolatedModules": true
   },
   "include": [
     "src/**/*.d.ts",
-    "src/**/*.spec.ts",
-    "setup-jest.ts"
+    "src/**/*.spec.ts"
   ]
 }

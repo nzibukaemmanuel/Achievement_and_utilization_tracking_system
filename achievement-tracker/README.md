@@ -12,6 +12,16 @@ ng serve
 
 Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
 
+## Runtime configuration
+
+Environment-specific settings are loaded at runtime from `public/config.json`.
+
+Currently supported:
+
+- `ssoBaseUrl`: Base URL for Amalitech SSO (used for `/v2/login`, `/login-token`, `/logout`).
+
+For staging/production, deploy the same frontend build but replace `public/config.json` with the correct values for that environment.
+
 ## Code scaffolding
 
 Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
