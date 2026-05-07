@@ -209,7 +209,7 @@ pipeline {
                         # The builder only accepts its own kebab-case options;
                         # vitest reporters/outputFile are configured in
                         # vitest.config.ts so JUnit + lcov land on disk.
-                        npx ng test --no-watch --code-coverage
+                        npx ng test --watch=false --coverage
                     '''
                 }
             }
