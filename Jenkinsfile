@@ -36,10 +36,6 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
-    parameters {
-        booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip deployment to EC2')
-    }
-
     environment {
         NODE_VERSION      = '20'
         NODE_OPTIONS      = '--max-old-space-size=4096'
@@ -474,13 +470,10 @@ pipeline {
         // staging and main still require a human gate.
         stage('Approval for Deployment') {
             when {
-                allOf {
-                    anyOf {
-                        branch 'develop'
-                        branch 'staging'
-                        branch 'main'
-                    }
-                    expression { params.SKIP_DEPLOY == false }
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
                 }
             }
             steps {
@@ -495,17 +488,6 @@ pipeline {
         }
 
         // ── 15 · Deploy to EC2 ───────────────────────────────────────────────
-        // Pulls the freshly pushed image onto the target EC2 host via SSM
-        // Run Command (no SSH). The IaC repo provisions the instance and
-        // publishes its instance-id + app port to SSM Parameter Store.
-        //
-        // Required EC2 prerequisites:
-        //   • IAM role: AmazonSSMManagedInstanceCore + ECR read
-        //   • Docker installed, SSM agent running
-        //
-        // Required SSM parameters (per env):
-        //   /<project>/<env>/frontend_ec2_instance_id
-        //   /<project>/<env>/frontend_app_port
         stage('Deploy to EC2') {
             when {
                 allOf {
@@ -522,6 +504,13 @@ pipeline {
                     def targetEnv = getTargetEnv()
                     def credsId   = "aws-${targetEnv}-creds"
                     def project   = env.SSM_PROJECT
+
+                    // Package the observability directory for the remote host.
+                    // Using base64 to safely pass binary/multi-file data through SSM.
+                    def obsBundle = sh(
+                        script: "tar -czf - observability | base64",
+                        returnStdout: true
+                    ).trim()
 
                     withCredentials([[$class: 'AmazonWebServicesCredentialsBinding',
                                       credentialsId    : credsId,
@@ -540,19 +529,34 @@ pipeline {
                         def container = "auts-frontend-${targetEnv}"
 
                         // Script executed on the EC2 host by SSM agent.
-                        // BACKEND_HOST/PORT are read by nginx envsubst at container
-                        // start to render the /api/ proxy_pass target.
-                        // Container listens on 8080 (see nginx.conf.template + Dockerfile).
+                        // 1. Authenticate with ECR
+                        // 2. Deploy/Refresh the observability stack
+                        // 3. Deploy/Refresh the frontend application container
                         def remoteScript = """
                             set -euo pipefail
+                            WORKDIR="/home/ec2-user/auts"
+                            mkdir -p "\$WORKDIR"
+                            cd "\$WORKDIR"
+
+                            echo "Updating observability configurations..."
+                            echo "${obsBundle}" | base64 -d | tar -xzf -
+                            
+                            # Inject real backend IP into Prometheus config
+                            sed -i "s/BACKEND_IP/${env.BACKEND_HOST}/g" observability/prometheus/prometheus.yml
+                            
+                            docker compose -f observability/docker-compose.yml up -d --remove-orphans
+
+                            echo "Deploying application container..."
                             aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} \\
                               | docker login --username AWS --password-stdin ${registry}
+                            
                             docker pull ${env.DEPLOY_IMAGE}
                             docker rm -f ${container} 2>/dev/null || true
                             docker run -d --name ${container} --restart unless-stopped \\
                               -e BACKEND_HOST=${env.BACKEND_HOST} \\
                               -e BACKEND_PORT=${env.BACKEND_PORT} \\
                               -p ${appPort}:8080 ${env.DEPLOY_IMAGE}
+                            
                             docker image prune -f
                         """.stripIndent().trim()
 
@@ -566,7 +570,7 @@ pipeline {
                                   --region ${env.AWS_DEFAULT_REGION} \\
                                   --instance-ids ${instanceId} \\
                                   --document-name AWS-RunShellScript \\
-                                  --comment "Deploy ${env.DEPLOY_IMAGE}" \\
+                                  --comment "Deploy ${env.DEPLOY_IMAGE} + Obs Stack" \\
                                   --parameters file://ssm-params.json \\
                                   --query Command.CommandId --output text
                             """, returnStdout: true).trim()
