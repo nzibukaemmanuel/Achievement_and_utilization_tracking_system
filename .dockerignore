@@ -1,14 +1,20 @@
 # Dependency directories
 node_modules/
+**/node_modules/
 .angular/
+**/.angular/
 
-# Build outputs
-dist/
+# Build outputs we want kept (achievement-tracker/dist/ is the artifact the
+# Dockerfile copies in) — only ignore top-level dist/, plus transient
+# scratch directories.
+/dist/
 tmp/
 out-tsc/
 bazel-out/
 test-results/
+**/test-results/
 coverage/
+**/coverage/
 
 # Docker and CI files
 Dockerfile
