@@ -543,12 +543,12 @@ pipeline {
                             cd "\$WORKDIR"
 
                             echo "Updating observability configurations..."
-                            echo "${obsBundle}" | base64 -d | tar -xzf -
+                            echo '${obsBundle}' | base64 -d | tar -xzf -
 
                             # Inject real backend IP into Prometheus config
                             sed -i "s/BACKEND_IP/${env.BACKEND_HOST}/g" observability/prometheus/prometheus.yml
 
-                            docker compose -f observability/docker-compose.yml up -d --remove-orphans
+                            docker-compose -f observability/docker-compose.yml up -d --remove-orphans
 
                             echo "Deploying application container..."
                             aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} \\
