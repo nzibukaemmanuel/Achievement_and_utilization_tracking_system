@@ -470,6 +470,8 @@ pipeline {
         }
 
         // ── 14 · Approval for Deployment ─────────────────────────────────────
+        // develop auto-approves so the dev environment stays continuous;
+        // staging and main still require a human gate.
         stage('Approval for Deployment') {
             when {
                 allOf {
@@ -482,7 +484,13 @@ pipeline {
                 }
             }
             steps {
-                input message: "Approve deployment to ${env.BRANCH_NAME}?", ok: "Deploy"
+                script {
+                    if (env.BRANCH_NAME == 'develop') {
+                        echo "Auto-approving deployment to develop."
+                    } else {
+                        input message: "Approve deployment to ${env.BRANCH_NAME}?", ok: "Deploy"
+                    }
+                }
             }
         }
 
