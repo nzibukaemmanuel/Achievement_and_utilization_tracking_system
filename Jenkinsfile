@@ -374,7 +374,9 @@ pipeline {
                         # Browser hits /api on the same origin; nginx proxies to the
                         # private-subnet backend. No backend IP is baked into the bundle.
                         export VITE_API_URL=/api
-                        npx ng build --configuration production
+                        # Use yarn over npx — broken npm on some agents errors
+                        # with "Class extends value undefined is not a constructor".
+                        yarn ng build --configuration production
 
                         echo "Build completed using API: $VITE_API_URL"
 
