@@ -36,6 +36,10 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
+    parameters {
+        booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip deployment to EC2')
+    }
+
     environment {
         NODE_VERSION      = '20'
         NODE_OPTIONS      = '--max-old-space-size=4096'
