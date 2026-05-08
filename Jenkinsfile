@@ -540,23 +540,23 @@ pipeline {
 
                             echo "Updating observability configurations..."
                             echo "${obsBundle}" | base64 -d | tar -xzf -
-                            
+
                             # Inject real backend IP into Prometheus config
                             sed -i "s/BACKEND_IP/${env.BACKEND_HOST}/g" observability/prometheus/prometheus.yml
-                            
+
                             docker compose -f observability/docker-compose.yml up -d --remove-orphans
 
                             echo "Deploying application container..."
                             aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} \\
                               | docker login --username AWS --password-stdin ${registry}
-                            
+
                             docker pull ${env.DEPLOY_IMAGE}
                             docker rm -f ${container} 2>/dev/null || true
                             docker run -d --name ${container} --restart unless-stopped \\
                               -e BACKEND_HOST=${env.BACKEND_HOST} \\
                               -e BACKEND_PORT=${env.BACKEND_PORT} \\
                               -p ${appPort}:8080 ${env.DEPLOY_IMAGE}
-                            
+
                             docker image prune -f
                         """.stripIndent().trim()
 
