@@ -97,11 +97,14 @@ pipeline {
                 stage('Prettier') {
                     steps {
                         dir('achievement-tracker') {
+                            // Use yarn (pinned via corepack) instead of npx — some
+                            // Jenkins agents have a broken npm that errors with
+                            // "Class extends value undefined is not a constructor".
                             sh '''
-                                npx prettier \
+                                yarn prettier \
                                     --check "src/**/*.{ts,html,scss,css}" \
                                     --log-level warn \
-                                || echo "WARNING: Prettier found formatting issues — run: npx prettier --write ."
+                                || echo "WARNING: Prettier found formatting issues — run: yarn prettier --write ."
                             '''
                         }
                     }
@@ -110,7 +113,7 @@ pipeline {
                 stage('ESLint') {
                     steps {
                         dir('achievement-tracker') {
-                            sh 'npm run lint || echo "WARNING: ESLint found issues."'
+                            sh 'yarn lint || echo "WARNING: ESLint found issues."'
                         }
                     }
                 }
@@ -118,7 +121,7 @@ pipeline {
                 stage('TypeScript Strict Check') {
                     steps {
                         dir('achievement-tracker') {
-                            sh 'npx tsc --noEmit || echo "WARNING: TypeScript type errors found."'
+                            sh 'yarn tsc --noEmit || echo "WARNING: TypeScript type errors found."'
                         }
                     }
                 }
@@ -206,10 +209,11 @@ pipeline {
                         mkdir -p test-results
 
                         # Angular 21 wraps Vitest via @angular/build:unit-test.
-                        # The builder only accepts its own kebab-case options;
-                        # vitest reporters/outputFile are configured in
-                        # vitest.config.ts so JUnit + lcov land on disk.
-                        npx ng test --watch=false --coverage
+                        # Builder coverage/reporter options live in angular.json
+                        # so JUnit + lcov land on disk.
+                        # Use yarn over npx — broken npm on some agents errors
+                        # with "Class extends value undefined is not a constructor".
+                        yarn ng test --watch=false --coverage
                     '''
                 }
             }
