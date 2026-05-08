@@ -448,7 +448,11 @@ pipeline {
                                            returnStdout: true).trim() +
                                         ".dkr.ecr.${env.AWS_DEFAULT_REGION}.amazonaws.com"
                         def imageName = "${registry}/${env.ECR_REPO_BASE}-${targetEnv}"
-                        def tag       = env.GIT_COMMIT.take(7)
+                        // env.GIT_COMMIT is not always populated when
+                        // skipDefaultCheckout(true) is combined with `checkout scm`,
+                        // so read the SHA directly from the workspace's git index.
+                        def tag       = sh(script: 'git rev-parse --short=7 HEAD',
+                                           returnStdout: true).trim()
 
                         sh "aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${registry}"
 
