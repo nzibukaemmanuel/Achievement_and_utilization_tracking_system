@@ -87,7 +87,13 @@
           "options": {
             "tsConfig": "tsconfig.spec.json",
             "runner": "vitest",
-            "buildTarget": "::development"
+            "buildTarget": "::development",
+            "reporters": [
+              "default",
+              ["junit", { "outputFile": "test-results/junit.xml", "suiteName": "achievement-tracker" }]
+            ],
+            "coverageReporters": ["lcov", "html", "text-summary"],
+            "coverageExclude": ["**/*.spec.ts", "**/*.d.ts", "**/main.ts", "**/environments/**"]
           }
         },
         "lint": {
