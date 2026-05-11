@@ -63,7 +63,7 @@ describe('AppSidebarComponent', () => {
     create();
     expect(ui.mobileOpen()).toBe(true);
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    globalThis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(ui.mobileOpen()).toBe(false);
   });
 
@@ -71,7 +71,7 @@ describe('AppSidebarComponent', () => {
     create();
     const closeSpy = vi.spyOn(ui, 'closeMobile');
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    globalThis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closeSpy).not.toHaveBeenCalled();
   });
 });
