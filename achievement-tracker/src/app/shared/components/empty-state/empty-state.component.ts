@@ -23,7 +23,7 @@ import { NgOptimizedImage } from '@angular/common';
         <h2 class="font-poppins text-sm font-medium text-brandDarkBlue-800">
           {{ title() }}
         </h2>
-        <p class="font-inter text-[9.1875px] font-normal text-brandDarkBlue-400">
+        <p class="font-inter text-2xs font-normal text-brandDarkBlue-400">
           {{ description() }}
         </p>
       </div>
