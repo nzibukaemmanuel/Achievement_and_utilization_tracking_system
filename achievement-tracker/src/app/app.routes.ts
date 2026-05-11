@@ -1,20 +1,57 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
+import { AppShellComponent } from '@shared/layout/app-shell/app-shell.component';
 
 export const routes: Routes = [
   {
     path: '',
-    pathMatch: 'full',
-    redirectTo: 'dashboard',
-  },
-  {
-    path: 'dashboard',
     canActivate: [authGuard],
-    title: 'Dashboard – AUTS',
-    loadComponent: () =>
-      import('@features/dashboard/pages/dashboard-page.component').then(
-        (m) => m.DashboardPageComponent,
-      ),
+    component: AppShellComponent,
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'dashboard',
+      },
+      {
+        path: 'dashboard',
+        title: 'Dashboard – AUTS',
+        loadComponent: () =>
+          import('@features/dashboard/pages/dashboard-page.component').then(
+            (m) => m.DashboardPageComponent,
+          ),
+      },
+      {
+        path: 'projects',
+        title: 'Projects – AUTS',
+        loadComponent: () =>
+          import('@features/projects/pages/projects-page.component').then(
+            (m) => m.ProjectsPageComponent,
+          ),
+      },
+      {
+        path: 'pi',
+        title: 'PI – AUTS',
+        loadComponent: () =>
+          import('@features/pi/pages/pi-page.component').then((m) => m.PiPageComponent),
+      },
+      {
+        path: 'bonus-calculator',
+        title: 'Bonus Calculator – AUTS',
+        loadComponent: () =>
+          import(
+            '@features/bonus-calculator/pages/bonus-calculator-page.component'
+          ).then((m) => m.BonusCalculatorPageComponent),
+      },
+      {
+        path: 'configurations',
+        title: 'Configurations – AUTS',
+        loadComponent: () =>
+          import('@features/configurations/pages/configurations-page.component').then(
+            (m) => m.ConfigurationsPageComponent,
+          ),
+      },
+    ],
   },
   {
     path: 'error',
