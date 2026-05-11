@@ -157,42 +157,12 @@ pipeline {
                             passwordVariable: 'GIT_PASSWORD',
                             usernameVariable: 'GIT_USERNAME'
                         )]) {
-                            sh '''
-                                git fetch "https://${GIT_USERNAME}:${GIT_PASSWORD}@github.com/Amali-Tech/achievement-utilization-tracking-frontend.git" \
-                                    ${CHANGE_TARGET}:${CHANGE_TARGET} --no-tags
-
-                                COMMITS=$(git log --no-merges --pretty=format:"%s" ${CHANGE_TARGET}..HEAD)
-                                PATTERN='^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\\([a-z0-9-]+\\))?(:|/).{1,150}$'
-
-                                echo "$COMMITS" | while read -r line; do
-                                    if [ -n "$line" ] && ! echo "$line" | grep -qiE "$PATTERN"; then
-                                        echo "ERROR: Invalid commit message: \"$line\""
-                                        echo "All commits must follow Conventional Commits format (e.g. feat: add login page)."
-                                        exit 1
-                                    fi
-                                done
-                            '''
+                            sh 'bash ci/scripts/validate-commits.sh'
                         }
                     }
                 }
 
-                // Pre-commit hooks (Prettier, ESLint fixers, end-of-file, etc.)
-                // Prefer an isolated venv. Fall back to a --user install when
-                // python3-venv is missing on the agent (PEP 668 systems need
-                // --break-system-packages for user installs into the system Python).
-                sh '''
-                    if python3 -m venv venv 2>/dev/null; then
-                        . venv/bin/activate
-                        pip install --upgrade pip --quiet
-                        pip install pre-commit --quiet
-                        PRECOMMIT=pre-commit
-                    else
-                        echo "python3-venv unavailable; using --user install"
-                        python3 -m pip install --user --break-system-packages --quiet pre-commit
-                        PRECOMMIT="$(python3 -m site --user-base)/bin/pre-commit"
-                    fi
-                    "$PRECOMMIT" run --all-files --hook-stage pre-commit
-                '''
+                sh 'bash ci/scripts/precommit.sh'
             }
         }
 
@@ -239,32 +209,7 @@ pipeline {
         stage('Coverage Gate') {
             when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                dir('achievement-tracker') {
-                    sh '''
-                        LCOV=$(find coverage -name "lcov.info" 2>/dev/null | head -1)
-                        if [ -z "$LCOV" ]; then
-                            echo "ERROR: No lcov.info found — coverage was not generated."
-                            exit 1
-                        fi
-
-                        TOTAL=$(grep -E "^LF:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
-                        HIT=$(grep   -E "^LH:" "$LCOV" | awk -F: '{s+=$2} END {print s+0}')
-
-                        if [ "$TOTAL" -eq 0 ]; then
-                            echo "ERROR: Zero coverable lines found."
-                            exit 1
-                        fi
-
-                        PCT=$(echo "scale=2; $HIT * 100 / $TOTAL" | bc)
-                        echo "Line coverage: ${PCT}%  (minimum: ${COVERAGE_THRESHOLD}%)"
-
-                        if [ "$(echo "$PCT < ${COVERAGE_THRESHOLD}" | bc -l)" -eq 1 ]; then
-                            echo "FAIL: ${PCT}% is below the required ${COVERAGE_THRESHOLD}%."
-                            exit 1
-                        fi
-                        echo "PASS: Coverage meets threshold."
-                    '''
-                }
+                sh 'bash ci/scripts/coverage-gate.sh'
             }
         }
 
@@ -365,24 +310,7 @@ pipeline {
         stage('Production Build') {
             when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                dir('achievement-tracker') {
-                    sh '''
-                        # Browser hits /api on the same origin; nginx proxies to the
-                        # private-subnet backend. No backend IP is baked into the bundle.
-                        export VITE_API_URL=/api
-                        # Use yarn over npx — broken npm on some agents errors
-                        # with "Class extends value undefined is not a constructor".
-                        yarn ng build --configuration production
-
-                        echo "Build completed using API: $VITE_API_URL"
-
-                        echo ""
-                        echo "=== Artefact sizes ==="
-                        du -sh dist/
-                        find dist/ -name "*.js"  ! -name "*.map" -exec du -sh {} \\; | sort -rh | head -15
-                        find dist/ -name "*.css"                 -exec du -sh {} \\; | sort -rh | head -5
-                    '''
-                }
+                sh 'bash ci/scripts/prod-build.sh'
             }
             post {
                 success {
@@ -392,32 +320,10 @@ pipeline {
         }
 
         // ── 11 · Bundle Budget ────────────────────────────────────────────────
-        // Mirrors the Angular CLI budget: 500 kB warning, 1 MB hard limit.
         stage('Bundle Budget') {
             when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
-                dir('achievement-tracker') {
-                    sh '''
-                        WARN=512000
-                        HARD=1048576
-                        FAIL=0
-
-                        for JS in $(find dist/ -name "main*.js" ! -name "*.map" 2>/dev/null); do
-                            SIZE=$(stat -f%z "$JS" 2>/dev/null || stat -c%s "$JS")
-                            echo "$(basename $JS)  →  ${SIZE} bytes"
-                            if   [ "$SIZE" -gt "$HARD" ]; then
-                                echo "  ERROR: exceeds 1 MB hard limit"
-                                FAIL=1
-                            elif [ "$SIZE" -gt "$WARN" ]; then
-                                echo "  WARN:  exceeds 500 kB — consider lazy-loading"
-                            else
-                                echo "  OK"
-                            fi
-                        done
-
-                        exit $FAIL
-                    '''
-                }
+                sh 'bash ci/scripts/bundle-budget.sh'
             }
         }
 
@@ -525,37 +431,21 @@ pipeline {
                         def registry  = env.DEPLOY_IMAGE.split('/')[0]
                         def container = "auts-frontend-${targetEnv}"
 
-                        // Script executed on the EC2 host by SSM agent.
-                        // 1. Authenticate with ECR
-                        // 2. Deploy/Refresh the observability stack
-                        // 3. Deploy/Refresh the frontend application container
-                        def remoteScript = """
-                            set -euo pipefail
-                            WORKDIR="/home/ec2-user/auts"
-                            mkdir -p "\$WORKDIR"
-                            cd "\$WORKDIR"
-
-                            echo "Updating observability configurations..."
-                            echo '${obsBundle}' | base64 -d | tar -xzf -
-
-                            # Inject real backend IP into Prometheus config
-                            sed -i "s/BACKEND_IP/${env.BACKEND_HOST}/g" observability/prometheus/prometheus.yml
-
-                            docker-compose -f observability/docker-compose.yml up -d --remove-orphans
-
-                            echo "Deploying application container..."
-                            aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} \\
-                              | docker login --username AWS --password-stdin ${registry}
-
-                            docker pull ${env.DEPLOY_IMAGE}
-                            docker rm -f ${container} 2>/dev/null || true
-                            docker run -d --name ${container} --restart unless-stopped \\
-                              -e BACKEND_HOST=${env.BACKEND_HOST} \\
-                              -e BACKEND_PORT=${env.BACKEND_PORT} \\
-                              -p ${appPort}:8080 ${env.DEPLOY_IMAGE}
-
-                            docker image prune -f
-                        """.stripIndent().trim()
+                        // Prepend env exports, then the remote script body. The body
+                        // is checked in at ci/scripts/deploy-remote.sh and reads these
+                        // variables to deploy the observability stack and the app
+                        // container on the EC2 host via SSM.
+                        def remoteBody = readFile('ci/scripts/deploy-remote.sh')
+                        def remoteScript = """\
+export OBS_BUNDLE='${obsBundle}'
+export BACKEND_HOST='${env.BACKEND_HOST}'
+export BACKEND_PORT='${env.BACKEND_PORT}'
+export REGISTRY='${registry}'
+export DEPLOY_IMAGE='${env.DEPLOY_IMAGE}'
+export AWS_REGION='${env.AWS_DEFAULT_REGION}'
+export APP_PORT='${appPort}'
+export CONTAINER='${container}'
+""" + remoteBody
 
                         // Pass the script as a JSON file to avoid shell-quoting hell
                         writeFile file: 'ssm-params.json',
