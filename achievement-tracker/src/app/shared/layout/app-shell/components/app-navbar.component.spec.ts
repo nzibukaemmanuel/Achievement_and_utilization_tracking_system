@@ -31,7 +31,7 @@ describe('AppNavbarComponent', () => {
   it('derives the avatar initial from the first character of name, uppercased', () => {
     const fixture = createFixture('patricia', 'Admin');
     const avatar = fixture.nativeElement.querySelector(
-      '[role="group"] > [aria-hidden="true"]',
+      'section > [aria-hidden="true"]',
     );
     expect(avatar?.textContent?.trim()).toBe('P');
   });
