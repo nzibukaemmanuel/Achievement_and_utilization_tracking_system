@@ -13,7 +13,8 @@ export class AppConfigService {
   }
 
   public load(): Promise<void> {
-    return (this._loadPromise ??= this._doLoad());
+    this._loadPromise ??= this._doLoad();
+    return this._loadPromise;
   }
 
   private async _doLoad(): Promise<void> {

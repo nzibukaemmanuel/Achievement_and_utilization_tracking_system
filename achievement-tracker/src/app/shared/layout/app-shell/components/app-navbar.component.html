@@ -1,7 +1,7 @@
 <header
   class="flex h-20 items-center justify-between gap-4 border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 sm:px-6 lg:justify-end lg:px-10"
 >
-  <!-- Hamburger: mobile only. lg:hidden hides it on desktop where the sidebar is always visible. -->
+
   <button
     type="button"
     title="Toggle menu"
@@ -14,9 +14,8 @@
     <span class="sr-only">{{ ui.mobileOpen() ? 'Close menu' : 'Open menu' }}</span>
   </button>
 
-  <div
+  <section
     class="flex items-center gap-2"
-    role="group"
     [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
   >
     <div
@@ -30,5 +29,5 @@
       <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
       <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
     </div>
-  </div>
+  </section>
 </header>
