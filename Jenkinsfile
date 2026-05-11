@@ -36,10 +36,6 @@ pipeline {
         skipDefaultCheckout(true)
     }
 
-    parameters {
-        booleanParam(name: 'SKIP_DEPLOY', defaultValue: false, description: 'Skip deployment to EC2')
-    }
-
     environment {
         NODE_VERSION      = '20'
         NODE_OPTIONS      = '--max-old-space-size=4096'
@@ -494,13 +490,10 @@ pipeline {
         // ── 15 · Deploy to EC2 ───────────────────────────────────────────────
         stage('Deploy to EC2') {
             when {
-                allOf {
-                    anyOf {
-                        branch 'develop'
-                        branch 'staging'
-                        branch 'main'
-                    }
-                    expression { params.SKIP_DEPLOY == false }
+                anyOf {
+                    branch 'develop'
+                    branch 'staging'
+                    branch 'main'
                 }
             }
             steps {
