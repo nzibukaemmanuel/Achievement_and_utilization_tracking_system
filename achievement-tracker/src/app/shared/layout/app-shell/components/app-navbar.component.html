@@ -4,13 +4,14 @@
   <!-- Hamburger: mobile only. lg:hidden hides it on desktop where the sidebar is always visible. -->
   <button
     type="button"
+    title="Toggle menu"
     (click)="ui.toggleMobile()"
     [attr.aria-expanded]="ui.mobileOpen()"
     [attr.aria-controls]="'main-sidebar'"
-    [attr.aria-label]="ui.mobileOpen() ? 'Close menu' : 'Open menu'"
     class="flex h-10 w-10 items-center justify-center rounded-md text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue lg:hidden"
   >
     <lucide-icon [img]="Menu" [size]="24" aria-hidden="true" />
+    <span class="sr-only">{{ ui.mobileOpen() ? 'Close menu' : 'Open menu' }}</span>
   </button>
 
   <div
