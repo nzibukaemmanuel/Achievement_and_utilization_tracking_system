@@ -1,0 +1,25 @@
+<section
+  [attr.aria-label]="title()"
+  class="flex w-full flex-1 flex-col items-center justify-center gap-3.5 bg-brandBase-50 px-6 py-12 text-center sm:px-12"
+>
+  <img
+    [ngSrc]="illustrationSrc()"
+    [width]="illustrationWidth()"
+    [height]="illustrationHeight()"
+    alt=""
+    aria-hidden="true"
+    priority
+  />
+
+  <div class="flex w-full flex-col gap-1">
+    <h2 class="font-poppins text-sm font-medium text-brandDarkBlue-800">
+      {{ title() }}
+    </h2>
+    <p class="font-inter text-2xs font-normal text-brandDarkBlue-400">
+      {{ description() }}
+    </p>
+  </div>
+
+  <!-- Slot for a primary CTA the consumer can drop in. -->
+  <ng-content />
+</section>
