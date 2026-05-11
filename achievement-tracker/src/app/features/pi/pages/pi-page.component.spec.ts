@@ -7,8 +7,6 @@ describe('PiPageComponent', () => {
     const fixture = TestBed.createComponent(PiPageComponent);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain(
-      'PI — coming soon',
-    );
+    expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('PI — coming soon');
   });
 });

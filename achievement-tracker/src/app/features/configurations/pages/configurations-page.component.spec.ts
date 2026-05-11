@@ -20,9 +20,7 @@ describe('ConfigurationsPageComponent', () => {
 
   it('exposes an accessible label for the search input', () => {
     const fixture = create();
-    const input = fixture.nativeElement.querySelector(
-      '#search-configurations',
-    ) as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector('#search-configurations') as HTMLInputElement;
     const label = fixture.nativeElement.querySelector(
       'label[for="search-configurations"]',
     ) as HTMLLabelElement;
@@ -32,9 +30,7 @@ describe('ConfigurationsPageComponent', () => {
 
   it('renders three options on the filter dropdown', () => {
     const fixture = create();
-    const select = fixture.nativeElement.querySelector(
-      '#filter-status',
-    ) as HTMLSelectElement;
+    const select = fixture.nativeElement.querySelector('#filter-status') as HTMLSelectElement;
     expect(select.options.length).toBe(3);
     expect(select.options[0]?.textContent?.trim()).toBe('Filter by Status');
     expect(select.options[1]?.value).toBe('active');

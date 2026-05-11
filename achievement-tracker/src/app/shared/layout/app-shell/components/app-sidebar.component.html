@@ -56,11 +56,7 @@
               aria-hidden="true"
             />
           } @else if (item.iconLucide) {
-            <lucide-icon
-              [img]="item.iconLucide"
-              [size]="24"
-              aria-hidden="true"
-            />
+            <lucide-icon [img]="item.iconLucide" [size]="24" aria-hidden="true" />
           }
         </span>
         <!-- Label stays in DOM for screen readers; visually hidden only when collapsed on desktop -->
@@ -78,7 +74,7 @@
     [attr.aria-expanded]="!ui.collapsed()"
     [attr.aria-label]="ui.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
     aria-controls="main-sidebar"
-     title="Toggle sidebar"
+    title="Toggle sidebar"
     class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange lg:flex"
   >
     <lucide-icon

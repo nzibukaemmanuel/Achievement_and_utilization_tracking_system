@@ -9,7 +9,11 @@ const DEFAULT_METRIC_WEIGHT = 0.08;
 const SEED_METRICS: readonly PerformanceMetric[] = [
   { id: 'pi-objectives', name: 'PI Objectives', weight: DEFAULT_METRIC_WEIGHT },
   { id: 'operational-stability', name: 'Operational Stability', weight: DEFAULT_METRIC_WEIGHT },
-  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction', weight: DEFAULT_METRIC_WEIGHT },
+  {
+    id: 'stakeholder-satisfaction',
+    name: 'Stakeholder Satisfaction',
+    weight: DEFAULT_METRIC_WEIGHT,
+  },
   { id: 'sonarqube-reports', name: 'SonarQube Reports', weight: DEFAULT_METRIC_WEIGHT },
   { id: 'security-rating', name: 'Security Rating', weight: DEFAULT_METRIC_WEIGHT },
   { id: 'ai-usage', name: 'AI Usage', weight: DEFAULT_METRIC_WEIGHT },

@@ -44,9 +44,7 @@
 
             <div class="flex max-h-64 flex-col overflow-y-auto">
               <div class="flex flex-col border-b border-brandDarkBlue-50 pb-1">
-                <div
-                  class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300"
-                >
+                <div class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300">
                   Selected Options({{ selectedDropdownMetrics().length }})
                 </div>
                 @for (metric of selectedDropdownMetrics(); track metric.id) {
@@ -65,9 +63,7 @@
               </div>
 
               <div class="flex flex-col pt-1">
-                <div
-                  class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300"
-                >
+                <div class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300">
                   Select multiple options({{ unselectedDropdownMetrics().length }})
                 </div>
                 @for (metric of unselectedDropdownMetrics(); track metric.id) {
@@ -178,10 +174,7 @@
           </tr>
         } @empty {
           <tr>
-            <td
-              colspan="3"
-              class="px-4 py-6 text-center font-inter text-sm text-brandDarkBlue-300"
-            >
+            <td colspan="3" class="px-4 py-6 text-center font-inter text-sm text-brandDarkBlue-300">
               No metrics yet — use "Add metrics" to add one.
             </td>
           </tr>

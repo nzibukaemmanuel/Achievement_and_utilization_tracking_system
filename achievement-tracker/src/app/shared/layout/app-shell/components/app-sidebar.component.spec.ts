@@ -34,13 +34,7 @@ describe('AppSidebarComponent', () => {
     const labels = Array.from(links as NodeListOf<HTMLAnchorElement>).map(
       (link) => link.textContent?.trim() ?? '',
     );
-    expect(labels).toEqual([
-      'Dashboard',
-      'Resources',
-      'PI',
-      'Bonus Calculator',
-      'Configurations',
-    ]);
+    expect(labels).toEqual(['Dashboard', 'Resources', 'PI', 'Bonus Calculator', 'Configurations']);
   });
 
   it('toggles the desktop collapsed state when the collapse button is clicked', () => {

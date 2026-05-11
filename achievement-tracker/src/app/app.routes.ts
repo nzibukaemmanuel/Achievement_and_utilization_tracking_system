@@ -39,9 +39,9 @@ export const routes: Routes = [
         path: 'bonus-calculator',
         title: 'Bonus Calculator – AUTS',
         loadComponent: () =>
-          import(
-            '@features/bonus-calculator/pages/bonus-calculator-page.component'
-          ).then((m) => m.BonusCalculatorPageComponent),
+          import('@features/bonus-calculator/pages/bonus-calculator-page.component').then(
+            (m) => m.BonusCalculatorPageComponent,
+          ),
       },
       {
         path: 'configurations',

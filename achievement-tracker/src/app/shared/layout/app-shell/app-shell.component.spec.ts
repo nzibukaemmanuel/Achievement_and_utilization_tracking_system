@@ -41,9 +41,7 @@ describe('AppShellComponent', () => {
 
     ui.toggle('mobile');
     fixture.detectChanges();
-    expect(
-      fixture.nativeElement.querySelector('[aria-hidden="true"].fixed'),
-    ).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[aria-hidden="true"].fixed')).toBeTruthy();
   });
 
   it('clicking the backdrop closes the mobile drawer', () => {
