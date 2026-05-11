@@ -45,6 +45,14 @@ server {
         proxy_connect_timeout 5s;
     }
 
+    # ── Block access to dotfiles (.env, .git, .htaccess, .aws, .ssh, …) ───────
+    location ~ /\. {
+        deny all;
+        return 404;
+        access_log off;
+        log_not_found off;
+    }
+
     # ── Angular routing — all unknown paths return index.html ─────────────────
     location / {
         try_files $uri $uri/ /index.html;
