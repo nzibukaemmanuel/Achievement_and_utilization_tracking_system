@@ -428,6 +428,14 @@ pipeline {
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true).trim()
 
+                        def serverName = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_server_name --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
+                        def certbotEmail = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_certbot_email --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
                         def registry  = env.DEPLOY_IMAGE.split('/')[0]
                         def container = "auts-frontend-${targetEnv}"
 
@@ -445,6 +453,8 @@ export DEPLOY_IMAGE='${env.DEPLOY_IMAGE}'
 export AWS_REGION='${env.AWS_DEFAULT_REGION}'
 export APP_PORT='${appPort}'
 export CONTAINER='${container}'
+export SERVER_NAME='${serverName}'
+export CERTBOT_EMAIL='${certbotEmail}'
 """ + remoteBody
 
                         // Pass the script as a JSON file to avoid shell-quoting hell
