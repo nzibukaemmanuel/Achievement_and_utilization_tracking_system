@@ -4,12 +4,7 @@ import { ComingSoonComponent } from '@shared/components/coming-soon/coming-soon.
 @Component({
   selector: 'auts-projects-page',
   imports: [ComingSoonComponent],
-  template: `
-    <auts-coming-soon
-      title="Projects"
-      description="Create projects, assign team members, and follow delivery progress from here. We're still wiring it up — back shortly."
-    />
-  `,
+  templateUrl: './projects-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectsPageComponent {}

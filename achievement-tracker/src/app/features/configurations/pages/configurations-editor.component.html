@@ -1,0 +1,205 @@
+<section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
+
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div class="relative">
+        <button
+          type="button"
+          aria-label="Add metrics"
+          [attr.aria-expanded]="isDropdownOpen()"
+          (click)="toggleDropdown()"
+          class="flex w-full items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <lucide-icon [img]="Plus" [size]="14" aria-hidden="true" />
+          Add metrics
+        </button>
+
+        @if (isDropdownOpen()) {
+          <div
+            class="absolute right-0 top-full z-50 mt-2 flex w-91 flex-col items-stretch gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
+          >
+            <div class="flex items-center justify-between gap-2">
+              <label
+                class="flex flex-1 cursor-pointer items-center gap-2 px-2 py-2 font-inter text-sm font-medium text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+              >
+                <input
+                  type="checkbox"
+                  [checked]="isAllSelected()"
+                  (change)="toggleSelectAll()"
+                  class="h-4 w-4 cursor-pointer rounded border-brandDarkBlue-100 text-brandDarkBlue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                />
+                Select All
+              </label>
+              <button
+                type="button"
+                aria-label="Close dropdown"
+                title="Close dropdown"
+                (click)="toggleDropdown()"
+                class="rounded-md p-1 text-brandDarkBlue-400 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+              >
+                <lucide-icon [img]="X" [size]="16" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div class="flex max-h-64 flex-col overflow-y-auto">
+              <div class="flex flex-col border-b border-brandDarkBlue-50 pb-1">
+                <div
+                  class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300"
+                >
+                  Selected Options({{ selectedDropdownMetrics().length }})
+                </div>
+                @for (metric of selectedDropdownMetrics(); track metric.id) {
+                  <label
+                    class="flex cursor-pointer items-center gap-2 px-2 py-2 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                  >
+                    <input
+                      type="checkbox"
+                      checked
+                      (change)="toggleMetricSelection(metric.id)"
+                      class="h-4 w-4 cursor-pointer rounded border-brandDarkBlue-100 text-brandDarkBlue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                    />
+                    {{ metric.name }}
+                  </label>
+                }
+              </div>
+
+              <div class="flex flex-col pt-1">
+                <div
+                  class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300"
+                >
+                  Select multiple options({{ unselectedDropdownMetrics().length }})
+                </div>
+                @for (metric of unselectedDropdownMetrics(); track metric.id) {
+                  <label
+                    class="flex cursor-pointer items-center gap-2 px-2 py-2 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                  >
+                    <input
+                      type="checkbox"
+                      (change)="toggleMetricSelection(metric.id)"
+                      class="h-4 w-4 cursor-pointer rounded border-brandDarkBlue-100 text-brandDarkBlue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                    />
+                    {{ metric.name }}
+                  </label>
+                }
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-2">
+              <button
+                type="button"
+                (click)="clearSelection()"
+                class="rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandError-700 transition-colors hover:bg-brandError-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError"
+              >
+                Clear selected
+              </button>
+              <button
+                type="button"
+                (click)="applySelection()"
+                class="rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+              >
+                Apply Changes
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <button
+        type="button"
+        aria-label="Save configuration"
+        (click)="saveConfiguration()"
+        class="flex items-center justify-center gap-1 rounded-md bg-brandDarkBlue px-3 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <lucide-icon [img]="Download" [size]="14" aria-hidden="true" />
+        Save configuration
+      </button>
+    </div>
+  </div>
+
+  <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+    <table class="w-full border-collapse">
+      <thead class="bg-brandDarkBlue-50">
+        <tr class="h-14">
+          <th
+            scope="col"
+            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+          >
+            Performance Metrics
+          </th>
+          <th
+            scope="col"
+            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+          >
+            Weight
+          </th>
+          <th
+            scope="col"
+            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+          >
+            Actions
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (metric of metrics(); track metric.id) {
+          <tr class="h-20 border-t border-brandDarkBlue-50">
+            <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+              {{ metric.name }}
+            </td>
+            <td class="px-4 py-4">
+              <label [for]="'weight-' + metric.id" class="sr-only">
+                Weight for {{ metric.name }}
+              </label>
+              <input
+                [id]="'weight-' + metric.id"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="0.00"
+                [value]="metric.weight"
+                [title]="'Weight for ' + metric.name"
+                (input)="onWeightChange(metric.id, $event)"
+                class="w-full max-w-83 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:border-brandDarkBlue focus:outline-none focus:ring-2 focus:ring-brandDarkBlue/20"
+              />
+            </td>
+            <td class="px-4 py-4">
+              <button
+                type="button"
+                title="Delete metric"
+                [attr.aria-label]="'Delete ' + metric.name"
+                [attr.title]="'Delete ' + metric.name"
+                (click)="removeMetric(metric.id)"
+                class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+              >
+                <lucide-icon [img]="Trash2" [size]="16" aria-hidden="true" />
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td
+              colspan="3"
+              class="px-4 py-6 text-center font-inter text-sm text-brandDarkBlue-300"
+            >
+              No metrics yet — use "Add metrics" to add one.
+            </td>
+          </tr>
+        }
+      </tbody>
+      @if (metrics().length > 0) {
+        <tfoot>
+          <tr class="border-t border-brandDarkBlue-50 bg-brandBase-100">
+            <td
+              colspan="3"
+              data-testid="total-weight"
+              class="px-4 py-3 text-center font-poppins text-sm font-medium text-brandDarkBlue-800"
+            >
+              Total Weight: {{ totalWeight() }}
+            </td>
+          </tr>
+        </tfoot>
+      }
+    </table>
+  </div>
+</section>

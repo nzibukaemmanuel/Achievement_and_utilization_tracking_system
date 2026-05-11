@@ -4,12 +4,7 @@ import { ComingSoonComponent } from '@shared/components/coming-soon/coming-soon.
 @Component({
   selector: 'auts-pi-page',
   imports: [ComingSoonComponent],
-  template: `
-    <auts-coming-soon
-      title="PI"
-      description="Submit and review Performance Indicators from this page. We're getting the workflow ready — see you soon."
-    />
-  `,
+  templateUrl: './pi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PiPageComponent {}

@@ -16,7 +16,7 @@ describe('AppNavbarComponent', () => {
   const createFixture = (name: string, role: string) => {
     const fixture = TestBed.createComponent(AppNavbarComponent);
     fixture.componentRef.setInput('name', name);
-    fixture.componentRef.setInput('role', role);
+    fixture.componentRef.setInput('userRole', role);
     fixture.detectChanges();
     return fixture;
   };
@@ -49,7 +49,7 @@ describe('AppNavbarComponent', () => {
     const hamburger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     expect(hamburger.getAttribute('aria-expanded')).toBe('false');
 
-    ui.toggleMobile();
+    ui.toggle('mobile');
     fixture.detectChanges();
     expect(hamburger.getAttribute('aria-expanded')).toBe('true');
   });

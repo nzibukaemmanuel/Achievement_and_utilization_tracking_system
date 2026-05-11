@@ -55,7 +55,7 @@ describe('AppSidebarComponent', () => {
   });
 
   it('closes the mobile drawer when the X button is clicked', () => {
-    ui.toggleMobile();
+    ui.toggle('mobile');
     const fixture = create();
     const closeButton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
 
@@ -65,7 +65,7 @@ describe('AppSidebarComponent', () => {
   });
 
   it('closes the mobile drawer when the Escape key is pressed', () => {
-    ui.toggleMobile();
+    ui.toggle('mobile');
     create();
     expect(ui.mobileOpen()).toBe(true);
 

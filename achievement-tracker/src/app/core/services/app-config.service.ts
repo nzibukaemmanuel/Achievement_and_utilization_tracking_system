@@ -1,6 +1,6 @@
 import { ErrorHandler, inject, Injectable } from '@angular/core';
 import { environment } from '@environments/environment';
-import type { RuntimeConfig } from '@core/types/app-config.types';
+import type { RuntimeConfig } from '@core/types/app-config.interface';
 
 @Injectable({ providedIn: 'root' })
 export class AppConfigService {

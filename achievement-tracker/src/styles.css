@@ -180,3 +180,9 @@
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;
 }
+
+@utility transition-sidebar {
+  transition-property: transform, width;
+  transition-timing-function: var(--tw-ease, ease);
+  transition-duration: var(--tw-duration, 0s);
+}

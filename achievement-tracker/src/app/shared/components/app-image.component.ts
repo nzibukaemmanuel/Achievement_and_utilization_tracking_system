@@ -4,16 +4,7 @@ import { NgOptimizedImage } from '@angular/common';
 @Component({
   selector: 'auts-image',
   imports: [NgOptimizedImage],
-  template: `
-    <img
-      [ngSrc]="src()"
-      [width]="width()"
-      [height]="height()"
-      [alt]="alt()"
-      [class]="cssClass()"
-      [priority]="priority()"
-    />
-  `,
+  templateUrl: './app-image.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AppImageComponent {

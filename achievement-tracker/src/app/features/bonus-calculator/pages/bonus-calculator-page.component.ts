@@ -4,12 +4,7 @@ import { ComingSoonComponent } from '@shared/components/coming-soon/coming-soon.
 @Component({
   selector: 'auts-bonus-calculator-page',
   imports: [ComingSoonComponent],
-  template: `
-    <auts-coming-soon
-      title="Bonus Calculator"
-      description="Turn achievements and utilization into bonus calculations automatically. The engine is on its way."
-    />
-  `,
+  templateUrl: './bonus-calculator-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BonusCalculatorPageComponent {}

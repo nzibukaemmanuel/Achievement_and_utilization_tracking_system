@@ -1,7 +1,7 @@
 <aside
   id="main-sidebar"
   [attr.aria-label]="ariaLabel()"
-  class="fixed inset-y-0 left-0 z-40 flex h-screen w-75 flex-col border-r border-brandDarkBlue-50 bg-brandBase-50 transition-[transform,width] duration-200 lg:static lg:translate-x-0"
+  class="fixed inset-y-0 left-0 z-40 flex h-screen w-75 flex-col border-r border-brandDarkBlue-50 bg-brandBase-50 transition-sidebar duration-200 lg:static lg:translate-x-0"
   [class.-translate-x-full]="!ui.mobileOpen()"
   [class.lg:w-20]="ui.collapsed()"
   [class.lg:w-75]="!ui.collapsed()"
@@ -74,10 +74,11 @@
   <!-- Collapse toggle: desktop only -->
   <button
     type="button"
-    (click)="ui.toggleCollapsed()"
+    (click)="ui.toggle('collapsed')"
     [attr.aria-expanded]="!ui.collapsed()"
     [attr.aria-label]="ui.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
     aria-controls="main-sidebar"
+     title="Toggle sidebar"
     class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange lg:flex"
   >
     <lucide-icon

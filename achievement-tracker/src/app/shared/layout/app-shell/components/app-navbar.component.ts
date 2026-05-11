@@ -10,7 +10,7 @@ import { SidebarUiService } from '@core/services/sidebar-ui.service';
 })
 export class AppNavbarComponent {
   public readonly name = input.required<string>();
-  public readonly role = input.required<string>();
+  public readonly userRole = input.required<string>();
 
   protected readonly ui = inject(SidebarUiService);
   protected readonly Menu = Menu;

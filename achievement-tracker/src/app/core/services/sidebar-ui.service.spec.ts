@@ -15,14 +15,14 @@ describe('SidebarUiService', () => {
   });
 
   it('toggleMobile flips mobileOpen on each call', () => {
-    service.toggleMobile();
+    service.toggle('mobile');
     expect(service.mobileOpen()).toBe(true);
-    service.toggleMobile();
+    service.toggle('mobile');
     expect(service.mobileOpen()).toBe(false);
   });
 
   it('closeMobile is idempotent and always lands on false', () => {
-    service.toggleMobile();
+    service.toggle('mobile');
     service.closeMobile();
     expect(service.mobileOpen()).toBe(false);
     service.closeMobile();
@@ -30,16 +30,16 @@ describe('SidebarUiService', () => {
   });
 
   it('toggleCollapsed flips collapsed on each call', () => {
-    service.toggleCollapsed();
+    service.toggle('collapsed');
     expect(service.collapsed()).toBe(true);
-    service.toggleCollapsed();
+    service.toggle('collapsed');
     expect(service.collapsed()).toBe(false);
   });
 
   it('mobileOpen and collapsed move independently', () => {
-    service.toggleMobile();
+    service.toggle('mobile');
     expect(service.collapsed()).toBe(false);
-    service.toggleCollapsed();
+    service.toggle('collapsed');
     expect(service.mobileOpen()).toBe(true);
   });
 });
