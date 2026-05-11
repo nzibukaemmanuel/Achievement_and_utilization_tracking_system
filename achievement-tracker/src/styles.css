@@ -181,8 +181,7 @@
   --color-brandBase-900: #515151;
 }
 
-/* NOSONAR */
-@utility transition-sidebar {
+@utility transition-sidebar { /* NOSONAR */
   transition-property: transform, width;
   transition-timing-function: var(--tw-ease, ease);
   transition-duration: var(--tw-duration, 0s);
