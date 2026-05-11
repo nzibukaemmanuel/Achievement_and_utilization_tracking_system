@@ -2,13 +2,12 @@
   [attr.aria-label]="title()"
   class="flex w-full flex-1 flex-col items-center justify-center gap-3.5 bg-brandBase-50 px-6 py-12 text-center sm:px-12"
 >
-  <img
-    [ngSrc]="illustrationSrc()"
+  <auts-image
+    [src]="illustrationSrc()"
     [width]="illustrationWidth()"
     [height]="illustrationHeight()"
     alt=""
-    aria-hidden="true"
-    priority
+    [priority]="true"
   />
 
   <div class="flex w-full flex-col gap-1">

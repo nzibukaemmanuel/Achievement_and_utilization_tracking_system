@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { NgOptimizedImage } from '@angular/common';
+import { AppImageComponent } from '@shared/components/app-image.component';
 
 @Component({
   selector: 'auts-empty-state',
-  imports: [NgOptimizedImage],
+  imports: [AppImageComponent],
   host: { class: 'flex flex-1 flex-col' },
   templateUrl: './empty-state.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
