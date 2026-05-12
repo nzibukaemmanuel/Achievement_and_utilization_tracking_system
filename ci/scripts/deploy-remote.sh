@@ -154,7 +154,7 @@ CRON_MARKER="certbot renew --webroot -w $WEBROOT"
 CRON_LINE="0 3 * * * /usr/bin/certbot renew --webroot -w $WEBROOT --quiet --deploy-hook 'systemctl reload nginx'"
 if ! crontab -l 2>/dev/null | grep -Fq "$CRON_MARKER"; then
   echo "Installing certbot renewal cron entry..."
-  (crontab -l 2>/dev/null; echo "$CRON_LINE") | crontab -
+  (crontab -l 2>/dev/null || true; echo "$CRON_LINE") | crontab -
 fi
 
 # ── Application container (bound to loopback so it's only reachable via host nginx) ──
