@@ -98,6 +98,17 @@ fi
 # from the shell. nginx's own variables are escaped with \$ so they end up
 # literal in the file.
 cat > "$NGINX_CONF" <<NGINX_FULL
+# Catch-all: drop requests that don't target \$SERVER_NAME (e.g. direct-IP
+# scans). Without this, the named server blocks below would serve any Host
+# header because nginx falls back to the first listener as the default.
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    return 444;
+}
+
 # Redirect plain HTTP → HTTPS, except the ACME challenge path.
 server {
     listen 80;
