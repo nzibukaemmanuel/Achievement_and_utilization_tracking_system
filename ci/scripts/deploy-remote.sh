@@ -50,13 +50,14 @@ $COMPOSE -f observability/docker-compose.yml up -d --remove-orphans
 # ── Install host nginx + certbot ─────────────────────────────────────────────
 echo "Ensuring host nginx + certbot are installed..."
 if command -v dnf >/dev/null 2>&1; then
-  dnf install -y nginx certbot
+  dnf install -y nginx certbot cronie
 else
   amazon-linux-extras enable epel -y 2>/dev/null || true
   yum install -y epel-release 2>/dev/null || true
-  yum install -y nginx certbot
+  yum install -y nginx certbot cronie
 fi
 systemctl enable --now nginx
+systemctl enable --now crond
 
 # ── Phase 1: write minimal HTTP-only host config so certbot can challenge ────
 # We must have an nginx server listening on :80 for $SERVER_NAME that serves
