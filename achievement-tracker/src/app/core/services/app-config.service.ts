@@ -39,6 +39,8 @@ export class AppConfigService {
   }
 
   private normalizeBaseUrl(value: string): string {
-    return value.trim().replace(/\/+$/, '');
+    let v = value.trim();
+    while (v.endsWith('/')) v = v.slice(0, -1);
+    return v;
   }
 }
