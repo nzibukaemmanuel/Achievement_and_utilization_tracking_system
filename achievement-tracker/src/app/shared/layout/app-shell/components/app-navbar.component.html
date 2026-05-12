@@ -1,0 +1,32 @@
+<header
+  class="flex h-20 items-center justify-between gap-4 border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 sm:px-6 lg:justify-end lg:px-10"
+>
+  <button
+    type="button"
+    title="Toggle menu"
+    (click)="ui.toggle('mobile')"
+    [attr.aria-expanded]="ui.mobileOpen()"
+    [attr.aria-controls]="'main-sidebar'"
+    class="flex h-10 w-10 items-center justify-center rounded-md text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue lg:hidden"
+  >
+    <lucide-icon [img]="Menu" [size]="24" aria-hidden="true" />
+    <span class="sr-only">{{ ui.mobileOpen() ? 'Close menu' : 'Open menu' }}</span>
+  </button>
+
+  <section
+    class="flex items-center gap-2"
+    [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
+  >
+    <div
+      class="flex h-10 w-10 items-center justify-center rounded-full bg-brandGray-100 font-inter text-base font-medium text-brandGray-800 sm:h-12 sm:w-12"
+      aria-hidden="true"
+    >
+      {{ initial() }}
+    </div>
+
+    <div class="hidden flex-col sm:flex">
+      <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
+      <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
+    </div>
+  </section>
+</header>

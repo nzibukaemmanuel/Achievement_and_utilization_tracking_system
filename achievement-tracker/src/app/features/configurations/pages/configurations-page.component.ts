@@ -1,0 +1,16 @@
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Blocks, ChevronDown, LucideAngularModule, Plus, Search } from 'lucide-angular';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+
+@Component({
+  selector: 'auts-configurations-page',
+  imports: [LucideAngularModule, EmptyStateComponent],
+  templateUrl: './configurations-page.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConfigurationsPageComponent {
+  protected readonly Blocks = Blocks;
+  protected readonly Plus = Plus;
+  protected readonly Search = Search;
+  protected readonly ChevronDown = ChevronDown;
+}
