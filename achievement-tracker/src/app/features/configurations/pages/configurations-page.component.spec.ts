@@ -1,36 +1,44 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { vi } from 'vitest';
 import { ConfigurationsPageComponent } from './configurations-page.component';
-import { ToastService } from '@core/services/toast.service';
+
+type ComponentInternals = {
+  dropdownOpen: { (): boolean; set(v: boolean): void; update(fn: (v: boolean) => boolean): void };
+  selectedValue: { (): string; set(v: string): void };
+  selectedLabel: () => string;
+  showDeleteModal: { (): boolean; set(v: boolean): void };
+  toggleDropdown(): void;
+  selectOption(value: string): void;
+  onDeleteConfirmed(): void;
+  onDeleteCancelled(): void;
+  onDocumentClick(target: EventTarget | null): void;
+};
 
 describe('ConfigurationsPageComponent', () => {
-  let toastService: ToastService;
-
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ConfigurationsPageComponent],
       providers: [provideRouter([])],
     });
-    toastService = TestBed.inject(ToastService);
   });
 
   const create = () => {
     const fixture = TestBed.createComponent(ConfigurationsPageComponent);
     fixture.detectChanges();
-    return fixture;
+    const component = fixture.componentInstance as unknown as ComponentInternals;
+    return { fixture, component };
   };
 
   // ─── Rendering ────────────────────────────────────────────────────────────
 
   it('renders the page heading "Configurations"', () => {
-    const fixture = create();
+    const { fixture } = create();
     const heading = fixture.nativeElement.querySelector('h1') as HTMLHeadingElement;
     expect(heading.textContent?.trim()).toBe('Configurations');
   });
 
   it('exposes an accessible label for the search input', () => {
-    const fixture = create();
+    const { fixture } = create();
     const input = fixture.nativeElement.querySelector('#search-configurations') as HTMLInputElement;
     const label = fixture.nativeElement.querySelector(
       'label[for="search-configurations"]',
@@ -40,8 +48,7 @@ describe('ConfigurationsPageComponent', () => {
   });
 
   it('renders three options on the filter dropdown', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { fixture, component } = create();
 
     component.dropdownOpen.set(true);
     fixture.detectChanges();
@@ -56,29 +63,25 @@ describe('ConfigurationsPageComponent', () => {
   // ─── Dropdown ─────────────────────────────────────────────────────────────
 
   it('dropdown is closed by default', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     expect(component.dropdownOpen()).toBe(false);
   });
 
   it('toggleDropdown() opens the dropdown', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     component.toggleDropdown();
     expect(component.dropdownOpen()).toBe(true);
   });
 
   it('toggleDropdown() closes an open dropdown', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     component.dropdownOpen.set(true);
     component.toggleDropdown();
     expect(component.dropdownOpen()).toBe(false);
   });
 
   it('selectOption() sets selectedValue and closes the dropdown', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     component.dropdownOpen.set(true);
     component.selectOption('active');
     expect(component.selectedValue()).toBe('active');
@@ -86,62 +89,46 @@ describe('ConfigurationsPageComponent', () => {
   });
 
   it('selectedLabel() returns the label for the selected value', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     component.selectOption('inactive');
     expect(component.selectedLabel()).toBe('Inactive');
   });
 
   it('selectedLabel() returns "Filter by Status" when nothing is selected', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     expect(component.selectedLabel()).toBe('Filter by Status');
   });
 
   // ─── Delete modal ─────────────────────────────────────────────────────────
 
   it('delete modal is hidden by default', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     expect(component.showDeleteModal()).toBe(false);
   });
 
-  it('openDeleteModal() shows the delete modal', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.openDeleteModal();
-    expect(component.showDeleteModal()).toBe(true);
-  });
-
   it('onDeleteCancelled() hides the delete modal', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     component.showDeleteModal.set(true);
     component.onDeleteCancelled();
     expect(component.showDeleteModal()).toBe(false);
   });
 
-  it('onDeleteConfirmed() hides the modal and shows a success toast', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    const successSpy = vi.spyOn(toastService, 'success');
+  it('onDeleteConfirmed() hides the modal', () => {
+    const { component } = create();
     component.showDeleteModal.set(true);
     component.onDeleteConfirmed();
     expect(component.showDeleteModal()).toBe(false);
-    expect(successSpy).toHaveBeenCalledWith('Configuration deleted successfully');
   });
 
   // ─── Document click handler ───────────────────────────────────────────────
 
   it('onDocumentClick() closes the dropdown when clicking outside the filter container', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { component } = create();
     component.dropdownOpen.set(true);
-    // Simulate a click outside the dropdown container
     const outsideEl = document.createElement('div');
     document.body.appendChild(outsideEl);
     component.onDocumentClick(outsideEl);
     expect(component.dropdownOpen()).toBe(false);
-    document.body.removeChild(outsideEl);
+    outsideEl.remove();
   });
 });

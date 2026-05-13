@@ -83,11 +83,3 @@
     />
   </div>
 </section>
-
-@if (showDeleteModal()) {
-  <auts-confirm-delete-modal
-    message="Are you sure you want to delete this configuration? This action cannot be undone."
-    (confirmed)="onDeleteConfirmed()"
-    (cancelled)="onDeleteCancelled()"
-  />
-}

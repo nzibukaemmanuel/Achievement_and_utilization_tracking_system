@@ -1,8 +1,6 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Blocks, ChevronDown, LucideAngularModule, Plus, Search } from 'lucide-angular';
-import { ToastService } from '@core/services/toast.service';
-import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 
 interface FilterOption {
@@ -12,7 +10,7 @@ interface FilterOption {
 
 @Component({
   selector: 'auts-configurations-page',
-  imports: [LucideAngularModule, EmptyStateComponent, RouterLink, ConfirmDeleteModalComponent],
+  imports: [LucideAngularModule, EmptyStateComponent, RouterLink,],
   templateUrl: './configurations-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -32,7 +30,9 @@ export class ConfigurationsPageComponent {
   protected readonly selectedValue = signal('');
   protected readonly showDeleteModal = signal(false);
 
-  private readonly toastService = inject(ToastService);
+  protected readonly selectedLabel = computed(
+    () => this.filterOptions.find((o) => o.value === this.selectedValue())?.label ?? 'Filter by Status',
+  );
 
   @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
@@ -41,10 +41,6 @@ export class ConfigurationsPageComponent {
       this.dropdownOpen.set(false);
     }
   }
-
-  protected readonly selectedLabel = computed(
-    () => this.filterOptions.find((o) => o.value === this.selectedValue())?.label ?? 'Filter by Status',
-  );
 
   protected toggleDropdown(): void {
     this.dropdownOpen.update((open) => !open);
@@ -55,13 +51,8 @@ export class ConfigurationsPageComponent {
     this.dropdownOpen.set(false);
   }
 
-  protected openDeleteModal(): void {
-    this.showDeleteModal.set(true);
-  }
-
   protected onDeleteConfirmed(): void {
     this.showDeleteModal.set(false);
-    this.toastService.success('Configuration deleted successfully');
   }
 
   protected onDeleteCancelled(): void {
