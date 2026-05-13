@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { Blocks, ChevronDown, LucideAngularModule, Plus, Search } from 'lucide-angular';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 
 @Component({
   selector: 'auts-configurations-page',
-  imports: [LucideAngularModule, EmptyStateComponent],
+  imports: [LucideAngularModule, EmptyStateComponent, RouterLink],
   templateUrl: './configurations-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

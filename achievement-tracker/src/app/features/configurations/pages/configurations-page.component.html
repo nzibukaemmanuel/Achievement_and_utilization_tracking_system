@@ -4,14 +4,14 @@
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configurations</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <button
-        type="button"
+      <a
+        routerLink="/configurations/global-metrics"
         aria-label="Global metrics"
-        class="flex items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
+        class="flex items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
       >
         <lucide-icon [img]="Blocks" [size]="14" aria-hidden="true" />
         Global metrics
-      </button>
+      </a>
 
       <button
         type="button"

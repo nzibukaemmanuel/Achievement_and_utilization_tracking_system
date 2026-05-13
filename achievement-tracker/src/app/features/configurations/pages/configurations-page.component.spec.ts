@@ -1,9 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { ConfigurationsPageComponent } from './configurations-page.component';
 
 describe('ConfigurationsPageComponent', () => {
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [ConfigurationsPageComponent] });
+    TestBed.configureTestingModule({
+      imports: [ConfigurationsPageComponent],
+      providers: [provideRouter([])],
+    });
   });
 
   const create = () => {
