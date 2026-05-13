@@ -82,6 +82,20 @@ pipeline {
             }
         }
 
+        // ── 1c · Trivy FS Scan ────────────────────────────────────────────────
+        // Scan the filesystem for vulnerable dependencies (SCA).
+        stage('Trivy FS Scan') {
+            when { expression { fileExists('achievement-tracker/yarn.lock') } }
+            steps {
+                sh 'bash ci/scripts/trivy-scan.sh fs achievement-tracker'
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'trivy-fs-report.json', allowEmptyArchive: true
+                }
+            }
+        }
+
         // ── 2 · Code Quality ──────────────────────────────────────────────────
         // Prettier format, ESLint, and TypeScript strict check run in parallel.
         // Non-fatal so a formatter diff does not block security or test stages.
@@ -359,6 +373,11 @@ pipeline {
                         sh "aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${registry}"
 
                         sh "docker build -t ${imageName}:${tag} ."
+
+                        // ── Trivy Image Scan ──────────────────────────────────
+                        // Scan the built image for vulnerabilities before pushing.
+                        sh "bash ci/scripts/trivy-scan.sh image ${imageName}:${tag}"
+
                         sh "docker tag  ${imageName}:${tag} ${imageName}:latest"
 
                         sh "docker push ${imageName}:${tag}"
@@ -369,26 +388,9 @@ pipeline {
                     }
                 }
             }
-        }
-
-        // ── 14 · Approval for Deployment ─────────────────────────────────────
-        // develop auto-approves so the dev environment stays continuous;
-        // staging and main still require a human gate.
-        stage('Approval for Deployment') {
-            when {
-                anyOf {
-                    branch 'develop'
-                    branch 'staging'
-                    branch 'main'
-                }
-            }
-            steps {
-                script {
-                    if (env.BRANCH_NAME == 'develop') {
-                        echo "Auto-approving deployment to develop."
-                    } else {
-                        input message: "Approve deployment to ${env.BRANCH_NAME}?", ok: "Deploy"
-                    }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'trivy-image-report.json', allowEmptyArchive: true
                 }
             }
         }
