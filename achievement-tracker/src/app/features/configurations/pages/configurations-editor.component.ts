@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { Download, LucideAngularModule, Plus, Trash2, X } from 'lucide-angular';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Check, Download, LucideAngularModule, Plus, Trash2, X } from 'lucide-angular';
+import { ToastService } from '@core/services/toast.service';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 
 type PerformanceMetric = { readonly id: string; readonly name: string; readonly weight: number };
 type AvailableMetric = { readonly id: string; readonly name: string };
@@ -33,11 +36,15 @@ const AVAILABLE_METRICS: readonly AvailableMetric[] = [
 
 @Component({
   selector: 'auts-configurations-editor',
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, ConfirmDeleteModalComponent],
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsEditorComponent {
+  private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
+
+  protected readonly Check = Check;
   protected readonly Plus = Plus;
   protected readonly Download = Download;
   protected readonly Trash2 = Trash2;
@@ -46,6 +53,9 @@ export class ConfigurationsEditorComponent {
   protected readonly metrics = signal<readonly PerformanceMetric[]>(SEED_METRICS);
   protected readonly isDropdownOpen = signal(false);
   protected readonly selectedMetricIds = signal<Set<string>>(new Set());
+  protected readonly pendingDeleteId = signal<string | null>(null);
+  protected readonly hasAttemptedSave = signal(false);
+  protected readonly offendingMetricId = signal<string | null>(null);
 
   // Round to 2 dp — `0.08 * 6` produces 0.48000000000000004 in IEEE 754.
   protected readonly totalWeight = computed(() => {
@@ -53,11 +63,8 @@ export class ConfigurationsEditorComponent {
     return Math.round(sum * 100) / 100;
   });
 
-  // Catalogue minus what's already in the table — you can't re-add a metric.
-  protected readonly availableToAdd = computed(() => {
-    const existing = new Set(this.metrics().map((metric) => metric.id));
-    return AVAILABLE_METRICS.filter((metric) => !existing.has(metric.id));
-  });
+  // All metrics from the catalogue, available to select in the dropdown.
+  protected readonly availableToAdd = computed(() => AVAILABLE_METRICS);
 
   protected readonly selectedDropdownMetrics = computed(() =>
     this.availableToAdd().filter((metric) => this.selectedMetricIds().has(metric.id)),
@@ -74,7 +81,9 @@ export class ConfigurationsEditorComponent {
 
   protected toggleDropdown(): void {
     if (!this.isDropdownOpen()) {
-      this.selectedMetricIds.set(new Set());
+      // Pre-select metrics that are already in the table.
+      const existingIds = new Set(this.metrics().map((metric) => metric.id));
+      this.selectedMetricIds.set(existingIds);
     }
     this.isDropdownOpen.update((open) => !open);
   }
@@ -105,24 +114,35 @@ export class ConfigurationsEditorComponent {
 
   protected applySelection(): void {
     const selected = this.selectedMetricIds();
-    const additions: PerformanceMetric[] = [];
-    for (const available of this.availableToAdd()) {
+    const existingById = new Map(this.metrics().map((m) => [m.id, m]));
+
+    const next: PerformanceMetric[] = [];
+    for (const available of AVAILABLE_METRICS) {
       if (!selected.has(available.id)) continue;
-      additions.push({
-        id: available.id,
-        name: available.name,
-        weight: DEFAULT_METRIC_WEIGHT,
-      });
+      // Preserve existing weight if already in the table, otherwise use default.
+      next.push(existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT });
     }
-    if (additions.length > 0) {
-      this.metrics.update((current) => [...current, ...additions]);
-    }
+
+    this.metrics.set(next);
     this.selectedMetricIds.set(new Set());
     this.isDropdownOpen.set(false);
   }
 
-  protected removeMetric(id: string): void {
-    this.metrics.update((current) => current.filter((metric) => metric.id !== id));
+  protected requestDeleteMetric(id: string): void {
+    this.pendingDeleteId.set(id);
+  }
+
+  protected confirmDeleteMetric(): void {
+    const id = this.pendingDeleteId();
+    if (id !== null) {
+      this.metrics.update((current) => current.filter((metric) => metric.id !== id));
+      this.toast.success('Configuration deleted successfully');
+    }
+    this.pendingDeleteId.set(null);
+  }
+
+  protected cancelDeleteMetric(): void {
+    this.pendingDeleteId.set(null);
   }
 
   protected onWeightChange(id: string, event: Event): void {
@@ -135,6 +155,28 @@ export class ConfigurationsEditorComponent {
   }
 
   protected saveConfiguration(): void {
-    // Persistence lands when the backend endpoint is available.
+    this.hasAttemptedSave.set(true);
+    if (this.metrics().length === 0) {
+      this.toast.error('Configuration failed');
+      return;
+    }
+    if (this.totalWeight() > 1) {
+      let running = 0;
+      let culprit: string | null = null;
+      for (const metric of this.metrics()) {
+        running = Math.round((running + metric.weight) * 100) / 100;
+        if (running > 1) {
+          culprit = metric.id;
+          break;
+        }
+      }
+      this.offendingMetricId.set(culprit);
+      this.toast.error('Configuration failed');
+      return;
+    }
+    this.hasAttemptedSave.set(false);
+    this.offendingMetricId.set(null);
+    this.toast.success('Configuration saved successfully');
+    void this.router.navigate(['/configurations']);
   }
 }

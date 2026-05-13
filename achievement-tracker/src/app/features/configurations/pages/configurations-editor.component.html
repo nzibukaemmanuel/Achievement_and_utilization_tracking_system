@@ -17,82 +17,120 @@
 
         @if (isDropdownOpen()) {
           <div
-            class="absolute right-0 top-full z-50 mt-2 flex w-91 flex-col items-stretch gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
+            class="absolute right-0 top-full z-50 mt-2 flex w-91 flex-col items-start gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
           >
-            <div class="flex items-center justify-between gap-2">
-              <label
-                class="flex flex-1 cursor-pointer items-center gap-2 px-2 py-2 font-inter text-sm font-medium text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+            <!-- Select All row -->
+            <label
+              class="flex h-8 w-full cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm font-medium text-brandDarkBlue"
+            >
+              <!-- Checked box: dark fill, light border, white SVG checkmark -->
+              <span
+                class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border border-brandDarkBlue-50 bg-brandDarkBlue"
               >
-                <input
-                  type="checkbox"
-                  [checked]="isAllSelected()"
-                  (change)="toggleSelectAll()"
-                  class="h-4 w-4 cursor-pointer rounded border-brandDarkBlue-100 text-brandDarkBlue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-                />
-                Select All
-              </label>
-              <button
-                type="button"
-                aria-label="Close dropdown"
-                title="Close dropdown"
-                (click)="toggleDropdown()"
-                class="rounded-md p-1 text-brandDarkBlue-400 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-              >
-                <lucide-icon [img]="X" [size]="16" aria-hidden="true" />
-              </button>
-            </div>
+                <svg
+                  class="absolute h-3.5 w-3.5"
+                  viewBox="0 0 14 14"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M2.5 7L5.5 10L11.5 4"
+                    stroke="#FDFDFD"
+                    stroke-width="1.5"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+              <input
+                type="checkbox"
+                [checked]="isAllSelected()"
+                (change)="toggleSelectAll()"
+                class="sr-only"
+              />
+              Select All
+            </label>
 
-            <div class="flex max-h-64 flex-col overflow-y-auto">
-              <div class="flex flex-col border-b border-brandDarkBlue-50 pb-1">
-                <div class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300">
+            <!-- Selected options section -->
+            @if (selectedDropdownMetrics().length > 0) {
+              <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
+                <div class="flex h-9 items-center px-2 font-inter text-xs font-medium text-brandDarkBlue-300">
                   Selected Options({{ selectedDropdownMetrics().length }})
                 </div>
                 @for (metric of selectedDropdownMetrics(); track metric.id) {
                   <label
-                    class="flex cursor-pointer items-center gap-2 px-2 py-2 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                    class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
                   >
+                    <!-- Checked box: dark fill, light border, white SVG checkmark -->
+                    <span
+                      class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border-brandDarkBlue-50 bg-brandDarkBlue"
+                    >
+                      <svg
+                        class="absolute h-3.5 w-3.5"
+                        viewBox="0 0 14 14"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M2.5 7L5.5 10L11.5 4"
+                          stroke="#FDFDFD"
+                          stroke-width="1.5"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </span>
                     <input
                       type="checkbox"
                       checked
                       (change)="toggleMetricSelection(metric.id)"
-                      class="h-4 w-4 cursor-pointer rounded border-brandDarkBlue-100 text-brandDarkBlue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                      class="sr-only"
                     />
                     {{ metric.name }}
                   </label>
                 }
               </div>
+            }
 
-              <div class="flex flex-col pt-1">
-                <div class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300">
+            <!-- Unselected options section -->
+            @if (unselectedDropdownMetrics().length > 0) {
+              <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
+                <div class="flex h-9 items-center px-2 font-inter text-xs font-medium text-brandDarkBlue-300">
                   Select multiple options({{ unselectedDropdownMetrics().length }})
                 </div>
                 @for (metric of unselectedDropdownMetrics(); track metric.id) {
                   <label
-                    class="flex cursor-pointer items-center gap-2 px-2 py-2 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                    class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
                   >
+                    <!-- Unchecked box: gray fill, light border, no checkmark -->
+                    <span
+                      class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border-brandDarkBlue-100 bg-brandGray-50"
+                    >
+                    </span>
                     <input
                       type="checkbox"
                       (change)="toggleMetricSelection(metric.id)"
-                      class="h-4 w-4 cursor-pointer rounded border-brandDarkBlue-100 text-brandDarkBlue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                      class="sr-only"
                     />
                     {{ metric.name }}
                   </label>
                 }
               </div>
-            </div>
+            }
 
-            <div class="flex items-center justify-between pt-2">
+            <!-- Action buttons row -->
+            <div class="flex h-9 w-full items-center justify-between">
               <button
                 type="button"
                 (click)="clearSelection()"
-                class="rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandError-700 transition-colors hover:bg-brandError-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError"
+                class="flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandError-700"
               >
                 Clear selected
               </button>
               <button
                 type="button"
                 (click)="applySelection()"
-                class="rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                class="flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-700"
               >
                 Apply Changes
               </button>
@@ -114,24 +152,24 @@
   </div>
 
   <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-    <table class="w-full border-collapse">
+    <table class="w-full table-fixed border-collapse">
       <thead class="bg-brandDarkBlue-50">
         <tr class="h-14">
           <th
             scope="col"
-            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+            class="w-1/3 px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
           >
             Performance Metrics
           </th>
           <th
             scope="col"
-            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+            class="w-1/3 px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
           >
             Weight
           </th>
           <th
             scope="col"
-            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+            class="w-1/3 px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
           >
             Actions
           </th>
@@ -156,7 +194,10 @@
                 [value]="metric.weight"
                 [title]="'Weight for ' + metric.name"
                 (input)="onWeightChange(metric.id, $event)"
-                class="w-full max-w-83 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:border-brandDarkBlue focus:outline-none focus:ring-2 focus:ring-brandDarkBlue/20"
+                class="no-spin-buttons w-full appearance-none rounded-lg border px-4 py-2 font-inter text-sm focus:outline-none"
+                [class]="offendingMetricId() === metric.id
+                  ? 'border-brandError-700 bg-brandError-50 text-brandError-700'
+                  : 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-400'"
               />
             </td>
             <td class="px-4 py-4">
@@ -165,7 +206,7 @@
                 title="Delete metric"
                 [attr.aria-label]="'Delete ' + metric.name"
                 [attr.title]="'Delete ' + metric.name"
-                (click)="removeMetric(metric.id)"
+                (click)="requestDeleteMetric(metric.id)"
                 class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
               >
                 <lucide-icon [img]="Trash2" [size]="16" aria-hidden="true" />
@@ -183,16 +224,25 @@
       @if (metrics().length > 0) {
         <tfoot>
           <tr class="border-t border-brandDarkBlue-50 bg-brandBase-100">
+            <td class="py-3"></td>
             <td
-              colspan="3"
               data-testid="total-weight"
-              class="px-4 py-3 text-center font-poppins text-sm font-medium text-brandDarkBlue-800"
+              class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-800"
             >
               Total Weight: {{ totalWeight() }}
             </td>
+            <td class="py-3"></td>
           </tr>
         </tfoot>
       }
     </table>
   </div>
 </section>
+
+@if (pendingDeleteId() !== null) {
+  <auts-confirm-delete-modal
+    message="Are you sure you want to delete this configuration?"
+    (confirmed)="confirmDeleteMetric()"
+    (cancelled)="cancelDeleteMetric()"
+  />
+}
