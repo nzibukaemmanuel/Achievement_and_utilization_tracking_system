@@ -41,8 +41,8 @@ describe('ConfigurationsEditorComponent', () => {
   it('renders a "Save Configuration" button', () => {
     const fixture = create();
     const el = fixture.nativeElement as HTMLElement;
-    const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find(
-      (b) => b.textContent?.includes('Save configuration'),
+    const btn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.includes('Save configuration'),
     );
     expect(btn).toBeTruthy();
   });
@@ -86,9 +86,7 @@ describe('ConfigurationsEditorComponent', () => {
 
   it('toggleSelectAll() clears selection when all are already selected', () => {
     const { componentInstance: c } = create();
-    c['selectedMetricIds'].set(
-      new Set(c['availableToAdd']().map((m: AvailableMetric) => m.id)),
-    );
+    c['selectedMetricIds'].set(new Set(c['availableToAdd']().map((m: AvailableMetric) => m.id)));
     c['toggleSelectAll']();
     expect(c['selectedMetricIds']().size).toBe(0);
   });

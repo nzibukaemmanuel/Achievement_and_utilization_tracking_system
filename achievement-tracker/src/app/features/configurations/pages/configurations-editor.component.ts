@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { Download, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
 
-export type PerformanceMetric = { readonly id: string; readonly name: string; readonly weight: number };
+export type PerformanceMetric = {
+  readonly id: string;
+  readonly name: string;
+  readonly weight: number;
+};
 export type AvailableMetric = { readonly id: string; readonly name: string };
 
 const DEFAULT_METRIC_WEIGHT = 0.08;
