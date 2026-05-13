@@ -32,7 +32,7 @@ This project uses **two complementary hook layers**:
 
 | Layer | Tool | Trigger | Scope |
 |-------|------|---------|-------|
-| Local | Husky (shell script) | `git commit` | Staged frontend files |
+| Local | Husky (shell script) | `git commit` | Staged achievement-tracker files |
 | CI | Python `pre-commit` | Jenkins build (Stage 4) | All files in repo |
 
 Both layers run the same core checks — Prettier, ESLint, TypeScript. Running them locally means you see failures on your machine before they surface in CI, where fixing them costs a full pipeline run.
@@ -45,9 +45,9 @@ Both layers run the same core checks — Prettier, ESLint, TypeScript. Running t
 Developer Machine                           Jenkins CI
 ─────────────────────────────────────────   ──────────────────────────────────────────
 git commit                                  Stage 2 · Code Quality (parallel, non-fatal)
-    │                                           ├── Prettier  →  npx prettier --check
-    ▼                                           ├── ESLint    →  npm run lint
-.husky/pre-commit                               └── TypeScript →  npx tsc --noEmit
+    │                                           ├── Prettier  →  yarn prettier --check
+    ▼                                           ├── ESLint    →  yarn lint
+.husky/pre-commit                               └── TypeScript →  yarn tsc --noEmit
     ├── Prettier   (all staged .ts/.html/.scss/.css)
     ├── ESLint     (all staged .ts/.html)    Stage 4 · Pre-commit Checks (fatal on branch/commit violations)
     └── TypeScript (full project type check)     ├── Branch naming validation   ← HARD FAIL
@@ -70,11 +70,11 @@ achievement-utilization-tracking-frontend/      ← git root
 ├── .pre-commit-config.yaml     ← Python pre-commit config, used by Jenkins Stage 4
 ├── package.json                ← root package: installs Husky only
 ├── Jenkinsfile                 ← CI/CD pipeline (see stages 2 and 4)
-└── frontend/
+└── achievement-tracker/
     ├── eslint.config.js        ← ESLint flat config (ESLint 9 + Angular rules)
     ├── .prettierrc             ← Prettier formatting rules
     ├── tsconfig.json           ← TypeScript strict compiler config
-    └── package.json            ← frontend scripts: lint, format:check, format:fix
+    └── package.json            ← achievement-tracker scripts: lint, format:check, format:fix
 ```
 
 ---
@@ -83,9 +83,9 @@ achievement-utilization-tracking-frontend/      ← git root
 
 ### 1. Prettier — Code Formatting
 
-**Files:** `src/**/*.ts`, `src/**/*.html`, `src/**/*.scss`, `src/**/*.css`  
-**Config:** `frontend/.prettierrc`  
-**Command:** `npx prettier --check "src/**/*.{ts,html,scss,css}"`
+**Files:** `src/**/*.ts`, `src/**/*.html`, `src/**/*.scss`, `src/**/*.css`
+**Config:** `achievement-tracker/.prettierrc`
+**Command:** `yarn prettier --check "src/**/*.{ts,html,scss,css}"`
 
 Prettier enforces a single, consistent code style across all contributors. It is opinionated by design — there is no per-author variation. The key rules in this project:
 
@@ -98,8 +98,8 @@ Prettier enforces a single, consistent code style across all contributors. It is
 The hook runs `--check` (read-only). It reports which files need formatting but **does not auto-fix**. Fix formatting manually and re-stage:
 
 ```bash
-cd frontend
-npm run format:fix     # rewrites files in-place
+cd achievement-tracker
+yarn format:fix     # rewrites files in-place
 git add -u             # re-stage the formatting changes
 ```
 
@@ -107,9 +107,9 @@ git add -u             # re-stage the formatting changes
 
 ### 2. ESLint — Code Quality
 
-**Files:** `src/**/*.ts`, `src/**/*.html`  
-**Config:** `frontend/eslint.config.js`  
-**Command:** `npx eslint src/`
+**Files:** `src/**/*.ts`, `src/**/*.html`
+**Config:** `achievement-tracker/eslint.config.js`
+**Command:** `yarn eslint src/`
 
 ESLint checks for code quality issues beyond formatting. This project uses ESLint 9 flat config with three rule sets stacked:
 
@@ -134,17 +134,17 @@ ESLint checks for code quality issues beyond formatting. This project uses ESLin
 Fix auto-fixable issues:
 
 ```bash
-cd frontend
-npm run lint:fix       # fixes what ESLint can auto-fix
-npm run lint           # re-run to see remaining manual fixes
+cd achievement-tracker
+yarn lint:fix       # fixes what ESLint can auto-fix
+yarn lint           # re-run to see remaining manual fixes
 ```
 
 ---
 
 ### 3. TypeScript Type Check
 
-**Files:** All `*.ts` via `tsconfig.json`  
-**Command:** `npx tsc --noEmit`
+**Files:** All `*.ts` via `tsconfig.json`
+**Command:** `yarn tsc --noEmit`
 
 Runs the TypeScript compiler without emitting any output — pure type checking. This catches errors that ESLint cannot: incorrect generic types, null/undefined passed where non-null is required, missing properties, etc.
 
@@ -162,7 +162,7 @@ The `tsconfig.json` enforces strict mode. Key options:
 TypeScript errors are never auto-fixable — you must fix them manually. The error output always includes file and line number:
 
 ```
-frontend/src/app/app.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
+achievement-tracker/src/app/app.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
 ```
 
 ---
@@ -258,10 +258,10 @@ These hooks auto-fix the files they check (trailing whitespace, end-of-file newl
 
 ```bash
 # Run from the repository root (where this guide's parent folder is)
-npm install
+yarn install
 ```
 
-The `prepare` script runs automatically after `npm install`. It calls `husky`, which configures Git to use `.husky/` as the hooks directory:
+The `prepare` script runs automatically after `yarn install`. It calls `husky`, which configures Git to use `.husky/` as the hooks directory:
 
 ```bash
 # Verify the hook is wired up
@@ -269,11 +269,11 @@ git config core.hooksPath
 # Expected output: .husky
 ```
 
-### Step 2 — Install frontend dependencies (ESLint, Prettier)
+### Step 2 — Install achievement-tracker dependencies (ESLint, Prettier)
 
 ```bash
-cd frontend
-npm install
+cd achievement-tracker
+yarn install
 ```
 
 This installs ESLint, `angular-eslint`, `typescript-eslint`, `@eslint/js`, and Prettier.
@@ -288,18 +288,18 @@ This is required on macOS/Linux. Git will silently ignore a hook that is not exe
 
 ### Step 4 — Test the hook
 
-Make a small change to a frontend source file and commit:
+Make a small change to a achievement-tracker source file and commit:
 
 ```bash
-echo "// test" >> frontend/src/app/app.ts
-git add frontend/src/app/app.ts
+echo "// test" >> achievement-tracker/src/app/app.ts
+git add achievement-tracker/src/app/app.ts
 git commit -m "test: verify pre-commit hooks"
 ```
 
 You should see output like:
 
 ```
-Pre-commit: running frontend quality checks...
+Pre-commit: running achievement-tracker quality checks...
   [1/3] Prettier formatting check...
   [2/3] ESLint...
   [3/3] TypeScript type check...
@@ -334,24 +334,24 @@ pre-commit install
 
 ## Running Checks Manually
 
-All commands run from the `frontend/` directory:
+All commands run from the `achievement-tracker/` directory:
 
 ```bash
-cd frontend
+cd achievement-tracker
 
 # Formatting
-npm run format:check   # report files that need formatting (read-only)
-npm run format:fix     # rewrite files to match Prettier rules
+yarn format:check   # report files that need formatting (read-only)
+yarn format:fix     # rewrite files to match Prettier rules
 
 # Linting
-npm run lint           # report all ESLint violations
-npm run lint:fix       # auto-fix fixable violations
+yarn lint           # report all ESLint violations
+yarn lint:fix       # auto-fix fixable violations
 
 # TypeScript
-npx tsc --noEmit       # full project type check
+yarn tsc --noEmit       # full project type check
 
 # Run everything in sequence (fails fast on first error)
-npm run format:check && npm run lint && npx tsc --noEmit
+yarn format:check && yarn lint && yarn tsc --noEmit
 ```
 
 ---
@@ -375,17 +375,17 @@ Understanding this mapping prevents "works locally, fails in CI" surprises:
 
 ### Stage 2 — Code Quality (Jenkins)
 
-Runs the same three checks as the local Husky hook, but from the `frontend/` directory (Jenkins workspace context). Failures in Stage 2 are **non-fatal warnings** — the pipeline continues to security and test stages. This is intentional: a formatting issue should not block a security scan.
+Runs the same three checks as the local Husky hook, but from the `achievement-tracker/` directory (Jenkins workspace context). Failures in Stage 2 are **non-fatal warnings** — the pipeline continues to security and test stages. This is intentional: a formatting issue should not block a security scan.
 
 ```groovy
 stage('Prettier') {
-    npx prettier --check "src/**/*.{ts,html,scss,css}"
+    yarn prettier --check "src/**/*.{ts,html,scss,css}"
 }
 stage('ESLint') {
-    npm run lint              // ← same as local npm run lint
+    yarn lint              // ← same as local yarn lint
 }
 stage('TypeScript Strict Check') {
-    npx tsc --noEmit          // ← same as local npx tsc --noEmit
+    yarn tsc --noEmit          // ← same as local yarn tsc --noEmit
 }
 ```
 
@@ -413,7 +413,7 @@ pre-commit run --all-files --hook-stage pre-commit
 # Check if hooks path is configured
 git config core.hooksPath
 # If blank, re-run:
-npm run prepare
+yarn prepare
 
 # Check the file is executable
 ls -la .husky/pre-commit
@@ -424,8 +424,8 @@ chmod +x .husky/pre-commit
 ### "Prettier found formatting issues"
 
 ```bash
-cd frontend
-npm run format:fix       # auto-fix formatting
+cd achievement-tracker
+yarn format:fix       # auto-fix formatting
 git add -u               # re-stage changed files
 git commit               # retry commit
 ```
@@ -433,16 +433,16 @@ git commit               # retry commit
 To preview what will change before fixing:
 
 ```bash
-npm run format:check     # shows which files are affected
-npx prettier --write src/app/app.ts   # fix a single file
+yarn format:check     # shows which files are affected
+yarn prettier --write src/app/app.ts   # fix a single file
 ```
 
 ### "ESLint found errors"
 
 ```bash
-cd frontend
-npm run lint             # see all errors with file:line locations
-npm run lint:fix         # auto-fix what ESLint can
+cd achievement-tracker
+yarn lint             # see all errors with file:line locations
+yarn lint:fix         # auto-fix what ESLint can
 
 # For errors that cannot be auto-fixed, the output tells you exactly
 # what rule is violated and on which line. Common ones:
@@ -470,13 +470,13 @@ git push origin feat/your-descriptive-name
 git push origin --delete old-branch-name   # optional cleanup
 ```
 
-### "npm run lint" fails with "eslint not found"
+### "yarn lint" fails with "eslint not found"
 
-ESLint is a devDependency in `frontend/package.json`. Make sure you installed dependencies:
+ESLint is a devDependency in `achievement-tracker/package.json`. Make sure you installed dependencies:
 
 ```bash
-cd frontend
-npm install
+cd achievement-tracker
+yarn install
 ```
 
 ### "angular-eslint" version mismatch warning
@@ -484,8 +484,8 @@ npm install
 `angular-eslint` follows Angular's major version numbering. If you see peer dependency warnings, update `angular-eslint` to match your Angular version:
 
 ```bash
-cd frontend
-npm install angular-eslint@21 --save-dev   # for Angular 21
+cd achievement-tracker
+yarn install angular-eslint@21 --save-dev   # for Angular 21
 ```
 
 ### Python `pre-commit` fails with "command not found"
