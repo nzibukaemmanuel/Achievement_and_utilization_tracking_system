@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { vi } from 'vitest';
-import { ConfigurationsEditorComponent } from './configurations-editor.component';
-import { ToastService } from '@core/services/toast.service';
+import {
+  AvailableMetric,
+  ConfigurationsEditorComponent,
+  PerformanceMetric,
+} from './configurations-editor.component';
 
 describe('ConfigurationsEditorComponent', () => {
-  let toastService: ToastService;
   let router: Router;
 
   beforeEach(() => {
@@ -13,7 +15,6 @@ describe('ConfigurationsEditorComponent', () => {
       imports: [ConfigurationsEditorComponent],
       providers: [provideRouter([])],
     });
-    toastService = TestBed.inject(ToastService);
     router = TestBed.inject(Router);
   });
 
@@ -49,248 +50,194 @@ describe('ConfigurationsEditorComponent', () => {
   // ─── Dropdown ────────────────────────────────────────────────────────────
 
   it('dropdown is hidden by default', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    expect(component.isDropdownOpen()).toBe(false);
+    const { componentInstance: c } = create();
+    expect(c['isDropdownOpen']()).toBe(false);
   });
 
   it('toggleDropdown() opens the dropdown', () => {
     const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.toggleDropdown();
+    fixture.componentInstance['toggleDropdown']();
     fixture.detectChanges();
-    expect(component.isDropdownOpen()).toBe(true);
+    expect(fixture.componentInstance['isDropdownOpen']()).toBe(true);
   });
 
   it('toggleDropdown() pre-selects metrics already in the table when opening', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.toggleDropdown();
-    const selected: Set<string> = component.selectedMetricIds();
+    const { componentInstance: c } = create();
+    c['toggleDropdown']();
+    const selected: Set<string> = c['selectedMetricIds']();
     expect(selected.size).toBe(6);
   });
 
   it('toggleDropdown() closes the dropdown when called again', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.toggleDropdown();
-    component.toggleDropdown();
-    expect(component.isDropdownOpen()).toBe(false);
+    const { componentInstance: c } = create();
+    c['toggleDropdown']();
+    c['toggleDropdown']();
+    expect(c['isDropdownOpen']()).toBe(false);
   });
 
   // ─── Select all / deselect all ───────────────────────────────────────────
 
   it('toggleSelectAll() selects all available metrics when none are selected', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.selectedMetricIds.set(new Set());
-    component.toggleSelectAll();
-    expect(component.isAllSelected()).toBe(true);
+    const { componentInstance: c } = create();
+    c['selectedMetricIds'].set(new Set());
+    c['toggleSelectAll']();
+    expect(c['isAllSelected']()).toBe(true);
   });
 
   it('toggleSelectAll() clears selection when all are already selected', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.selectedMetricIds.set(
-      new Set(component.availableToAdd().map((m: any) => m.id)),
+    const { componentInstance: c } = create();
+    c['selectedMetricIds'].set(
+      new Set(c['availableToAdd']().map((m: AvailableMetric) => m.id)),
     );
-    component.toggleSelectAll();
-    expect(component.selectedMetricIds().size).toBe(0);
+    c['toggleSelectAll']();
+    expect(c['selectedMetricIds']().size).toBe(0);
   });
 
   // ─── Toggle individual metric ─────────────────────────────────────────────
 
   it('toggleMetricSelection() adds an id when not already selected', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.selectedMetricIds.set(new Set());
-    component.toggleMetricSelection('code-quality');
-    expect(component.selectedMetricIds().has('code-quality')).toBe(true);
+    const { componentInstance: c } = create();
+    c['selectedMetricIds'].set(new Set());
+    c['toggleMetricSelection']('code-quality');
+    expect(c['selectedMetricIds']().has('code-quality')).toBe(true);
   });
 
   it('toggleMetricSelection() removes an id when already selected', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.selectedMetricIds.set(new Set(['code-quality']));
-    component.toggleMetricSelection('code-quality');
-    expect(component.selectedMetricIds().has('code-quality')).toBe(false);
+    const { componentInstance: c } = create();
+    c['selectedMetricIds'].set(new Set(['code-quality']));
+    c['toggleMetricSelection']('code-quality');
+    expect(c['selectedMetricIds']().has('code-quality')).toBe(false);
   });
 
   // ─── clearSelection ───────────────────────────────────────────────────────
 
   it('clearSelection() empties selectedMetricIds', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.selectedMetricIds.set(new Set(['pi-objectives', 'ai-usage']));
-    component.clearSelection();
-    expect(component.selectedMetricIds().size).toBe(0);
+    const { componentInstance: c } = create();
+    c['selectedMetricIds'].set(new Set(['pi-objectives', 'ai-usage']));
+    c['clearSelection']();
+    expect(c['selectedMetricIds']().size).toBe(0);
   });
 
   // ─── applySelection ───────────────────────────────────────────────────────
 
   it('applySelection() updates metrics to the selected set', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.selectedMetricIds.set(new Set(['pi-objectives', 'code-quality']));
-    component.applySelection();
-    const ids = component.metrics().map((m: any) => m.id);
+    const { componentInstance: c } = create();
+    c['selectedMetricIds'].set(new Set(['pi-objectives', 'code-quality']));
+    c['applySelection']();
+    const ids = c['metrics']().map((m: PerformanceMetric) => m.id);
     expect(ids).toContain('pi-objectives');
     expect(ids).toContain('code-quality');
     expect(ids.length).toBe(2);
   });
 
   it('applySelection() preserves existing weight for a metric already in the table', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    // Change weight of pi-objectives
-    component.metrics.update((ms: any[]) =>
+    const { componentInstance: c } = create();
+    c['metrics'].update((ms: readonly PerformanceMetric[]) =>
       ms.map((m) => (m.id === 'pi-objectives' ? { ...m, weight: 0.5 } : m)),
     );
-    component.selectedMetricIds.set(new Set(['pi-objectives']));
-    component.applySelection();
-    const metric = component.metrics().find((m: any) => m.id === 'pi-objectives');
-    expect(metric.weight).toBe(0.5);
+    c['selectedMetricIds'].set(new Set(['pi-objectives']));
+    c['applySelection']();
+    const metric = c['metrics']().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    expect(metric?.weight).toBe(0.5);
   });
 
   it('applySelection() closes the dropdown', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.isDropdownOpen.set(true);
-    component.selectedMetricIds.set(new Set(['pi-objectives']));
-    component.applySelection();
-    expect(component.isDropdownOpen()).toBe(false);
+    const { componentInstance: c } = create();
+    c['isDropdownOpen'].set(true);
+    c['selectedMetricIds'].set(new Set(['pi-objectives']));
+    c['applySelection']();
+    expect(c['isDropdownOpen']()).toBe(false);
   });
 
   // ─── Delete metric ────────────────────────────────────────────────────────
 
-  it('requestDeleteMetric() sets pendingDeleteId', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.requestDeleteMetric('pi-objectives');
-    expect(component.pendingDeleteId()).toBe('pi-objectives');
-  });
-
-  it('confirmDeleteMetric() removes the metric and shows a success toast', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    const successSpy = vi.spyOn(toastService, 'success');
-
-    component.requestDeleteMetric('pi-objectives');
-    component.confirmDeleteMetric();
-
-    const ids = component.metrics().map((m: any) => m.id);
+  it('deleteMetric() removes the metric from the list', () => {
+    const { componentInstance: c } = create();
+    c['deleteMetric']('pi-objectives');
+    const ids = c['metrics']().map((m: PerformanceMetric) => m.id);
     expect(ids).not.toContain('pi-objectives');
-    expect(successSpy).toHaveBeenCalledWith('Configuration deleted successfully');
-    expect(component.pendingDeleteId()).toBeNull();
-  });
-
-  it('confirmDeleteMetric() does nothing if pendingDeleteId is null', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    const successSpy = vi.spyOn(toastService, 'success');
-    component.pendingDeleteId.set(null);
-    component.confirmDeleteMetric();
-    expect(component.metrics().length).toBe(6);
-    expect(successSpy).not.toHaveBeenCalled();
-  });
-
-  it('cancelDeleteMetric() clears pendingDeleteId without deleting', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.requestDeleteMetric('pi-objectives');
-    component.cancelDeleteMetric();
-    expect(component.pendingDeleteId()).toBeNull();
-    expect(component.metrics().length).toBe(6);
+    expect(ids.length).toBe(5);
   });
 
   // ─── Weight change ────────────────────────────────────────────────────────
 
   it('onWeightChange() updates the metric weight', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { componentInstance: c } = create();
     const event = { target: { value: '0.25' } } as unknown as Event;
-    component.onWeightChange('pi-objectives', event);
-    const metric = component.metrics().find((m: any) => m.id === 'pi-objectives');
-    expect(metric.weight).toBe(0.25);
+    c['onWeightChange']('pi-objectives', event);
+    const metric = c['metrics']().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    expect(metric?.weight).toBe(0.25);
   });
 
   it('onWeightChange() defaults to 0 for a non-numeric value', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { componentInstance: c } = create();
     const event = { target: { value: 'abc' } } as unknown as Event;
-    component.onWeightChange('pi-objectives', event);
-    const metric = component.metrics().find((m: any) => m.id === 'pi-objectives');
-    expect(metric.weight).toBe(0);
+    c['onWeightChange']('pi-objectives', event);
+    const metric = c['metrics']().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    expect(metric?.weight).toBe(0);
   });
 
   it('onWeightChange() defaults to 0 for a negative value', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { componentInstance: c } = create();
     const event = { target: { value: '-1' } } as unknown as Event;
-    component.onWeightChange('pi-objectives', event);
-    const metric = component.metrics().find((m: any) => m.id === 'pi-objectives');
-    expect(metric.weight).toBe(0);
+    c['onWeightChange']('pi-objectives', event);
+    const metric = c['metrics']().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    expect(metric?.weight).toBe(0);
   });
 
   // ─── totalWeight computed ─────────────────────────────────────────────────
 
   it('totalWeight() sums all metric weights correctly', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { componentInstance: c } = create();
     // 6 metrics × 0.08 = 0.48
-    expect(component.totalWeight()).toBe(0.48);
+    expect(c['totalWeight']()).toBe(0.48);
   });
 
   // ─── saveConfiguration ────────────────────────────────────────────────────
 
-  it('saveConfiguration() shows error toast and does not navigate when metrics list is empty', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    const errorSpy = vi.spyOn(toastService, 'error');
+  it('saveConfiguration() does not navigate when metrics list is empty', () => {
+    const { componentInstance: c } = create();
     const navigateSpy = vi.spyOn(router, 'navigate');
-    component.metrics.set([]);
-    component.saveConfiguration();
-    expect(errorSpy).toHaveBeenCalledWith('Configuration failed');
+    c['metrics'].set([]);
+    c['saveConfiguration']();
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('saveConfiguration() shows error toast when totalWeight exceeds 1', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    const errorSpy = vi.spyOn(toastService, 'error');
-    component.metrics.update((ms: any[]) => ms.map((m) => ({ ...m, weight: 0.2 })));
-    component.saveConfiguration();
-    expect(errorSpy).toHaveBeenCalledWith('Configuration failed');
-  });
-
   it('saveConfiguration() sets offendingMetricId when totalWeight > 1', () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    component.metrics.update((ms: any[]) => ms.map((m) => ({ ...m, weight: 0.2 })));
-    component.saveConfiguration();
-    expect(component.offendingMetricId()).not.toBeNull();
+    const { componentInstance: c } = create();
+    c['metrics'].update((ms: readonly PerformanceMetric[]) =>
+      ms.map((m) => ({ ...m, weight: 0.2 })),
+    );
+    c['saveConfiguration']();
+    expect(c['offendingMetricId']()).not.toBeNull();
   });
 
-  it('saveConfiguration() shows success toast and navigates when valid', async () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
-    const successSpy = vi.spyOn(toastService, 'success');
+  it('saveConfiguration() does not navigate when totalWeight exceeds 1', () => {
+    const { componentInstance: c } = create();
+    const navigateSpy = vi.spyOn(router, 'navigate');
+    c['metrics'].update((ms: readonly PerformanceMetric[]) =>
+      ms.map((m) => ({ ...m, weight: 0.2 })),
+    );
+    c['saveConfiguration']();
+    expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('saveConfiguration() navigates to /configurations when valid', async () => {
+    const { componentInstance: c } = create();
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    component.metrics.set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
-    component.saveConfiguration();
-    expect(successSpy).toHaveBeenCalledWith('Configuration saved successfully');
+    c['metrics'].set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
+    c['saveConfiguration']();
     expect(router.navigate).toHaveBeenCalledWith(['/configurations']);
   });
 
   it('saveConfiguration() resets hasAttemptedSave and offendingMetricId on success', async () => {
-    const fixture = create();
-    const component = fixture.componentInstance as any;
+    const { componentInstance: c } = create();
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    component.metrics.set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
-    component.hasAttemptedSave.set(true);
-    component.offendingMetricId.set('pi-objectives');
-    component.saveConfiguration();
-    expect(component.hasAttemptedSave()).toBe(false);
-    expect(component.offendingMetricId()).toBeNull();
+    c['metrics'].set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
+    c['hasAttemptedSave'].set(true);
+    c['offendingMetricId'].set('pi-objectives');
+    c['saveConfiguration']();
+    expect(c['hasAttemptedSave']()).toBe(false);
+    expect(c['offendingMetricId']()).toBeNull();
   });
 });

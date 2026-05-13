@@ -206,7 +206,7 @@
                 title="Delete metric"
                 [attr.aria-label]="'Delete ' + metric.name"
                 [attr.title]="'Delete ' + metric.name"
-                (click)="requestDeleteMetric(metric.id)"
+                (click)="deleteMetric(metric.id)"
                 class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
               >
                 <lucide-icon [img]="Trash2" [size]="16" aria-hidden="true" />
@@ -238,11 +238,3 @@
     </table>
   </div>
 </section>
-
-@if (pendingDeleteId() !== null) {
-  <auts-confirm-delete-modal
-    message="Are you sure you want to delete this configuration?"
-    (confirmed)="confirmDeleteMetric()"
-    (cancelled)="cancelDeleteMetric()"
-  />
-}
