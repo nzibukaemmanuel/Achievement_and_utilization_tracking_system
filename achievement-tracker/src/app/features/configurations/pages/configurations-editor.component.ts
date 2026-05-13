@@ -43,41 +43,41 @@ const AVAILABLE_METRICS: readonly AvailableMetric[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsEditorComponent {
-  protected readonly Plus = Plus;
-  protected readonly Download = Download;
-  protected readonly Trash2 = Trash2;
+  public readonly Plus = Plus;
+  public readonly Download = Download;
+  public readonly Trash2 = Trash2;
 
-  protected readonly metrics = signal<readonly PerformanceMetric[]>(SEED_METRICS);
-  protected readonly isDropdownOpen = signal(false);
-  protected readonly selectedMetricIds = signal<Set<string>>(new Set());
-  protected readonly hasAttemptedSave = signal(false);
-  protected readonly offendingMetricId = signal<string | null>(null);
+  public readonly metrics = signal<readonly PerformanceMetric[]>(SEED_METRICS);
+  public readonly isDropdownOpen = signal(false);
+  public readonly selectedMetricIds = signal<Set<string>>(new Set());
+  public readonly hasAttemptedSave = signal(false);
+  public readonly offendingMetricId = signal<string | null>(null);
 
   // Round to 2 dp — `0.08 * 6` produces 0.48000000000000004 in IEEE 754.
-  protected readonly totalWeight = computed(() => {
+  public readonly totalWeight = computed(() => {
     const sum = this.metrics().reduce((acc, metric) => acc + metric.weight, 0);
     return Math.round(sum * 100) / 100;
   });
 
   // All metrics from the catalogue, available to select in the dropdown.
-  protected readonly availableToAdd = computed(() => AVAILABLE_METRICS);
+  public readonly availableToAdd = computed(() => AVAILABLE_METRICS);
 
-  protected readonly selectedDropdownMetrics = computed(() =>
+  public readonly selectedDropdownMetrics = computed(() =>
     this.availableToAdd().filter((metric) => this.selectedMetricIds().has(metric.id)),
   );
 
-  protected readonly unselectedDropdownMetrics = computed(() =>
+  public readonly unselectedDropdownMetrics = computed(() =>
     this.availableToAdd().filter((metric) => !this.selectedMetricIds().has(metric.id)),
   );
 
-  protected readonly isAllSelected = computed(() => {
+  public readonly isAllSelected = computed(() => {
     const available = this.availableToAdd();
     return available.length > 0 && available.every((m) => this.selectedMetricIds().has(m.id));
   });
 
   private readonly router = inject(Router);
 
-  protected toggleDropdown(): void {
+  public toggleDropdown(): void {
     if (!this.isDropdownOpen()) {
       // Pre-select metrics that are already in the table.
       const existingIds = new Set(this.metrics().map((metric) => metric.id));
@@ -86,7 +86,7 @@ export class ConfigurationsEditorComponent {
     this.isDropdownOpen.update((open) => !open);
   }
 
-  protected toggleSelectAll(): void {
+  public toggleSelectAll(): void {
     if (this.isAllSelected()) {
       this.selectedMetricIds.set(new Set());
     } else {
@@ -94,7 +94,7 @@ export class ConfigurationsEditorComponent {
     }
   }
 
-  protected toggleMetricSelection(id: string): void {
+  public toggleMetricSelection(id: string): void {
     this.selectedMetricIds.update((selected) => {
       const next = new Set(selected);
       if (next.has(id)) {
@@ -106,11 +106,11 @@ export class ConfigurationsEditorComponent {
     });
   }
 
-  protected clearSelection(): void {
+  public clearSelection(): void {
     this.selectedMetricIds.set(new Set());
   }
 
-  protected applySelection(): void {
+  public applySelection(): void {
     const selected = this.selectedMetricIds();
     const existingById = new Map(this.metrics().map((m) => [m.id, m]));
 
@@ -126,11 +126,11 @@ export class ConfigurationsEditorComponent {
     this.isDropdownOpen.set(false);
   }
 
-  protected deleteMetric(id: string): void {
+  public deleteMetric(id: string): void {
     this.metrics.update((current) => current.filter((metric) => metric.id !== id));
   }
 
-  protected onWeightChange(id: string, event: Event): void {
+  public onWeightChange(id: string, event: Event): void {
     const target = event.target as HTMLInputElement;
     const parsed = Number(target.value);
     const weight = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
@@ -139,7 +139,7 @@ export class ConfigurationsEditorComponent {
     );
   }
 
-  protected saveConfiguration(): void {
+  public saveConfiguration(): void {
     this.hasAttemptedSave.set(true);
     if (this.metrics().length === 0) {
       return;
