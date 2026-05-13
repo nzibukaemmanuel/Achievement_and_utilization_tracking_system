@@ -35,7 +35,7 @@ export class AuthService {
   }
 
   public login(): void {
-    window.location.href = `${this.config.ssoBaseUrl}${SSO_LOGIN_PATH}`;
+    globalThis.location.href = `${this.config.ssoBaseUrl}${SSO_LOGIN_PATH}`;
   }
 
   public fetchToken(): Observable<LoginTokenResponse> {
@@ -76,7 +76,7 @@ export class AuthService {
   public logout(options?: { account?: string; redirectUrl?: string }): void {
     const loginHint = Cookies.get(COOKIE_LOGIN_HINT);
     const account = options?.account ?? loginHint;
-    const redirectUrl = options?.redirectUrl ?? `${window.location.origin}/`;
+    const redirectUrl = options?.redirectUrl ?? `${globalThis.location.origin}/`;
 
     this.clearAuth();
 
@@ -85,7 +85,7 @@ export class AuthService {
     if (account) url.searchParams.set('account', account);
     url.searchParams.set('redirect-url', redirectUrl);
 
-    window.location.href = url.toString();
+    globalThis.location.href = url.toString();
   }
 
   private tryStoreTokens(tokens: LoginTokenResponse): boolean {
@@ -94,7 +94,7 @@ export class AuthService {
     const expiresAtMs = this.getTokenExpiryMs(tokens.app_token);
     if (expiresAtMs === null) return false;
 
-    const secure = window.location.protocol === 'https:';
+    const secure = globalThis.location.protocol === 'https:';
     const sameSite: 'Lax' | 'None' = secure ? 'None' : 'Lax';
     const tokenExpiry = new Date(expiresAtMs);
     const baseAttrs = { path: '/', secure, sameSite } as const;
