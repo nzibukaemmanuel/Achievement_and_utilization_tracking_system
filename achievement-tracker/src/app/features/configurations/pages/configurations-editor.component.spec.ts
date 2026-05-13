@@ -198,6 +198,7 @@ describe('ConfigurationsEditorComponent', () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
     c.metrics.set([]);
     c.saveConfiguration();
+    expect(c.hasAttemptedSave()).toBe(true);
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
@@ -205,6 +206,7 @@ describe('ConfigurationsEditorComponent', () => {
     const { componentInstance: c } = create();
     c.metrics.update((ms: readonly PerformanceMetric[]) => ms.map((m) => ({ ...m, weight: 0.2 })));
     c.saveConfiguration();
+    expect(c.hasAttemptedSave()).toBe(true);
     expect(c.offendingMetricId()).not.toBeNull();
   });
 
@@ -213,6 +215,7 @@ describe('ConfigurationsEditorComponent', () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
     c.metrics.update((ms: readonly PerformanceMetric[]) => ms.map((m) => ({ ...m, weight: 0.2 })));
     c.saveConfiguration();
+    expect(c.offendingMetricId()).not.toBeNull();
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
