@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, HostListener, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ChevronDown, ChevronRight, EllipsisVertical, LucideAngularModule, Plus, Search } from 'lucide-angular';
-
-type GlobalMetric = { readonly id: string; readonly name: string; readonly status: 'Active' | 'Deactivated' };
+import { GlobalMetric } from '../types/global-metric.types';
 
 const GLOBAL_METRICS: readonly GlobalMetric[] = [
   { id: 'pi-objectives', name: 'PI Objective', status: 'Active' },

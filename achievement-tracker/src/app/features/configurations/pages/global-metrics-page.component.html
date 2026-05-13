@@ -77,7 +77,7 @@
       @if (statusDropdownOpen()) {
         <div
           role="menu"
-          class="absolute left-0 top-full z-10 mt-1 w-full min-w-36 rounded-lg bg-brandBase-50 py-1 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
+          class="absolute left-0 top-full z-10 mt-1 w-full min-w-36 rounded-lg bg-brandBase-50 py-1 shadow-sm"
         >
           @for (option of statusOptions; track option.value) {
             <button
@@ -162,7 +162,7 @@
                 @if (openMenuId() === metric.id) {
                   <div
                     role="menu"
-                    class="absolute left-4 z-10 mt-1 w-36 rounded-lg bg-brandBase-50 py-1 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
+                    class="absolute left-4 z-10 mt-1 w-36 rounded-lg bg-brandBase-50 py-1 shadow-sm"
                   >
                     <button
                       type="button"
