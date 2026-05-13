@@ -27,7 +27,7 @@ else
         -v \$(pwd):/workspace \
         -v \$(pwd)/.trivy-cache:/root/.cache/ \
         aquasec/trivy"
-    
+
     if [[ "$TYPE" == "fs" ]]; then
         TARGET="/workspace/$TARGET"
     fi
