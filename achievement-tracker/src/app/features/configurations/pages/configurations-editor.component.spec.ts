@@ -194,6 +194,7 @@ describe('ConfigurationsEditorComponent', () => {
   // ─── saveConfiguration ────────────────────────────────────────────────────
 
   it('saveConfiguration() does not navigate when metrics list is empty', () => {
+    expect.hasAssertions();
     const { componentInstance: c } = create();
     const navigateSpy = vi.spyOn(router, 'navigate');
     c['metrics'].set([]);
@@ -202,6 +203,7 @@ describe('ConfigurationsEditorComponent', () => {
   });
 
   it('saveConfiguration() sets offendingMetricId when totalWeight > 1', () => {
+    expect.hasAssertions();
     const { componentInstance: c } = create();
     c['metrics'].update((ms: readonly PerformanceMetric[]) =>
       ms.map((m) => ({ ...m, weight: 0.2 })),
@@ -211,6 +213,7 @@ describe('ConfigurationsEditorComponent', () => {
   });
 
   it('saveConfiguration() does not navigate when totalWeight exceeds 1', () => {
+    expect.hasAssertions();
     const { componentInstance: c } = create();
     const navigateSpy = vi.spyOn(router, 'navigate');
     c['metrics'].update((ms: readonly PerformanceMetric[]) =>
