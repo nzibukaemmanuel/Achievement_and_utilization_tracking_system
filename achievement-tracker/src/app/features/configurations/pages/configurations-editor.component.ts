@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { Download, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
 
 export type PerformanceMetric = {
@@ -74,8 +73,6 @@ export class ConfigurationsEditorComponent {
     const available = this.availableToAdd();
     return available.length > 0 && available.every((m) => this.selectedMetricIds().has(m.id));
   });
-
-  private readonly router = inject(Router);
 
   protected toggleDropdown(): void {
     if (!this.isDropdownOpen()) {
@@ -159,6 +156,5 @@ export class ConfigurationsEditorComponent {
     }
     this.hasAttemptedSave.set(false);
     this.offendingMetricId.set(null);
-    void this.router.navigate(['/configurations']);
   }
 }

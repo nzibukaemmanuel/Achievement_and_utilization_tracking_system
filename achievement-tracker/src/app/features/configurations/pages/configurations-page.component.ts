@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { Blocks, ChevronDown, LucideAngularModule, Plus, Search } from 'lucide-angular';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 
@@ -13,4 +14,10 @@ export class ConfigurationsPageComponent {
   protected readonly Plus = Plus;
   protected readonly Search = Search;
   protected readonly ChevronDown = ChevronDown;
+
+  private readonly router = inject(Router);
+
+  protected addConfiguration(): void {
+    void this.router.navigate(['/configurations/new']);
+  }
 }
