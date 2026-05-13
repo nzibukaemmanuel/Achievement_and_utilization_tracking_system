@@ -10,19 +10,19 @@ if ! echo "$BRANCH_NAME" | grep -qE "^(main|develop|staging)$" && ! echo "$BRANC
   exit 1
 fi
 
-# 2. Frontend quality checks (only run when frontend source files are staged)
+# 2. Frontend quality checks (only run when achievement-tracker source files are staged)
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null)
-if echo "$STAGED" | grep -q '^frontend/src/'; then
+if echo "$STAGED" | grep -q '^achievement-tracker/src/'; then
   echo ""
-  echo "Pre-commit: running frontend quality checks..."
-  cd frontend
+  echo "Pre-commit: running achievement-tracker quality checks..."
+  cd achievement-tracker
 
   # ── 1 · Prettier ──────────────────────────────────────────────────────────────
   echo "  [1/3] Prettier formatting check..."
   npx prettier --check "src/**/*.{ts,html,scss,css}" || {
     echo ""
     echo "  Formatting issues found."
-    echo "  Fix with: cd frontend && npm run format:fix"
+    echo "  Fix with: cd achievement-tracker && npm run format:fix"
     exit 1
   }
 
@@ -31,7 +31,7 @@ if echo "$STAGED" | grep -q '^frontend/src/'; then
   npx eslint src/ || {
     echo ""
     echo "  Lint errors found."
-    echo "  Fix with: cd frontend && npm run lint:fix"
+    echo "  Fix with: cd achievement-tracker && npm run lint:fix"
     exit 1
   }
 
