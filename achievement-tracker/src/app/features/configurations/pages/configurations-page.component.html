@@ -46,43 +46,7 @@
     </div>
 
     <!-- Filter dropdown -->
-    <div class="relative w-full sm:w-40" data-dropdown="filter">
-      <button
-        type="button"
-        aria-haspopup="listbox"
-        [attr.aria-expanded]="dropdownOpen()"
-        (click)="toggleDropdown()"
-        class="flex h-11 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
-      >
-        <span [class.text-brandDarkBlue-300]="!selectedValue()">{{ selectedLabel() }}</span>
-        <lucide-icon
-          [img]="ChevronDown"
-          [size]="16"
-          aria-hidden="true"
-          class="shrink-0 text-brandDarkBlue-300 transition-transform"
-          [class.rotate-180]="dropdownOpen()"
-        />
-      </button>
-
-      @if (dropdownOpen()) {
-        <div
-          role="menu"
-          aria-label="Filter by status"
-          class="absolute z-10 mt-1 w-39.5 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-xl"
-        >
-          @for (option of filterOptions; track option.value) {
-            <button
-              type="button"
-              role="menuitem"
-              (click)="selectOption(option.value)"
-              class="flex w-full cursor-pointer items-center px-4 py-2 font-inter text-sm text-brandDarkBlue hover:bg-brandBase-200"
-            >
-              {{ option.label }}
-            </button>
-          }
-        </div>
-      }
-    </div>
+    <auts-dropdown-filter [options]="filterOptions" [(value)]="selectedFilter" />
   </div>
 
   <!-- Empty state card -->
