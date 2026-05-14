@@ -1,24 +1,17 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  computed,
-  input,
-  model,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
 import { ChevronDown, LucideAngularModule } from 'lucide-angular';
+import { FilterOption } from '@shared/types/filter-option';
 
-export interface FilterOption {
-  value: string;
-  label: string;
-}
+export type { FilterOption };
 
 @Component({
   selector: 'auts-dropdown-filter',
   imports: [LucideAngularModule],
   templateUrl: './dropdown-filter.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event.target)',
+  },
 })
 export class DropdownFilterComponent {
   public readonly options = input.required<FilterOption[]>();
@@ -31,7 +24,6 @@ export class DropdownFilterComponent {
     return this.options().find((o) => o.value === this.value())?.label ?? this.options()[0]?.label;
   });
 
-  @HostListener('document:click', ['$event.target'])
   protected onDocumentClick(target: EventTarget | null): void {
     const container = document.querySelector('[data-dropdown="filter"]');
     if (container && target instanceof Node && !container.contains(target)) {
