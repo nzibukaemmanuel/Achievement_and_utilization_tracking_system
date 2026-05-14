@@ -10,7 +10,7 @@ interface FilterOption {
 
 @Component({
   selector: 'auts-configurations-page',
-  imports: [LucideAngularModule, EmptyStateComponent, RouterLink,],
+  imports: [LucideAngularModule, EmptyStateComponent, RouterLink],
   templateUrl: './configurations-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,7 +31,8 @@ export class ConfigurationsPageComponent {
   protected readonly showDeleteModal = signal(false);
 
   protected readonly selectedLabel = computed(
-    () => this.filterOptions.find((o) => o.value === this.selectedValue())?.label ?? 'Filter by Status',
+    () =>
+      this.filterOptions.find((o) => o.value === this.selectedValue())?.label ?? 'Filter by Status',
   );
 
   @HostListener('document:click', ['$event.target'])

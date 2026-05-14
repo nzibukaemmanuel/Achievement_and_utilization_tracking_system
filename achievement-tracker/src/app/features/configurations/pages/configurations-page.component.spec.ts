@@ -53,7 +53,9 @@ describe('ConfigurationsPageComponent', () => {
     component.dropdownOpen.set(true);
     fixture.detectChanges();
 
-    const menuItems = fixture.nativeElement.querySelectorAll('[role="menuitem"]') as NodeListOf<HTMLButtonElement>;
+    const menuItems = fixture.nativeElement.querySelectorAll(
+      '[role="menuitem"]',
+    ) as NodeListOf<HTMLButtonElement>;
     expect(menuItems.length).toBe(3);
     expect(menuItems[0]?.textContent?.trim()).toBe('Filter by Status');
     expect(menuItems[1]?.textContent?.trim()).toBe('Active');

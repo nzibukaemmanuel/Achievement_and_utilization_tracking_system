@@ -16,7 +16,6 @@
       <a
         routerLink="/configurations/new"
         aria-label="Add Configuration"
-        (click)="addConfiguration()"
         class="flex items-center justify-center gap-1 rounded-md bg-brandDarkBlue px-3 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
       >
         <lucide-icon [img]="Plus" [size]="14" aria-hidden="true" />
@@ -32,7 +31,12 @@
     <div
       class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
     >
-      <lucide-icon [img]="Search" [size]="16" aria-hidden="true" class="shrink-0 text-brandDarkBlue-300" />
+      <lucide-icon
+        [img]="Search"
+        [size]="16"
+        aria-hidden="true"
+        class="shrink-0 text-brandDarkBlue-300"
+      />
       <input
         id="search-configurations"
         type="search"
@@ -51,7 +55,13 @@
         class="flex h-11 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
       >
         <span [class.text-brandDarkBlue-300]="!selectedValue()">{{ selectedLabel() }}</span>
-        <lucide-icon [img]="ChevronDown" [size]="16" aria-hidden="true" class="shrink-0 text-brandDarkBlue-300 transition-transform" [class.rotate-180]="dropdownOpen()" />
+        <lucide-icon
+          [img]="ChevronDown"
+          [size]="16"
+          aria-hidden="true"
+          class="shrink-0 text-brandDarkBlue-300 transition-transform"
+          [class.rotate-180]="dropdownOpen()"
+        />
       </button>
 
       @if (dropdownOpen()) {
@@ -76,7 +86,9 @@
   </div>
 
   <!-- Empty state card -->
-  <div class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50">
+  <div
+    class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+  >
     <auts-empty-state
       title="Nothing Here Yet"
       description="You haven't added any items. Get started by creating your first entry."
