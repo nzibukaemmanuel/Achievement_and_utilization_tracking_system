@@ -1,6 +1,13 @@
 import { ChangeDetectionStrategy, Component, HostListener, computed, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ChevronDown, ChevronRight, EllipsisVertical, LucideAngularModule, Plus, Search } from 'lucide-angular';
+import {
+  ChevronDown,
+  ChevronRight,
+  EllipsisVertical,
+  LucideAngularModule,
+  Plus,
+  Search,
+} from 'lucide-angular';
 import { GlobalMetric } from '../types/global-metric.types';
 
 const GLOBAL_METRICS: readonly GlobalMetric[] = [
@@ -37,8 +44,19 @@ export class GlobalMetricsPageComponent {
   protected readonly selectedStatus = signal('');
 
   protected readonly selectedStatusLabel = computed(
-    () => this.statusOptions.find(o => o.value === this.selectedStatus())?.label ?? 'Filter by Status',
+    () =>
+      this.statusOptions.find((o) => o.value === this.selectedStatus())?.label ??
+      'Filter by Status',
   );
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('[data-dropdown]')) {
+      this.openMenuId.set(null);
+      this.statusDropdownOpen.set(false);
+    }
+  }
 
   protected toggleMenu(metricId: string): void {
     this.openMenuId.set(this.openMenuId() === metricId ? null : metricId);
@@ -49,20 +67,11 @@ export class GlobalMetricsPageComponent {
   }
 
   protected toggleStatusDropdown(): void {
-    this.statusDropdownOpen.update(open => !open);
+    this.statusDropdownOpen.update((open) => !open);
   }
 
   protected selectStatus(value: string): void {
     this.selectedStatus.set(value);
     this.statusDropdownOpen.set(false);
-  }
-
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: Event): void {
-    const target = event.target as HTMLElement;
-    if (!target.closest('[data-dropdown]')) {
-      this.openMenuId.set(null);
-      this.statusDropdownOpen.set(false);
-    }
   }
 }

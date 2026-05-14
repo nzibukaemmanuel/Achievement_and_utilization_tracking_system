@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 import { Blocks, ChevronDown, LucideAngularModule, Plus, Search } from 'lucide-angular';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 

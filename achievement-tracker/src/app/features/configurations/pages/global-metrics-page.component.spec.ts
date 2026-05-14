@@ -34,21 +34,27 @@ describe('GlobalMetricsPageComponent', () => {
 
   it('renders the table with Performance Metrics, Status, and Actions columns', () => {
     const fixture = create();
-    const headers = fixture.nativeElement.querySelectorAll('th') as NodeListOf<HTMLTableCellElement>;
-    const texts = Array.from(headers).map(h => h.textContent?.trim());
+    const headers = fixture.nativeElement.querySelectorAll(
+      'th',
+    ) as NodeListOf<HTMLTableCellElement>;
+    const texts = Array.from(headers).map((h) => h.textContent?.trim());
     expect(texts).toEqual(['Performance Metrics', 'Status', 'Actions']);
   });
 
   it('renders a row for each global metric', () => {
     const fixture = create();
-    const rows = fixture.nativeElement.querySelectorAll('tbody tr') as NodeListOf<HTMLTableRowElement>;
+    const rows = fixture.nativeElement.querySelectorAll(
+      'tbody tr',
+    ) as NodeListOf<HTMLTableRowElement>;
     expect(rows.length).toBe(6);
   });
 
   it('renders the correct metric names', () => {
     const fixture = create();
-    const cells = fixture.nativeElement.querySelectorAll('tbody td:first-child') as NodeListOf<HTMLTableCellElement>;
-    const names = Array.from(cells).map(c => c.textContent?.trim());
+    const cells = fixture.nativeElement.querySelectorAll(
+      'tbody td:first-child',
+    ) as NodeListOf<HTMLTableCellElement>;
+    const names = Array.from(cells).map((c) => c.textContent?.trim());
     expect(names).toEqual([
       'PI Objective',
       'Operational Stability',
@@ -61,8 +67,12 @@ describe('GlobalMetricsPageComponent', () => {
 
   it('renders Active and Deactivated status badges correctly', () => {
     const fixture = create();
-    const statusCells = fixture.nativeElement.querySelectorAll('tbody td:nth-child(2)') as NodeListOf<HTMLTableCellElement>;
-    const statuses = Array.from(statusCells).map(td => td.querySelector('span')?.textContent?.trim());
+    const statusCells = fixture.nativeElement.querySelectorAll(
+      'tbody td:nth-child(2)',
+    ) as NodeListOf<HTMLTableCellElement>;
+    const statuses = Array.from(statusCells).map((td) =>
+      td.querySelector('span')?.textContent?.trim(),
+    );
     expect(statuses).toEqual(['Active', 'Active', 'Active', 'Active', 'Deactivated', 'Active']);
   });
 
@@ -100,7 +110,9 @@ describe('GlobalMetricsPageComponent', () => {
     filterButton.click();
     fixture.detectChanges();
 
-    const activeItem = fixture.nativeElement.querySelector('[role="menuitem"]') as HTMLButtonElement;
+    const activeItem = fixture.nativeElement.querySelector(
+      '[role="menuitem"]',
+    ) as HTMLButtonElement;
     activeItem.click();
     fixture.detectChanges();
 
@@ -127,7 +139,9 @@ describe('GlobalMetricsPageComponent', () => {
 
   it('renders the breadcrumb with a link back to /configurations', () => {
     const fixture = create();
-    const link = fixture.nativeElement.querySelector('nav[aria-label="Breadcrumb"] a') as HTMLAnchorElement;
+    const link = fixture.nativeElement.querySelector(
+      'nav[aria-label="Breadcrumb"] a',
+    ) as HTMLAnchorElement;
     expect(link.textContent?.trim()).toBe('Configuration');
   });
 });
