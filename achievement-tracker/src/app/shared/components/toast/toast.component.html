@@ -1,0 +1,37 @@
+<div
+  aria-live="polite"
+  aria-atomic="false"
+  class="pointer-events-none fixed right-6 top-24 z-50 flex flex-col items-end gap-3"
+>
+  @for (t of toast.toasts(); track t.id) {
+    <div
+      role="alert"
+      class="pointer-events-auto flex h-14 w-80 items-center gap-2.5 rounded-md px-4 shadow"
+      [class]="t.variant === 'success' ? 'bg-brandSuccess-100' : 'bg-brandError-100'"
+    >
+      <lucide-icon
+        [img]="t.variant === 'success' ? Check : X"
+        [size]="20"
+        aria-hidden="true"
+        class="shrink-0"
+        [class]="t.variant === 'success' ? 'text-brandSuccess-700' : 'text-brandError-700'"
+      />
+
+      <div
+        class="flex min-w-0 flex-1 items-center pl-4"
+        [class]="
+          t.variant === 'success'
+            ? 'border-l border-brandSuccess-700'
+            : 'border-l border-brandError-700'
+        "
+      >
+        <p
+          class="font-inter text-sm font-normal"
+          [class]="t.variant === 'success' ? 'text-brandSuccess-700' : 'text-brandError-700'"
+        >
+          {{ t.message }}
+        </p>
+      </div>
+    </div>
+  }
+</div>
