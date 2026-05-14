@@ -15,20 +15,8 @@
     </div>
 
     <div class="flex justify-end gap-3">
-      <button
-        type="button"
-        (click)="cancelled.emit()"
-        class="rounded-md border border-brandDarkBlue-100 px-4 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-      >
-        Cancel
-      </button>
-      <button
-        type="button"
-        (click)="confirmed.emit()"
-        class="rounded-md bg-brandError-700 px-4 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandError-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700"
-      >
-        Delete
-      </button>
+      <auts-button label="Cancel" variant="secondary" (clicked)="cancel()" />
+      <auts-button label="Delete" variant="danger" (clicked)="confirm()" />
     </div>
   </div>
 </dialog>

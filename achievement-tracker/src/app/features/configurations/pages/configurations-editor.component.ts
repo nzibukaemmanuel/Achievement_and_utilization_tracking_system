@@ -1,17 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { Download, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
-
-export type PerformanceMetric = {
-  readonly id: string;
-  readonly name: string;
-  readonly weight: number;
-};
-export type AvailableMetric = { readonly id: string; readonly name: string };
+import { AvailableMetric, PerformanceMetric } from '../configurations.interfaces';
 
 const DEFAULT_METRIC_WEIGHT = 0.08;
 
-const SEED_METRICS: readonly PerformanceMetric[] = [
+const SEED_METRICS: readonly Readonly<PerformanceMetric>[] = [
   { id: 'pi-objectives', name: 'PI Objectives', weight: DEFAULT_METRIC_WEIGHT },
   { id: 'operational-stability', name: 'Operational Stability', weight: DEFAULT_METRIC_WEIGHT },
   {
@@ -24,7 +18,7 @@ const SEED_METRICS: readonly PerformanceMetric[] = [
   { id: 'ai-usage', name: 'AI Usage', weight: DEFAULT_METRIC_WEIGHT },
 ];
 
-const AVAILABLE_METRICS: readonly AvailableMetric[] = [
+const AVAILABLE_METRICS: readonly Readonly<AvailableMetric>[] = [
   { id: 'pi-objectives', name: 'PI Objectives' },
   { id: 'operational-stability', name: 'Operational Stability' },
   { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
@@ -47,7 +41,7 @@ export class ConfigurationsEditorComponent {
   public readonly Download = Download;
   public readonly Trash2 = Trash2;
 
-  public readonly metrics = signal<readonly PerformanceMetric[]>(SEED_METRICS);
+  public readonly metrics = signal<readonly Readonly<PerformanceMetric>[]>(SEED_METRICS);
   public readonly isDropdownOpen = signal(false);
   public readonly selectedMetricIds = signal<Set<string>>(new Set());
   public readonly hasAttemptedSave = signal(false);
