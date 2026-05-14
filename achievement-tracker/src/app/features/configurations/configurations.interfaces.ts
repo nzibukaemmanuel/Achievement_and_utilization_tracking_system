@@ -4,7 +4,4 @@ export interface PerformanceMetric {
   weight: number;
 }
 
-export interface AvailableMetric {
-  id: string;
-  name: string;
-}
+export interface AvailableMetric extends Omit<PerformanceMetric, 'weight'> {}
