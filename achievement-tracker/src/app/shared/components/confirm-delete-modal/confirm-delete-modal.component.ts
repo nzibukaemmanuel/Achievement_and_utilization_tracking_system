@@ -1,0 +1,23 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ButtonComponent } from '@shared/components/button/button.component';
+
+@Component({
+  selector: 'auts-confirm-delete-modal',
+  imports: [ButtonComponent],
+  templateUrl: './confirm-delete-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConfirmDeleteModalComponent {
+  public readonly message = input.required<string>();
+
+  public readonly confirmed = output<void>();
+  public readonly cancelled = output<void>();
+
+  public confirm(): void {
+    this.confirmed.emit();
+  }
+
+  public cancel(): void {
+    this.cancelled.emit();
+  }
+}

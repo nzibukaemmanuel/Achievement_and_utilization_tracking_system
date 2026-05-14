@@ -1,12 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { Download, LucideAngularModule, Plus, Trash2, X } from 'lucide-angular';
-
-type PerformanceMetric = { readonly id: string; readonly name: string; readonly weight: number };
-type AvailableMetric = { readonly id: string; readonly name: string };
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { Download, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
+import { AvailableMetric, PerformanceMetric } from '../configurations.interfaces';
 
 const DEFAULT_METRIC_WEIGHT = 0.08;
 
-const SEED_METRICS: readonly PerformanceMetric[] = [
+const SEED_METRICS: readonly Readonly<PerformanceMetric>[] = [
   { id: 'pi-objectives', name: 'PI Objectives', weight: DEFAULT_METRIC_WEIGHT },
   { id: 'operational-stability', name: 'Operational Stability', weight: DEFAULT_METRIC_WEIGHT },
   {
@@ -19,7 +18,7 @@ const SEED_METRICS: readonly PerformanceMetric[] = [
   { id: 'ai-usage', name: 'AI Usage', weight: DEFAULT_METRIC_WEIGHT },
 ];
 
-const AVAILABLE_METRICS: readonly AvailableMetric[] = [
+const AVAILABLE_METRICS: readonly Readonly<AvailableMetric>[] = [
   { id: 'pi-objectives', name: 'PI Objectives' },
   { id: 'operational-stability', name: 'Operational Stability' },
   { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
@@ -38,48 +37,50 @@ const AVAILABLE_METRICS: readonly AvailableMetric[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsEditorComponent {
-  protected readonly Plus = Plus;
-  protected readonly Download = Download;
-  protected readonly Trash2 = Trash2;
-  protected readonly X = X;
+  public readonly Plus = Plus;
+  public readonly Download = Download;
+  public readonly Trash2 = Trash2;
 
-  protected readonly metrics = signal<readonly PerformanceMetric[]>(SEED_METRICS);
-  protected readonly isDropdownOpen = signal(false);
-  protected readonly selectedMetricIds = signal<Set<string>>(new Set());
+  public readonly metrics = signal<readonly Readonly<PerformanceMetric>[]>(SEED_METRICS);
+  public readonly isDropdownOpen = signal(false);
+  public readonly selectedMetricIds = signal<Set<string>>(new Set());
+  public readonly hasAttemptedSave = signal(false);
+  public readonly offendingMetricId = signal<string | null>(null);
 
   // Round to 2 dp — `0.08 * 6` produces 0.48000000000000004 in IEEE 754.
-  protected readonly totalWeight = computed(() => {
+  public readonly totalWeight = computed(() => {
     const sum = this.metrics().reduce((acc, metric) => acc + metric.weight, 0);
     return Math.round(sum * 100) / 100;
   });
 
-  // Catalogue minus what's already in the table — you can't re-add a metric.
-  protected readonly availableToAdd = computed(() => {
-    const existing = new Set(this.metrics().map((metric) => metric.id));
-    return AVAILABLE_METRICS.filter((metric) => !existing.has(metric.id));
-  });
+  // All metrics from the catalogue, available to select in the dropdown.
+  public readonly availableToAdd = computed(() => AVAILABLE_METRICS);
 
-  protected readonly selectedDropdownMetrics = computed(() =>
+  public readonly selectedDropdownMetrics = computed(() =>
     this.availableToAdd().filter((metric) => this.selectedMetricIds().has(metric.id)),
   );
 
-  protected readonly unselectedDropdownMetrics = computed(() =>
+  public readonly unselectedDropdownMetrics = computed(() =>
     this.availableToAdd().filter((metric) => !this.selectedMetricIds().has(metric.id)),
   );
 
-  protected readonly isAllSelected = computed(() => {
+  public readonly isAllSelected = computed(() => {
     const available = this.availableToAdd();
     return available.length > 0 && available.every((m) => this.selectedMetricIds().has(m.id));
   });
 
-  protected toggleDropdown(): void {
+  private readonly router = inject(Router);
+
+  public toggleDropdown(): void {
     if (!this.isDropdownOpen()) {
-      this.selectedMetricIds.set(new Set());
+      // Pre-select metrics that are already in the table.
+      const existingIds = new Set(this.metrics().map((metric) => metric.id));
+      this.selectedMetricIds.set(existingIds);
     }
     this.isDropdownOpen.update((open) => !open);
   }
 
-  protected toggleSelectAll(): void {
+  public toggleSelectAll(): void {
     if (this.isAllSelected()) {
       this.selectedMetricIds.set(new Set());
     } else {
@@ -87,7 +88,7 @@ export class ConfigurationsEditorComponent {
     }
   }
 
-  protected toggleMetricSelection(id: string): void {
+  public toggleMetricSelection(id: string): void {
     this.selectedMetricIds.update((selected) => {
       const next = new Set(selected);
       if (next.has(id)) {
@@ -99,33 +100,31 @@ export class ConfigurationsEditorComponent {
     });
   }
 
-  protected clearSelection(): void {
+  public clearSelection(): void {
     this.selectedMetricIds.set(new Set());
   }
 
-  protected applySelection(): void {
+  public applySelection(): void {
     const selected = this.selectedMetricIds();
-    const additions: PerformanceMetric[] = [];
-    for (const available of this.availableToAdd()) {
+    const existingById = new Map(this.metrics().map((m) => [m.id, m]));
+
+    const next: PerformanceMetric[] = [];
+    for (const available of AVAILABLE_METRICS) {
       if (!selected.has(available.id)) continue;
-      additions.push({
-        id: available.id,
-        name: available.name,
-        weight: DEFAULT_METRIC_WEIGHT,
-      });
+      // Preserve existing weight if already in the table, otherwise use default.
+      next.push(existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT });
     }
-    if (additions.length > 0) {
-      this.metrics.update((current) => [...current, ...additions]);
-    }
+
+    this.metrics.set(next);
     this.selectedMetricIds.set(new Set());
     this.isDropdownOpen.set(false);
   }
 
-  protected removeMetric(id: string): void {
+  public deleteMetric(id: string): void {
     this.metrics.update((current) => current.filter((metric) => metric.id !== id));
   }
 
-  protected onWeightChange(id: string, event: Event): void {
+  public onWeightChange(id: string, event: Event): void {
     const target = event.target as HTMLInputElement;
     const parsed = Number(target.value);
     const weight = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
@@ -134,7 +133,26 @@ export class ConfigurationsEditorComponent {
     );
   }
 
-  protected saveConfiguration(): void {
-    // Persistence lands when the backend endpoint is available.
+  public saveConfiguration(): void {
+    this.hasAttemptedSave.set(true);
+    if (this.metrics().length === 0) {
+      return;
+    }
+    if (this.totalWeight() > 1) {
+      let running = 0;
+      let culprit: string | null = null;
+      for (const metric of this.metrics()) {
+        running = Math.round((running + metric.weight) * 100) / 100;
+        if (running > 1) {
+          culprit = metric.id;
+          break;
+        }
+      }
+      this.offendingMetricId.set(culprit);
+      return;
+    }
+    this.hasAttemptedSave.set(false);
+    this.offendingMetricId.set(null);
+    this.router.navigate(['/configurations']);
   }
 }

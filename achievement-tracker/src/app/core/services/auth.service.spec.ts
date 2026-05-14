@@ -59,7 +59,7 @@ describe('AuthService', () => {
 
   afterEach(() => {
     http.verify();
-    vi.restoreAllMocks();
+    vi.clearAllMocks();
     Object.defineProperty(window, 'location', {
       configurable: true,
       writable: true,

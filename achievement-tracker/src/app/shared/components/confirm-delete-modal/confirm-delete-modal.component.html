@@ -1,0 +1,22 @@
+<dialog
+  aria-modal="true"
+  aria-labelledby="confirm-delete-title"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-brandDarkBlue/40"
+>
+  <div class="flex w-96 flex-col gap-6 rounded-xl bg-brandBase-50 p-6 shadow-xl">
+    <div class="flex flex-col gap-2">
+      <h2
+        id="confirm-delete-title"
+        class="font-poppins text-base font-semibold text-brandDarkBlue-800"
+      >
+        Confirm Delete
+      </h2>
+      <p class="font-inter text-sm text-brandDarkBlue-400">{{ message() }}</p>
+    </div>
+
+    <div class="flex justify-end gap-3">
+      <auts-button label="Cancel" variant="secondary" (clicked)="cancel()" />
+      <auts-button label="Delete" variant="danger" (clicked)="confirm()" />
+    </div>
+  </div>
+</dialog>
