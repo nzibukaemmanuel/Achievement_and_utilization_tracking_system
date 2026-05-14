@@ -19,7 +19,11 @@
 
       <div
         class="flex min-w-0 flex-1 items-center pl-4"
-        [class]="t.variant === 'success' ? 'border-l border-brandSuccess-700' : 'border-l border-brandError-700'"
+        [class]="
+          t.variant === 'success'
+            ? 'border-l border-brandSuccess-700'
+            : 'border-l border-brandError-700'
+        "
       >
         <p
           class="font-inter text-sm font-normal"
