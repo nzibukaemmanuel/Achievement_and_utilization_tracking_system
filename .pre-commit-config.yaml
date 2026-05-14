@@ -67,9 +67,9 @@ repos:
       - id: prettier-check
         name: Prettier (format check)
         language: system
-        entry: bash -c 'cd frontend && npx prettier --check "src/**/*.{ts,html,scss,css}"'
+        entry: bash -c 'cd achievement-tracker && yarn prettier --check "src/**/*.{ts,html,scss,css}"'
         pass_filenames: false
-        files: ^frontend/src/.*\.(ts|html|scss|css)$
+        files: ^achievement-tracker/src/.*\.(ts|html|scss|css)$
 
   # ── ESLint (code quality) ────────────────────────────────────────────────────
   - repo: local
@@ -77,9 +77,9 @@ repos:
       - id: eslint-check
         name: ESLint
         language: system
-        entry: bash -c 'cd frontend && npm run lint'
+        entry: bash -c 'cd achievement-tracker && yarn lint'
         pass_filenames: false
-        files: ^frontend/src/.*\.(ts|html)$
+        files: ^achievement-tracker/src/.*\.(ts|html)$
 
   # ── TypeScript (type safety) ─────────────────────────────────────────────────
   - repo: local
@@ -87,6 +87,6 @@ repos:
       - id: typescript-check
         name: TypeScript type check
         language: system
-        entry: bash -c 'cd frontend && npx tsc --noEmit'
+        entry: bash -c 'cd achievement-tracker && yarn tsc --noEmit'
         pass_filenames: false
-        files: ^frontend/src/.*\.ts$
+        files: ^achievement-tracker/src/.*\.ts$
