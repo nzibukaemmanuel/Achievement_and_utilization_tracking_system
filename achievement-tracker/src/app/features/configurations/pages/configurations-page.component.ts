@@ -14,4 +14,10 @@ export class ConfigurationsPageComponent {
   protected readonly Plus = Plus;
   protected readonly Search = Search;
   protected readonly ChevronDown = ChevronDown;
+
+  private readonly router = inject(Router);
+
+  protected addConfiguration(): void {
+    void this.router.navigate(['/configurations/new']);
+  }
 }

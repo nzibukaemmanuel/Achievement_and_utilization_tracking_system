@@ -45,11 +45,24 @@ export const routes: Routes = [
       },
       {
         path: 'configurations',
-        title: 'Configurations – AUTS',
-        loadComponent: () =>
-          import('@features/configurations/pages/configurations-page.component').then(
-            (m) => m.ConfigurationsPageComponent,
-          ),
+        children: [
+          {
+            path: '',
+            title: 'Configurations – AUTS',
+            loadComponent: () =>
+              import('@features/configurations/pages/configurations-page.component').then(
+                (m) => m.ConfigurationsPageComponent,
+              ),
+          },
+          {
+            path: 'new',
+            title: 'New Configuration – AUTS',
+            loadComponent: () =>
+              import('@features/configurations/pages/configurations-editor.component').then(
+                (m) => m.ConfigurationsEditorComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'configurations/global-metrics',

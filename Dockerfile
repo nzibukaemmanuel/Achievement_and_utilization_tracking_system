@@ -25,6 +25,7 @@ ENV NGINX_ENVSUBST_FILTER="^BACKEND_"
 # Find the directory containing index.html so we don't hardcode the layout.
 COPY achievement-tracker/dist/ /tmp/dist/
 RUN set -eux; \
+    apk update && apk upgrade --no-cache; \
     OUTPUT_DIR=$(find /tmp/dist -name "index.html" -type f | head -1 | xargs dirname); \
     echo "Angular output located at: $OUTPUT_DIR"; \
     mkdir -p /usr/share/nginx/html; \
