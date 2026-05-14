@@ -142,6 +142,6 @@ describe('GlobalMetricsPageComponent', () => {
     const link = fixture.nativeElement.querySelector(
       'nav[aria-label="Breadcrumb"] a',
     ) as HTMLAnchorElement;
-    expect(link.textContent?.trim()).toBe('Configuration');
+    expect(link.textContent?.trim()).toBe('Configurations');
   });
 });
