@@ -6,7 +6,7 @@
     (click)="toggleDropdown()"
     class="flex h-11 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
   >
-    <span [class.text-brandDarkBlue-300]="!value()">{{ selectedLabel() }}</span>
+    <span [class.text-brandDarkBlue-300]="!selectedValue()">{{ selectedLabel() }}</span>
     <lucide-icon
       [img]="ChevronDown"
       [size]="16"

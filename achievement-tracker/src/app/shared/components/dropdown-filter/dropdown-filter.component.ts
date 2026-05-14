@@ -15,13 +15,16 @@ export type { FilterOption };
 })
 export class DropdownFilterComponent {
   public readonly options = input.required<FilterOption[]>();
-  public readonly value = model<string>('');
+  public readonly selectedValue = model<string>('');
 
   protected readonly ChevronDown = ChevronDown;
   protected readonly dropdownOpen = signal(false);
 
   protected readonly selectedLabel = computed(() => {
-    return this.options().find((o) => o.value === this.value())?.label ?? this.options()[0]?.label;
+    return (
+      this.options().find((o) => o.value === this.selectedValue())?.label ??
+      this.options()[0]?.label
+    );
   });
 
   protected onDocumentClick(target: EventTarget | null): void {
@@ -36,7 +39,7 @@ export class DropdownFilterComponent {
   }
 
   protected selectOption(optionValue: string): void {
-    this.value.set(optionValue);
+    this.selectedValue.set(optionValue);
     this.dropdownOpen.set(false);
   }
 }

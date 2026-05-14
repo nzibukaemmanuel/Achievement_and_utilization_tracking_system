@@ -12,7 +12,7 @@ type PageInternals = {
 
 type DropdownInternals = {
   dropdownOpen: { (): boolean; set(v: boolean): void; update(fn: (v: boolean) => boolean): void };
-  value: { (): string; set(v: string): void };
+  selectedValue: { (): string; set(v: string): void };
   selectedLabel: () => string;
   toggleDropdown(): void;
   selectOption(value: string): void;
@@ -64,9 +64,9 @@ describe('ConfigurationsPageComponent', () => {
       '[role="menuitem"]',
     ) as NodeListOf<HTMLButtonElement>;
     expect(menuItems.length).toBe(3);
-    expect(menuItems[0]?.textContent?.trim()).toBe('Filter by Status');
-    expect(menuItems[1]?.textContent?.trim()).toBe('Active');
-    expect(menuItems[2]?.textContent?.trim()).toBe('Inactive');
+    expect(menuItems[0]?.textContent?.trim()).toBe('Filter by Date');
+    expect(menuItems[1]?.textContent?.trim()).toBe('Newest');
+    expect(menuItems[2]?.textContent?.trim()).toBe('Oldest');
   });
 
   // ─── Dropdown ─────────────────────────────────────────────────────────────
@@ -92,20 +92,20 @@ describe('ConfigurationsPageComponent', () => {
   it('selectOption() sets selectedValue and closes the dropdown', () => {
     const { dropdown } = create();
     dropdown.dropdownOpen.set(true);
-    dropdown.selectOption('active');
-    expect(dropdown.value()).toBe('active');
+    dropdown.selectOption('newest');
+    expect(dropdown.selectedValue()).toBe('newest');
     expect(dropdown.dropdownOpen()).toBe(false);
   });
 
   it('selectedLabel() returns the label for the selected value', () => {
     const { dropdown } = create();
-    dropdown.selectOption('inactive');
-    expect(dropdown.selectedLabel()).toBe('Inactive');
+    dropdown.selectOption('oldest');
+    expect(dropdown.selectedLabel()).toBe('Oldest');
   });
 
   it('selectedLabel() returns "Filter by Status" when nothing is selected', () => {
     const { dropdown } = create();
-    expect(dropdown.selectedLabel()).toBe('Filter by Status');
+    expect(dropdown.selectedLabel()).toBe('Filter by Date');
   });
 
   // ─── Delete modal ─────────────────────────────────────────────────────────
