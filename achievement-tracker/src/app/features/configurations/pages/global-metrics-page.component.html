@@ -9,8 +9,8 @@
     <div
       class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
     >
-      <lucide-icon
-        [img]="Search"
+      <auts-icon
+        name="search"
         [size]="16"
         aria-hidden="true"
         class="shrink-0 text-brandDarkBlue-300"
@@ -31,7 +31,7 @@
       (click)="createMetric()"
       class="ml-auto flex shrink-0 items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
     >
-      <lucide-icon [img]="Plus" [size]="14" aria-hidden="true" />
+      <auts-icon name="plus" [size]="14" aria-hidden="true" />
       Create Metrics
     </button>
   </div>

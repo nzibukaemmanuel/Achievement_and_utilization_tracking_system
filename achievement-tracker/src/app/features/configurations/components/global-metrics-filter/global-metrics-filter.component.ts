@@ -7,21 +7,19 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ChevronDown, LucideAngularModule } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
 
 export type StatusOption = { readonly value: string; readonly label: string };
 
 @Component({
   selector: 'auts-global-metrics-filter',
-  imports: [LucideAngularModule],
+  imports: [IconComponent],
   templateUrl: './global-metrics-filter.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GlobalMetricsFilterComponent {
   public readonly options = input.required<readonly StatusOption[]>();
   public readonly statusChange = output<string>();
-
-  protected readonly ChevronDown = ChevronDown;
 
   protected readonly selectedValue = signal('');
   protected readonly dropdownOpen = signal(false);

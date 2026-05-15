@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Download, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   BreadcrumbComponent,
   BreadcrumbItem,
@@ -11,17 +11,13 @@ import { AVAILABLE_METRICS, DEFAULT_METRIC_WEIGHT, SEED_METRICS } from '../data/
 
 @Component({
   selector: 'auts-configurations-editor',
-  imports: [LucideAngularModule, BreadcrumbComponent],
+  imports: [IconComponent, BreadcrumbComponent],
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsEditorComponent {
-  public readonly Plus = Plus;
-  public readonly Download = Download;
-  public readonly Trash2 = Trash2;
-
   public readonly breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Configurations', routerLink: '/configurations' },
+    { label: 'Scoring Framework', routerLink: '/configurations' },
     { label: 'Metrics' },
   ];
 

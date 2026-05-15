@@ -1,20 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, model, output, signal } from '@angular/core';
-import { Check, Columns2, LucideAngularModule, Search } from 'lucide-angular';
-import { ColumnDef } from '../../types/scoring-framework.types';
+import { IconComponent } from '@shared/components/icon/icon.component';
+import { ColumnDef } from '@configurations/types/scoring-framework.types';
 
 @Component({
   selector: 'auts-manage-columns',
-  imports: [LucideAngularModule],
+  imports: [IconComponent],
   templateUrl: './manage-columns.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ManageColumnsComponent {
   public readonly columns = model.required<ColumnDef[]>();
   public readonly columnsChange = output<ColumnDef[]>();
-
-  protected readonly Columns2 = Columns2;
-  protected readonly Search = Search;
-  protected readonly Check = Check;
 
   protected readonly isOpen = signal(false);
   protected readonly columnSearch = signal('');

@@ -1,4 +1,4 @@
-import { ColumnDef } from '../types/scoring-framework.types';
+import { ColumnDef } from '@configurations/types/scoring-framework.types';
 
 export const FRAMEWORK_COLUMNS: readonly ColumnDef[] = [
   { id: 'pi-objectives', name: 'PI Objectives', visible: true },

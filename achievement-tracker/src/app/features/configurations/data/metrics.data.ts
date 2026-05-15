@@ -1,4 +1,4 @@
-import { AvailableMetric, PerformanceMetric } from '../types/metric.types';
+import { AvailableMetric, PerformanceMetric } from '@configurations/types/metric.types';
 
 export const DEFAULT_METRIC_WEIGHT = 0.08;
 

@@ -6,7 +6,7 @@
     (click)="toggle()"
     class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-700 px-5 py-2.5 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
   >
-    <lucide-icon [img]="Columns2" [size]="20" aria-hidden="true" />
+    <auts-icon name="columns-2" [size]="20" aria-hidden="true" />
     Manage Columns
   </button>
 
@@ -18,8 +18,8 @@
       <div
         class="flex items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
       >
-        <lucide-icon
-          [img]="Search"
+        <auts-icon
+          name="search"
           [size]="16"
           aria-hidden="true"
           class="shrink-0 text-brandDarkBlue-500"
@@ -50,7 +50,7 @@
           aria-hidden="true"
         >
           @if (allDraftSelected()) {
-            <lucide-icon [img]="Check" [size]="12" class="text-brandBase-50" />
+            <auts-icon name="check" [size]="12" class="text-brandBase-50" />
           }
         </span>
         <span class="text-sm font-medium leading-none text-brandDarkBlue-800">Select All</span>
@@ -82,7 +82,7 @@
               aria-hidden="true"
             >
               @if (col.visible) {
-                <lucide-icon [img]="Check" [size]="12" class="text-brandBase-50" />
+                <auts-icon name="check" [size]="12" class="text-brandBase-50" />
               }
             </span>
             <span class="text-sm font-normal text-brandDarkBlue-800">{{ col.name }}</span>

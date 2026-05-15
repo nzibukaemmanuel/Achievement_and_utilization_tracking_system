@@ -3,8 +3,8 @@
     @for (item of items(); track item.label; let last = $last, first = $first) {
       <li class="flex items-center gap-2">
         @if (!first) {
-          <lucide-icon
-            [img]="ChevronRight"
+          <auts-icon
+            name="chevron-right"
             [size]="16"
             aria-hidden="true"
             class="text-brandDarkBlue"

@@ -1,29 +1,22 @@
 import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
-import { LucideAngularModule, Plus, Search } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   BreadcrumbComponent,
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
-import {
-  TableColumn,
-  TableComponent,
-  TableRowAction,
-  TableStatusConfig,
-} from '@shared/components/table/table.component';
-import { GlobalMetricsFilterComponent } from '../components/global-metrics-filter/global-metrics-filter.component';
-import { GlobalMetric } from '../types/global-metric.types';
-import { INITIAL_GLOBAL_METRICS } from '../data/global-metrics.data';
+import { TableComponent } from '@shared/components/table/table.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
+import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
+import { GlobalMetric } from '@configurations/types/global-metric.types';
+import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
 
 @Component({
   selector: 'auts-global-metrics-page',
-  imports: [LucideAngularModule, BreadcrumbComponent, TableComponent, GlobalMetricsFilterComponent],
+  imports: [IconComponent, BreadcrumbComponent, TableComponent, GlobalMetricsFilterComponent],
   templateUrl: './global-metrics-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GlobalMetricsPageComponent {
-  protected readonly Plus = Plus;
-  protected readonly Search = Search;
-
   protected readonly metrics = signal<GlobalMetric[]>([...INITIAL_GLOBAL_METRICS]);
   protected readonly newMetricId = signal<string | null>(null);
   protected readonly openMenuId = signal<string | null>(null);

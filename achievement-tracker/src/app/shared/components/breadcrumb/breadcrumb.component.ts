@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { ChevronRight, LucideAngularModule } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
 
 export type BreadcrumbItem = {
   readonly label: string;
@@ -9,12 +9,10 @@ export type BreadcrumbItem = {
 
 @Component({
   selector: 'auts-breadcrumb',
-  imports: [LucideAngularModule, RouterLink],
+  imports: [IconComponent, RouterLink],
   templateUrl: './breadcrumb.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BreadcrumbComponent {
   public readonly items = input.required<BreadcrumbItem[]>();
-
-  protected readonly ChevronRight = ChevronRight;
 }

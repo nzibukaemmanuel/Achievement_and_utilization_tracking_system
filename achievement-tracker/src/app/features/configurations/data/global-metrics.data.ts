@@ -1,4 +1,4 @@
-import { GlobalMetric } from '../types/global-metric.types';
+import { GlobalMetric } from '@configurations/types/global-metric.types';
 
 export const INITIAL_GLOBAL_METRICS: readonly GlobalMetric[] = [
   { id: 'pi-objectives', name: 'PI Objective', status: 'Active' },

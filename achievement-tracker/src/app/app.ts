@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideAngularModule, Monitor } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
 
 @Component({
   selector: 'auts-root',
-  imports: [RouterOutlet, LucideAngularModule],
+  imports: [RouterOutlet, IconComponent],
   templateUrl: './app.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class App {
-  protected readonly Monitor = Monitor;
-}
+export class App {}

@@ -27,7 +27,7 @@
       aria-label="Close menu"
       class="rounded-md p-1 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue lg:hidden"
     >
-      <lucide-icon [img]="X" [size]="20" aria-hidden="true" />
+      <auts-icon name="x" [size]="20" aria-hidden="true" />
     </button>
   </div>
 
@@ -55,8 +55,8 @@
               class="block max-w-none"
               aria-hidden="true"
             />
-          } @else if (item.iconLucide) {
-            <lucide-icon [img]="item.iconLucide" [size]="24" aria-hidden="true" />
+          } @else if (item.iconName) {
+            <auts-icon [name]="item.iconName" [size]="24" aria-hidden="true" />
           }
         </span>
         <!-- Label stays in DOM for screen readers; visually hidden only when collapsed on desktop -->
@@ -77,8 +77,8 @@
     title="Toggle sidebar"
     class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange lg:flex"
   >
-    <lucide-icon
-      [img]="ui.collapsed() ? ChevronRight : ChevronLeft"
+    <auts-icon
+      [name]="ui.collapsed() ? 'chevron-right' : 'chevron-left'"
       [size]="16"
       aria-hidden="true"
     />

@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
-import { LucideAngularModule } from 'lucide-angular';
-import { ManageColumnsComponent } from '../manage-columns/manage-columns.component';
-import { ColumnDef, ScoringFramework } from '../../types/scoring-framework.types';
-import { FRAMEWORK_COLUMNS } from '../../data/framework-columns.data';
+import { ManageColumnsComponent } from '@configurations/components/manage-columns/manage-columns.component';
+import { ColumnDef, ScoringFramework } from '@configurations/types/scoring-framework.types';
+import { FRAMEWORK_COLUMNS } from '@configurations/data/framework-columns.data';
 
 @Component({
   selector: 'auts-frameworks-table',
-  imports: [LucideAngularModule, ManageColumnsComponent],
+  imports: [ManageColumnsComponent],
   templateUrl: './frameworks-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

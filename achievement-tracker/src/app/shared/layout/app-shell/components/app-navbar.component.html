@@ -9,24 +9,50 @@
     [attr.aria-controls]="'main-sidebar'"
     class="flex h-10 w-10 items-center justify-center rounded-md text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue lg:hidden"
   >
-    <lucide-icon [img]="Menu" [size]="24" aria-hidden="true" />
+    <auts-icon name="menu" [size]="24" aria-hidden="true" />
     <span class="sr-only">{{ ui.mobileOpen() ? 'Close menu' : 'Open menu' }}</span>
   </button>
 
-  <section
-    class="flex items-center gap-2"
-    [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
-  >
-    <div
-      class="flex h-10 w-10 items-center justify-center rounded-full bg-brandGray-100 font-inter text-base font-medium text-brandGray-800 sm:h-12 sm:w-12"
-      aria-hidden="true"
+  <div class="flex items-center gap-6">
+    <button
+      type="button"
+      title="Toggle theme"
+      class="flex h-10 w-15 items-center justify-center gap-2 rounded-lg transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
     >
-      {{ initial() }}
-    </div>
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 20 20"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        aria-hidden="true"
+      >
+        <path
+          d="M17.4871 10.4057C17.409 11.8524 16.9135 13.2456 16.0605 14.4168C15.2075 15.588 14.0335 16.4871 12.6805 17.0053C11.3274 17.5235 9.85325 17.6387 8.43612 17.3369C7.01899 17.0352 5.71961 16.3294 4.69503 15.305C3.67045 14.2805 2.96455 12.9812 2.66266 11.5641C2.36077 10.147 2.47581 8.67278 2.99388 7.31967C3.51194 5.96656 4.41086 4.79248 5.58196 3.93935C6.75305 3.08623 8.1462 2.59058 9.59298 2.51232C9.93048 2.49399 10.1071 2.89566 9.92798 3.18149C9.32872 4.14029 9.07212 5.27388 9.20006 6.39728C9.328 7.52068 9.83291 8.56756 10.6324 9.36706C11.4319 10.1666 12.4788 10.6715 13.6022 10.7994C14.7256 10.9273 15.8592 10.6707 16.818 10.0715C17.1046 9.89232 17.5055 10.0682 17.4871 10.4057Z"
+          stroke="#061C2A"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+      </svg>
+      <span class="sr-only">Toggle theme</span>
+    </button>
 
-    <div class="hidden flex-col sm:flex">
-      <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
-      <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
-    </div>
-  </section>
+    <section
+      class="flex items-center gap-2"
+      [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
+    >
+      <div
+        class="flex h-12 w-12 items-center justify-center rounded-full border border-brandGray-300 bg-[#ECECEB] font-inter text-base font-medium text-[#08283B]"
+        aria-hidden="true"
+      >
+        {{ initial() }}
+      </div>
+
+      <div class="hidden flex-col sm:flex">
+        <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
+        <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
+      </div>
+    </section>
+  </div>
 </header>

@@ -1,5 +1,5 @@
 import { Injectable, Signal, signal } from '@angular/core';
-import { ScoringFramework } from '../types/scoring-framework.types';
+import { ScoringFramework } from '@configurations/types/scoring-framework.types';
 
 @Injectable({ providedIn: 'root' })
 export class ScoringFrameworksService {

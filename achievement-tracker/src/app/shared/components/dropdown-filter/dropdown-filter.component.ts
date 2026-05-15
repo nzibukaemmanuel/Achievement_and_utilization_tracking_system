@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
-import { ChevronDown, LucideAngularModule } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import { FilterOption } from '@shared/types/filter-option';
 
 export type { FilterOption };
 
 @Component({
   selector: 'auts-dropdown-filter',
-  imports: [LucideAngularModule],
+  imports: [IconComponent],
   templateUrl: './dropdown-filter.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -17,7 +17,6 @@ export class DropdownFilterComponent {
   public readonly options = input.required<FilterOption[]>();
   public readonly selectedValue = model<string>('');
 
-  protected readonly ChevronDown = ChevronDown;
   protected readonly dropdownOpen = signal(false);
 
   protected readonly selectedLabel = computed(() => {

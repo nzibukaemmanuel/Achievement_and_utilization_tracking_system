@@ -1,15 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { Check, LucideAngularModule, X } from 'lucide-angular';
 import { ToastService } from '@core/services/toast.service';
+import { IconComponent } from '@shared/components/icon/icon.component';
 
 @Component({
   selector: 'auts-toast',
-  imports: [LucideAngularModule],
+  imports: [IconComponent],
   templateUrl: './toast.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ToastComponent {
   protected readonly toast = inject(ToastService);
-  protected readonly Check = Check;
-  protected readonly X = X;
 }

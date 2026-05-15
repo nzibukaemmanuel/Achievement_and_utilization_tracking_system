@@ -1,29 +1,13 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EllipsisVertical, LucideAngularModule } from 'lucide-angular';
+import { IconComponent } from '@shared/components/icon/icon.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
 
-export type TableColumn<T> = {
-  readonly header: string;
-  readonly cell: (item: T) => string;
-  readonly editable?: boolean;
-};
-
-export type TableRowAction<T> = {
-  readonly label: string;
-  readonly handler: (item: T) => void;
-  readonly show?: (item: T) => boolean;
-};
-
-export type TableStatusConfig<T> = {
-  readonly value: (item: T) => string;
-  readonly activeValue: string;
-  readonly activeClasses: string;
-  readonly inactiveClasses: string;
-};
+export type { TableColumn, TableRowAction, TableStatusConfig };
 
 @Component({
   selector: 'auts-table',
-  imports: [LucideAngularModule, FormsModule],
+  imports: [IconComponent, FormsModule],
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -40,8 +24,6 @@ export class TableComponent<T extends { id: string }> {
   public readonly menuClose = output<void>();
   public readonly cellEdit = output<{ id: string; value: string }>();
   public readonly cellEditCommit = output<void>();
-
-  protected readonly EllipsisVertical = EllipsisVertical;
 
   protected trackById(_index: number, item: T): string {
     return item.id;
