@@ -4,27 +4,19 @@ import {
   BreadcrumbComponent,
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
-import { GlobalMetricsTableComponent } from '../components/global-metrics-table/global-metrics-table.component';
+import {
+  TableColumn,
+  TableComponent,
+  TableRowAction,
+  TableStatusConfig,
+} from '@shared/components/table/table.component';
 import { GlobalMetricsFilterComponent } from '../components/global-metrics-filter/global-metrics-filter.component';
 import { GlobalMetric } from '../types/global-metric.types';
-
-const INITIAL_METRICS: GlobalMetric[] = [
-  { id: 'pi-objectives', name: 'PI Objective', status: 'Active' },
-  { id: 'operational-stability', name: 'Operational Stability', status: 'Active' },
-  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction', status: 'Active' },
-  { id: 'sonarqube-reports', name: 'SonarQube Reports', status: 'Active' },
-  { id: 'security-rating', name: 'Security Rating', status: 'Deactivated' },
-  { id: 'ai-usage', name: 'AI Usage', status: 'Active' },
-];
+import { INITIAL_GLOBAL_METRICS } from '../data/global-metrics.data';
 
 @Component({
   selector: 'auts-global-metrics-page',
-  imports: [
-    LucideAngularModule,
-    BreadcrumbComponent,
-    GlobalMetricsTableComponent,
-    GlobalMetricsFilterComponent,
-  ],
+  imports: [LucideAngularModule, BreadcrumbComponent, TableComponent, GlobalMetricsFilterComponent],
   templateUrl: './global-metrics-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -32,7 +24,7 @@ export class GlobalMetricsPageComponent {
   protected readonly Plus = Plus;
   protected readonly Search = Search;
 
-  protected readonly metrics = signal<GlobalMetric[]>([...INITIAL_METRICS]);
+  protected readonly metrics = signal<GlobalMetric[]>([...INITIAL_GLOBAL_METRICS]);
   protected readonly newMetricId = signal<string | null>(null);
   protected readonly openMenuId = signal<string | null>(null);
 
@@ -45,6 +37,23 @@ export class GlobalMetricsPageComponent {
     { value: 'active', label: 'Active' },
     { value: 'deactivated', label: 'Deactivated' },
   ] as const;
+
+  protected readonly columns: TableColumn<GlobalMetric>[] = [
+    { header: 'Performance Metrics', cell: (m) => m.name, editable: true },
+  ];
+
+  protected readonly statusConfig: TableStatusConfig<GlobalMetric> = {
+    value: (m) => m.status,
+    activeValue: 'Active',
+    activeClasses: 'border-green-200 bg-green-50 text-green-800',
+    inactiveClasses: 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
+  };
+
+  protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
+    { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
+    { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
+    { label: 'Delete', handler: (m) => this.deleteMetric(m.id) },
+  ];
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
@@ -63,8 +72,8 @@ export class GlobalMetricsPageComponent {
     this.newMetricId.set(null);
   }
 
-  protected updateMetricName(id: string, name: string): void {
-    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, name } : m)));
+  protected updateMetricName(id: string, value: string): void {
+    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, name: value } : m)));
   }
 
   protected toggleMenu(metricId: string): void {
@@ -73,5 +82,19 @@ export class GlobalMetricsPageComponent {
 
   protected closeMenu(): void {
     this.openMenuId.set(null);
+  }
+
+  private activateMetric(id: string): void {
+    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, status: 'Active' } : m)));
+  }
+
+  private deactivateMetric(id: string): void {
+    this.metrics.update((list) =>
+      list.map((m) => (m.id === id ? { ...m, status: 'Deactivated' } : m)),
+    );
+  }
+
+  private deleteMetric(id: string): void {
+    this.metrics.update((list) => list.filter((m) => m.id !== id));
   }
 }

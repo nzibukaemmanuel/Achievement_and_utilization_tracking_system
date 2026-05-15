@@ -1,0 +1,112 @@
+<div class="relative">
+  <button
+    type="button"
+    title="Manage Columns"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggle()"
+    class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-700 px-5 py-2.5 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+  >
+    <lucide-icon [img]="Columns2" [size]="20" aria-hidden="true" />
+    Manage Columns
+  </button>
+
+  @if (isOpen()) {
+    <div
+      class="absolute right-0 top-full z-50 mt-2 flex w-80 flex-col gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
+    >
+      <!-- Search -->
+      <div
+        class="flex items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      >
+        <lucide-icon
+          [img]="Search"
+          [size]="16"
+          aria-hidden="true"
+          class="shrink-0 text-brandDarkBlue-500"
+        />
+        <input
+          type="search"
+          placeholder="Search options"
+          [value]="columnSearch()"
+          (input)="columnSearch.set($any($event.target).value)"
+          class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+        />
+      </div>
+
+      <!-- Select All -->
+      <label class="flex cursor-pointer items-center gap-2 rounded px-2 py-2 font-inter">
+        <input
+          type="checkbox"
+          [checked]="allDraftSelected()"
+          (change)="toggleSelectAll()"
+          class="sr-only"
+        />
+        <span
+          class="flex h-4 w-4 shrink-0 items-center justify-center rounded"
+          [class.bg-brandDarkBlue]="allDraftSelected()"
+          [class.border]="!allDraftSelected()"
+          [class.border-brandDarkBlue-100]="!allDraftSelected()"
+          [class.bg-white]="!allDraftSelected()"
+          aria-hidden="true"
+        >
+          @if (allDraftSelected()) {
+            <lucide-icon [img]="Check" [size]="12" class="text-brandBase-50" />
+          }
+        </span>
+        <span class="text-sm font-medium leading-none text-brandDarkBlue-800">Select All</span>
+      </label>
+
+      <!-- Selected count -->
+      <p class="px-2 font-inter text-xs font-normal text-brandDarkBlue-300">
+        Selected Options({{ selectedDraftCount() }})
+      </p>
+
+      <!-- Column list -->
+      <div class="flex flex-col">
+        @for (col of filteredDraftColumns(); track col.id) {
+          <label
+            class="flex cursor-pointer items-center gap-2 rounded px-2 py-2 font-inter transition-colors hover:bg-brandBase-200"
+          >
+            <input
+              type="checkbox"
+              [checked]="col.visible"
+              (change)="toggleDraftColumn(col.id)"
+              class="sr-only"
+            />
+            <span
+              class="flex h-4 w-4 shrink-0 items-center justify-center rounded"
+              [class.bg-brandDarkBlue]="col.visible"
+              [class.border]="!col.visible"
+              [class.border-brandDarkBlue-100]="!col.visible"
+              [class.bg-white]="!col.visible"
+              aria-hidden="true"
+            >
+              @if (col.visible) {
+                <lucide-icon [img]="Check" [size]="12" class="text-brandBase-50" />
+              }
+            </span>
+            <span class="text-sm font-normal text-brandDarkBlue-800">{{ col.name }}</span>
+          </label>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="mt-1 flex items-center justify-between">
+        <button
+          type="button"
+          (click)="clearDraftSelection()"
+          class="rounded-lg px-3 py-2 font-inter text-xs font-medium text-red-600 transition-colors hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600"
+        >
+          Clear selected
+        </button>
+        <button
+          type="button"
+          (click)="applyColumnChanges()"
+          class="rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-800 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+        >
+          Apply Changes
+        </button>
+      </div>
+    </div>
+  }
+</div>

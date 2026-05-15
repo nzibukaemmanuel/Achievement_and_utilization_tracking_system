@@ -1,4 +1,6 @@
 <section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
+  <auts-breadcrumb [items]="breadcrumbs" />
+
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
 
@@ -206,15 +208,15 @@
       </tbody>
       @if (metrics().length > 0) {
         <tfoot>
-          <tr class="border-t border-brandDarkBlue-50 bg-brandBase-100">
-            <td class="py-3"></td>
+          <tr class="h-20 border-t border-brandDarkBlue-50 bg-brandBase-100">
+            <td></td>
             <td
               data-testid="total-weight"
-              class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-800"
+              class="px-4 text-left font-poppins text-sm font-medium text-brandDarkBlue-800"
             >
               Total Weight: {{ totalWeight() }}
             </td>
-            <td class="py-3"></td>
+            <td></td>
           </tr>
         </tfoot>
       }

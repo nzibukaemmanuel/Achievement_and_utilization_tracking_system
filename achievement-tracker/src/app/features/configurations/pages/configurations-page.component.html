@@ -1,5 +1,7 @@
 <section class="flex flex-col gap-6 p-4 sm:p-6">
-  <!-- Header: title + CTAs (stack on mobile, row on sm+) -->
+  <auts-breadcrumb [items]="breadcrumbs" />
+
+  <!-- Header: title + CTAs -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configurations</h1>
 
@@ -26,7 +28,6 @@
 
   <!-- Toolbar: search + filter -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-    <!-- Search input -->
     <label for="search-configurations" class="sr-only">Search by framework name</label>
     <div
       class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
@@ -41,22 +42,27 @@
         id="search-configurations"
         type="search"
         placeholder="Search by framework name"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
         class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
       />
     </div>
 
-    <!-- Filter dropdown -->
     <auts-dropdown-filter [options]="filterOptions" [(selectedValue)]="selectedFilter" />
   </div>
 
-  <!-- Empty state card -->
-  <div
-    class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
-  >
-    <auts-empty-state
-      title="Nothing Here Yet"
-      description="You haven't added any items. Get started by creating your first entry."
-      illustrationSrc="no-data-illustration.png"
-    />
-  </div>
+  <!-- Table when data exists, empty state otherwise -->
+  @if (hasFrameworks()) {
+    <auts-frameworks-table [frameworks]="filteredFrameworks()" />
+  } @else {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        title="Nothing Here Yet"
+        description="You haven't added any items. Get started by creating your first entry."
+        illustrationSrc="no-data-illustration.png"
+      />
+    </div>
+  }
 </section>

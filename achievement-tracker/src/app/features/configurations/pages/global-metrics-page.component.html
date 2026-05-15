@@ -7,7 +7,7 @@
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-global-metrics" class="sr-only">Search by metric name</label>
     <div
-      class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue focus-within:ring-2 focus-within:ring-brandDarkBlue/20 sm:w-91"
+      class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
     >
       <lucide-icon
         [img]="Search"
@@ -36,13 +36,17 @@
     </button>
   </div>
 
-  <auts-global-metrics-table
-    [metrics]="metrics()"
+  <auts-table
+    [items]="metrics()"
+    [columns]="columns"
+    [statusConfig]="statusConfig"
+    [rowActions]="rowActions"
     [openMenuId]="openMenuId()"
-    [newMetricId]="newMetricId()"
+    [editingRowId]="newMetricId()"
+    editPlaceholder="Type metric name"
     (menuToggle)="toggleMenu($event)"
     (menuClose)="closeMenu()"
-    (metricNameChange)="updateMetricName($event.id, $event.name)"
-    (commitNewMetric)="commitMetric()"
+    (cellEdit)="updateMetricName($event.id, $event.value)"
+    (cellEditCommit)="commitMetric()"
   />
 </section>
