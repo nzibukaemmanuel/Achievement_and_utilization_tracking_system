@@ -191,7 +191,7 @@
                 title="Delete metric"
                 [attr.aria-label]="'Delete ' + metric.name"
                 [attr.title]="'Delete ' + metric.name"
-                (click)="deleteMetric(metric.id)"
+                (click)="pendingDeleteId.set(metric.id)"
                 class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
               >
                 <auts-icon name="trash-2" [size]="16" aria-hidden="true" />
@@ -223,3 +223,11 @@
     </table>
   </div>
 </section>
+
+@if (pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="metric?"
+    (confirmed)="confirmDelete()"
+    (cancelled)="pendingDeleteId.set(null)"
+  />
+}

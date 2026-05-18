@@ -1,9 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
 
 @Component({
   selector: 'auts-confirm-delete-modal',
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, IconComponent],
   templateUrl: './confirm-delete-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
