@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   BreadcrumbComponent,
@@ -10,6 +10,7 @@ import { GlobalMetricsFilterComponent } from '@configurations/components/global-
 import { GlobalMetric } from '@configurations/types/global-metric.types';
 import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { ToastService } from '@core/services/toast.service';
 
 @Component({
   selector: 'auts-global-metrics-page',
@@ -56,6 +57,8 @@ export class GlobalMetricsPageComponent {
     { label: 'Delete', handler: (m) => this.pendingDeleteId.set(m.id) },
   ];
 
+  private readonly toast = inject(ToastService);
+
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
     if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
@@ -71,6 +74,7 @@ export class GlobalMetricsPageComponent {
 
   protected commitMetric(): void {
     this.newMetricId.set(null);
+    this.toast.success('Metric created successfully');
   }
 
   protected updateMetricName(id: string, value: string): void {
@@ -87,7 +91,10 @@ export class GlobalMetricsPageComponent {
 
   protected confirmDelete(): void {
     const id = this.pendingDeleteId();
-    if (id) this.deleteMetric(id);
+    if (id) {
+      this.deleteMetric(id);
+      this.toast.success('Metrics deleted successfully');
+    }
     this.pendingDeleteId.set(null);
   }
 

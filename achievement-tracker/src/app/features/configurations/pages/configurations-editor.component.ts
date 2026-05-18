@@ -1,5 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   BreadcrumbComponent,
@@ -9,6 +15,7 @@ import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-m
 import { PerformanceMetric } from '../configurations.interfaces';
 import { ScoringFrameworksService } from '../services/scoring-frameworks.service';
 import { AVAILABLE_METRICS, DEFAULT_METRIC_WEIGHT, SEED_METRICS } from '../data/metrics.data';
+import { ToastService } from '@core/services/toast.service';
 
 @Component({
   selector: 'auts-configurations-editor',
@@ -50,8 +57,15 @@ export class ConfigurationsEditorComponent {
     return available.length > 0 && available.every((m) => this.selectedMetricIds().has(m.id));
   });
 
-  private readonly router = inject(Router);
   private readonly frameworksService = inject(ScoringFrameworksService);
+  private readonly toast = inject(ToastService);
+
+  @HostListener('document:click', ['$event'])
+  public onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('.dropdown-anchor')) {
+      this.isDropdownOpen.set(false);
+    }
+  }
 
   public toggleDropdown(): void {
     if (!this.isDropdownOpen()) {
@@ -108,7 +122,10 @@ export class ConfigurationsEditorComponent {
 
   public confirmDelete(): void {
     const id = this.pendingDeleteId();
-    if (id) this.deleteMetric(id);
+    if (id) {
+      this.deleteMetric(id);
+      this.toast.success('Metric deleted successfully');
+    }
     this.pendingDeleteId.set(null);
   }
 
@@ -123,7 +140,10 @@ export class ConfigurationsEditorComponent {
 
   public saveConfiguration(): void {
     this.hasAttemptedSave.set(true);
-    if (this.metrics().length === 0) return;
+    if (this.metrics().length === 0) {
+      this.toast.error('Failed to add metrics');
+      return;
+    }
 
     if (this.totalWeight() > 1) {
       let running = 0;
@@ -136,6 +156,7 @@ export class ConfigurationsEditorComponent {
         }
       }
       this.offendingMetricId.set(culprit);
+      this.toast.error('Failed to add metrics');
       return;
     }
 
@@ -148,6 +169,6 @@ export class ConfigurationsEditorComponent {
 
     this.hasAttemptedSave.set(false);
     this.offendingMetricId.set(null);
-    this.router.navigate(['/configurations']);
+    this.toast.success('Metrics saved successfully');
   }
 }

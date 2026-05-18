@@ -217,12 +217,12 @@ describe('ConfigurationsEditorComponent', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('saveConfiguration() navigates to /configurations when valid', async () => {
+  it('saveConfiguration() stays on the page when valid', async () => {
     const { componentInstance: c } = create();
-    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const navigateSpy = vi.spyOn(router, 'navigate');
     c.metrics.set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
     c.saveConfiguration();
-    expect(router.navigate).toHaveBeenCalledWith(['/configurations']);
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   it('saveConfiguration() resets hasAttemptedSave and offendingMetricId on success', async () => {

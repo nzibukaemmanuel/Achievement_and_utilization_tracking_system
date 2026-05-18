@@ -5,10 +5,11 @@ import { filter } from 'rxjs';
 import { SidebarUiService } from '@core/services/sidebar-ui.service';
 import { AppNavbarComponent } from './components/app-navbar.component';
 import { AppSidebarComponent } from './components/app-sidebar.component';
+import { ToastComponent } from '@shared/components/toast/toast.component';
 
 @Component({
   selector: 'auts-app-shell',
-  imports: [RouterOutlet, AppSidebarComponent, AppNavbarComponent],
+  imports: [RouterOutlet, AppSidebarComponent, AppNavbarComponent, ToastComponent],
   templateUrl: './app-shell.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,7 +1,7 @@
 <div
   aria-live="polite"
   aria-atomic="false"
-  class="pointer-events-none fixed right-6 top-24 z-50 flex flex-col items-end gap-3"
+  class="pointer-events-none fixed right-6 top-21 z-50 flex flex-col items-end gap-3"
 >
   @for (t of toast.toasts(); track t.id) {
     <div
@@ -13,8 +13,11 @@
         [name]="t.variant === 'success' ? 'check' : 'x'"
         [size]="20"
         aria-hidden="true"
-        class="shrink-0"
-        [class]="t.variant === 'success' ? 'text-brandSuccess-700' : 'text-brandError-700'"
+        [class]="
+          t.variant === 'success'
+            ? 'shrink-0 text-brandSuccess-700'
+            : 'shrink-0 translate-y-1 text-brandError-700'
+        "
       />
 
       <div

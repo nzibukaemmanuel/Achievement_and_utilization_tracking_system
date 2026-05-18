@@ -182,6 +182,17 @@
   --color-brandBase-900: #515151;
 }
 
+.no-spin-buttons::-webkit-outer-spin-button,
+.no-spin-buttons::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.no-spin-buttons {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 .transition-sidebar {
   transition-property: transform, width;
   transition-timing-function: var(--tw-ease, ease);
