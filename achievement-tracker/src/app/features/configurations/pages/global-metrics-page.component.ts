@@ -55,6 +55,7 @@ export class GlobalMetricsPageComponent {
   ];
 
   protected readonly statusOptions = [
+    { value: '', label: 'All' },
     { value: 'Active', label: 'Active' },
     { value: 'Deactivated', label: 'Deactivated' },
   ] as const;
@@ -74,7 +75,6 @@ export class GlobalMetricsPageComponent {
     { label: 'Edit', handler: (m) => this.editMetric(m.id) },
     { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
     { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
-    { label: 'Delete', handler: (m) => this.pendingDeleteId.set(m.id) },
   ];
 
   private readonly toast = inject(ToastService);

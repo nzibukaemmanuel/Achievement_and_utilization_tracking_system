@@ -21,12 +21,14 @@ export class GlobalMetricsFilterComponent {
   public readonly options = input.required<readonly StatusOption[]>();
   public readonly statusChange = output<string>();
 
-  protected readonly selectedValue = signal('');
+  protected readonly selectedValue = signal<string | null>(null);
   protected readonly dropdownOpen = signal(false);
 
-  protected readonly selectedLabel = computed(
-    () => this.options().find((o) => o.value === this.selectedValue())?.label ?? 'Filter by Status',
-  );
+  protected readonly selectedLabel = computed(() => {
+    const value = this.selectedValue();
+    if (value === null) return 'Filter by Status';
+    return this.options().find((o) => o.value === value)?.label ?? 'Filter by Status';
+  });
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
