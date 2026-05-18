@@ -222,6 +222,8 @@ describe('ConfigurationsEditorComponent', () => {
     const navigateSpy = vi.spyOn(router, 'navigate');
     c.metrics.set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
     c.saveConfiguration();
+    expect(c.hasAttemptedSave()).toBe(false);
+    expect(c.offendingMetricId()).toBeNull();
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
