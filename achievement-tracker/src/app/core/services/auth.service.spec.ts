@@ -26,20 +26,24 @@ describe('AuthService', () => {
     return { payload, token: `header.${btoa(JSON.stringify(payload))}.sig` };
   };
 
+  const noExpToken = () => `header.${btoa(JSON.stringify({ sub: 'user' }))}.sig`;
+
   beforeEach(() => {
     cookieJar = {};
     vi.spyOn(Cookies, 'get').mockImplementation(((name?: string) =>
-      name === undefined ? { ...cookieJar } : cookieJar[name]) as typeof Cookies.get);
-    vi.spyOn(Cookies, 'set').mockImplementation(((name: string, value: string) => {
+      name === undefined ? { ...cookieJar } : cookieJar[name]) as () => {
+      [key: string]: string;
+    });
+    vi.spyOn(Cookies, 'set').mockImplementation((name: string, value: string) => {
       cookieJar[name] = value;
-      return undefined as unknown as string;
-    }) as typeof Cookies.set);
-    vi.spyOn(Cookies, 'remove').mockImplementation(((name: string) => {
+      return undefined;
+    });
+    vi.spyOn(Cookies, 'remove').mockImplementation((name: string) => {
       delete cookieJar[name];
-    }) as typeof Cookies.remove);
+    });
 
-    originalLocation = window.location;
-    Object.defineProperty(window, 'location', {
+    originalLocation = globalThis.location;
+    Object.defineProperty(globalThis, 'location', {
       configurable: true,
       writable: true,
       value: { href: '', origin: 'http://localhost', protocol: 'http:' },
@@ -60,7 +64,7 @@ describe('AuthService', () => {
   afterEach(() => {
     http.verify();
     vi.clearAllMocks();
-    Object.defineProperty(window, 'location', {
+    Object.defineProperty(globalThis, 'location', {
       configurable: true,
       writable: true,
       value: originalLocation,
@@ -82,16 +86,15 @@ describe('AuthService', () => {
     });
 
     it('returns null when the token has no exp claim', () => {
-      const { token } = fakeJwt();
-      cookieJar['app-token'] = token;
-      mockJwtDecode.mockReturnValue({} as never);
+      cookieJar['app-token'] = noExpToken();
+      mockJwtDecode.mockReturnValue({});
       expect(service.token).toBeNull();
     });
 
     it('returns null when the token is expired', () => {
       const { token, payload } = fakeJwt({ exp: Math.floor(Date.now() / 1000) - 60 });
       cookieJar['app-token'] = token;
-      mockJwtDecode.mockReturnValue(payload as never);
+      mockJwtDecode.mockReturnValue(payload);
       expect(service.token).toBeNull();
       expect(service.isAuthenticated).toBe(false);
     });
@@ -99,7 +102,7 @@ describe('AuthService', () => {
     it('returns the token and reports authenticated when the token is valid', () => {
       const { token, payload } = fakeJwt();
       cookieJar['app-token'] = token;
-      mockJwtDecode.mockReturnValue(payload as never);
+      mockJwtDecode.mockReturnValue(payload);
       expect(service.token).toBe(token);
       expect(service.isAuthenticated).toBe(true);
     });
@@ -108,7 +111,7 @@ describe('AuthService', () => {
   describe('login', () => {
     it('redirects the browser to the SSO login URL', () => {
       service.login();
-      expect(window.location.href).toBe(`${SSO_BASE}/v2/login`);
+      expect(globalThis.location.href).toBe(`${SSO_BASE}/v2/login`);
     });
   });
 
@@ -126,7 +129,7 @@ describe('AuthService', () => {
   describe('refresh', () => {
     it('stores fresh tokens, returns true, and dedupes parallel calls', async () => {
       const { token, payload } = fakeJwt();
-      mockJwtDecode.mockReturnValue(payload as never);
+      mockJwtDecode.mockReturnValue(payload);
       cookieJar['ms-refresh-token'] = 'rt-1';
 
       const a = firstValueFrom(service.refresh());
@@ -187,35 +190,35 @@ describe('AuthService', () => {
     it('returns immediately when already authenticated', async () => {
       const { token, payload } = fakeJwt();
       cookieJar['app-token'] = token;
-      mockJwtDecode.mockReturnValue(payload as never);
+      mockJwtDecode.mockReturnValue(payload);
       const spy = vi.spyOn(service, 'fetchToken');
       await service.initializeAuth();
       expect(spy).not.toHaveBeenCalled();
-      expect(window.location.href).toBe('');
+      expect(globalThis.location.href).toBe('');
     });
 
     it('stores tokens from /login-token and skips redirect', async () => {
       const { token, payload } = fakeJwt();
-      mockJwtDecode.mockReturnValue(payload as never);
+      mockJwtDecode.mockReturnValue(payload);
       const promise = service.initializeAuth();
       http.expectOne(`${SSO_BASE}/login-token`).flush({ app_token: token });
       await promise;
       expect(cookieJar['app-token']).toBe(token);
-      expect(window.location.href).toBe('');
+      expect(globalThis.location.href).toBe('');
     });
 
     it('redirects to SSO login when /login-token errors', async () => {
       const promise = service.initializeAuth();
       http.expectOne(`${SSO_BASE}/login-token`).error(new ProgressEvent('error'));
       await promise;
-      expect(window.location.href).toBe(`${SSO_BASE}/v2/login`);
+      expect(globalThis.location.href).toBe(`${SSO_BASE}/v2/login`);
     });
 
     it('redirects to SSO login when /login-token returns no app_token', async () => {
       const promise = service.initializeAuth();
       http.expectOne(`${SSO_BASE}/login-token`).flush({});
       await promise;
-      expect(window.location.href).toBe(`${SSO_BASE}/v2/login`);
+      expect(globalThis.location.href).toBe(`${SSO_BASE}/v2/login`);
     });
   });
 
@@ -227,7 +230,7 @@ describe('AuthService', () => {
       service.logout();
 
       expect(cookieJar).toEqual({});
-      const url = new URL(window.location.href);
+      const url = new URL(globalThis.location.href);
       expect(url.origin + url.pathname).toBe(`${SSO_BASE}/logout`);
       expect(url.searchParams.get('login-hint')).toBe('user@x');
       expect(url.searchParams.get('account')).toBe('user@x');
@@ -236,7 +239,7 @@ describe('AuthService', () => {
 
     it('honours explicit account and redirectUrl overrides', () => {
       service.logout({ account: 'alt@x', redirectUrl: 'https://app/post' });
-      const url = new URL(window.location.href);
+      const url = new URL(globalThis.location.href);
       expect(url.searchParams.get('account')).toBe('alt@x');
       expect(url.searchParams.get('redirect-url')).toBe('https://app/post');
       expect(url.searchParams.has('login-hint')).toBe(false);

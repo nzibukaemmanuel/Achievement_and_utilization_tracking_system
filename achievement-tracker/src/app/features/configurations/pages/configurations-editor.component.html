@@ -1,4 +1,6 @@
 <section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
+  <auts-breadcrumb [items]="breadcrumbs" />
+
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
 
@@ -11,7 +13,7 @@
           (click)="toggleDropdown()"
           class="flex w-full items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <lucide-icon [img]="Plus" [size]="14" aria-hidden="true" />
+          <auts-icon name="plus" [size]="14" aria-hidden="true" />
           Add metrics
         </button>
 
@@ -126,7 +128,7 @@
         (click)="saveConfiguration()"
         class="flex items-center justify-center gap-1 rounded-md bg-brandDarkBlue px-3 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <lucide-icon [img]="Download" [size]="14" aria-hidden="true" />
+        <auts-icon name="download" [size]="14" aria-hidden="true" />
         Save configuration
       </button>
     </div>
@@ -192,7 +194,7 @@
                 (click)="deleteMetric(metric.id)"
                 class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
               >
-                <lucide-icon [img]="Trash2" [size]="16" aria-hidden="true" />
+                <auts-icon name="trash-2" [size]="16" aria-hidden="true" />
               </button>
             </td>
           </tr>
@@ -206,15 +208,15 @@
       </tbody>
       @if (metrics().length > 0) {
         <tfoot>
-          <tr class="border-t border-brandDarkBlue-50 bg-brandBase-100">
-            <td class="py-3"></td>
+          <tr class="h-20 border-t border-brandDarkBlue-50 bg-brandBase-100">
+            <td></td>
             <td
               data-testid="total-weight"
-              class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-800"
+              class="px-4 text-left font-poppins text-sm font-medium text-brandDarkBlue-800"
             >
               Total Weight: {{ totalWeight() }}
             </td>
-            <td class="py-3"></td>
+            <td></td>
           </tr>
         </tfoot>
       }

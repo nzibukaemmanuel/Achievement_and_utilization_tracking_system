@@ -1,0 +1,31 @@
+<nav aria-label="Breadcrumb">
+  <ol class="flex items-center gap-2">
+    @for (item of items(); track item.label; let last = $last, first = $first) {
+      <li class="flex items-center gap-2">
+        @if (!first) {
+          <auts-icon
+            name="chevron-right"
+            [size]="16"
+            aria-hidden="true"
+            class="text-brandDarkBlue"
+          />
+        }
+        @if (item.routerLink && !last) {
+          <a
+            [routerLink]="item.routerLink"
+            class="font-inter text-sm font-medium text-brandDarkBlue hover:underline"
+          >
+            {{ item.label }}
+          </a>
+        } @else {
+          <span
+            class="font-inter text-sm font-medium text-brandDarkBlue-300"
+            [attr.aria-current]="last ? 'page' : null"
+          >
+            {{ item.label }}
+          </span>
+        }
+      </li>
+    }
+  </ol>
+</nav>

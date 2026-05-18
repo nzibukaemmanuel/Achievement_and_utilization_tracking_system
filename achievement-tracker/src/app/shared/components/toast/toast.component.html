@@ -9,8 +9,8 @@
       class="pointer-events-auto flex h-14 w-80 items-center gap-2.5 rounded-md px-4 shadow"
       [class]="t.variant === 'success' ? 'bg-brandSuccess-100' : 'bg-brandError-100'"
     >
-      <lucide-icon
-        [img]="t.variant === 'success' ? Check : X"
+      <auts-icon
+        [name]="t.variant === 'success' ? 'check' : 'x'"
         [size]="20"
         aria-hidden="true"
         class="shrink-0"

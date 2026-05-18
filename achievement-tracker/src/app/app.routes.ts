@@ -64,6 +64,14 @@ export const routes: Routes = [
           },
         ],
       },
+      {
+        path: 'configurations/global-metrics',
+        title: 'Global Metrics – AUTS',
+        loadComponent: () =>
+          import('@features/configurations/pages/global-metrics-page.component').then(
+            (m) => m.GlobalMetricsPageComponent,
+          ),
+      },
     ],
   },
   {

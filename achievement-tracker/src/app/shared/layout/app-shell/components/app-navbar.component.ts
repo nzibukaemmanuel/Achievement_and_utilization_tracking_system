@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { LucideAngularModule, Menu } from 'lucide-angular';
 import { SidebarUiService } from '@core/services/sidebar-ui.service';
+import { IconComponent } from '@shared/components/icon/icon.component';
 
 @Component({
   selector: 'auts-navbar',
-  imports: [LucideAngularModule],
+  imports: [IconComponent],
   templateUrl: './app-navbar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -13,7 +13,6 @@ export class AppNavbarComponent {
   public readonly userRole = input.required<string>();
 
   protected readonly ui = inject(SidebarUiService);
-  protected readonly Menu = Menu;
 
   protected readonly initial = computed(() => this.name().charAt(0).toUpperCase());
 }

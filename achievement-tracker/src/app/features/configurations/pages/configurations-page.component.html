@@ -1,24 +1,26 @@
 <section class="flex flex-col gap-6 p-4 sm:p-6">
-  <!-- Header: title + CTAs (stack on mobile, row on sm+) -->
+  <auts-breadcrumb [items]="breadcrumbs" />
+
+  <!-- Header: title + CTAs -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configurations</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <button
-        type="button"
+      <a
+        routerLink="/configurations/global-metrics"
         aria-label="Global metrics"
-        class="flex items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
+        class="flex items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
       >
-        <lucide-icon [img]="Blocks" [size]="14" aria-hidden="true" />
+        <auts-icon name="blocks" [size]="14" aria-hidden="true" />
         Global metrics
-      </button>
+      </a>
 
       <a
         routerLink="/configurations/new"
         aria-label="Add Configuration"
         class="flex items-center justify-center gap-1 rounded-md bg-brandDarkBlue px-3 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
       >
-        <lucide-icon [img]="Plus" [size]="14" aria-hidden="true" />
+        <auts-icon name="plus" [size]="14" aria-hidden="true" />
         Add Configuration
       </a>
     </div>
@@ -26,13 +28,12 @@
 
   <!-- Toolbar: search + filter -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-    <!-- Search input -->
     <label for="search-configurations" class="sr-only">Search by framework name</label>
     <div
       class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
     >
-      <lucide-icon
-        [img]="Search"
+      <auts-icon
+        name="search"
         [size]="16"
         aria-hidden="true"
         class="shrink-0 text-brandDarkBlue-300"
@@ -41,22 +42,27 @@
         id="search-configurations"
         type="search"
         placeholder="Search by framework name"
+        [value]="searchQuery()"
+        (input)="searchQuery.set($any($event.target).value)"
         class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
       />
     </div>
 
-    <!-- Filter dropdown -->
     <auts-dropdown-filter [options]="filterOptions" [(selectedValue)]="selectedFilter" />
   </div>
 
-  <!-- Empty state card -->
-  <div
-    class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
-  >
-    <auts-empty-state
-      title="Nothing Here Yet"
-      description="You haven't added any items. Get started by creating your first entry."
-      illustrationSrc="no-data-illustration.png"
-    />
-  </div>
+  <!-- Table when data exists, empty state otherwise -->
+  @if (hasFrameworks()) {
+    <auts-frameworks-table [frameworks]="filteredFrameworks()" />
+  } @else {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        title="Nothing Here Yet"
+        description="You haven't added any items. Get started by creating your first entry."
+        illustrationSrc="no-data-illustration.png"
+      />
+    </div>
+  }
 </section>

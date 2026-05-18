@@ -1,45 +1,25 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Download, LucideAngularModule, Plus, Trash2 } from 'lucide-angular';
-import { AvailableMetric, PerformanceMetric } from '../configurations.interfaces';
-
-const DEFAULT_METRIC_WEIGHT = 0.08;
-
-const SEED_METRICS: readonly Readonly<PerformanceMetric>[] = [
-  { id: 'pi-objectives', name: 'PI Objectives', weight: DEFAULT_METRIC_WEIGHT },
-  { id: 'operational-stability', name: 'Operational Stability', weight: DEFAULT_METRIC_WEIGHT },
-  {
-    id: 'stakeholder-satisfaction',
-    name: 'Stakeholder Satisfaction',
-    weight: DEFAULT_METRIC_WEIGHT,
-  },
-  { id: 'sonarqube-reports', name: 'SonarQube Reports', weight: DEFAULT_METRIC_WEIGHT },
-  { id: 'security-rating', name: 'Security Rating', weight: DEFAULT_METRIC_WEIGHT },
-  { id: 'ai-usage', name: 'AI Usage', weight: DEFAULT_METRIC_WEIGHT },
-];
-
-const AVAILABLE_METRICS: readonly Readonly<AvailableMetric>[] = [
-  { id: 'pi-objectives', name: 'PI Objectives' },
-  { id: 'operational-stability', name: 'Operational Stability' },
-  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
-  { id: 'sonarqube-reports', name: 'SonarQube Reports' },
-  { id: 'security-rating', name: 'Security Rating' },
-  { id: 'ai-usage', name: 'AI Usage' },
-  { id: 'code-quality', name: 'Code Quality' },
-  { id: 'team-performance', name: 'Team Performance' },
-  { id: 'customer-satisfaction', name: 'Customer Satisfaction' },
-];
+import { IconComponent } from '@shared/components/icon/icon.component';
+import {
+  BreadcrumbComponent,
+  BreadcrumbItem,
+} from '@shared/components/breadcrumb/breadcrumb.component';
+import { PerformanceMetric } from '../configurations.interfaces';
+import { ScoringFrameworksService } from '../services/scoring-frameworks.service';
+import { AVAILABLE_METRICS, DEFAULT_METRIC_WEIGHT, SEED_METRICS } from '../data/metrics.data';
 
 @Component({
   selector: 'auts-configurations-editor',
-  imports: [LucideAngularModule],
+  imports: [IconComponent, BreadcrumbComponent],
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsEditorComponent {
-  public readonly Plus = Plus;
-  public readonly Download = Download;
-  public readonly Trash2 = Trash2;
+  public readonly breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Scoring Framework', routerLink: '/configurations' },
+    { label: 'Metrics' },
+  ];
 
   public readonly metrics = signal<readonly Readonly<PerformanceMetric>[]>(SEED_METRICS);
   public readonly isDropdownOpen = signal(false);
@@ -53,7 +33,6 @@ export class ConfigurationsEditorComponent {
     return Math.round(sum * 100) / 100;
   });
 
-  // All metrics from the catalogue, available to select in the dropdown.
   public readonly availableToAdd = computed(() => AVAILABLE_METRICS);
 
   public readonly selectedDropdownMetrics = computed(() =>
@@ -70,6 +49,7 @@ export class ConfigurationsEditorComponent {
   });
 
   private readonly router = inject(Router);
+  private readonly frameworksService = inject(ScoringFrameworksService);
 
   public toggleDropdown(): void {
     if (!this.isDropdownOpen()) {
@@ -135,9 +115,8 @@ export class ConfigurationsEditorComponent {
 
   public saveConfiguration(): void {
     this.hasAttemptedSave.set(true);
-    if (this.metrics().length === 0) {
-      return;
-    }
+    if (this.metrics().length === 0) return;
+
     if (this.totalWeight() > 1) {
       let running = 0;
       let culprit: string | null = null;
@@ -151,6 +130,14 @@ export class ConfigurationsEditorComponent {
       this.offendingMetricId.set(culprit);
       return;
     }
+
+    const weights: Record<string, number> = {};
+    for (const metric of this.metrics()) {
+      weights[metric.id] = metric.weight;
+    }
+
+    this.frameworksService.add(weights);
+
     this.hasAttemptedSave.set(false);
     this.offendingMetricId.set(null);
     this.router.navigate(['/configurations']);

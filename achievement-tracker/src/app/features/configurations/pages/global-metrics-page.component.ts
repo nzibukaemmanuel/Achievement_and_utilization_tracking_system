@@ -1,0 +1,93 @@
+import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
+import { IconComponent } from '@shared/components/icon/icon.component';
+import {
+  BreadcrumbComponent,
+  BreadcrumbItem,
+} from '@shared/components/breadcrumb/breadcrumb.component';
+import { TableComponent } from '@shared/components/table/table.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
+import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
+import { GlobalMetric } from '@configurations/types/global-metric.types';
+import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
+
+@Component({
+  selector: 'auts-global-metrics-page',
+  imports: [IconComponent, BreadcrumbComponent, TableComponent, GlobalMetricsFilterComponent],
+  templateUrl: './global-metrics-page.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GlobalMetricsPageComponent {
+  protected readonly metrics = signal<GlobalMetric[]>([...INITIAL_GLOBAL_METRICS]);
+  protected readonly newMetricId = signal<string | null>(null);
+  protected readonly openMenuId = signal<string | null>(null);
+
+  protected readonly breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Configurations', routerLink: '/configurations' },
+    { label: 'Global Metrics' },
+  ];
+
+  protected readonly statusOptions = [
+    { value: 'active', label: 'Active' },
+    { value: 'deactivated', label: 'Deactivated' },
+  ] as const;
+
+  protected readonly columns: TableColumn<GlobalMetric>[] = [
+    { header: 'Performance Metrics', cell: (m) => m.name, editable: true },
+  ];
+
+  protected readonly statusConfig: TableStatusConfig<GlobalMetric> = {
+    value: (m) => m.status,
+    activeValue: 'Active',
+    activeClasses: 'border-green-200 bg-green-50 text-green-800',
+    inactiveClasses: 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
+  };
+
+  protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
+    { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
+    { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
+    { label: 'Delete', handler: (m) => this.deleteMetric(m.id) },
+  ];
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+      this.openMenuId.set(null);
+    }
+  }
+
+  protected createMetric(): void {
+    const id = `new-metric-${Date.now()}`;
+    this.metrics.update((list) => [...list, { id, name: '', status: 'Active' }]);
+    this.newMetricId.set(id);
+  }
+
+  protected commitMetric(): void {
+    this.newMetricId.set(null);
+  }
+
+  protected updateMetricName(id: string, value: string): void {
+    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, name: value } : m)));
+  }
+
+  protected toggleMenu(metricId: string): void {
+    this.openMenuId.set(this.openMenuId() === metricId ? null : metricId);
+  }
+
+  protected closeMenu(): void {
+    this.openMenuId.set(null);
+  }
+
+  private activateMetric(id: string): void {
+    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, status: 'Active' } : m)));
+  }
+
+  private deactivateMetric(id: string): void {
+    this.metrics.update((list) =>
+      list.map((m) => (m.id === id ? { ...m, status: 'Deactivated' } : m)),
+    );
+  }
+
+  private deleteMetric(id: string): void {
+    this.metrics.update((list) => list.filter((m) => m.id !== id));
+  }
+}
