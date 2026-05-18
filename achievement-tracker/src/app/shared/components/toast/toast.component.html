@@ -15,19 +15,12 @@
         aria-hidden="true"
         [class]="
           t.variant === 'success'
-            ? 'shrink-0 text-brandSuccess-700'
-            : 'shrink-0 translate-y-1 text-brandError-700'
+            ? 'shrink-0 translate-y-0.5 text-brandSuccess-700'
+            : 'shrink-0 translate-y-0.5 text-brandError-700'
         "
       />
 
-      <div
-        class="flex min-w-0 flex-1 items-center pl-4"
-        [class]="
-          t.variant === 'success'
-            ? 'border-l border-brandSuccess-700'
-            : 'border-l border-brandError-700'
-        "
-      >
+      <div class="flex min-w-0 flex-1 items-center pl-2">
         <p
           class="font-inter text-sm font-normal"
           [class]="t.variant === 'success' ? 'text-brandSuccess-700' : 'text-brandError-700'"
