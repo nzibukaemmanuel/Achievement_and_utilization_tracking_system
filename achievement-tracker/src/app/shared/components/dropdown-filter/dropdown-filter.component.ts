@@ -15,14 +15,14 @@ export type { FilterOption };
 })
 export class DropdownFilterComponent {
   public readonly options = input.required<FilterOption[]>();
+  public readonly placeholder = input<string>('Filter');
   public readonly selectedValue = model<string>('');
 
   protected readonly dropdownOpen = signal(false);
 
   protected readonly selectedLabel = computed(() => {
     return (
-      this.options().find((o) => o.value === this.selectedValue())?.label ??
-      this.options()[0]?.label
+      this.options().find((o) => o.value === this.selectedValue())?.label ?? this.placeholder()
     );
   });
 

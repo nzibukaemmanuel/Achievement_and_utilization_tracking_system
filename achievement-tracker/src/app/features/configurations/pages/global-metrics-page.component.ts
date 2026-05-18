@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   BreadcrumbComponent,
@@ -26,9 +33,21 @@ import { ToastService } from '@core/services/toast.service';
 })
 export class GlobalMetricsPageComponent {
   protected readonly metrics = signal<GlobalMetric[]>([...INITIAL_GLOBAL_METRICS]);
-  protected readonly newMetricId = signal<string | null>(null);
+  protected readonly searchQuery = signal('');
+  protected readonly selectedStatus = signal('');
+  protected readonly editingRowId = signal<string | null>(null);
   protected readonly openMenuId = signal<string | null>(null);
   protected readonly pendingDeleteId = signal<string | null>(null);
+
+  protected readonly filteredMetrics = computed(() => {
+    const query = this.searchQuery().toLowerCase().trim();
+    const status = this.selectedStatus();
+    return this.metrics().filter((m) => {
+      const matchesSearch = !query || m.name.toLowerCase().includes(query);
+      const matchesStatus = !status || status === 'all' || m.status === status;
+      return matchesSearch && matchesStatus;
+    });
+  });
 
   protected readonly breadcrumbs: BreadcrumbItem[] = [
     { label: 'Configurations', routerLink: '/configurations' },
@@ -36,8 +55,8 @@ export class GlobalMetricsPageComponent {
   ];
 
   protected readonly statusOptions = [
-    { value: 'active', label: 'Active' },
-    { value: 'deactivated', label: 'Deactivated' },
+    { value: 'Active', label: 'Active' },
+    { value: 'Deactivated', label: 'Deactivated' },
   ] as const;
 
   protected readonly columns: TableColumn<GlobalMetric>[] = [
@@ -52,6 +71,7 @@ export class GlobalMetricsPageComponent {
   };
 
   protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
+    { label: 'Edit', handler: (m) => this.editMetric(m.id) },
     { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
     { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
     { label: 'Delete', handler: (m) => this.pendingDeleteId.set(m.id) },
@@ -67,14 +87,32 @@ export class GlobalMetricsPageComponent {
   }
 
   protected createMetric(): void {
+    if (this.editingRowId()) return;
     const id = `new-metric-${Date.now()}`;
     this.metrics.update((list) => [...list, { id, name: '', status: 'Active' }]);
-    this.newMetricId.set(id);
+    this.editingRowId.set(id);
+  }
+
+  protected editMetric(id: string): void {
+    this.editingRowId.set(id);
   }
 
   protected commitMetric(): void {
-    this.newMetricId.set(null);
-    this.toast.success('Metric created successfully');
+    const id = this.editingRowId();
+    if (!id) return;
+    const isNew = id.startsWith('new-metric-');
+    this.editingRowId.set(null);
+
+    if (isNew) {
+      const metric = this.metrics().find((m) => m.id === id);
+      if (!metric?.name.trim()) {
+        this.metrics.update((list) => list.filter((m) => m.id !== id));
+        return;
+      }
+      this.toast.success('Metric created successfully');
+    } else {
+      this.toast.success('Metric updated successfully');
+    }
   }
 
   protected updateMetricName(id: string, value: string): void {
