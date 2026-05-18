@@ -103,9 +103,9 @@ describe('ConfigurationsPageComponent', () => {
     expect(dropdown.selectedLabel()).toBe('Oldest');
   });
 
-  it('selectedLabel() returns "Default" when nothing is selected', () => {
+  it('selectedLabel() returns "Filter by Date" when nothing is selected', () => {
     const { dropdown } = create();
-    expect(dropdown.selectedLabel()).toBe('Default');
+    expect(dropdown.selectedLabel()).toBe('Filter by Date');
   });
 
   // ─── Delete modal ─────────────────────────────────────────────────────────
