@@ -50,3 +50,11 @@
     (cellEditCommit)="commitMetric()"
   />
 </section>
+
+@if (pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="metric?"
+    (confirmed)="confirmDelete()"
+    (cancelled)="pendingDeleteId.set(null)"
+  />
+}

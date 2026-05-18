@@ -168,6 +168,7 @@
   --color-brandGray-700: #2c2b29;
   --color-brandGray-800: #222220;
   --color-brandGray-900: #1a1a18;
+  --color-brandGray-90080: #1a1a1880;
 
   --color-brandBase-50: #fdfdfd;
   --color-brandBase-100: #fbfbfb;
@@ -179,6 +180,17 @@
   --color-brandBase-700: #8a8a8a;
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;
+}
+
+.no-spin-buttons::-webkit-outer-spin-button,
+.no-spin-buttons::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.no-spin-buttons {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 .transition-sidebar {

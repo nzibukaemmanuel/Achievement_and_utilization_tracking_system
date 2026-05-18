@@ -17,7 +17,8 @@ export type IconName =
   | 'download'
   | 'plus'
   | 'trash-2'
-  | 'blocks';
+  | 'blocks'
+  | 'info';
 
 @Component({
   selector: 'auts-icon',

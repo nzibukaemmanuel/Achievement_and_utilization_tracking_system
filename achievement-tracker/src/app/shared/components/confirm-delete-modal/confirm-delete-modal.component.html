@@ -1,22 +1,33 @@
 <dialog
   aria-modal="true"
   aria-labelledby="confirm-delete-title"
-  class="fixed inset-0 z-50 flex items-center justify-center bg-brandDarkBlue/40"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080"
 >
-  <div class="flex w-96 flex-col gap-6 rounded-xl bg-brandBase-50 p-6 shadow-xl">
-    <div class="flex flex-col gap-2">
-      <h2
-        id="confirm-delete-title"
-        class="font-poppins text-base font-semibold text-brandDarkBlue-800"
-      >
-        Confirm Delete
-      </h2>
-      <p class="font-inter text-sm text-brandDarkBlue-400">{{ message() }}</p>
-    </div>
+  <div
+    class="relative flex w-96 flex-col items-center gap-4 rounded-xl bg-brandBase-50 p-6 shadow-xl"
+  >
+    <!-- Close button -->
+    <button
+      type="button"
+      aria-label="Close"
+      class="absolute right-4 top-4 text-brandDarkBlue-400 hover:text-brandDarkBlue-800"
+      (click)="cancel()"
+    >
+      <auts-icon name="x" [size]="20" />
+    </button>
 
-    <div class="flex justify-end gap-3">
-      <auts-button label="Cancel" variant="secondary" (clicked)="cancel()" />
-      <auts-button label="Delete" variant="danger" (clicked)="confirm()" />
+    <!-- Info icon -->
+    <auts-icon name="info" [size]="32" class="text-brandDarkBlue-600" />
+
+    <!-- Message -->
+    <p id="confirm-delete-title" class="text-center font-inter text-sm text-brandDarkBlue-700">
+      Are you sure you want to delete this<br />{{ message() }}
+    </p>
+
+    <!-- Actions -->
+    <div class="flex w-full justify-center gap-3">
+      <auts-button label="Yes, I'm sure" variant="danger" (clicked)="confirm()" />
+      <auts-button label="No, Cancel" variant="secondary" (clicked)="cancel()" />
     </div>
   </div>
 </dialog>

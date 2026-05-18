@@ -5,7 +5,7 @@
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div class="relative">
+      <div class="relative dropdown-anchor">
         <button
           type="button"
           aria-label="Add metrics"
@@ -13,7 +13,9 @@
           (click)="toggleDropdown()"
           class="flex w-full items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <auts-icon name="plus" [size]="14" aria-hidden="true" />
+          <span class="flex h-3.5 w-3.5 shrink-0 items-center justify-center overflow-visible">
+            <auts-icon name="plus" [size]="18" aria-hidden="true" class="translate-y-0.5" />
+          </span>
           Add metrics
         </button>
 
@@ -25,14 +27,21 @@
               class="flex h-8 w-full cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm font-medium text-brandDarkBlue"
             >
               <span
-                class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border border-brandDarkBlue-50 bg-brandDarkBlue"
+                class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                [class]="
+                  isAllSelected()
+                    ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                    : 'border-brandDarkBlue-100 bg-brandGray-50'
+                "
               >
-                <img
-                  src="icons/checkmark.svg"
-                  class="absolute h-3.5 w-3.5"
-                  aria-hidden="true"
-                  alt=""
-                />
+                @if (isAllSelected()) {
+                  <img
+                    src="icons/checkmark.svg"
+                    class="absolute h-3.5 w-3.5"
+                    aria-hidden="true"
+                    alt=""
+                  />
+                }
               </span>
               <input
                 type="checkbox"
@@ -180,7 +189,7 @@
                 class="no-spin-buttons w-full appearance-none rounded-lg border px-4 py-2 font-inter text-sm focus:outline-none"
                 [class]="
                   offendingMetricId() === metric.id
-                    ? 'border-brandError-700 bg-brandError-50 text-brandError-700'
+                    ? 'border-brandError-700 bg-brandGray-50 text-brandDarkBlue-400'
                     : 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-400'
                 "
               />
@@ -191,7 +200,7 @@
                 title="Delete metric"
                 [attr.aria-label]="'Delete ' + metric.name"
                 [attr.title]="'Delete ' + metric.name"
-                (click)="deleteMetric(metric.id)"
+                (click)="pendingDeleteId.set(metric.id)"
                 class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
               >
                 <auts-icon name="trash-2" [size]="16" aria-hidden="true" />
@@ -223,3 +232,11 @@
     </table>
   </div>
 </section>
+
+@if (pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="metric?"
+    (confirmed)="confirmDelete()"
+    (cancelled)="pendingDeleteId.set(null)"
+  />
+}

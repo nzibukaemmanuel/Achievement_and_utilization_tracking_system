@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject, signal } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import {
   BreadcrumbComponent,
@@ -9,10 +9,18 @@ import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/ta
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
 import { GlobalMetric } from '@configurations/types/global-metric.types';
 import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { ToastService } from '@core/services/toast.service';
 
 @Component({
   selector: 'auts-global-metrics-page',
-  imports: [IconComponent, BreadcrumbComponent, TableComponent, GlobalMetricsFilterComponent],
+  imports: [
+    IconComponent,
+    BreadcrumbComponent,
+    TableComponent,
+    GlobalMetricsFilterComponent,
+    ConfirmDeleteModalComponent,
+  ],
   templateUrl: './global-metrics-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -20,6 +28,7 @@ export class GlobalMetricsPageComponent {
   protected readonly metrics = signal<GlobalMetric[]>([...INITIAL_GLOBAL_METRICS]);
   protected readonly newMetricId = signal<string | null>(null);
   protected readonly openMenuId = signal<string | null>(null);
+  protected readonly pendingDeleteId = signal<string | null>(null);
 
   protected readonly breadcrumbs: BreadcrumbItem[] = [
     { label: 'Configurations', routerLink: '/configurations' },
@@ -45,8 +54,10 @@ export class GlobalMetricsPageComponent {
   protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
     { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
     { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
-    { label: 'Delete', handler: (m) => this.deleteMetric(m.id) },
+    { label: 'Delete', handler: (m) => this.pendingDeleteId.set(m.id) },
   ];
+
+  private readonly toast = inject(ToastService);
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
@@ -63,6 +74,7 @@ export class GlobalMetricsPageComponent {
 
   protected commitMetric(): void {
     this.newMetricId.set(null);
+    this.toast.success('Metric created successfully');
   }
 
   protected updateMetricName(id: string, value: string): void {
@@ -75,6 +87,15 @@ export class GlobalMetricsPageComponent {
 
   protected closeMenu(): void {
     this.openMenuId.set(null);
+  }
+
+  protected confirmDelete(): void {
+    const id = this.pendingDeleteId();
+    if (id) {
+      this.deleteMetric(id);
+      this.toast.success('Metrics deleted successfully');
+    }
+    this.pendingDeleteId.set(null);
   }
 
   private activateMetric(id: string): void {
