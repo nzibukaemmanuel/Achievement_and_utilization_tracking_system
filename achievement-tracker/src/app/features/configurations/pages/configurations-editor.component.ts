@@ -12,9 +12,13 @@ import {
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import { PerformanceMetric } from '../configurations.interfaces';
-import { ScoringFrameworksService } from '../services/scoring-frameworks.service';
-import { AVAILABLE_METRICS, DEFAULT_METRIC_WEIGHT, SEED_METRICS } from '../data/metrics.data';
+import { PerformanceMetric } from '@configurations/configurations.interfaces';
+import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
+import {
+  AVAILABLE_METRICS,
+  DEFAULT_METRIC_WEIGHT,
+  SEED_METRICS,
+} from '@configurations/data/metrics.data';
 import { ToastService } from '@core/services/toast.service';
 
 @Component({
