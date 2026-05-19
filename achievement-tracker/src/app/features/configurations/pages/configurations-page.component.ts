@@ -46,6 +46,8 @@ export class ConfigurationsPageComponent {
 
     if (this.selectedFilter() === 'newest') {
       list = [...list].reverse();
+    } else if (this.selectedFilter() === 'oldest') {
+      list = [...list];
     }
 
     return list;

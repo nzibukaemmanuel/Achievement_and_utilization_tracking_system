@@ -1,9 +1,8 @@
-<dialog
-  aria-modal="true"
-  aria-labelledby="confirm-delete-title"
-  class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080"
->
-  <div
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="confirm-delete-title"
     class="relative flex w-96 flex-col items-center gap-4 rounded-xl bg-brandBase-50 p-6 shadow-xl"
   >
     <!-- Close button -->
@@ -29,5 +28,5 @@
       <auts-button label="Yes, I'm sure" variant="danger" (clicked)="confirm()" />
       <auts-button label="No, Cancel" variant="secondary" (clicked)="cancel()" />
     </div>
-  </div>
-</dialog>
+  </dialog>
+</div>

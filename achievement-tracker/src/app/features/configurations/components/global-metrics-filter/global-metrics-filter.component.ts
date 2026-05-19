@@ -21,7 +21,7 @@ export class GlobalMetricsFilterComponent {
   public readonly options = input.required<readonly StatusOption[]>();
   public readonly statusChange = output<string>();
 
-  protected readonly selectedValue = signal('');
+  protected readonly selectedValue = signal<string | null>(null);
   protected readonly dropdownOpen = signal(false);
 
   protected readonly selectedLabel = computed(

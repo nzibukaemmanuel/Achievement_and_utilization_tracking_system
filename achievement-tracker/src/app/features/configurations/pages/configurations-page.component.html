@@ -48,7 +48,11 @@
       />
     </div>
 
-    <auts-dropdown-filter [options]="filterOptions" [(selectedValue)]="selectedFilter" />
+    <auts-dropdown-filter
+      [options]="filterOptions"
+      [(selectedValue)]="selectedFilter"
+      placeholder="Filter by Date"
+    />
   </div>
 
   <!-- Table when data exists, empty state otherwise -->

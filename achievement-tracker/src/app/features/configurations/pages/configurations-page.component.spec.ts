@@ -64,7 +64,7 @@ describe('ConfigurationsPageComponent', () => {
       '[role="menuitem"]',
     ) as NodeListOf<HTMLButtonElement>;
     expect(menuItems.length).toBe(3);
-    expect(menuItems[0]?.textContent?.trim()).toBe('Filter by Date');
+    expect(menuItems[0]?.textContent?.trim()).toBe('Default');
     expect(menuItems[1]?.textContent?.trim()).toBe('Newest');
     expect(menuItems[2]?.textContent?.trim()).toBe('Oldest');
   });
@@ -103,7 +103,7 @@ describe('ConfigurationsPageComponent', () => {
     expect(dropdown.selectedLabel()).toBe('Oldest');
   });
 
-  it('selectedLabel() returns "Filter by Status" when nothing is selected', () => {
+  it('selectedLabel() returns "Filter by Date" when nothing is selected', () => {
     const { dropdown } = create();
     expect(dropdown.selectedLabel()).toBe('Filter by Date');
   });

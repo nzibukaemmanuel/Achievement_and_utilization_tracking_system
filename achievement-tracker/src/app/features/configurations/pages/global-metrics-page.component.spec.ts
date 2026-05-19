@@ -96,9 +96,10 @@ describe('GlobalMetricsPageComponent', () => {
     const menu = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
     expect(menu).toBeTruthy();
     const items = menu.querySelectorAll('[role="menuitem"]') as NodeListOf<HTMLButtonElement>;
-    expect(items.length).toBe(2);
-    expect(items[0].textContent?.trim()).toBe('Active');
-    expect(items[1].textContent?.trim()).toBe('Deactivated');
+    expect(items.length).toBe(3);
+    expect(items[0].textContent?.trim()).toBe('All');
+    expect(items[1].textContent?.trim()).toBe('Active');
+    expect(items[2].textContent?.trim()).toBe('Deactivated');
   });
 
   it('updates the filter label when a status option is selected', () => {
@@ -110,9 +111,9 @@ describe('GlobalMetricsPageComponent', () => {
     filterButton.click();
     fixture.detectChanges();
 
-    const activeItem = fixture.nativeElement.querySelector(
+    const activeItem = fixture.nativeElement.querySelectorAll(
       '[role="menuitem"]',
-    ) as HTMLButtonElement;
+    )[1] as HTMLButtonElement;
     activeItem.click();
     fixture.detectChanges();
 
