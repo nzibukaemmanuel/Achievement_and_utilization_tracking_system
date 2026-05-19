@@ -86,6 +86,10 @@ export class GlobalMetricsPageComponent {
     }
   }
 
+  protected onSearch(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
+  }
+
   protected createMetric(): void {
     if (this.editingRowId()) return;
     const id = `new-metric-${Date.now()}`;

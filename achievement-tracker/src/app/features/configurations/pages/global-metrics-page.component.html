@@ -20,7 +20,7 @@
         type="search"
         placeholder="Search by metric name"
         class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-        (input)="searchQuery.set($any($event.target).value)"
+        (input)="onSearch($event)"
       />
     </div>
 
