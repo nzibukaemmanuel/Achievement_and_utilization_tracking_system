@@ -76,8 +76,16 @@ export class GlobalMetricsPageComponent {
   };
 
   protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
-    { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
-    { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
+    {
+      label: 'Activate',
+      handler: (m) => this.activateMetric(m.id),
+      show: (m) => m.status === 'Deactivated',
+    },
+    {
+      label: 'Deactivate',
+      handler: (m) => this.deactivateMetric(m.id),
+      show: (m) => m.status === 'Active',
+    },
     { label: 'Delete', handler: (m) => this.pendingDeleteId.set(m.id) },
   ];
 

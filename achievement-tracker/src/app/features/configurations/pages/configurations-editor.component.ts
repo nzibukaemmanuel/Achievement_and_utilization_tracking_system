@@ -12,6 +12,7 @@ import {
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { MetricsTableComponent } from '@configurations/components/metrics-table/metrics-table.component';
 import { PerformanceMetric } from '@configurations/configurations.interfaces';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
 import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
@@ -20,7 +21,7 @@ import { ToastService } from '@core/services/toast.service';
 
 @Component({
   selector: 'auts-configurations-editor',
-  imports: [IconComponent, BreadcrumbComponent, ConfirmDeleteModalComponent],
+  imports: [IconComponent, BreadcrumbComponent, ConfirmDeleteModalComponent, MetricsTableComponent],
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -1,0 +1,70 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="view-framework-title"
+    class="relative flex w-120 flex-col gap-6 rounded-xl bg-brandBase-50 p-6 shadow-xl"
+  >
+    <div class="flex flex-col gap-1">
+      <h2 id="view-framework-title" class="font-poppins text-xl font-bold text-brandDarkBlue-800">
+        {{ framework().name }}
+      </h2>
+      <p class="font-inter text-sm text-brandDarkBlue-400">Scoring Framework Details</p>
+    </div>
+
+    <table class="w-full border-collapse">
+      <thead>
+        <tr class="border-b border-brandDarkBlue-50">
+          <th
+            scope="col"
+            class="pb-3 text-left font-inter text-sm font-medium text-brandDarkBlue-400"
+          >
+            Metric
+          </th>
+          <th
+            scope="col"
+            class="pb-3 text-right font-inter text-sm font-medium text-brandDarkBlue-400"
+          >
+            Weight
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of metricRows(); track row.name) {
+          <tr class="border-b border-brandDarkBlue-50">
+            <td class="py-3 font-inter text-sm text-brandDarkBlue">{{ row.name }}</td>
+            <td class="py-3 text-right">
+              <span
+                class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+              >
+                {{ row.weight }}
+              </span>
+            </td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td class="pt-4 font-inter text-sm text-brandDarkBlue-400">Total weight</td>
+          <td class="pt-4 text-right">
+            <span
+              class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+            >
+              {{ totalWeight() }}
+            </span>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="flex justify-end">
+      <button
+        type="button"
+        (click)="closed.emit()"
+        class="w-48 rounded-lg border border-brandDarkBlue-100 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue-800 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+      >
+        Close
+      </button>
+    </div>
+  </dialog>
+</div>

@@ -3,7 +3,7 @@
 
   <!-- Header: title + CTAs -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configurations</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
       <a
@@ -48,16 +48,28 @@
       />
     </div>
 
-    <auts-dropdown-filter
-      [options]="filterOptions"
-      [(selectedValue)]="selectedFilter"
-      placeholder="Filter by Date"
+    <auts-global-metrics-filter
+      [options]="statusOptions"
+      (statusChange)="selectedStatus.set($event)"
     />
   </div>
 
   <!-- Table when data exists, empty state otherwise -->
   @if (hasFrameworks()) {
-    <auts-frameworks-table [frameworks]="filteredFrameworks()" />
+    <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+      <div class="px-6 py-4 font-poppins text-xl font-medium text-brandDarkBlue-800">
+        Scoring Frameworks
+      </div>
+      <auts-table
+        [items]="filteredFrameworks()"
+        [columns]="columns"
+        [statusConfig]="statusConfig"
+        [rowActions]="rowActions"
+        [openMenuId]="openMenuId()"
+        (menuToggle)="toggleMenu($event)"
+        (menuClose)="closeMenu()"
+      />
+    </div>
   } @else {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
@@ -70,3 +82,18 @@
     </div>
   }
 </section>
+
+@if (pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="scoring framework?"
+    (confirmed)="confirmDelete()"
+    (cancelled)="pendingDeleteId.set(null)"
+  />
+}
+
+@if (viewingFramework()) {
+  <auts-view-framework-modal
+    [framework]="viewingFramework()!"
+    (closed)="viewingFramework.set(null)"
+  />
+}
