@@ -3,22 +3,10 @@ import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { ConfigurationsPageComponent } from './configurations-page.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
-
-type PageInternals = {
-  searchQuery: { (): string; set(v: string): void };
-  selectedStatus: { (): string; set(v: string): void };
-  pendingDeleteId: { (): string | null; set(v: string | null): void };
-  openMenuId: { (): string | null; set(v: string | null): void };
-  confirmDelete(): void;
-};
-
-type FilterInternals = {
-  dropdownOpen: { (): boolean; set(v: boolean): void };
-  selectedValue: { (): string | null; set(v: string | null): void };
-  selectedLabel: () => string;
-  toggle(): void;
-  select(value: string): void;
-};
+import {
+  FilterInternals,
+  PageInternals,
+} from '@configurations/types/configurations-page.test-types';
 
 describe('ConfigurationsPageComponent', () => {
   beforeEach(() => {

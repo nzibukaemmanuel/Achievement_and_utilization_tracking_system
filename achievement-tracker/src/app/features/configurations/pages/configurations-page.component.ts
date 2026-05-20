@@ -14,11 +14,13 @@ import {
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
 import { TableComponent } from '@shared/components/table/table.component';
-import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
+import { TableRowAction } from '@shared/types/table.types';
+import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
+import { CONFIGURATIONS_FILTER_OPTIONS } from '@configurations/data/configurations-filter-options';
 import {
-  GlobalMetricsFilterComponent,
-  StatusOption,
-} from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
+  SCORING_FRAMEWORK_COLUMNS,
+  SCORING_FRAMEWORK_STATUS_CONFIG,
+} from '@configurations/data/scoring-framework-table.data';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { ViewFrameworkModalComponent } from '@configurations/components/view-framework-modal/view-framework-modal.component';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
@@ -48,11 +50,7 @@ export class ConfigurationsPageComponent {
   protected readonly pendingDeleteId = signal<string | null>(null);
   protected readonly viewingFramework = signal<ScoringFramework | null>(null);
 
-  protected readonly statusOptions: StatusOption[] = [
-    { value: '', label: 'All' },
-    { value: 'Active', label: 'Active' },
-    { value: 'Deactivated', label: 'Deactivated' },
-  ];
+  protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
 
   protected readonly allFrameworks = inject(ScoringFrameworksService).frameworks;
 
@@ -68,18 +66,9 @@ export class ConfigurationsPageComponent {
     });
   });
 
-  protected readonly columns: TableColumn<ScoringFramework>[] = [
-    { header: 'Scoring Framework', cell: (f) => f.name },
-    { header: 'Created At', cell: (f) => f.createdAt },
-    { header: 'Created By', cell: (f) => f.createdBy },
-  ];
+  protected readonly columns = SCORING_FRAMEWORK_COLUMNS;
 
-  protected readonly statusConfig: TableStatusConfig<ScoringFramework> = {
-    value: (f) => f.status,
-    activeValue: 'Active',
-    activeClasses: 'border-green-200 bg-green-50 text-green-800',
-    inactiveClasses: 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
-  };
+  protected readonly statusConfig = SCORING_FRAMEWORK_STATUS_CONFIG;
 
   protected readonly rowActions: TableRowAction<ScoringFramework>[] = [
     { label: 'View', handler: (f) => this.viewingFramework.set(f) },
