@@ -13,13 +13,7 @@ export class ManageColumnsComponent {
   public readonly columnsChange = output<ColumnDef[]>();
 
   protected readonly isOpen = signal(false);
-  protected readonly columnSearch = signal('');
   protected readonly draftColumns = signal<ColumnDef[]>([]);
-
-  protected readonly filteredDraftColumns = computed(() => {
-    const search = this.columnSearch().toLowerCase();
-    return this.draftColumns().filter((col) => col.name.toLowerCase().includes(search));
-  });
 
   protected readonly allDraftSelected = computed(() =>
     this.draftColumns().every((col) => col.visible),
@@ -32,7 +26,6 @@ export class ManageColumnsComponent {
   protected toggle(): void {
     if (!this.isOpen()) {
       this.draftColumns.set(this.columns().map((col) => ({ ...col })));
-      this.columnSearch.set('');
     }
     this.isOpen.update((open) => !open);
   }

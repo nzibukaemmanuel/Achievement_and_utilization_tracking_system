@@ -2,7 +2,7 @@
   <auts-breadcrumb [items]="breadcrumbs" />
 
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configurations</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
       <div class="relative dropdown-anchor">
@@ -52,64 +52,43 @@
               Select All
             </label>
 
-            @if (selectedDropdownMetrics().length > 0) {
-              <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
-                <div
-                  class="flex h-9 items-center px-2 font-inter text-xs font-medium text-brandDarkBlue-300"
+            <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
+              <div
+                class="flex h-9 items-center px-2 font-inter text-xs font-medium text-brandDarkBlue-300"
+              >
+                Selected Options({{ selectedDropdownMetrics().length }})
+              </div>
+              @for (metric of availableToAdd(); track metric.id) {
+                <label
+                  class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
                 >
-                  Selected Options({{ selectedDropdownMetrics().length }})
-                </div>
-                @for (metric of selectedDropdownMetrics(); track metric.id) {
-                  <label
-                    class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
+                  <span
+                    class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    [class]="
+                      selectedMetricIds().has(metric.id)
+                        ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                        : 'border-brandDarkBlue-100 bg-brandGray-50'
+                    "
                   >
-                    <span
-                      class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border-brandDarkBlue-50 bg-brandDarkBlue"
-                    >
+                    @if (selectedMetricIds().has(metric.id)) {
                       <img
                         src="icons/checkmark.svg"
                         class="absolute h-3.5 w-3.5"
                         aria-hidden="true"
                         alt=""
                       />
-                    </span>
-                    <input
-                      type="checkbox"
-                      checked
-                      (change)="toggleMetricSelection(metric.id)"
-                      class="sr-only"
-                    />
-                    {{ metric.name }}
-                  </label>
-                }
-              </div>
-            }
-
-            @if (unselectedDropdownMetrics().length > 0) {
-              <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
-                <div
-                  class="flex h-9 items-center px-2 font-inter text-xs font-medium text-brandDarkBlue-300"
-                >
-                  Select multiple options({{ unselectedDropdownMetrics().length }})
-                </div>
-                @for (metric of unselectedDropdownMetrics(); track metric.id) {
-                  <label
-                    class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
-                  >
-                    <span
-                      class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border-brandDarkBlue-100 bg-brandGray-50"
-                    >
-                    </span>
-                    <input
-                      type="checkbox"
-                      (change)="toggleMetricSelection(metric.id)"
-                      class="sr-only"
-                    />
-                    {{ metric.name }}
-                  </label>
-                }
-              </div>
-            }
+                    }
+                  </span>
+                  <input
+                    type="checkbox"
+                    [checked]="selectedMetricIds().has(metric.id)"
+                    (change)="toggleMetricSelection(metric.id)"
+                    class="sr-only"
+                  />
+                  {{ metric.name }}
+                </label>
+              }
+            </div>
 
             <div class="flex h-9 w-full items-center justify-between">
               <button
@@ -144,6 +123,9 @@
   </div>
 
   <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+    <div class="px-4 py-4 font-poppins text-base font-semibold text-brandDarkBlue-800">
+      Create Framework
+    </div>
     <table class="w-full table-fixed border-collapse">
       <thead class="bg-brandDarkBlue-50">
         <tr class="h-14">
@@ -218,14 +200,13 @@
       @if (metrics().length > 0) {
         <tfoot>
           <tr class="h-20 border-t border-brandDarkBlue-50 bg-brandBase-100">
-            <td></td>
             <td
+              colspan="3"
               data-testid="total-weight"
-              class="px-4 text-left font-poppins text-sm font-medium text-brandDarkBlue-800"
+              class="px-4 text-center font-poppins text-sm font-medium text-brandDarkBlue-800"
             >
               Total Weight: {{ totalWeight() }}
             </td>
-            <td></td>
           </tr>
         </tfoot>
       }
