@@ -2,6 +2,9 @@ export interface ScoringFramework {
   id: string;
   name: string;
   weights: Record<string, number>;
+  createdAt: string;
+  createdBy: string;
+  status: 'Active' | 'Deactivated';
 }
 
 export interface ColumnDef {

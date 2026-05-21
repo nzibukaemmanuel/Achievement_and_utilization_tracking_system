@@ -1,0 +1,21 @@
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { IconComponent } from '@shared/components/icon/icon.component';
+import { PerformanceMetric } from '@configurations/configurations.interfaces';
+
+@Component({
+  selector: 'auts-metrics-table',
+  imports: [IconComponent],
+  templateUrl: './metrics-table.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class MetricsTableComponent {
+  public readonly metrics = input.required<readonly Readonly<PerformanceMetric>[]>();
+  public readonly offendingMetricId = input<string | null>(null);
+
+  public readonly weightChange = output<{ id: string; event: Event }>();
+  public readonly deleteRequest = output<string>();
+
+  public onWeightChange(id: string, event: Event): void {
+    this.weightChange.emit({ id, event });
+  }
+}

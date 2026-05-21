@@ -12,29 +12,12 @@
 
   @if (isOpen()) {
     <div
-      class="absolute right-0 top-full z-50 mt-2 flex w-80 flex-col gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
+      class="absolute right-0 top-full z-50 mt-2 flex w-91 flex-col gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
     >
-      <!-- Search -->
-      <div
-        class="flex items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
-      >
-        <auts-icon
-          name="search"
-          [size]="16"
-          aria-hidden="true"
-          class="shrink-0 text-brandDarkBlue-500"
-        />
-        <input
-          type="search"
-          placeholder="Search options"
-          [value]="columnSearch()"
-          (input)="columnSearch.set($any($event.target).value)"
-          class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-        />
-      </div>
-
       <!-- Select All -->
-      <label class="flex cursor-pointer items-center gap-2 rounded px-2 py-2 font-inter">
+      <label
+        class="flex h-8 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm font-medium text-brandDarkBlue"
+      >
         <input
           type="checkbox"
           [checked]="allDraftSelected()"
@@ -42,30 +25,31 @@
           class="sr-only"
         />
         <span
-          class="flex h-4 w-4 shrink-0 items-center justify-center rounded"
-          [class.bg-brandDarkBlue]="allDraftSelected()"
-          [class.border]="!allDraftSelected()"
-          [class.border-brandDarkBlue-100]="!allDraftSelected()"
-          [class.bg-white]="!allDraftSelected()"
+          class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+          [class]="
+            allDraftSelected()
+              ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+              : 'border-brandDarkBlue-100 bg-brandGray-50'
+          "
           aria-hidden="true"
         >
           @if (allDraftSelected()) {
-            <auts-icon name="check" [size]="12" class="text-brandBase-50" />
+            <img src="icons/checkmark.svg" class="absolute h-3.5 w-3.5" aria-hidden="true" alt="" />
           }
         </span>
-        <span class="text-sm font-medium leading-none text-brandDarkBlue-800">Select All</span>
+        Select All
       </label>
 
       <!-- Selected count -->
-      <p class="px-2 font-inter text-xs font-normal text-brandDarkBlue-300">
+      <p class="px-2 font-inter text-xs font-medium text-brandDarkBlue-300">
         Selected Options({{ selectedDraftCount() }})
       </p>
 
       <!-- Column list -->
-      <div class="flex flex-col">
-        @for (col of filteredDraftColumns(); track col.id) {
+      <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
+        @for (col of draftColumns(); track col.id) {
           <label
-            class="flex cursor-pointer items-center gap-2 rounded px-2 py-2 font-inter transition-colors hover:bg-brandBase-200"
+            class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
           >
             <input
               type="checkbox"
@@ -74,18 +58,24 @@
               class="sr-only"
             />
             <span
-              class="flex h-4 w-4 shrink-0 items-center justify-center rounded"
-              [class.bg-brandDarkBlue]="col.visible"
-              [class.border]="!col.visible"
-              [class.border-brandDarkBlue-100]="!col.visible"
-              [class.bg-white]="!col.visible"
+              class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+              [class]="
+                col.visible
+                  ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                  : 'border-brandDarkBlue-100 bg-brandGray-50'
+              "
               aria-hidden="true"
             >
               @if (col.visible) {
-                <auts-icon name="check" [size]="12" class="text-brandBase-50" />
+                <img
+                  src="icons/checkmark.svg"
+                  class="absolute h-3.5 w-3.5"
+                  aria-hidden="true"
+                  alt=""
+                />
               }
             </span>
-            <span class="text-sm font-normal text-brandDarkBlue-800">{{ col.name }}</span>
+            {{ col.name }}
           </label>
         }
       </div>

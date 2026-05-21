@@ -31,12 +31,12 @@
 
     <button
       type="button"
-      aria-label="Create Metrics"
+      aria-label="Create Global Metric"
       (click)="createMetric()"
       class="ml-auto flex shrink-0 items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
     >
       <auts-icon name="plus" [size]="14" aria-hidden="true" />
-      Create Metrics
+      Create Global Metric
     </button>
   </div>
 
@@ -60,5 +60,12 @@
     message="metric?"
     (confirmed)="confirmDelete()"
     (cancelled)="pendingDeleteId.set(null)"
+  />
+}
+
+@if (showAddModal()) {
+  <auts-add-global-metric-modal
+    (confirmed)="onAddMetric($event)"
+    (cancelled)="showAddModal.set(false)"
   />
 }

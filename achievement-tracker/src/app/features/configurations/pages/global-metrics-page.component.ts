@@ -17,6 +17,8 @@ import { GlobalMetricsFilterComponent } from '@configurations/components/global-
 import { GlobalMetric } from '@configurations/types/global-metric.types';
 import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { AddGlobalMetricModalComponent } from '@configurations/components/add-global-metric-modal/add-global-metric-modal.component';
+import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
 import { ToastService } from '@core/services/toast.service';
 
 @Component({
@@ -27,6 +29,7 @@ import { ToastService } from '@core/services/toast.service';
     TableComponent,
     GlobalMetricsFilterComponent,
     ConfirmDeleteModalComponent,
+    AddGlobalMetricModalComponent,
   ],
   templateUrl: './global-metrics-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +41,7 @@ export class GlobalMetricsPageComponent {
   protected readonly editingRowId = signal<string | null>(null);
   protected readonly openMenuId = signal<string | null>(null);
   protected readonly pendingDeleteId = signal<string | null>(null);
+  protected readonly showAddModal = signal(false);
 
   protected readonly filteredMetrics = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
@@ -72,11 +76,20 @@ export class GlobalMetricsPageComponent {
   };
 
   protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
-    { label: 'Edit', handler: (m) => this.editMetric(m.id) },
-    { label: 'Activate', handler: (m) => this.activateMetric(m.id) },
-    { label: 'Deactivate', handler: (m) => this.deactivateMetric(m.id) },
+    {
+      label: 'Activate',
+      handler: (m) => this.activateMetric(m.id),
+      show: (m) => m.status === 'Deactivated',
+    },
+    {
+      label: 'Deactivate',
+      handler: (m) => this.deactivateMetric(m.id),
+      show: (m) => m.status === 'Active',
+    },
+    { label: 'Delete', handler: (m) => this.pendingDeleteId.set(m.id) },
   ];
 
+  private readonly availableMetricsService = inject(AvailableMetricsService);
   private readonly toast = inject(ToastService);
 
   @HostListener('document:click', ['$event'])
@@ -91,14 +104,15 @@ export class GlobalMetricsPageComponent {
   }
 
   protected createMetric(): void {
-    if (this.editingRowId()) return;
-    const id = `new-metric-${Date.now()}`;
-    this.metrics.update((list) => [...list, { id, name: '', status: 'Active' }]);
-    this.editingRowId.set(id);
+    this.showAddModal.set(true);
   }
 
-  protected editMetric(id: string): void {
-    this.editingRowId.set(id);
+  protected onAddMetric(name: string): void {
+    const id = `metric-${Date.now()}`;
+    this.metrics.update((list) => [...list, { id, name, status: 'Active' }]);
+    this.availableMetricsService.add({ id, name });
+    this.showAddModal.set(false);
+    this.toast.success('Metric created successfully');
   }
 
   protected commitMetric(): void {

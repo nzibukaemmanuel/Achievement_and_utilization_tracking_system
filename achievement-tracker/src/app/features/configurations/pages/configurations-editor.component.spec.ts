@@ -23,10 +23,10 @@ describe('ConfigurationsEditorComponent', () => {
 
   // ─── Rendering ───────────────────────────────────────────────────────────
 
-  it('renders the page heading "Configuration"', () => {
+  it('renders the page heading "Configurations"', () => {
     const fixture = create();
     const h1 = fixture.nativeElement.querySelector('h1') as HTMLHeadingElement;
-    expect(h1.textContent?.trim()).toBe('Configuration');
+    expect(h1.textContent?.trim()).toBe('Configurations');
   });
 
   it('renders six seed metrics in the table by default', () => {

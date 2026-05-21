@@ -1,0 +1,44 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="add-global-metric-title"
+    class="relative flex w-96 flex-col gap-5 rounded-xl bg-brandBase-50 p-6 shadow-xl"
+  >
+    <h2 id="add-global-metric-title" class="font-poppins text-xl font-bold text-brandDarkBlue-800">
+      Add Global Metric
+    </h2>
+
+    <div class="flex flex-col gap-1.5">
+      <label for="metric-name" class="font-inter text-sm font-medium text-brandDarkBlue-700">
+        Metric Name
+      </label>
+      <input
+        id="metric-name"
+        type="text"
+        placeholder="Flowbite"
+        [value]="metricName()"
+        (input)="metricName.set($any($event.target).value)"
+        class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none focus:border-brandDarkBlue"
+      />
+    </div>
+
+    <div class="flex w-full gap-3">
+      <button
+        type="button"
+        (click)="onCancel()"
+        class="flex-1 rounded-md border border-brandDarkBlue-100 px-4 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        (click)="onAdd()"
+        [disabled]="!metricName().trim()"
+        class="flex-1 rounded-md bg-brandDarkBlue px-4 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Add Metric
+      </button>
+    </div>
+  </dialog>
+</div>

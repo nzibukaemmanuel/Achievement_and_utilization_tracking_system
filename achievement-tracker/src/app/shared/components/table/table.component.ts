@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
@@ -25,6 +25,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly cellEdit = output<{ id: string; value: string }>();
   public readonly cellEditCommit = output<void>();
 
+  protected readonly menuPosition = signal<{ top: number; left: number }>({ top: 0, left: 0 });
+
   protected trackById(_index: number, item: T): string {
     return item.id;
   }
@@ -39,5 +41,12 @@ export class TableComponent<T extends { id: string }> {
 
   protected visibleActions(item: T): readonly TableRowAction<T>[] {
     return this.rowActions().filter((a) => !a.show || a.show(item));
+  }
+
+  protected onMenuToggle(id: string, event: MouseEvent): void {
+    const btn = event.currentTarget as HTMLElement;
+    const rect = btn.getBoundingClientRect();
+    this.menuPosition.set({ top: rect.bottom + 4, left: rect.left });
+    this.menuToggle.emit(id);
   }
 }

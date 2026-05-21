@@ -30,7 +30,8 @@
       "@features/*": ["./src/app/features/*"],
       "@shared/*": ["./src/app/shared/*"],
       "@environments/*": ["./src/environments/*"],
-      "@configurations/*": ["./src/app/features/configurations/*"]
+      "@configurations/*": ["./src/app/features/configurations/*"],
+      "@resources/*": ["./src/app/features/resources/*"]
     }
   },
   "angularCompilerOptions": {

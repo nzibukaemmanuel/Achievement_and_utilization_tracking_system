@@ -12,25 +12,23 @@ import {
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { MetricsTableComponent } from '@configurations/components/metrics-table/metrics-table.component';
 import { PerformanceMetric } from '@configurations/configurations.interfaces';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
-import {
-  AVAILABLE_METRICS,
-  DEFAULT_METRIC_WEIGHT,
-  SEED_METRICS,
-} from '@configurations/data/metrics.data';
+import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
+import { DEFAULT_METRIC_WEIGHT, SEED_METRICS } from '@configurations/data/metrics.data';
 import { ToastService } from '@core/services/toast.service';
 
 @Component({
   selector: 'auts-configurations-editor',
-  imports: [IconComponent, BreadcrumbComponent, ConfirmDeleteModalComponent],
+  imports: [IconComponent, BreadcrumbComponent, ConfirmDeleteModalComponent, MetricsTableComponent],
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsEditorComponent {
   public readonly breadcrumbs: BreadcrumbItem[] = [
     { label: 'Scoring Framework', routerLink: '/configurations' },
-    { label: 'Metrics' },
+    { label: 'Create Framework' },
   ];
 
   public readonly metrics = signal<readonly Readonly<PerformanceMetric>[]>(SEED_METRICS);
@@ -46,14 +44,10 @@ export class ConfigurationsEditorComponent {
     return Math.round(sum * 100) / 100;
   });
 
-  public readonly availableToAdd = computed(() => AVAILABLE_METRICS);
+  public readonly availableToAdd = inject(AvailableMetricsService).metrics;
 
   public readonly selectedDropdownMetrics = computed(() =>
     this.availableToAdd().filter((metric) => this.selectedMetricIds().has(metric.id)),
-  );
-
-  public readonly unselectedDropdownMetrics = computed(() =>
-    this.availableToAdd().filter((metric) => !this.selectedMetricIds().has(metric.id)),
   );
 
   public readonly isAllSelected = computed(() => {
@@ -109,7 +103,7 @@ export class ConfigurationsEditorComponent {
     const existingById = new Map(this.metrics().map((m) => [m.id, m]));
 
     const next: PerformanceMetric[] = [];
-    for (const available of AVAILABLE_METRICS) {
+    for (const available of this.availableToAdd()) {
       if (!selected.has(available.id)) continue;
       // Preserve existing weight if already in the table, otherwise use default.
       next.push(existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT });
