@@ -30,7 +30,9 @@ describe('AppNavbarComponent', () => {
 
   it('derives the avatar initial from the first character of name, uppercased', () => {
     const fixture = createFixture('patricia', 'Admin');
-    const avatar = fixture.nativeElement.querySelector('section > [aria-hidden="true"]');
+    const avatar = fixture.nativeElement.querySelector(
+      'button[data-dropdown] > [aria-hidden="true"]',
+    );
     expect(avatar?.textContent?.trim()).toBe('P');
   });
 

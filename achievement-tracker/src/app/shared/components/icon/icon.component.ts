@@ -18,7 +18,8 @@ export type IconName =
   | 'plus'
   | 'trash-2'
   | 'blocks'
-  | 'info';
+  | 'info'
+  | 'log-out';
 
 @Component({
   selector: 'auts-icon',

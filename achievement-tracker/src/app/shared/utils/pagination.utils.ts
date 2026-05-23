@@ -1,0 +1,52 @@
+import { Signal, computed, signal } from '@angular/core';
+
+export const PAGE_SIZE = 10;
+
+export function getPageButtonClasses(currentPage: number, pageNumber: number): string {
+  return currentPage === pageNumber
+    ? 'bg-brandDarkBlue-100 text-brandDarkBlue'
+    : 'bg-brandBase-50 text-brandDarkBlue-400 hover:bg-brandGray-50';
+}
+
+export function buildPageNumbers(
+  totalPageCount: number,
+  currentPageNumber: number,
+): (number | '...')[] {
+  if (totalPageCount <= 7) return Array.from({ length: totalPageCount }, (_, i) => i + 1);
+  const pages: (number | '...')[] = [1];
+  if (currentPageNumber > 3) pages.push('...');
+  for (
+    let i = Math.max(2, currentPageNumber - 1);
+    i <= Math.min(totalPageCount - 1, currentPageNumber + 1);
+    i++
+  ) {
+    pages.push(i);
+  }
+  if (currentPageNumber < totalPageCount - 2) pages.push('...');
+  pages.push(totalPageCount);
+  return pages;
+}
+
+export function usePagination<T>(source: Signal<T[]>, pageSize = PAGE_SIZE) {
+  const currentPage = signal(1);
+  const totalPages = computed(() => Math.max(1, Math.ceil(source().length / pageSize)));
+  const paginatedItems = computed(() => {
+    const page = currentPage();
+    const startIndex = (page - 1) * pageSize;
+    return source().slice(startIndex, startIndex + pageSize);
+  });
+  const pageRangeEnd = computed(() => Math.min(currentPage() * pageSize, source().length));
+  const pageNumbers = computed(() => buildPageNumbers(totalPages(), currentPage()));
+
+  return {
+    currentPage: currentPage.asReadonly(),
+    totalPages,
+    paginatedItems,
+    pageRangeEnd,
+    pageNumbers,
+    goTo: (n: number) => currentPage.set(n),
+    next: () => currentPage.update((p) => Math.min(p + 1, totalPages())),
+    prev: () => currentPage.update((p) => Math.max(p - 1, 1)),
+    reset: () => currentPage.set(1),
+  };
+}
