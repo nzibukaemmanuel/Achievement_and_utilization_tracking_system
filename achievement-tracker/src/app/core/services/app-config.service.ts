@@ -7,9 +7,14 @@ export class AppConfigService {
   private readonly errorHandler = inject(ErrorHandler);
   private _loadPromise: Promise<void> | null = null;
   private _ssoBaseUrl = environment.ssoBaseUrl;
+  private _graphqlUrl = environment.graphqlUrl;
 
   public get ssoBaseUrl(): string {
     return this._ssoBaseUrl;
+  }
+
+  public get graphqlUrl(): string {
+    return this._graphqlUrl;
   }
 
   public load(): Promise<void> {
@@ -28,9 +33,12 @@ export class AppConfigService {
         );
         return;
       }
-      const { ssoBaseUrl } = (await response.json()) as RuntimeConfig;
+      const { ssoBaseUrl, graphqlUrl } = (await response.json()) as RuntimeConfig;
       if (ssoBaseUrl) {
         this._ssoBaseUrl = this.normalizeBaseUrl(ssoBaseUrl);
+      }
+      if (graphqlUrl) {
+        this._graphqlUrl = graphqlUrl;
       }
     } catch (error) {
       this.errorHandler.handleError(

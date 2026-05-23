@@ -75,6 +75,14 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'login',
+    title: 'Sign In – AUTS',
+    loadComponent: () =>
+      import('@features/auth/pages/sign-in/sign-in-page.component').then(
+        (m) => m.SignInPageComponent,
+      ),
+  },
+  {
     path: 'error',
     title: 'Error – AUTS',
     loadComponent: () =>
