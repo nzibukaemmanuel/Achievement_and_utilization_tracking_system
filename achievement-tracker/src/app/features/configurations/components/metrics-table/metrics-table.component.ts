@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
 import { PerformanceMetric } from '@configurations/configurations.interfaces';
 
 @Component({
   selector: 'auts-metrics-table',
-  imports: [IconComponent],
+  imports: [ButtonComponent],
   templateUrl: './metrics-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

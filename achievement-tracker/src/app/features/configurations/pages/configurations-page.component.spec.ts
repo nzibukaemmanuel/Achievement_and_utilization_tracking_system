@@ -1,18 +1,35 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { vi } from 'vitest';
 import { ConfigurationsPageComponent } from './configurations-page.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
 import {
   FilterInternals,
   PageInternals,
 } from '@configurations/types/configurations-page.test-types';
+import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
 
 describe('ConfigurationsPageComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ConfigurationsPageComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ScoringFrameworksService,
+          useValue: {
+            frameworks: signal([]),
+            loading: signal(false),
+            add: vi.fn().mockResolvedValue(undefined),
+            activate: vi.fn().mockResolvedValue(undefined),
+            deactivate: vi.fn().mockResolvedValue(undefined),
+            delete: vi.fn().mockResolvedValue(undefined),
+            load: vi.fn(),
+          },
+        },
+      ],
     });
   });
 

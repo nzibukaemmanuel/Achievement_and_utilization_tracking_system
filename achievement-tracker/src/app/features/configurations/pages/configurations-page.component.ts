@@ -6,8 +6,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import {
   BreadcrumbComponent,
@@ -25,18 +25,23 @@ import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-m
 import { ViewFrameworkModalComponent } from '@configurations/components/view-framework-modal/view-framework-modal.component';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
+import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { usePagination } from '@shared/utils/pagination.utils';
 
 @Component({
   selector: 'auts-configurations-page',
   imports: [
-    IconComponent,
+    ButtonComponent,
+    SearchBarComponent,
     EmptyStateComponent,
-    RouterLink,
+    SpinnerComponent,
     BreadcrumbComponent,
     TableComponent,
     GlobalMetricsFilterComponent,
     ConfirmDeleteModalComponent,
     ViewFrameworkModalComponent,
+    PaginationComponent,
   ],
   templateUrl: './configurations-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -53,6 +58,7 @@ export class ConfigurationsPageComponent {
   protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
 
   protected readonly allFrameworks = inject(ScoringFrameworksService).frameworks;
+  protected readonly frameworksLoading = inject(ScoringFrameworksService).loading;
 
   protected readonly hasFrameworks = computed(() => this.allFrameworks().length > 0);
 
@@ -65,6 +71,8 @@ export class ConfigurationsPageComponent {
       return matchesSearch && matchesStatus;
     });
   });
+
+  protected readonly pagination = usePagination(this.filteredFrameworks, 6);
 
   protected readonly columns = SCORING_FRAMEWORK_COLUMNS;
 
@@ -94,6 +102,16 @@ export class ConfigurationsPageComponent {
     }
   }
 
+  protected onSearch(value: string): void {
+    this.searchQuery.set(value);
+    this.pagination.reset();
+  }
+
+  protected onStatusFilter(value: string): void {
+    this.selectedStatus.set(value);
+    this.pagination.reset();
+  }
+
   protected toggleMenu(id: string): void {
     this.openMenuId.set(this.openMenuId() === id ? null : id);
   }
@@ -102,9 +120,9 @@ export class ConfigurationsPageComponent {
     this.openMenuId.set(null);
   }
 
-  protected confirmDelete(): void {
+  protected async confirmDelete(): Promise<void> {
     const id = this.pendingDeleteId();
-    if (id) this.frameworksService.delete(id);
     this.pendingDeleteId.set(null);
+    if (id) await this.frameworksService.delete(id);
   }
 }

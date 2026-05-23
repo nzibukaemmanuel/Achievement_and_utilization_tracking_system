@@ -12,59 +12,42 @@
       <p class="font-inter text-sm text-brandDarkBlue-400">Scoring Framework Details</p>
     </div>
 
-    <table class="w-full border-collapse">
-      <thead>
-        <tr class="border-b border-brandDarkBlue-50">
-          <th
-            scope="col"
-            class="pb-3 text-left font-inter text-sm font-medium text-brandDarkBlue-400"
-          >
-            Metric
-          </th>
-          <th
-            scope="col"
-            class="pb-3 text-right font-inter text-sm font-medium text-brandDarkBlue-400"
-          >
-            Weight
-          </th>
-        </tr>
-      </thead>
-      <tbody>
+    <div class="flex flex-col">
+      <!-- Header -->
+      <div class="flex items-center border-b border-brandDarkBlue-50 pb-3">
+        <span class="flex-1 font-inter text-sm font-medium text-brandDarkBlue-400">Metric</span>
+        <span class="w-24 text-right font-inter text-sm font-medium text-brandDarkBlue-400"
+          >Weight</span
+        >
+      </div>
+
+      <!-- Scrollable rows -->
+      <div class="max-h-72 overflow-y-auto scrollbar-hidden">
         @for (row of metricRows(); track row.name) {
-          <tr class="border-b border-brandDarkBlue-50">
-            <td class="py-3 font-inter text-sm text-brandDarkBlue">{{ row.name }}</td>
-            <td class="py-3 text-right">
-              <span
-                class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
-              >
-                {{ row.weight }}
-              </span>
-            </td>
-          </tr>
-        }
-      </tbody>
-      <tfoot>
-        <tr>
-          <td class="pt-4 font-inter text-sm text-brandDarkBlue-400">Total weight</td>
-          <td class="pt-4 text-right">
+          <div class="flex items-center py-3">
+            <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
             <span
               class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
             >
-              {{ totalWeight() }}
+              {{ row.weight }}
             </span>
-          </td>
-        </tr>
-      </tfoot>
-    </table>
+          </div>
+        }
+      </div>
+
+      <!-- Footer -->
+      <div class="flex items-center border-t border-brandDarkBlue-50 pt-4">
+        <span class="flex-1 font-inter text-sm text-brandDarkBlue-400">Total weight</span>
+        <span
+          class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+        >
+          {{ totalWeight() }}
+        </span>
+      </div>
+    </div>
 
     <div class="flex justify-end">
-      <button
-        type="button"
-        (click)="closed.emit()"
-        class="w-48 rounded-lg border border-brandDarkBlue-100 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue-800 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-      >
-        Close
-      </button>
+      <auts-button label="Close" variant="secondary" (clicked)="closed.emit()" />
     </div>
   </dialog>
 </div>

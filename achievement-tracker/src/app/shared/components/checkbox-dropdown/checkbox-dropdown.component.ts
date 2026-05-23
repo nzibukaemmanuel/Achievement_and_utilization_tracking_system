@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
+import type { IconName } from '@shared/components/icon/icon.component';
 
 export interface CheckboxDropdownItem {
   id: string;
@@ -24,7 +25,7 @@ export interface CheckboxDropdownItem {
 })
 export class CheckboxDropdownComponent {
   public readonly triggerLabel = input.required<string>();
-  public readonly triggerIcon = input<string>('');
+  public readonly triggerIcon = input<IconName | ''>('');
   public readonly triggerIconSize = input<number>(14);
   public readonly items = input.required<readonly CheckboxDropdownItem[]>();
   /** Selected IDs to pre-populate the draft when the dropdown opens. */
