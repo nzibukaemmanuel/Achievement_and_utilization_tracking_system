@@ -11,7 +11,7 @@ import { HttpLink } from 'apollo-angular/http';
 import { InMemoryCache } from '@apollo/client/core';
 
 import { routes } from './app.routes';
-import { AppConfigService } from '@core/services/app-config.service';
+import { environment } from '@environments/environment';
 import { AuthService } from '@core/services/auth.service';
 import { authInterceptor } from '@core/interceptors/auth.interceptor';
 
@@ -22,9 +22,8 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideApollo(() => {
       const httpLink = inject(HttpLink);
-      const config = inject(AppConfigService);
       return {
-        link: httpLink.create({ uri: config.graphqlUrl }),
+        link: httpLink.create({ uri: environment.graphqlUrl }),
         cache: new InMemoryCache(),
       };
     }),

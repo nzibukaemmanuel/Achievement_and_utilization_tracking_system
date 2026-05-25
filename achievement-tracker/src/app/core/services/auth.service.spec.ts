@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 import { firstValueFrom } from 'rxjs';
-import { AppConfigService } from './app-config.service';
+import { environment } from '@environments/environment';
 import { AuthService } from './auth.service';
 
 vi.mock('jwt-decode', () => ({
@@ -13,7 +13,7 @@ vi.mock('jwt-decode', () => ({
 
 const mockJwtDecode = vi.mocked(jwtDecode);
 
-const SSO_BASE = 'https://sso.test';
+const SSO_BASE = environment.ssoBaseUrl;
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -50,12 +50,7 @@ describe('AuthService', () => {
     });
 
     TestBed.configureTestingModule({
-      providers: [
-        AuthService,
-        { provide: AppConfigService, useValue: { ssoBaseUrl: SSO_BASE } },
-        provideHttpClient(),
-        provideHttpClientTesting(),
-      ],
+      providers: [AuthService, provideHttpClient(), provideHttpClientTesting()],
     });
     service = TestBed.inject(AuthService);
     http = TestBed.inject(HttpTestingController);
