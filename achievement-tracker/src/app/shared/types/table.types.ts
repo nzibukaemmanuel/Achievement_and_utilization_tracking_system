@@ -19,7 +19,7 @@ export type TemplateColumn<T> = {
 
 export type TableRowAction<T> = {
   readonly label: string;
-  readonly handler: (item: T) => void;
+  readonly handler: (item: T) => void | Promise<void>;
   readonly show?: (item: T) => boolean;
 };
 

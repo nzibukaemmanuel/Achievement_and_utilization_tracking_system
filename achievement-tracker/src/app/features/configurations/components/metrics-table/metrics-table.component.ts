@@ -11,6 +11,7 @@ import { PerformanceMetric } from '@configurations/configurations.interfaces';
 export class MetricsTableComponent {
   public readonly metrics = input.required<readonly Readonly<PerformanceMetric>[]>();
   public readonly offendingMetricId = input<string | null>(null);
+  public readonly totalWeight = input<number>(0);
 
   public readonly weightChange = output<{ id: string; event: Event }>();
   public readonly deleteRequest = output<string>();

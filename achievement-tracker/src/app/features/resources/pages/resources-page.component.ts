@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ButtonComponent } from '@shared/components/button/button.component';
@@ -65,7 +72,7 @@ const MONTH_NAMES = [
   templateUrl: './resources-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResourcesPageComponent {
+export class ResourcesPageComponent implements OnInit {
   protected readonly activeTab = signal<ResourcePageTab>('projects');
   protected readonly allProjects = signal<readonly Project[]>([]);
   protected readonly allClockItEntries = signal<readonly ClockItEntry[]>([]);
@@ -92,7 +99,7 @@ export class ResourcesPageComponent {
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
 
-  constructor() {
+  public ngOnInit(): void {
     this.loading.set(true);
     Promise.all([this.loadProjects(), this.loadEmployees(), this.loadClockItEntries()]).finally(
       () => this.loading.set(false),

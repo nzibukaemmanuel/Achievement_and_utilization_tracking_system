@@ -43,6 +43,7 @@
   }
 }
 
+/* NOSONAR */
 @utility scrollbar-hidden {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -50,6 +51,7 @@
   }
 }
 
+/* NOSONAR */
 @utility sign-in-overlay {
   background: linear-gradient(180deg, rgba(21, 96, 144, 0) -113.3%, rgba(6, 28, 42, 0.9) 95.52%);
 }

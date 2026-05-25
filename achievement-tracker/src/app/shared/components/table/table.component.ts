@@ -71,7 +71,7 @@ export class TableComponent<T extends { id: string }> {
 
   /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */
   protected colClass(col: TableColumn<T>): string {
-    return col.colWidth !== undefined ? col.colWidth : 'w-1/3';
+    return col.colWidth ?? 'w-1/3';
   }
 
   /** Reads the text value of a column. Returns '' for template columns. */

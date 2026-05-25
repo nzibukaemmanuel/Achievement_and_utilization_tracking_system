@@ -360,6 +360,7 @@ describe('GlobalMetricsPageComponent', () => {
     };
     comp.editingRowId.set(null);
     await comp.commitMetric();
+    expect(comp.editingRowId()).toBeNull();
     expect(apolloMock.mutate).not.toHaveBeenCalled();
   });
 
