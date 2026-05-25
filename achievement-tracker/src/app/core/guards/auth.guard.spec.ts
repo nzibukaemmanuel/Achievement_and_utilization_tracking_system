@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRouteSnapshot, RouterStateSnapshot } from '@angular/router';
+import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { firstValueFrom, isObservable, Observable, of } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import { authGuard } from './auth.guard';
@@ -40,10 +40,12 @@ describe('authGuard', () => {
     expect(authStub.login).not.toHaveBeenCalled();
   });
 
-  it('triggers SSO login and returns false when refresh fails', async () => {
+  it('redirects to /login when refresh fails', async () => {
     authStub.refresh.mockReturnValue(of(false));
     const result$ = TestBed.runInInjectionContext(() => authGuard(route, state));
-    await expect(firstValueFrom(result$ as Observable<boolean>)).resolves.toBe(false);
-    expect(authStub.login).toHaveBeenCalledTimes(1);
+    const result = await firstValueFrom(result$ as Observable<UrlTree | boolean>);
+    expect(result).toBeInstanceOf(UrlTree);
+    expect((result as UrlTree).toString()).toBe('/login');
+    expect(authStub.login).not.toHaveBeenCalled();
   });
 });

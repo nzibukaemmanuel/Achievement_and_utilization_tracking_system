@@ -11,9 +11,13 @@
 npm-debug.log
 yarn-error.log
 
+# Yarn
+.yarn/install-state.gz
+
 # IDEs and editors
 .idea/
 .project
+.claude
 .classpath
 .c9/
 *.launch
@@ -41,3 +45,8 @@ __screenshots__/
 .DS_Store
 Thumbs.db
 .npmrc
+
+# Local runtime config overrides (never commit)
+public/config.json
+.env
+.env.*

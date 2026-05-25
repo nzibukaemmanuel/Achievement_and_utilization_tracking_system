@@ -1,10 +1,11 @@
 import { inject } from '@angular/core';
-import { CanActivateFn } from '@angular/router';
+import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '@core/services/auth.service';
 
 export const authGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
+  const router = inject(Router);
 
   if (auth.isAuthenticated) {
     return true;
@@ -13,8 +14,7 @@ export const authGuard: CanActivateFn = () => {
   return auth.refresh().pipe(
     map((refreshed) => {
       if (refreshed) return true;
-      auth.login();
-      return false;
+      return router.createUrlTree(['/login']);
     }),
   );
 };

@@ -2,20 +2,17 @@
 @import 'tailwindcss';
 
 @layer base {
-  /* Tailwind v4 ships button { cursor: default } — restore pointer for actual buttons. */
   button:not(:disabled),
   [role='button']:not(:disabled),
   a[href] {
     cursor: pointer;
   }
 
-  /* Disabled controls signal "not interactive" through cursor. */
   button:disabled,
   [aria-disabled='true'] {
     cursor: not-allowed;
   }
 
-  /* Respect users who prefer reduced motion — kill non-essential transitions. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
