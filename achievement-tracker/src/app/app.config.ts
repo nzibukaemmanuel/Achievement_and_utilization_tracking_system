@@ -29,12 +29,10 @@ export const appConfig: ApplicationConfig = {
       };
     }),
     provideAppInitializer(() => {
-      const config = inject(AppConfigService);
       const auth = inject(AuthService);
       const router = inject(Router);
       return (async () => {
         try {
-          await config.load();
           await auth.initializeAuth();
         } catch {
           await router.navigateByUrl('/error');
