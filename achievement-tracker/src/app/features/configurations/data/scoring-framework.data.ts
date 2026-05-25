@@ -1,13 +1,13 @@
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
 
 export function createScoringFramework(
-  version: number,
+  name: string,
   weights: ScoringFramework['weights'],
   createdAt: string,
 ): ScoringFramework {
   return {
     id: crypto.randomUUID(),
-    name: `IPT-Scoring Framework.v${version}`,
+    name,
     weights,
     createdAt,
     createdBy: 'You',

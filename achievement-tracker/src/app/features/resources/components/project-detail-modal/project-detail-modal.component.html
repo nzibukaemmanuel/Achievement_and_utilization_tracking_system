@@ -1,0 +1,40 @@
+<div class="fixed inset-0 z-40 flex items-center justify-center bg-brandGray-900/50">
+  <div class="w-104 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+    <!-- Header: 24px padding, SemiBold 18px title + X icon -->
+    <div class="flex items-center p-6">
+      <span class="flex-1 font-inter text-lg font-semibold text-brandDarkBlue-800">
+        Project Details
+      </span>
+      <button
+        type="button"
+        aria-label="Close modal"
+        (click)="modalClose.emit()"
+        class="flex h-5 w-5 items-center justify-center text-brandDarkBlue transition-colors hover:text-brandDarkBlue-400"
+      >
+        <img src="/icons/x.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+      </button>
+    </div>
+
+    <hr class="border-brandDarkBlue-50" />
+
+    <!-- Body: 24px padding, 14px gap between name and field block -->
+    <div class="p-6">
+      <div class="flex flex-col gap-3.5">
+        <!-- Project Name sits on its own line -->
+        <p class="font-inter text-base leading-normal text-brandDarkBlue">
+          Project Name: {{ project().name }}
+        </p>
+
+        <!-- Remaining fields: tight lines, no gap between them -->
+        <div class="font-inter text-base text-brandDarkBlue">
+          <p class="mb-0 leading-normal">Client Name: {{ project().clientName ?? '—' }}</p>
+          <p class="mb-0 leading-normal">Project Type: {{ project().projectType }}</p>
+          <p class="mb-0 leading-normal">Status: {{ project().status ?? '—' }}</p>
+          <p class="mb-0 leading-normal">Bonus Eligible: {{ bonusEligibleLabel() }}</p>
+        </div>
+      </div>
+    </div>
+
+    <hr class="border-brandDarkBlue-50" />
+  </div>
+</div>

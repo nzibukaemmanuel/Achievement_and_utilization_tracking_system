@@ -22,11 +22,11 @@ export const routes: Routes = [
           ),
       },
       {
-        path: 'projects',
-        title: 'Projects – AUTS',
+        path: 'resources',
+        title: 'Resources – AUTS',
         loadComponent: () =>
-          import('@features/projects/pages/projects-page.component').then(
-            (m) => m.ProjectsPageComponent,
+          import('@features/resources/pages/resources-page.component').then(
+            (m) => m.ResourcesPageComponent,
           ),
       },
       {
@@ -73,6 +73,14 @@ export const routes: Routes = [
           ),
       },
     ],
+  },
+  {
+    path: 'login',
+    title: 'Sign In – AUTS',
+    loadComponent: () =>
+      import('@features/auth/pages/sign-in/sign-in-page.component').then(
+        (m) => m.SignInPageComponent,
+      ),
   },
   {
     path: 'error',

@@ -1,27 +1,41 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { CheckboxDropdownComponent } from '@shared/components/checkbox-dropdown/checkbox-dropdown.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import {
   BreadcrumbComponent,
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { MetricsTableComponent } from '@configurations/components/metrics-table/metrics-table.component';
 import { PerformanceMetric } from '@configurations/configurations.interfaces';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
 import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
-import { DEFAULT_METRIC_WEIGHT, SEED_METRICS } from '@configurations/data/metrics.data';
+import { DEFAULT_METRIC_WEIGHT } from '@configurations/data/metrics.data';
 import { ToastService } from '@core/services/toast.service';
+import { roundWeight } from '@shared/utils/math.utils';
+import { usePagination } from '@shared/utils/pagination.utils';
+import { validateFrameworkName } from '@shared/utils/validators.utils';
 
 @Component({
   selector: 'auts-configurations-editor',
-  imports: [IconComponent, BreadcrumbComponent, ConfirmDeleteModalComponent, MetricsTableComponent],
+  imports: [
+    ButtonComponent,
+    CheckboxDropdownComponent,
+    PaginationComponent,
+    BreadcrumbComponent,
+    AddModalComponent,
+    ConfirmDeleteModalComponent,
+    MetricsTableComponent,
+  ],
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,91 +45,62 @@ export class ConfigurationsEditorComponent {
     { label: 'Create Framework' },
   ];
 
-  public readonly metrics = signal<readonly Readonly<PerformanceMetric>[]>(SEED_METRICS);
-  public readonly isDropdownOpen = signal(false);
-  public readonly selectedMetricIds = signal<Set<string>>(new Set());
+  public readonly metrics = signal<readonly Readonly<PerformanceMetric>[]>([]);
   public readonly hasAttemptedSave = signal(false);
   public readonly offendingMetricId = signal<string | null>(null);
   public readonly pendingDeleteId = signal<string | null>(null);
+  public readonly showSaveModal = signal(false);
 
-  // Round to 2 dp — `0.08 * 6` produces 0.48000000000000004 in IEEE 754.
   public readonly totalWeight = computed(() => {
     const sum = this.metrics().reduce((acc, metric) => acc + metric.weight, 0);
-    return Math.round(sum * 100) / 100;
+    return roundWeight(sum);
   });
+
+  public readonly pagination = usePagination(
+    computed(() => [...this.metrics()]),
+    6,
+  );
 
   public readonly availableToAdd = inject(AvailableMetricsService).metrics;
 
-  public readonly selectedDropdownMetrics = computed(() =>
-    this.availableToAdd().filter((metric) => this.selectedMetricIds().has(metric.id)),
-  );
+  /** Passed to the checkbox dropdown as the pre-selected state when it opens. */
+  public readonly currentMetricIds = computed(() => new Set(this.metrics().map((m) => m.id)));
 
-  public readonly isAllSelected = computed(() => {
-    const available = this.availableToAdd();
-    return available.length > 0 && available.every((m) => this.selectedMetricIds().has(m.id));
-  });
+  public readonly validateFrameworkName = validateFrameworkName;
 
   private readonly frameworksService = inject(ScoringFrameworksService);
   private readonly toast = inject(ToastService);
+  private _metricsInitialized = false;
 
-  @HostListener('document:click', ['$event'])
-  public onDocumentClick(event: Event): void {
-    if (!(event.target as HTMLElement).closest('.dropdown-anchor')) {
-      this.isDropdownOpen.set(false);
-    }
+  constructor() {
+    effect(
+      () => {
+        const available = this.availableToAdd();
+        if (available.length > 0 && !this._metricsInitialized) {
+          this._metricsInitialized = true;
+          this.metrics.set(available.map((m) => ({ ...m, weight: DEFAULT_METRIC_WEIGHT })));
+          this.pagination.reset();
+        }
+      },
+      { allowSignalWrites: true },
+    );
   }
 
-  public toggleDropdown(): void {
-    if (!this.isDropdownOpen()) {
-      // Pre-select metrics that are already in the table.
-      const existingIds = new Set(this.metrics().map((metric) => metric.id));
-      this.selectedMetricIds.set(existingIds);
-    }
-    this.isDropdownOpen.update((open) => !open);
-  }
-
-  public toggleSelectAll(): void {
-    if (this.isAllSelected()) {
-      this.selectedMetricIds.set(new Set());
-    } else {
-      this.selectedMetricIds.set(new Set(this.availableToAdd().map((metric) => metric.id)));
-    }
-  }
-
-  public toggleMetricSelection(id: string): void {
-    this.selectedMetricIds.update((selected) => {
-      const next = new Set(selected);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }
-
-  public clearSelection(): void {
-    this.selectedMetricIds.set(new Set());
-  }
-
-  public applySelection(): void {
-    const selected = this.selectedMetricIds();
+  public onMetricsApplied(ids: Set<string>): void {
     const existingById = new Map(this.metrics().map((m) => [m.id, m]));
-
     const next: PerformanceMetric[] = [];
     for (const available of this.availableToAdd()) {
-      if (!selected.has(available.id)) continue;
+      if (!ids.has(available.id)) continue;
       // Preserve existing weight if already in the table, otherwise use default.
       next.push(existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT });
     }
-
     this.metrics.set(next);
-    this.selectedMetricIds.set(new Set());
-    this.isDropdownOpen.set(false);
+    this.pagination.reset();
   }
 
   public deleteMetric(id: string): void {
     this.metrics.update((current) => current.filter((metric) => metric.id !== id));
+    this.pagination.reset();
   }
 
   public confirmDelete(): void {
@@ -138,35 +123,51 @@ export class ConfigurationsEditorComponent {
 
   public saveConfiguration(): void {
     this.hasAttemptedSave.set(true);
+
     if (this.metrics().length === 0) {
-      this.toast.error('Failed to add metrics');
+      this.toast.error('Add at least one metric before saving.');
       return;
     }
 
-    if (this.totalWeight() > 1) {
-      let running = 0;
-      let culprit: string | null = null;
-      for (const metric of this.metrics()) {
-        running = Math.round((running + metric.weight) * 100) / 100;
-        if (running > 1) {
-          culprit = metric.id;
-          break;
+    const total = this.totalWeight();
+
+    if (total !== 1) {
+      if (total > 1) {
+        let running = 0;
+        let culprit: string | null = null;
+        for (const metric of this.metrics()) {
+          running = roundWeight(running + metric.weight);
+          if (running > 1) {
+            culprit = metric.id;
+            break;
+          }
         }
+        this.offendingMetricId.set(culprit);
+      } else {
+        this.offendingMetricId.set(null);
       }
-      this.offendingMetricId.set(culprit);
-      this.toast.error('Failed to add metrics');
+      this.toast.error(`Weights must sum to 1.00 — current total is ${total}.`);
       return;
     }
 
+    this.offendingMetricId.set(null);
+    this.showSaveModal.set(true);
+  }
+
+  public async onSaveConfirmed(name: string): Promise<void> {
     const weights: Record<string, number> = {};
     for (const metric of this.metrics()) {
       weights[metric.id] = metric.weight;
     }
 
-    this.frameworksService.add(weights);
-
-    this.hasAttemptedSave.set(false);
-    this.offendingMetricId.set(null);
-    this.toast.success('Metrics saved successfully');
+    try {
+      await this.frameworksService.add(name, weights);
+      this.showSaveModal.set(false);
+      this.hasAttemptedSave.set(false);
+      this.offendingMetricId.set(null);
+      this.toast.success('Framework saved successfully');
+    } catch {
+      this.toast.error('Failed to save framework.');
+    }
   }
 }

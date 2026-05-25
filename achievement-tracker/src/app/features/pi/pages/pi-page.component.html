@@ -1,4 +1,74 @@
-<auts-coming-soon
-  title="PI"
-  description="Submit and review Performance Indicators from this page. We're getting the workflow ready — see you soon."
-/>
+<div class="flex flex-col gap-6 p-6">
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">Program Increments</h1>
+    <auts-button
+      label="Create PI"
+      icon="plus"
+      iconPosition="left"
+      [iconSize]="14"
+      (clicked)="openCreateModal()"
+    />
+  </div>
+
+  <!-- Toolbar -->
+  <div class="flex items-center gap-4">
+    <auts-search-bar
+      placeholder="Search by PI name"
+      [value]="searchQuery()"
+      (searchChange)="onSearchChange($event)"
+      class="w-91"
+    />
+    <auts-dropdown-filter
+      [options]="statusOptions"
+      placeholder="Filter by Status"
+      [selectedValue]="statusFilter()"
+      (selectedValueChange)="onStatusFilterChange($event)"
+    />
+  </div>
+
+  <!-- Table or empty state -->
+  @if (filteredPis().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        title="Nothing Here Yet"
+        description="You haven't added any PIs. Get started by creating your first entry."
+        illustrationSrc="no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <auts-table
+      [items]="pagination.paginatedItems()"
+      [columns]="columns"
+      [rowActions]="rowActions"
+      [statusConfig]="statusConfig"
+      [openMenuId]="openMenuId()"
+      [rowHighlightId]="openMenuId()"
+      (menuToggle)="onMenuToggle($event)"
+      (menuClose)="onMenuClose()"
+    >
+      <auts-pagination
+        [currentPage]="pagination.currentPage()"
+        [totalPages]="pagination.totalPages()"
+        [pageRangeEnd]="pagination.pageRangeEnd()"
+        [totalItems]="filteredPis().length"
+        [pageSize]="pageSize"
+        [pageNumbers]="pagination.pageNumbers()"
+        (prevClicked)="pagination.prev()"
+        (nextClicked)="pagination.next()"
+        (pageClicked)="pagination.goTo($event)"
+      />
+    </auts-table>
+  }
+</div>
+
+<!-- Create PI modal -->
+@if (showCreateModal()) {
+  <auts-create-pi-modal
+    [scoringFrameworks]="frameworkOptions()"
+    (confirmed)="onCreateConfirmed($event)"
+    (cancelled)="closeCreateModal()"
+  />
+}

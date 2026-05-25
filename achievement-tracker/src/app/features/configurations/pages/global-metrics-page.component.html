@@ -6,65 +6,83 @@
   <!-- Toolbar: search + filter + create -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-global-metrics" class="sr-only">Search by metric name</label>
-    <div
-      class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
-    >
-      <auts-icon
-        name="search"
-        [size]="16"
-        aria-hidden="true"
-        class="shrink-0 text-brandDarkBlue-300"
-      />
-      <input
-        id="search-global-metrics"
-        type="search"
-        placeholder="Search by metric name"
-        class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-        (input)="onSearch($event)"
-      />
-    </div>
-
-    <auts-global-metrics-filter
-      [options]="statusOptions"
-      (statusChange)="selectedStatus.set($event)"
+    <auts-search-bar
+      inputId="search-global-metrics"
+      placeholder="Search by metric name"
+      (searchChange)="onSearch($event)"
+      class="w-full sm:w-91"
     />
 
-    <button
-      type="button"
-      aria-label="Create Global Metric"
-      (click)="createMetric()"
-      class="ml-auto flex shrink-0 items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      <auts-icon name="plus" [size]="14" aria-hidden="true" />
-      Create Global Metric
-    </button>
+    <auts-global-metrics-filter [options]="statusOptions" (statusChange)="onStatusFilter($event)" />
+
+    <auts-button
+      label="Create Global Metric"
+      icon="plus"
+      variant="secondary"
+      class="ml-auto shrink-0"
+      (clicked)="createMetric()"
+    />
   </div>
 
-  <auts-table
-    [items]="filteredMetrics()"
-    [columns]="columns"
-    [statusConfig]="statusConfig"
-    [rowActions]="rowActions"
-    [openMenuId]="openMenuId()"
-    [editingRowId]="editingRowId()"
-    editPlaceholder="Type metric name"
-    (menuToggle)="toggleMenu($event)"
-    (menuClose)="closeMenu()"
-    (cellEdit)="updateMetricName($event.id, $event.value)"
-    (cellEditCommit)="commitMetric()"
-  />
+  @if (loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  }
+
+  @if (!loading()) {
+    <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+      @if (filteredMetrics().length > 0) {
+        <auts-table
+          [items]="pagination.paginatedItems()"
+          [columns]="columns"
+          [statusConfig]="statusConfig"
+          [rowActions]="rowActions"
+          [openMenuId]="openMenuId()"
+          [editingRowId]="editingRowId()"
+          editPlaceholder="Type metric name"
+          (menuToggle)="toggleMenu($event)"
+          (menuClose)="closeMenu()"
+          (cellEdit)="updateMetricName($event.id, $event.value)"
+          (cellEditCommit)="commitMetric()"
+        />
+      } @else {
+        <div class="flex min-h-128 flex-1 flex-col">
+          <auts-empty-state
+            [title]="metrics().length === 0 ? 'No metrics yet' : 'No metrics found'"
+            [description]="
+              metrics().length === 0
+                ? 'Create your first global metric to get started.'
+                : 'Try adjusting your search or filter.'
+            "
+            illustrationSrc="/no-data-illustration.png"
+          />
+        </div>
+      }
+
+      <!-- Pagination -->
+      <auts-pagination
+        [currentPage]="pagination.currentPage()"
+        [totalPages]="pagination.totalPages()"
+        [pageRangeEnd]="pagination.pageRangeEnd()"
+        [totalItems]="filteredMetrics().length"
+        [pageSize]="6"
+        [pageNumbers]="pagination.pageNumbers()"
+        (prevClicked)="pagination.prev()"
+        (nextClicked)="pagination.next()"
+        (pageClicked)="pagination.goTo($event)"
+      />
+    </div>
+  }
 </section>
 
-@if (pendingDeleteId()) {
-  <auts-confirm-delete-modal
-    message="metric?"
-    (confirmed)="confirmDelete()"
-    (cancelled)="pendingDeleteId.set(null)"
-  />
-}
-
 @if (showAddModal()) {
-  <auts-add-global-metric-modal
+  <auts-add-modal
+    title="Add Global Metric"
+    label="Metric Name"
+    placeholder="Enter metric name"
+    confirmLabel="Add Metric"
+    [validator]="validateMetricName"
     (confirmed)="onAddMetric($event)"
     (cancelled)="showAddModal.set(false)"
   />

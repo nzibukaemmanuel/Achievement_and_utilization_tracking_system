@@ -18,7 +18,13 @@ export type IconName =
   | 'plus'
   | 'trash-2'
   | 'blocks'
-  | 'info';
+  | 'info'
+  | 'log-out'
+  | 'refresh-cw'
+  | 'calendar'
+  | 'calendar-days'
+  | 'arrow-right'
+  | 'upload';
 
 @Component({
   selector: 'auts-icon',

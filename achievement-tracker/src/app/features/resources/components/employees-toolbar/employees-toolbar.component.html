@@ -1,0 +1,15 @@
+<div class="flex items-center gap-4">
+  <auts-search-bar
+    placeholder="Search by employee name"
+    [value]="searchQuery()"
+    (searchChange)="searchChange.emit($event)"
+    class="w-96"
+  />
+
+  <auts-dropdown-filter
+    [options]="positionFilterOptions()"
+    placeholder="All positions"
+    [selectedValue]="selectedPositionFilter()"
+    (selectedValueChange)="positionFilterChange.emit($event)"
+  />
+</div>
