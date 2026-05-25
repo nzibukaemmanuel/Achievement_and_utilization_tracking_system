@@ -1,0 +1,101 @@
+<ng-template #bonusCell let-project>
+  <div class="relative flex items-center justify-between" data-bonus-menu>
+    <span class="font-inter text-base text-brandDarkBlue">
+      {{ project.bonusEligibility }}
+    </span>
+    <button
+      title="Set bonus eligibility"
+      type="button"
+      [attr.aria-label]="'Set bonus eligibility for ' + project.name"
+      [attr.title]="'Set bonus eligibility for ' + project.name"
+      [attr.aria-expanded]="openMenuProjectId() === project.id"
+      (click)="$event.stopPropagation(); toggleBonusMenu(project.id)"
+      class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue-400 transition-colors hover:bg-brandBase-200"
+    >
+      <img
+        src="/icons/chevron-down.svg"
+        alt=""
+        aria-hidden="true"
+        class="h-4 w-4 transition-transform"
+        [class.rotate-180]="openMenuProjectId() === project.id"
+      />
+    </button>
+    @if (openMenuProjectId() === project.id) {
+      <div
+        role="menu"
+        class="absolute right-0 top-full z-10 mt-1 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-white shadow-sm"
+      >
+        <div class="px-4 py-3">
+          <p class="font-inter text-sm font-semibold text-brandDarkBlue">Set Bonus Eligibility</p>
+        </div>
+        <hr class="border-brandDarkBlue-50" />
+        <div class="py-1">
+          @for (eligibilityOption of bonusEligibilityOptions; track eligibilityOption) {
+            <button
+              type="button"
+              role="menuitem"
+              [title]="eligibilityOption"
+              (click)="
+                $event.stopPropagation(); selectBonusEligibility(project.id, eligibilityOption)
+              "
+              class="w-full px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandGray-50"
+            >
+              {{ eligibilityOption }}
+            </button>
+          }
+        </div>
+        <hr class="border-brandDarkBlue-50" />
+      </div>
+    }
+  </div>
+</ng-template>
+
+<div class="flex flex-col gap-4 p-6">
+  <auts-projects-toolbar
+    [projectSearchQuery]="searchQuery()"
+    [typeFilterOptions]="projectTypeFilterOptions"
+    [selectedTypeFilter]="typeFilter()"
+    (projectSearchChange)="onSearch($event)"
+    (typeFilterChange)="onTypeFilter($event)"
+  />
+
+  @if (filteredProjects().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        [title]="allProjects().length === 0 ? 'No projects yet' : 'No projects found'"
+        [description]="
+          allProjects().length === 0
+            ? 'Project records will appear here once data is loaded.'
+            : 'Try adjusting your search or type filter.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <auts-table
+      [items]="pagination.paginatedItems()"
+      [columns]="columns()"
+      [clickable]="true"
+      [rowHighlightId]="openMenuProjectId()"
+      (rowClick)="openProjectDetail($event)"
+    >
+      <auts-pagination
+        [currentPage]="pagination.currentPage()"
+        [totalPages]="pagination.totalPages()"
+        [pageRangeEnd]="pagination.pageRangeEnd()"
+        [totalItems]="filteredProjects().length"
+        [pageSize]="10"
+        [pageNumbers]="pagination.pageNumbers()"
+        (prevClicked)="pagination.prev()"
+        (nextClicked)="pagination.next()"
+        (pageClicked)="pagination.goTo($event)"
+      />
+    </auts-table>
+  }
+</div>
+
+@if (selectedProject()) {
+  <auts-project-detail-modal [project]="selectedProject()!" (modalClose)="closeProjectDetail()" />
+}

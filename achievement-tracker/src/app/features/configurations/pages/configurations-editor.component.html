@@ -5,120 +5,20 @@
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configurations</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <div class="relative dropdown-anchor">
-        <button
-          type="button"
-          aria-label="Add metrics"
-          [attr.aria-expanded]="isDropdownOpen()"
-          (click)="toggleDropdown()"
-          class="flex w-full items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <span class="flex h-3.5 w-3.5 shrink-0 items-center justify-center overflow-visible">
-            <auts-icon name="plus" [size]="18" aria-hidden="true" class="translate-y-0.5" />
-          </span>
-          Add metrics
-        </button>
+      <auts-checkbox-dropdown
+        triggerLabel="Add metrics"
+        triggerIcon="plus"
+        [items]="availableToAdd()"
+        [selected]="currentMetricIds()"
+        (applied)="onMetricsApplied($event)"
+      />
 
-        @if (isDropdownOpen()) {
-          <div
-            class="absolute right-0 top-full z-50 mt-2 flex w-91 flex-col items-start gap-1 rounded-lg bg-brandBase-50 p-4 shadow-xl"
-          >
-            <label
-              class="flex h-8 w-full cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm font-medium text-brandDarkBlue"
-            >
-              <span
-                class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                [class]="
-                  isAllSelected()
-                    ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-                    : 'border-brandDarkBlue-100 bg-brandGray-50'
-                "
-              >
-                @if (isAllSelected()) {
-                  <img
-                    src="icons/checkmark.svg"
-                    class="absolute h-3.5 w-3.5"
-                    aria-hidden="true"
-                    alt=""
-                  />
-                }
-              </span>
-              <input
-                type="checkbox"
-                [checked]="isAllSelected()"
-                (change)="toggleSelectAll()"
-                class="sr-only"
-              />
-              Select All
-            </label>
-
-            <div class="flex w-full flex-col border-b border-brandDarkBlue-50">
-              <div
-                class="flex h-9 items-center px-2 font-inter text-xs font-medium text-brandDarkBlue-300"
-              >
-                Selected Options({{ selectedDropdownMetrics().length }})
-              </div>
-              @for (metric of availableToAdd(); track metric.id) {
-                <label
-                  class="flex h-9 cursor-pointer items-center gap-2 self-stretch px-2 font-inter text-sm text-brandDarkBlue"
-                >
-                  <span
-                    class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                    [class]="
-                      selectedMetricIds().has(metric.id)
-                        ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-                        : 'border-brandDarkBlue-100 bg-brandGray-50'
-                    "
-                  >
-                    @if (selectedMetricIds().has(metric.id)) {
-                      <img
-                        src="icons/checkmark.svg"
-                        class="absolute h-3.5 w-3.5"
-                        aria-hidden="true"
-                        alt=""
-                      />
-                    }
-                  </span>
-                  <input
-                    type="checkbox"
-                    [checked]="selectedMetricIds().has(metric.id)"
-                    (change)="toggleMetricSelection(metric.id)"
-                    class="sr-only"
-                  />
-                  {{ metric.name }}
-                </label>
-              }
-            </div>
-
-            <div class="flex h-9 w-full items-center justify-between">
-              <button
-                type="button"
-                (click)="clearSelection()"
-                class="flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandError-700"
-              >
-                Clear selected
-              </button>
-              <button
-                type="button"
-                (click)="applySelection()"
-                class="flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-700"
-              >
-                Apply Changes
-              </button>
-            </div>
-          </div>
-        }
-      </div>
-
-      <button
-        type="button"
-        aria-label="Save configuration"
-        (click)="saveConfiguration()"
-        class="flex items-center justify-center gap-1 rounded-md bg-brandDarkBlue px-3 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <auts-icon name="download" [size]="14" aria-hidden="true" />
-        Save configuration
-      </button>
+      <auts-button
+        label="Save configuration"
+        icon="download"
+        variant="primary"
+        (clicked)="saveConfiguration()"
+      />
     </div>
   </div>
 
@@ -127,7 +27,7 @@
       Create Framework
     </div>
     <auts-metrics-table
-      [metrics]="metrics()"
+      [metrics]="pagination.paginatedItems()"
       [offendingMetricId]="offendingMetricId()"
       (weightChange)="onWeightChange($event.id, $event.event)"
       (deleteRequest)="pendingDeleteId.set($event)"
@@ -139,10 +39,21 @@
       >
         <span></span>
         <span class="px-4 font-poppins text-sm font-medium text-brandDarkBlue-800">
-          Total Weight: {{ totalWeight() }}
+          Total Weight: {{ totalWeight().toFixed(2) }}
         </span>
       </div>
     }
+    <auts-pagination
+      [currentPage]="pagination.currentPage()"
+      [totalPages]="pagination.totalPages()"
+      [pageRangeEnd]="pagination.pageRangeEnd()"
+      [totalItems]="metrics().length"
+      [pageSize]="6"
+      [pageNumbers]="pagination.pageNumbers()"
+      (prevClicked)="pagination.prev()"
+      (nextClicked)="pagination.next()"
+      (pageClicked)="pagination.goTo($event)"
+    />
   </div>
 </section>
 
@@ -151,5 +62,17 @@
     message="metric?"
     (confirmed)="confirmDelete()"
     (cancelled)="pendingDeleteId.set(null)"
+  />
+}
+
+@if (showSaveModal()) {
+  <auts-add-modal
+    title="Add Scoring Framework"
+    label="Framework Name"
+    placeholder="Enter framework name"
+    confirmLabel="Ok"
+    [validator]="validateFrameworkName"
+    (confirmed)="onSaveConfirmed($event)"
+    (cancelled)="showSaveModal.set(false)"
   />
 }

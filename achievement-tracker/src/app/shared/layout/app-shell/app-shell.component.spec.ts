@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { signal } from '@angular/core';
 import { SidebarUiService } from '@core/services/sidebar-ui.service';
+import { UserService } from '@core/services/user.service';
 import { AppShellComponent } from './app-shell.component';
+
+const mockUserService = {
+  fullName: signal('Patricia'),
+  role: signal('Admin'),
+};
 
 describe('AppShellComponent', () => {
   let ui: SidebarUiService;
@@ -11,6 +18,7 @@ describe('AppShellComponent', () => {
       imports: [AppShellComponent],
       providers: [
         SidebarUiService,
+        { provide: UserService, useValue: mockUserService },
         provideRouter([
           { path: '', children: [] },
           { path: 'somewhere', children: [] },

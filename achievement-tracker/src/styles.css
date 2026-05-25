@@ -2,6 +2,24 @@
 @import 'tailwindcss';
 
 @layer base {
+  :root {
+    scrollbar-color: #ffffff transparent;
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #ffffff;
+    border-radius: 9999px;
+  }
+
   button:not(:disabled),
   [role='button']:not(:disabled),
   a[href] {
@@ -23,6 +41,17 @@
       scroll-behavior: auto !important;
     }
   }
+}
+
+@utility scrollbar-hidden {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@utility sign-in-overlay {
+  background: linear-gradient(180deg, rgba(21, 96, 144, 0) -113.3%, rgba(6, 28, 42, 0.9) 95.52%);
 }
 
 @theme {
@@ -177,6 +206,26 @@
   --color-brandBase-700: #8a8a8a;
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;
+
+  --border-width-3: 3px;
+
+  /* Clock-IT illustration layer tokens — pixel-perfect Figma coordinates,not 4px multiples */
+  --spacing-ci-3-5: 3.5px;
+  --spacing-ci-11: 11px;
+  --spacing-ci-18: 18px;
+  --spacing-ci-31: 31px;
+  --spacing-ci-34: 34px;
+  --spacing-ci-41: 41px;
+  --spacing-ci-43: 43px;
+  --spacing-ci-62: 62px;
+  --spacing-ci-66: 66px;
+  --spacing-ci-90: 90px;
+  --spacing-ci-107: 107px;
+  --spacing-ci-111: 111px;
+  --spacing-ci-125: 125px;
+  --spacing-ci-165: 165px;
+  --spacing-ci-166: 166px;
+  --spacing-ci-170: 170px;
 }
 
 .no-spin-buttons::-webkit-outer-spin-button,

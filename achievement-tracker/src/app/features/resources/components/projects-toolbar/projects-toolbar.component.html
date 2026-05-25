@@ -1,0 +1,15 @@
+<div class="flex items-center gap-3">
+  <auts-search-bar
+    placeholder="Search by name"
+    [value]="projectSearchQuery()"
+    (searchChange)="projectSearchChange.emit($event)"
+    class="max-w-sm flex-1"
+  />
+
+  <auts-dropdown-filter
+    [options]="typeFilterOptions()"
+    placeholder="Filter by type"
+    [selectedValue]="selectedTypeFilter()"
+    (selectedValueChange)="typeFilterChange.emit($event)"
+  />
+</div>

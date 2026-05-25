@@ -1,0 +1,37 @@
+<auts-modal
+  title="Project Scores"
+  confirmLabel="Save"
+  (confirmed)="onSave()"
+  (cancelled)="onCancel()"
+>
+  <div class="flex flex-col gap-4">
+    <p class="font-inter text-base text-brandDarkBlue-400">
+      Drag and drop the right files to upload
+    </p>
+
+    <!-- Drop zone -->
+    <label
+      class="flex h-[228px] cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brandDarkBlue-100 bg-brandGray-50 transition-colors"
+      [class.border-brandDarkBlue]="isDragOver()"
+      (dragover)="onDragOver($event)"
+      (dragleave)="onDragLeave()"
+      (drop)="onDrop($event)"
+    >
+      <input type="file" accept=".csv,.xls,.xlsx" class="sr-only" (change)="onFileInput($event)" />
+
+      <auts-icon name="upload" [size]="40" class="text-brandDarkBlue" />
+
+      @if (selectedFile()) {
+        <p class="font-inter text-base font-semibold text-brandDarkBlue">
+          {{ selectedFile()!.name }}
+        </p>
+      } @else {
+        <p class="font-inter text-base text-brandDarkBlue">
+          <span class="font-normal">Click to upload or</span>
+          <span class="font-semibold"> drag and drop</span>
+        </p>
+        <p class="font-inter text-xs text-brandDarkBlue">CSV,XLS(MAX. 800x400px)</p>
+      }
+    </label>
+  </div>
+</auts-modal>

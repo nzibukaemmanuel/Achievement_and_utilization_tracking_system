@@ -1,18 +1,46 @@
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
+import { signal } from '@angular/core';
+import { vi } from 'vitest';
 import { ConfigurationsPageComponent } from './configurations-page.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
 import {
   FilterInternals,
   PageInternals,
 } from '@configurations/types/configurations-page.test-types';
+import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
+import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
+
+const makeFw = (overrides: Partial<ScoringFramework> = {}): ScoringFramework => ({
+  id: 'fw-1',
+  name: 'Standard',
+  status: 'Active',
+  createdAt: '',
+  createdBy: '',
+  weights: {},
+  ...overrides,
+});
 
 describe('ConfigurationsPageComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ConfigurationsPageComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ScoringFrameworksService,
+          useValue: {
+            frameworks: signal([]),
+            loading: signal(false),
+            add: vi.fn().mockResolvedValue(undefined),
+            activate: vi.fn().mockResolvedValue(undefined),
+            deactivate: vi.fn().mockResolvedValue(undefined),
+            delete: vi.fn().mockResolvedValue(undefined),
+            load: vi.fn(),
+          },
+        },
+      ],
     });
   });
 
@@ -123,5 +151,188 @@ describe('ConfigurationsPageComponent', () => {
     fixture.detectChanges();
     expect(component.openMenuId()).toBeNull();
     outsideEl.remove();
+  });
+
+  // ─── onSearch ─────────────────────────────────────────────────────────────
+
+  it('onSearch() updates searchQuery and resets pagination', () => {
+    const { component } = create();
+    component.onSearch('Std');
+    expect(component.searchQuery()).toBe('Std');
+  });
+
+  // ─── onStatusFilter ───────────────────────────────────────────────────────
+
+  it('onStatusFilter() updates selectedStatus and resets pagination', () => {
+    const { component } = create();
+    component.onStatusFilter('Active');
+    expect(component.selectedStatus()).toBe('Active');
+  });
+
+  // ─── toggleMenu / closeMenu ───────────────────────────────────────────────
+
+  it('toggleMenu() opens the menu for an id', () => {
+    const { component } = create();
+    component.toggleMenu('fw-1');
+    expect(component.openMenuId()).toBe('fw-1');
+  });
+
+  it('toggleMenu() closes the menu when called with the same id', () => {
+    const { component } = create();
+    component.openMenuId.set('fw-1');
+    component.toggleMenu('fw-1');
+    expect(component.openMenuId()).toBeNull();
+  });
+
+  it('closeMenu() sets openMenuId to null', () => {
+    const { component } = create();
+    component.openMenuId.set('fw-1');
+    component.closeMenu();
+    expect(component.openMenuId()).toBeNull();
+  });
+
+  // ─── hasFrameworks / filteredFrameworks ───────────────────────────────────
+
+  it('hasFrameworks() returns false when no frameworks', () => {
+    const { component } = create();
+    expect(component.hasFrameworks()).toBe(false);
+  });
+
+  it('filteredFrameworks() filters by search query (case insensitive)', () => {
+    TestBed.resetTestingModule();
+    const fw1 = makeFw({ id: 'fw-1', name: 'Standard' });
+    const fw2 = makeFw({ id: 'fw-2', name: 'Custom' });
+    TestBed.configureTestingModule({
+      imports: [ConfigurationsPageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ScoringFrameworksService,
+          useValue: {
+            frameworks: signal([fw1, fw2]),
+            loading: signal(false),
+            add: vi.fn(),
+            activate: vi.fn(),
+            deactivate: vi.fn(),
+            delete: vi.fn(),
+            load: vi.fn(),
+          },
+        },
+      ],
+    });
+    const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
+    fixture2.detectChanges();
+    const comp2 = fixture2.componentInstance as unknown as PageInternals;
+    comp2.onSearch('custom');
+    expect(comp2.filteredFrameworks()).toHaveLength(1);
+    expect(comp2.filteredFrameworks()[0]?.name).toBe('Custom');
+  });
+
+  it('filteredFrameworks() filters by status', () => {
+    TestBed.resetTestingModule();
+    const fw1 = makeFw({ id: 'fw-1', name: 'Std', status: 'Active' });
+    const fw2 = makeFw({ id: 'fw-2', name: 'Old', status: 'Deactivated' });
+    TestBed.configureTestingModule({
+      imports: [ConfigurationsPageComponent],
+      providers: [
+        provideRouter([]),
+        {
+          provide: ScoringFrameworksService,
+          useValue: {
+            frameworks: signal([fw1, fw2]),
+            loading: signal(false),
+            add: vi.fn(),
+            activate: vi.fn(),
+            deactivate: vi.fn(),
+            delete: vi.fn(),
+            load: vi.fn(),
+          },
+        },
+      ],
+    });
+    const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
+    fixture2.detectChanges();
+    const comp2 = fixture2.componentInstance as unknown as PageInternals;
+    comp2.onStatusFilter('Active');
+    expect(comp2.filteredFrameworks()).toHaveLength(1);
+    expect(comp2.filteredFrameworks()[0]?.status).toBe('Active');
+  });
+
+  // ─── rowActions ───────────────────────────────────────────────────────────
+
+  it('rowActions View handler sets viewingFramework', () => {
+    const { component } = create();
+    const fw = makeFw();
+    const viewAction = component.rowActions.find((a) => a.label === 'View')!;
+    viewAction.handler(fw);
+    expect(component.viewingFramework()).toBe(fw);
+  });
+
+  it('rowActions Delete handler sets pendingDeleteId', () => {
+    const { component } = create();
+    const fw = makeFw();
+    const deleteAction = component.rowActions.find((a) => a.label === 'Delete')!;
+    deleteAction.handler(fw);
+    expect(component.pendingDeleteId()).toBe('fw-1');
+  });
+
+  it('rowActions Activate show() returns true only for Deactivated', () => {
+    const { component } = create();
+    const action = component.rowActions.find((a) => a.label === 'Activate')!;
+    expect(action.show?.(makeFw({ status: 'Deactivated' }))).toBe(true);
+    expect(action.show?.(makeFw({ status: 'Active' }))).toBe(false);
+  });
+
+  it('rowActions Deactivate show() returns true only for Active', () => {
+    const { component } = create();
+    const action = component.rowActions.find((a) => a.label === 'Deactivate')!;
+    expect(action.show?.(makeFw({ status: 'Active' }))).toBe(true);
+    expect(action.show?.(makeFw({ status: 'Deactivated' }))).toBe(false);
+  });
+
+  it('rowActions Activate handler calls frameworksService.activate', () => {
+    TestBed.resetTestingModule();
+    const mockService: { activate: ReturnType<typeof vi.fn> } = {
+      activate: vi.fn().mockResolvedValue(undefined),
+      deactivate: vi.fn(),
+      delete: vi.fn(),
+      frameworks: signal([]),
+      loading: signal(false),
+      add: vi.fn(),
+      load: vi.fn(),
+    } as never;
+    TestBed.configureTestingModule({
+      imports: [ConfigurationsPageComponent],
+      providers: [provideRouter([]), { provide: ScoringFrameworksService, useValue: mockService }],
+    });
+    const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
+    fixture2.detectChanges();
+    const comp2 = fixture2.componentInstance as unknown as PageInternals;
+    const action = comp2.rowActions.find((a) => a.label === 'Activate')!;
+    action.handler(makeFw({ status: 'Deactivated' }));
+    expect(mockService.activate).toHaveBeenCalledWith('fw-1');
+  });
+
+  it('rowActions Deactivate handler calls frameworksService.deactivate', () => {
+    TestBed.resetTestingModule();
+    const mockService: { deactivate: ReturnType<typeof vi.fn> } = {
+      activate: vi.fn(),
+      deactivate: vi.fn().mockResolvedValue(undefined),
+      delete: vi.fn(),
+      frameworks: signal([]),
+      loading: signal(false),
+      add: vi.fn(),
+      load: vi.fn(),
+    } as never;
+    TestBed.configureTestingModule({
+      imports: [ConfigurationsPageComponent],
+      providers: [provideRouter([]), { provide: ScoringFrameworksService, useValue: mockService }],
+    });
+    const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
+    fixture2.detectChanges();
+    const comp2 = fixture2.componentInstance as unknown as PageInternals;
+    const action = comp2.rowActions.find((a) => a.label === 'Deactivate')!;
+    action.handler(makeFw({ status: 'Active' }));
+    expect(mockService.deactivate).toHaveBeenCalledWith('fw-1');
   });
 });

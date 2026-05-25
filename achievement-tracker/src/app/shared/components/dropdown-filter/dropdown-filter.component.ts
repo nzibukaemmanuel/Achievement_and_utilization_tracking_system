@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, model, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  inject,
+  input,
+  model,
+  signal,
+} from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { FilterOption } from '@shared/types/filter-option';
 
@@ -16,25 +25,32 @@ export type { FilterOption };
 export class DropdownFilterComponent {
   public readonly options = input.required<FilterOption[]>();
   public readonly placeholder = input<string>('Filter');
+  public readonly width = input<string>('w-full sm:w-40');
   public readonly selectedValue = model<string>('');
 
   protected readonly dropdownOpen = signal(false);
 
   protected readonly selectedLabel = computed(() => {
+    if (!this.selectedValue()) return this.placeholder();
     return (
       this.options().find((o) => o.value === this.selectedValue())?.label ?? this.placeholder()
     );
   });
 
+  private readonly elementRef = inject(ElementRef);
+
   protected onDocumentClick(target: EventTarget | null): void {
-    const container = document.querySelector('[data-dropdown="filter"]');
-    if (container && target instanceof Node && !container.contains(target)) {
+    if (target instanceof Node && !this.elementRef.nativeElement.contains(target)) {
       this.dropdownOpen.set(false);
     }
   }
 
   protected toggleDropdown(): void {
     this.dropdownOpen.update((open) => !open);
+  }
+
+  protected closeDropdown(): void {
+    this.dropdownOpen.set(false);
   }
 
   protected selectOption(optionValue: string): void {

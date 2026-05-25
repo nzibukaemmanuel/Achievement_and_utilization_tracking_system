@@ -1,3 +1,5 @@
+export type ResourcePageTab = 'projects' | 'clock-it' | 'employees';
+
 export type ResourceStatus = 'Active' | 'On Leave' | 'Inactive';
 
 export type ResourceRole =

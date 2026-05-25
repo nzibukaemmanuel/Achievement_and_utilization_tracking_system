@@ -1,6 +1,6 @@
 import { AvailableMetric, PerformanceMetric } from '@configurations/types/metric.types';
 
-export const DEFAULT_METRIC_WEIGHT = 0.08;
+export const DEFAULT_METRIC_WEIGHT = 0;
 
 export const SEED_METRICS: readonly Readonly<PerformanceMetric>[] = [
   { id: 'pi-objectives', name: 'PI Objectives', weight: DEFAULT_METRIC_WEIGHT },
