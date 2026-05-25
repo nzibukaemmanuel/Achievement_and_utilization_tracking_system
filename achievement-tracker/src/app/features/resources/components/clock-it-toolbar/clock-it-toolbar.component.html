@@ -1,0 +1,28 @@
+<div class="flex items-center gap-4">
+  <auts-search-bar
+    placeholder="Search by employee name"
+    [value]="searchQuery()"
+    (searchChange)="searchChange.emit($event)"
+    class="w-96"
+  />
+
+  <auts-dropdown-filter
+    [options]="projectFilterOptions()"
+    placeholder="All projects"
+    [selectedValue]="selectedProjectFilter()"
+    (selectedValueChange)="projectFilterChange.emit($event)"
+  />
+
+  <auts-date-picker
+    placeholder="Select period"
+    [selectedDate]="selectedPickerDate()"
+    (selectedDateChange)="onDateSelected($event)"
+  />
+
+  <div class="ml-auto flex shrink-0 items-center gap-2">
+    <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+    <span class="font-inter text-sm font-medium text-brandDarkBlue">
+      Last synced: {{ lastSyncedDate() }}
+    </span>
+  </div>
+</div>

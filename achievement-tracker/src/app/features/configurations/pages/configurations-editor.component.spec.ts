@@ -193,4 +193,21 @@ describe('ConfigurationsEditorComponent', () => {
     expect(c.hasAttemptedSave()).toBe(false);
     expect(c.offendingMetricId()).toBeNull();
   });
+
+  it('confirmDelete() deletes the pending metric and clears pendingDeleteId', () => {
+    const { componentInstance: c } = create();
+    c.pendingDeleteId.set('pi-objectives');
+    c.confirmDelete();
+    expect(c.pendingDeleteId()).toBeNull();
+    const ids = c.metrics().map((m: PerformanceMetric) => m.id);
+    expect(ids).not.toContain('pi-objectives');
+  });
+
+  it('confirmDelete() does nothing when pendingDeleteId is null', () => {
+    const { componentInstance: c } = create();
+    const countBefore = c.metrics().length;
+    c.pendingDeleteId.set(null);
+    c.confirmDelete();
+    expect(c.metrics().length).toBe(countBefore);
+  });
 });

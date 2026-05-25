@@ -1,15 +1,14 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, switchMap, throwError } from 'rxjs';
-import { AppConfigService } from '@core/services/app-config.service';
+import { environment } from '@environments/environment';
 import { AuthService } from '@core/services/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
-  const config = inject(AppConfigService);
   const auth = inject(AuthService);
 
   // Avoid sending app tokens back to the SSO server.
-  if (req.url.startsWith(config.ssoBaseUrl)) {
+  if (req.url.startsWith(environment.ssoBaseUrl)) {
     return next(req);
   }
 

@@ -5,17 +5,20 @@ import { GET_CURRENT_USER, type GetCurrentUserResponse } from '@core/graphql/use
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
-  public readonly fullName: Signal<string>;
-  public readonly role: Signal<string>;
-
   private readonly _fullName = signal('');
   private readonly _role = signal('');
   private readonly apollo = inject(Apollo);
 
   constructor() {
-    this.fullName = this._fullName.asReadonly();
-    this.role = this._role.asReadonly();
     this.loadCurrentUser();
+  }
+
+  public get fullName(): Signal<string> {
+    return this._fullName.asReadonly();
+  }
+
+  public get role(): Signal<string> {
+    return this._role.asReadonly();
   }
 
   private loadCurrentUser(): void {

@@ -1,0 +1,54 @@
+<auts-modal
+  title="Create new PI"
+  confirmLabel="Save"
+  (confirmed)="onSave()"
+  (cancelled)="onCancel()"
+>
+  <!-- Content group: subtitle + fields -->
+  <div class="flex flex-col gap-4">
+    <p class="font-inter text-base text-brandDarkBlue-400">Fill in the details to add a new PI</p>
+
+    <!-- Fields -->
+    <div class="flex flex-col gap-3">
+      <!-- PI name -->
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">PI name</p>
+        <input
+          type="text"
+          [ngModel]="nameValue()"
+          (ngModelChange)="nameValue.set($event)"
+          placeholder="PI-26.1"
+          class="flex h-11 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
+        />
+        @if (nameError()) {
+          <p class="font-inter text-sm text-red-500">{{ nameError() }}</p>
+        } @else {
+          <p class="font-inter text-sm text-brandDarkBlue-400">
+            Enter a clear descriptive name for the PI
+          </p>
+        }
+      </div>
+
+      <!-- PI period -->
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
+        <auts-date-picker
+          placeholder="Jan-April"
+          [selectedDate]="startDate()"
+          (selectedDateChange)="onStartDateChange($event)"
+        />
+      </div>
+
+      <!-- Scoring framework -->
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">Scoring framework</p>
+        <auts-dropdown-filter
+          [options]="scoringFrameworks()"
+          placeholder="Select framework"
+          width="w-full"
+          [(selectedValue)]="selectedFramework"
+        />
+      </div>
+    </div>
+  </div>
+</auts-modal>

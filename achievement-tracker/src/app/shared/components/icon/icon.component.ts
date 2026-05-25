@@ -19,7 +19,12 @@ export type IconName =
   | 'trash-2'
   | 'blocks'
   | 'info'
-  | 'log-out';
+  | 'log-out'
+  | 'refresh-cw'
+  | 'calendar'
+  | 'calendar-days'
+  | 'arrow-right'
+  | 'upload';
 
 @Component({
   selector: 'auts-icon',

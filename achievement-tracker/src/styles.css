@@ -2,7 +2,6 @@
 @import 'tailwindcss';
 
 @layer base {
-  /* White viewport scrollbar. */
   :root {
     scrollbar-color: #ffffff transparent;
     scrollbar-width: thin;
@@ -21,20 +20,17 @@
     border-radius: 9999px;
   }
 
-  /* Tailwind v4 ships button { cursor: default } — restore pointer for actual buttons. */
   button:not(:disabled),
   [role='button']:not(:disabled),
   a[href] {
     cursor: pointer;
   }
 
-  /* Disabled controls signal "not interactive" through cursor. */
   button:disabled,
   [aria-disabled='true'] {
     cursor: not-allowed;
   }
 
-  /* Respect users who prefer reduced motion — kill non-essential transitions. */
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -213,7 +209,7 @@
 
   --border-width-3: 3px;
 
-  /* Clock-IT illustration layer tokens — pixel-perfect Figma coordinates, not 4px multiples */
+  /* Clock-IT illustration layer tokens — pixel-perfect Figma coordinates,not 4px multiples */
   --spacing-ci-3-5: 3.5px;
   --spacing-ci-11: 11px;
   --spacing-ci-18: 18px;

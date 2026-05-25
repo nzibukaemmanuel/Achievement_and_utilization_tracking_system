@@ -1,4 +1,5 @@
 export * from './add-modal/add-modal.component';
+export * from './modal/modal.component';
 export * from './breadcrumb/breadcrumb.component';
 export * from './button/button.component';
 export * from './coming-soon/coming-soon.component';

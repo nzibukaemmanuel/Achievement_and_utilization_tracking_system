@@ -11,6 +11,9 @@
 npm-debug.log
 yarn-error.log
 
+# Yarn
+.yarn/install-state.gz
+
 # IDEs and editors
 .idea/
 .project
