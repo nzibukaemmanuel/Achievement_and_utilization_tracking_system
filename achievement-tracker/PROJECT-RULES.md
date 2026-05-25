@@ -15,9 +15,9 @@ src/app/
 
 ### Rules
 
-* Features own their business logic.
-* Shared contains reusable UI and utilities.
-* Core contains app-wide infrastructure.
+- Features own their business logic.
+- Shared contains reusable UI and utilities.
+- Core contains app-wide infrastructure.
 
 ## TESTING STRUCTURE RULE
 
@@ -35,20 +35,20 @@ output/event emission test (if outputs exist)
 
 Pages must ONLY contain:
 
-* page orchestration
-* state handling
-* routing logic
-* component composition
+- page orchestration
+- state handling
+- routing logic
+- component composition
 
 Pages must NOT contain:
 
-* huge inline arrays
-* large interfaces/types
-* SVG markup
-* reusable UI blocks
-* mock datasets
-* formatting utilities
-* complex table configs
+- huge inline arrays
+- large interfaces/types
+- SVG markup
+- reusable UI blocks
+- mock datasets
+- formatting utilities
+- complex table configs
 
 Extract them properly.
 
@@ -60,12 +60,12 @@ Extract them properly.
 
 Move all:
 
-* interfaces
-* union types
-* enums
-* DTOs
-* table row typings
-* API response typings
+- interfaces
+- union types
+- enums
+- DTOs
+- table row typings
+- API response typings
 
 Example:
 
@@ -81,13 +81,13 @@ Do NOT leave large type definitions inside components.
 
 Move all:
 
-* mock data
-* table seed data
-* dropdown options
-* navigation configs
-* chart data
-* static arrays
-* dummy responses
+- mock data
+- table seed data
+- dropdown options
+- navigation configs
+- chart data
+- static arrays
+- dummy responses
 
 Example:
 
@@ -103,16 +103,16 @@ If UI can be reused more than once, extract it.
 
 Examples:
 
-* filters
-* tables
-* cards
-* modals
-* badges
-* tabs
-* empty states
-* loaders
-* pagination
-* search bars
+- filters
+- tables
+- cards
+- modals
+- badges
+- tabs
+- empty states
+- loaders
+- pagination
+- search bars
 
 Never duplicate reusable UI across features.
 
@@ -122,9 +122,9 @@ Never duplicate reusable UI across features.
 
 ### NEVER use
 
-* Lucide Angular
-* inline SVG
-* icon libraries
+- Lucide Angular
+- inline SVG
+- icon libraries
 
 ### ALWAYS use
 
@@ -153,9 +153,7 @@ Do NOT use arbitrary values unless absolutely unavoidable.
 Forbidden examples:
 
 ```html
-class="w-[37px]"
-class="mt-[13px]"
-class="text-[15px]"
+class="w-[37px]" class="mt-[13px]" class="text-[15px]"
 ```
 
 ### Preferred
@@ -163,24 +161,22 @@ class="text-[15px]"
 Use Tailwind design tokens:
 
 ```html
-class="w-10"
-class="mt-3"
-class="text-sm"
+class="w-10" class="mt-3" class="text-sm"
 ```
 
 ### Spacing Consistency
 
 Use spacing scale consistently:
 
-* 2
-* 4
-* 6
-* 8
-* 10
-* 12
-* 16
-* 20
-* 24
+- 2
+- 4
+- 6
+- 8
+- 10
+- 12
+- 16
+- 20
+- 24
 
 Avoid random spacing values.
 
@@ -202,8 +198,8 @@ src/styles.css
 
 Component generation should only create:
 
-* `.ts`
-* `.html`
+- `.ts`
+- `.html`
 
 No `.css` or `.scss` files.
 
@@ -213,7 +209,7 @@ No `.css` or `.scss` files.
 
 All variables and functions MUST be explicitly descriptive:
 
- Variables must describe purpose (e.g., selectedFrameworkId, filteredUsersList)
+Variables must describe purpose (e.g., selectedFrameworkId, filteredUsersList)
 -Functions must describe actions (e.g., loadUsers(), handleDeleteClick(), calculateScore())
 
 Avoid generic names like:
@@ -253,11 +249,11 @@ Extract reusable sections into components.
 
 Examples:
 
-* table toolbar
-* filter groups
-* statistics cards
-* modal content
-* action menus
+- table toolbar
+- filter groups
+- statistics cards
+- modal content
+- action menus
 
 Avoid massive HTML files.
 
@@ -270,7 +266,7 @@ Avoid massive HTML files.
 Preferred:
 
 ```ts
-standalone: true
+standalone: true;
 ```
 
 ### Prefer signals when appropriate
@@ -337,16 +333,16 @@ Always prefer reuse over duplication.
 
 When generating pages or components:
 
-* extract reusable parts
-* extract data
-* extract types
-* use clean naming
-* avoid giant files
-* avoid inline SVG
-* avoid arbitrary Tailwind values
-* use shared components
-* keep templates maintainable
-* follow feature-based architecture
+- extract reusable parts
+- extract data
+- extract types
+- use clean naming
+- avoid giant files
+- avoid inline SVG
+- avoid arbitrary Tailwind values
+- use shared components
+- keep templates maintainable
+- follow feature-based architecture
 
 Do not generate quick one-file solutions.
 Generate scalable Angular code suitable for enterprise frontend applications.

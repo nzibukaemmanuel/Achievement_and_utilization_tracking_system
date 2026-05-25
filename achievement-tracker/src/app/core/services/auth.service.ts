@@ -14,6 +14,7 @@ const SSO_REFRESH_TOKEN_PATH = '/refresh-token';
 const COOKIE_APP_TOKEN = 'app-token';
 const COOKIE_LOGIN_HINT = 'login-hint';
 const COOKIE_REFRESH_TOKEN = 'ms-refresh-token';
+const POST_LOGOUT_KEY = 'post-logout';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -67,6 +68,11 @@ export class AuthService {
   public async initializeAuth(): Promise<void> {
     if (this.isAuthenticated) return;
 
+    if (localStorage.getItem(POST_LOGOUT_KEY)) {
+      localStorage.removeItem(POST_LOGOUT_KEY);
+      return;
+    }
+
     const response = await firstValueFrom(this.fetchToken().pipe(catchError(() => of(null))));
     if (response && this.tryStoreTokens(response)) return;
 
@@ -79,6 +85,7 @@ export class AuthService {
     const redirectUrl = options?.redirectUrl ?? `${globalThis.location.origin}/`;
 
     this.clearAuth();
+    localStorage.setItem(POST_LOGOUT_KEY, '1');
 
     const url = new URL(`${this.config.ssoBaseUrl}${SSO_LOGOUT_PATH}`);
     if (loginHint) url.searchParams.set('login-hint', loginHint);
