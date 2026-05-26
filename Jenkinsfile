@@ -522,11 +522,15 @@ export CERTBOT_EMAIL='${certbotEmail}'
                                       accessKeyVariable: 'AWS_ACCESS_KEY_ID',
                                       secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
 
-                        def baseUrl = sh(
+                        def rawUrl = sh(
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_url --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true).trim()
 
-                        echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl}..."
+                        // SSM may store a comma-separated list (e.g. for CORS allowlists).
+                        // The first entry is the public URL we smoke-test against.
+                        def baseUrl = rawUrl.split(',')[0].trim()
+
+                        echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl} (from: ${rawUrl})..."
 
                         retry(10) {
                             timeout(time: 5, unit: 'MINUTES') {
