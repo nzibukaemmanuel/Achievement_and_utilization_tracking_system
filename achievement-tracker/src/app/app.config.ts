@@ -16,19 +16,19 @@ import { apolloClient } from '@core/utils/apollo.client';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter( routes ),
-    provideHttpClient( withFetch(), withInterceptors( [ authInterceptor ] ) ),
-    provideApollo( apolloClient ),
-    provideAppInitializer( () => {
-      const auth = inject( AuthService );
-      const router = inject( Router );
-      return ( async () => {
+    provideRouter(routes),
+    provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    provideApollo(apolloClient),
+    provideAppInitializer(() => {
+      const auth = inject(AuthService);
+      const router = inject(Router);
+      return (async () => {
         try {
           await auth.initializeAuth();
         } catch {
-          await router.navigateByUrl( '/error' );
+          await router.navigateByUrl('/error');
         }
-      } )();
-    } ),
+      })();
+    }),
   ],
 };
