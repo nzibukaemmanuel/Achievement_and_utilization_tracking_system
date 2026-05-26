@@ -23,7 +23,7 @@ import {
 } from '@configurations/data/scoring-framework-table.data';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { ViewFrameworkModalComponent } from '@configurations/components/view-framework-modal/view-framework-modal.component';
-import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
 import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';

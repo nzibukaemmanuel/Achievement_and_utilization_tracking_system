@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
 import { roundWeight } from '@shared/utils/math.utils';
 
 @Component({

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
 import { ViewFrameworkModalComponent } from './view-framework-modal.component';
 import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
 

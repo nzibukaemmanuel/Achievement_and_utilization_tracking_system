@@ -2,7 +2,7 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
-import { ToastService } from '@core/services/toast.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import {
   GET_SCORING_FRAMEWORKS,
   CREATE_SCORING_FRAMEWORK,

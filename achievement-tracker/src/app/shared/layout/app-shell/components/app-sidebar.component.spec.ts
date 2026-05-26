@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { SidebarUiService } from '@core/services/sidebar-ui.service';
+import { SidebarUiService } from '@core/services/sidebar-ui/sidebar-ui.service';
 import { AppSidebarComponent } from './app-sidebar.component';
 
 describe('AppSidebarComponent', () => {

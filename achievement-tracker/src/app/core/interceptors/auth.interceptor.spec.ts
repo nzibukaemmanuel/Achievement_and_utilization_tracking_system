@@ -8,7 +8,7 @@ import {
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { of } from 'rxjs';
 import { environment } from '@environments/environment';
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '@core/services/auth/auth.service';
 import { authInterceptor } from './auth.interceptor';
 
 const SSO_BASE = environment.ssoBaseUrl;

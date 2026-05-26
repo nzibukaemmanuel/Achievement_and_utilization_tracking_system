@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ToastService } from '@core/services/toast.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import { AppErrorHandler } from './app-error-handler';
 
 describe('AppErrorHandler', () => {

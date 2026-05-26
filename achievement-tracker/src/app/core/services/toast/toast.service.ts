@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { Toast, ToastVariant } from '../types/toast.types';
+import { Toast, ToastVariant } from '../../types/toast.types';
 
 const AUTO_DISMISS_MS = 4000;
 

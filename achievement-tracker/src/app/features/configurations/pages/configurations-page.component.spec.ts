@@ -9,7 +9,7 @@ import {
   FilterInternals,
   PageInternals,
 } from '@configurations/types/configurations-page.test-types';
-import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
 
 const makeFw = (overrides: Partial<ScoringFramework> = {}): ScoringFramework => ({

@@ -12,7 +12,7 @@ import { InMemoryCache } from '@apollo/client/core';
 
 import { routes } from './app.routes';
 import { environment } from '@environments/environment';
-import { AuthService } from '@core/services/auth.service';
+import { AuthService } from '@core/services/auth/auth.service';
 import { authInterceptor } from '@core/interceptors/auth.interceptor';
 
 export const appConfig: ApplicationConfig = {

@@ -2,12 +2,11 @@ import {
   ChangeDetectionStrategy,
   Component,
   HostListener,
+  Signal,
   computed,
   inject,
   signal,
 } from '@angular/core';
-import { Apollo } from 'apollo-angular';
-import { firstValueFrom } from 'rxjs';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import {
@@ -21,26 +20,11 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
 import { GlobalMetric } from '@configurations/types/global-metric.types';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
-import { ToastService } from '@core/services/toast.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { usePagination } from '@shared/utils/pagination.utils';
 import { validateMetricName } from '@shared/utils/validators.utils';
-import {
-  GET_ALL_PERFORMANCE_METRICS,
-  CREATE_PERFORMANCE_METRIC,
-  UPDATE_PERFORMANCE_METRIC,
-  DEACTIVATE_PERFORMANCE_METRIC,
-} from '@configurations/graphql/performance-metrics.operations';
-import {
-  type GetAllPerformanceMetricsResponse,
-  type CreatePerformanceMetricResponse,
-  type UpdatePerformanceMetricResponse,
-  type DeactivatePerformanceMetricResponse,
-  type CreatePerformanceMetricVars,
-  type UpdatePerformanceMetricVars,
-  type DeactivatePerformanceMetricVars,
-} from '@configurations/types/performance-metrics.models';
+import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 
 @Component({
   selector: 'auts-global-metrics-page',
@@ -59,8 +43,10 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class GlobalMetricsPageComponent {
-  protected readonly metrics = signal<GlobalMetric[]>([]);
-  protected readonly loading = signal(false);
+  protected readonly metrics: Signal<readonly GlobalMetric[]> =
+    inject(GlobalMetricsService).metrics;
+  protected readonly loading: Signal<boolean> = inject(GlobalMetricsService).loading;
+
   protected readonly searchQuery = signal('');
   protected readonly selectedStatus = signal('');
   protected readonly editingRowId = signal<string | null>(null);
@@ -111,13 +97,8 @@ export class GlobalMetricsPageComponent {
 
   protected readonly validateMetricName = validateMetricName;
 
-  private readonly apollo = inject(Apollo);
-  private readonly availableMetricsService = inject(AvailableMetricsService);
+  private readonly globalMetricsService = inject(GlobalMetricsService);
   private readonly toast = inject(ToastService);
-
-  constructor() {
-    this.loadMetrics();
-  }
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
@@ -142,19 +123,8 @@ export class GlobalMetricsPageComponent {
 
   protected async onAddMetric(name: string): Promise<void> {
     try {
-      const result = await firstValueFrom(
-        this.apollo.mutate<CreatePerformanceMetricResponse, CreatePerformanceMetricVars>({
-          mutation: CREATE_PERFORMANCE_METRIC,
-          variables: { input: { name } },
-        }),
-      );
-      const created = result.data?.createPerformanceMetric;
-      if (created) {
-        const metric = this.mapMetric(created);
-        this.metrics.update((list) => [...list, metric]);
-        this.availableMetricsService.add({ id: created.id, name: created.name });
-        this.toast.success('Metric created successfully');
-      }
+      await this.globalMetricsService.add(name);
+      this.toast.success('Metric created successfully');
     } catch {
       this.toast.error('Failed to create metric.');
     } finally {
@@ -168,16 +138,7 @@ export class GlobalMetricsPageComponent {
     const metric = this.metrics().find((m) => m.id === id);
     if (!metric) return;
     try {
-      const result = await firstValueFrom(
-        this.apollo.mutate<UpdatePerformanceMetricResponse, UpdatePerformanceMetricVars>({
-          mutation: UPDATE_PERFORMANCE_METRIC,
-          variables: { id, input: { name: metric.name } },
-        }),
-      );
-      if (result.data?.updatePerformanceMetric) {
-        const updated = this.mapMetric(result.data.updatePerformanceMetric);
-        this.metrics.update((list) => list.map((m) => (m.id === id ? updated : m)));
-      }
+      await this.globalMetricsService.update(id, metric.name);
       this.toast.success('Metric updated successfully');
     } catch {
       this.toast.error('Failed to update metric.');
@@ -187,7 +148,7 @@ export class GlobalMetricsPageComponent {
   }
 
   protected updateMetricName(id: string, value: string): void {
-    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, name: value } : m)));
+    this.globalMetricsService.updateLocalName(id, value);
   }
 
   protected toggleMenu(metricId: string): void {
@@ -198,45 +159,11 @@ export class GlobalMetricsPageComponent {
     this.openMenuId.set(null);
   }
 
-  private loadMetrics(): void {
-    this.loading.set(true);
-    firstValueFrom(
-      this.apollo.query<GetAllPerformanceMetricsResponse>({
-        query: GET_ALL_PERFORMANCE_METRICS,
-      }),
-    )
-      .then(({ data }) => {
-        if (!data) return;
-        this.metrics.set(data.allPerformanceMetrics.content.map(this.mapMetric));
-      })
-      .catch(() => {
-        this.toast.error('Failed to load metrics.');
-      })
-      .finally(() => this.loading.set(false));
-  }
-
   private async deactivateMetric(id: string): Promise<void> {
     try {
-      const result = await firstValueFrom(
-        this.apollo.mutate<DeactivatePerformanceMetricResponse, DeactivatePerformanceMetricVars>({
-          mutation: DEACTIVATE_PERFORMANCE_METRIC,
-          variables: { id },
-        }),
-      );
-      if (result.data?.deactivatePerformanceMetric) {
-        const updated = this.mapMetric(result.data.deactivatePerformanceMetric);
-        this.metrics.update((list) => list.map((m) => (m.id === id ? updated : m)));
-      }
+      await this.globalMetricsService.deactivate(id);
     } catch {
       this.toast.error('Failed to deactivate metric.');
     }
-  }
-
-  private mapMetric(m: { id: string; name: string; isActive: boolean }): GlobalMetric {
-    return {
-      id: m.id,
-      name: m.name,
-      status: m.isActive ? 'Active' : 'Deactivated',
-    };
   }
 }

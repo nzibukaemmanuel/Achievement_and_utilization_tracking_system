@@ -8,10 +8,10 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
 import { FilterOption } from '@shared/types/filter-option';
 import { usePagination, PAGE_SIZE } from '@shared/utils/pagination.utils';
-import { ToastService } from '@core/services/toast.service';
-import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
+import { ToastService } from '@core/services/toast/toast.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
-import { PiService } from '@pi/services/pi.service';
+import { PiService } from '@core/services/pi/pi.service';
 import { Pi, CreatePiInput } from '@pi/types/pi.types';
 
 const PI_STATUS_LABELS: Record<string, string> = {

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
-import { ToastService } from '@core/services/toast.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import { ResourcesPageComponent } from './resources-page.component';
 
 const makeEmployee = (id = 'e-1', fullName = 'Alice Boateng') => ({

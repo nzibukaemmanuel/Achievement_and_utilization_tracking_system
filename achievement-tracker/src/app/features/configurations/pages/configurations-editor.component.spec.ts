@@ -4,8 +4,8 @@ import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { PerformanceMetric } from '../configurations.interfaces';
 import { ConfigurationsEditorComponent } from './configurations-editor.component';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
-import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { AVAILABLE_METRICS } from '@configurations/data/metrics.data';
 
 describe('ConfigurationsEditorComponent', () => {

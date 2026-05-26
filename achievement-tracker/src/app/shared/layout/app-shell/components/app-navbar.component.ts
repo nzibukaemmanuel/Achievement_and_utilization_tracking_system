@@ -7,8 +7,8 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { SidebarUiService } from '@core/services/sidebar-ui.service';
-import { AuthService } from '@core/services/auth.service';
+import { SidebarUiService } from '@core/services/sidebar-ui/sidebar-ui.service';
+import { AuthService } from '@core/services/auth/auth.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 
 @Component({

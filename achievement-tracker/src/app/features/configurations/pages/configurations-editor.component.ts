@@ -18,10 +18,10 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { MetricsTableComponent } from '@configurations/components/metrics-table/metrics-table.component';
 import { PerformanceMetric } from '@configurations/configurations.interfaces';
-import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
 import { DEFAULT_METRIC_WEIGHT } from '@configurations/data/metrics.data';
-import { ToastService } from '@core/services/toast.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import { roundWeight } from '@shared/utils/math.utils';
 import { usePagination } from '@shared/utils/pagination.utils';
 import { validateFrameworkName } from '@shared/utils/validators.utils';

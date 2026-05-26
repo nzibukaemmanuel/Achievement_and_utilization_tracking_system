@@ -4,7 +4,7 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { Apollo } from 'apollo-angular';
 import { GlobalMetricsPageComponent } from './global-metrics-page.component';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
 import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
 import { signal } from '@angular/core';
 
@@ -288,7 +288,7 @@ describe('GlobalMetricsPageComponent', () => {
           useValue: { metrics: signal([]), add: vi.fn() },
         },
         {
-          provide: (await import('@core/services/toast.service')).ToastService,
+          provide: (await import('@core/services/toast/toast.service')).ToastService,
           useValue: mockToast,
         },
       ],
@@ -471,7 +471,7 @@ describe('GlobalMetricsPageComponent', () => {
           useValue: { metrics: signal([]), add: vi.fn() },
         },
         {
-          provide: (await import('@core/services/toast.service')).ToastService,
+          provide: (await import('@core/services/toast/toast.service')).ToastService,
           useValue: mockToast,
         },
       ],

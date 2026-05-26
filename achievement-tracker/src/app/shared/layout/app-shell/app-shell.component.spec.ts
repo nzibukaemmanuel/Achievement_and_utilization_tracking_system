@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
-import { SidebarUiService } from '@core/services/sidebar-ui.service';
-import { UserService } from '@core/services/user.service';
+import { SidebarUiService } from '@core/services/sidebar-ui/sidebar-ui.service';
+import { UserService } from '@core/services/user/user.service';
 import { AppShellComponent } from './app-shell.component';
 
 const mockUserService = {

@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { SidebarUiService } from '@core/services/sidebar-ui.service';
-import { AuthService } from '@core/services/auth.service';
+import { SidebarUiService } from '@core/services/sidebar-ui/sidebar-ui.service';
+import { AuthService } from '@core/services/auth/auth.service';
 import { AppNavbarComponent } from './app-navbar.component';
 
 describe('AppNavbarComponent', () => {
