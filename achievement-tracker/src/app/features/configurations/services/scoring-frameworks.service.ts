@@ -8,6 +8,8 @@ import {
   CREATE_SCORING_FRAMEWORK,
   UPDATE_SCORING_FRAMEWORK,
   DELETE_SCORING_FRAMEWORK,
+} from '@configurations/graphql/scoring-frameworks.operations';
+import {
   type GetScoringFrameworksResponse,
   type CreateScoringFrameworkResponse,
   type UpdateScoringFrameworkResponse,
@@ -16,7 +18,7 @@ import {
   type UpdateScoringFrameworkVars,
   type DeleteScoringFrameworkVars,
   type GqlScoringFramework,
-} from '@configurations/graphql/scoring-frameworks.operations';
+} from '@configurations/types/scoring-framework.models';
 
 @Injectable({ providedIn: 'root' })
 export class ScoringFrameworksService {

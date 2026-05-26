@@ -2,10 +2,8 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { AvailableMetric } from '@configurations/types/metric.types';
-import {
-  GET_ALL_PERFORMANCE_METRICS,
-  type GetAllPerformanceMetricsResponse,
-} from '@configurations/graphql/performance-metrics.operations';
+import { type GetAllPerformanceMetricsResponse } from '@configurations/types/performance-metrics.models';
+import { GET_ALL_PERFORMANCE_METRICS } from '@configurations/graphql/performance-metrics.operations';
 
 @Injectable({ providedIn: 'root' })
 export class AvailableMetricsService {

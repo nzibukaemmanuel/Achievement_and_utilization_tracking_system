@@ -31,6 +31,8 @@ import {
   CREATE_PERFORMANCE_METRIC,
   UPDATE_PERFORMANCE_METRIC,
   DEACTIVATE_PERFORMANCE_METRIC,
+} from '@configurations/graphql/performance-metrics.operations';
+import {
   type GetAllPerformanceMetricsResponse,
   type CreatePerformanceMetricResponse,
   type UpdatePerformanceMetricResponse,
@@ -38,7 +40,7 @@ import {
   type CreatePerformanceMetricVars,
   type UpdatePerformanceMetricVars,
   type DeactivatePerformanceMetricVars,
-} from '@configurations/graphql/performance-metrics.operations';
+} from '@configurations/types/performance-metrics.models';
 
 @Component({
   selector: 'auts-global-metrics-page',

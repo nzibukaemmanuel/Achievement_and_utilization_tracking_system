@@ -10,9 +10,9 @@ import { FilterOption } from '@shared/types/filter-option';
 import { usePagination, PAGE_SIZE } from '@shared/utils/pagination.utils';
 import { ToastService } from '@core/services/toast.service';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
-import { CreatePiModalComponent } from '../components/create-pi-modal/create-pi-modal.component';
-import { PiService } from '../services/pi.service';
-import { Pi, CreatePiInput } from '../types/pi.types';
+import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
+import { PiService } from '@pi/services/pi.service';
+import { Pi, CreatePiInput } from '@pi/types/pi.types';
 
 const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',

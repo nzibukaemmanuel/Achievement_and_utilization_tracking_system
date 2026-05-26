@@ -8,6 +8,8 @@ import {
   CREATE_PI_PERIOD,
   UPDATE_PI_PERIOD,
   DELETE_PI_PERIOD,
+} from '@pi/graphql/pi.operations';
+import {
   type ListPiPeriodsResponse,
   type CreatePiPeriodResponse,
   type UpdatePiPeriodResponse,
@@ -18,8 +20,7 @@ import {
   type DeletePiPeriodVars,
   type GqlPiPeriod,
   type GqlPiStatus,
-} from '@pi/graphql/pi.operations';
-
+} from '@pi/types/pi.models';
 @Injectable({ providedIn: 'root' })
 export class PiService {
   public readonly piPeriods: Signal<Pi[]>;

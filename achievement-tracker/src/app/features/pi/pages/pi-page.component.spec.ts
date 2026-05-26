@@ -3,11 +3,11 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
-import { PiPageComponent } from './pi-page.component';
-import { PiService } from '../services/pi.service';
+import { PiPageComponent } from '@pi/pages/pi-page.component';
+import { PiService } from '@pi/services/pi.service';
 import { ScoringFrameworksService } from '@configurations/services/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast.service';
-import type { Pi } from '../types/pi.types';
+import type { Pi } from '@pi/types/pi.types';
 
 const makePi = (overrides: Partial<Pi> = {}): Pi => ({
   id: '1',

@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
 } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { CheckboxDropdownComponent } from '@shared/components/checkbox-dropdown/checkbox-dropdown.component';
@@ -73,17 +74,17 @@ export class ConfigurationsEditorComponent {
   private _metricsInitialized = false;
 
   constructor() {
-    effect(
-      () => {
-        const available = this.availableToAdd();
-        if (available.length > 0 && !this._metricsInitialized) {
+    effect(() => {
+      const available = this.availableToAdd();
+
+      if (available.length > 0 && !this._metricsInitialized) {
+        untracked(() => {
           this._metricsInitialized = true;
           this.metrics.set(available.map((m) => ({ ...m, weight: DEFAULT_METRIC_WEIGHT })));
           this.pagination.reset();
-        }
-      },
-      { allowSignalWrites: true },
-    );
+        });
+      }
+    });
   }
 
   public onMetricsApplied(ids: Set<string>): void {

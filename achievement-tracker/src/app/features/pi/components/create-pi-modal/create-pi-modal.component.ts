@@ -12,7 +12,7 @@ import { DatePickerComponent } from '@shared/components/date-picker/date-picker.
 import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
 import { ModalComponent } from '@shared/components/modal/modal.component';
 import { FilterOption } from '@shared/types/filter-option';
-import { CreatePiInput } from '../../types/pi.types';
+import { CreatePiInput } from '@pi/types/pi.types';
 
 @Component({
   selector: 'auts-create-pi-modal',
