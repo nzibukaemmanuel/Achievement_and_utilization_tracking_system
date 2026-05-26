@@ -12,14 +12,6 @@ export const GET_SCORING_FRAMEWORKS = gql`
           id
           fullName
         }
-        metricConfigurations {
-          id
-          metric {
-            id
-            name
-          }
-          weight
-        }
       }
       meta {
         totalElements

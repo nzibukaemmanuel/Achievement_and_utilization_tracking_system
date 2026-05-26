@@ -88,7 +88,6 @@ export const GET_EMPLOYEES = gql`
         id
         fullName
         seniorityLevel
-        isActive
       }
       meta {
         totalElements
@@ -179,7 +178,7 @@ export const GET_PI_PERIODS = gql`
         code
         startDate
         endDate
-        isActive
+        status
       }
       meta {
         totalElements
