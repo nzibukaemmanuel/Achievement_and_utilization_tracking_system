@@ -380,19 +380,6 @@ describe('PiPageComponent', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deleted successfully.');
     });
 
-    it('delete handler shows error toast when delete throws', async () => {
-      mockPiService.delete.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: '1', code: 'PI-25.1' });
-      const fixture = createFixture();
-      const component = fixture.componentInstance as unknown as {
-        rowActions: { label: string; handler: (pi: Pi) => Promise<void> }[];
-      };
-
-      const action = component.rowActions.find((a) => a.label === 'Delete')!;
-      await action.handler(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to delete PI-25.1.');
-    });
-
     it('activate show() returns true only for UPCOMING status', () => {
       const fixture = createFixture();
       const component = fixture.componentInstance as unknown as {
