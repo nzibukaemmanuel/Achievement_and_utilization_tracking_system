@@ -148,34 +148,49 @@ pipeline {
             steps {
                 script {
                     // 1. Branch naming convention
-                    def branchName   = env.CHANGE_BRANCH ?: env.BRANCH_NAME
+                    def branchName    = env.CHANGE_BRANCH ?: env.BRANCH_NAME
                     def branchPattern = /^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)\/.*/
-
                     if (!(branchName =~ /^(main|develop|staging)$/) && !(branchName =~ branchPattern)) {
                         error "Branch '${branchName}' does not follow naming convention. " +
                               "Expected: type/description  (e.g. feat/add-login, fix/header-alignment)"
                     }
-
                     // 2. Pull request validation
+                    // CHANGE_TITLE is no longer reliably populated by the Multibranch
+                    // plugin after recent updates — it now falls back to "PR-<number>".
+                    // Fetch the real title directly from the GitHub API instead.
                     if (env.CHANGE_ID) {
-                        echo "Validating PR title: ${env.CHANGE_TITLE}"
-                        def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
-                        if (!(env.CHANGE_TITLE =~ prTitlePattern)) {
-                            error "PR title does not follow Conventional Commits format. " +
-                                  "Expected: type(scope): description  (e.g. feat: add login page)"
-                        }
-
-                        echo "Validating individual commit messages in PR..."
                         withCredentials([usernamePassword(
                             credentialsId: 'caleb-github',
                             passwordVariable: 'GIT_PASSWORD',
                             usernameVariable: 'GIT_USERNAME'
                         )]) {
+                            // Derive org/repo from the remote URL, handling both
+                            // https://github.com/org/repo.git and git@github.com:org/repo.git
+                            def repoPath = sh(
+                                script: "git remote get-url origin | sed 's|.*github\\.com[/:]||' | sed 's|\\.git\$||'",
+                                returnStdout: true
+                            ).trim()
+                            def prTitle = sh(
+                                script: """
+                                    curl -sf \
+                                         -u "\$GIT_USERNAME:\$GIT_PASSWORD" \
+                                         -H "Accept: application/vnd.github+json" \
+                                         "https://api.github.com/repos/${repoPath}/pulls/${env.CHANGE_ID}" \
+                                    | python3 -c "import sys,json; print(json.load(sys.stdin)['title'])"
+                                """,
+                                returnStdout: true
+                            ).trim()
+                            echo "Validating PR title: ${prTitle}"
+                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
+                            if (!(prTitle =~ prTitlePattern)) {
+                                error "PR title does not follow Conventional Commits format. " +
+                                      "Expected: type(scope): description  (e.g. feat: add login page)"
+                            }
+                            echo "Validating individual commit messages in PR..."
                             sh 'bash ci/scripts/validate-commits.sh'
                         }
                     }
                 }
-
                 sh 'bash ci/scripts/precommit.sh'
             }
         }
@@ -522,11 +537,15 @@ export CERTBOT_EMAIL='${certbotEmail}'
                                       accessKeyVariable: 'AWS_ACCESS_KEY_ID',
                                       secretKeyVariable: 'AWS_SECRET_ACCESS_KEY']]) {
 
-                        def baseUrl = sh(
+                        def rawUrl = sh(
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_url --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true).trim()
 
-                        echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl}..."
+                        // SSM may store a comma-separated list (e.g. for CORS allowlists).
+                        // The first entry is the public URL we smoke-test against.
+                        def baseUrl = rawUrl.split(',')[0].trim()
+
+                        echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl} (from: ${rawUrl})..."
 
                         retry(10) {
                             timeout(time: 5, unit: 'MINUTES') {

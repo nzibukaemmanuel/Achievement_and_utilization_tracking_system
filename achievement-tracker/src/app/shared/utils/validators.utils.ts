@@ -14,7 +14,7 @@ const LETTERS_NUMBERS = /^[a-zA-Z][a-zA-Z0-9\s]*$/;
 export function validateFrameworkName(name: string): string | null {
   const trimmed = name.trim();
   if (!trimmed) return 'Framework name is required.';
-  if (/^[0-9]/.test(trimmed)) return 'Framework name must start with a letter.';
+  if (/^\d/.test(trimmed)) return 'Framework name must start with a letter.';
   if (!LETTERS_NUMBERS.test(trimmed)) return 'Only letters, numbers, and spaces are allowed.';
   return null;
 }
