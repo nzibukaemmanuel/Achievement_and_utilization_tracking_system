@@ -42,7 +42,7 @@ import {
   type DeactivatePerformanceMetricVars,
 } from '@configurations/types/performance-metrics.models';
 
-@Component( {
+@Component({
   selector: 'auts-global-metrics-page',
   imports: [
     ButtonComponent,
@@ -57,27 +57,27 @@ import {
   ],
   templateUrl: './global-metrics-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-} )
+})
 export class GlobalMetricsPageComponent {
-  protected readonly metrics = signal<GlobalMetric[]>( [] );
-  protected readonly loading = signal( false );
-  protected readonly searchQuery = signal( '' );
-  protected readonly selectedStatus = signal( '' );
-  protected readonly editingRowId = signal<string | null>( null );
-  protected readonly openMenuId = signal<string | null>( null );
-  protected readonly showAddModal = signal( false );
+  protected readonly metrics = signal<GlobalMetric[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly searchQuery = signal('');
+  protected readonly selectedStatus = signal('');
+  protected readonly editingRowId = signal<string | null>(null);
+  protected readonly openMenuId = signal<string | null>(null);
+  protected readonly showAddModal = signal(false);
 
-  protected readonly filteredMetrics = computed( () => {
+  protected readonly filteredMetrics = computed(() => {
     const query = this.searchQuery().toLowerCase().trim();
     const status = this.selectedStatus();
-    return this.metrics().filter( ( m ) => {
-      const matchesSearch = !query || m.name.toLowerCase().includes( query );
+    return this.metrics().filter((m) => {
+      const matchesSearch = !query || m.name.toLowerCase().includes(query);
       const matchesStatus = !status || status === 'all' || m.status === status;
       return matchesSearch && matchesStatus;
-    } );
-  } );
+    });
+  });
 
-  protected readonly pagination = usePagination( this.filteredMetrics, 6 );
+  protected readonly pagination = usePagination(this.filteredMetrics, 6);
 
   protected readonly breadcrumbs: BreadcrumbItem[] = [
     { label: 'Configurations', routerLink: '/configurations' },
@@ -91,11 +91,11 @@ export class GlobalMetricsPageComponent {
   ] as const;
 
   protected readonly columns: TableColumn<GlobalMetric>[] = [
-    { header: 'Performance Metrics', cell: ( m ) => m.name, editable: true },
+    { header: 'Performance Metrics', cell: (m) => m.name, editable: true },
   ];
 
   protected readonly statusConfig: TableStatusConfig<GlobalMetric> = {
-    value: ( m ) => m.status,
+    value: (m) => m.status,
     activeValue: 'Active',
     activeClasses: 'border-green-200 bg-green-50 text-green-800',
     inactiveClasses: 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
@@ -104,135 +104,135 @@ export class GlobalMetricsPageComponent {
   protected readonly rowActions: TableRowAction<GlobalMetric>[] = [
     {
       label: 'Deactivate',
-      handler: ( m ) => this.deactivateMetric( m.id ),
-      show: ( m ) => m.status === 'Active',
+      handler: (m) => this.deactivateMetric(m.id),
+      show: (m) => m.status === 'Active',
     },
   ];
 
   protected readonly validateMetricName = validateMetricName;
 
-  private readonly apollo = inject( Apollo );
-  private readonly availableMetricsService = inject( AvailableMetricsService );
-  private readonly toast = inject( ToastService );
+  private readonly apollo = inject(Apollo);
+  private readonly availableMetricsService = inject(AvailableMetricsService);
+  private readonly toast = inject(ToastService);
 
   constructor() {
     this.loadMetrics();
   }
 
-  @HostListener( 'document:click', [ '$event' ] )
-  protected onDocumentClick( event: Event ): void {
-    if ( !( event.target as HTMLElement ).closest( '[data-dropdown]' ) ) {
-      this.openMenuId.set( null );
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+      this.openMenuId.set(null);
     }
   }
 
-  protected onSearch( value: string ): void {
-    this.searchQuery.set( value );
+  protected onSearch(value: string): void {
+    this.searchQuery.set(value);
     this.pagination.reset();
   }
 
-  protected onStatusFilter( value: string ): void {
-    this.selectedStatus.set( value );
+  protected onStatusFilter(value: string): void {
+    this.selectedStatus.set(value);
     this.pagination.reset();
   }
 
   protected createMetric(): void {
-    this.showAddModal.set( true );
+    this.showAddModal.set(true);
   }
 
-  protected async onAddMetric( name: string ): Promise<void> {
+  protected async onAddMetric(name: string): Promise<void> {
     try {
       const result = await firstValueFrom(
-        this.apollo.mutate<CreatePerformanceMetricResponse, CreatePerformanceMetricVars>( {
+        this.apollo.mutate<CreatePerformanceMetricResponse, CreatePerformanceMetricVars>({
           mutation: CREATE_PERFORMANCE_METRIC,
           variables: { input: { name } },
-        } ),
+        }),
       );
       const created = result.data?.createPerformanceMetric;
-      if ( created ) {
-        const metric = this.mapMetric( created );
-        this.metrics.update( ( list ) => [ ...list, metric ] );
-        this.availableMetricsService.add( { id: created.id, name: created.name } );
-        this.toast.success( 'Metric created successfully' );
+      if (created) {
+        const metric = this.mapMetric(created);
+        this.metrics.update((list) => [...list, metric]);
+        this.availableMetricsService.add({ id: created.id, name: created.name });
+        this.toast.success('Metric created successfully');
       }
     } catch {
-      this.toast.error( 'Failed to create metric.' );
+      this.toast.error('Failed to create metric.');
     } finally {
-      this.showAddModal.set( false );
+      this.showAddModal.set(false);
     }
   }
 
   protected async commitMetric(): Promise<void> {
     const id = this.editingRowId();
-    if ( !id ) return;
-    const metric = this.metrics().find( ( m ) => m.id === id );
-    if ( !metric ) return;
+    if (!id) return;
+    const metric = this.metrics().find((m) => m.id === id);
+    if (!metric) return;
     try {
       const result = await firstValueFrom(
-        this.apollo.mutate<UpdatePerformanceMetricResponse, UpdatePerformanceMetricVars>( {
+        this.apollo.mutate<UpdatePerformanceMetricResponse, UpdatePerformanceMetricVars>({
           mutation: UPDATE_PERFORMANCE_METRIC,
           variables: { id, input: { name: metric.name } },
-        } ),
+        }),
       );
-      if ( result.data?.updatePerformanceMetric ) {
-        const updated = this.mapMetric( result.data.updatePerformanceMetric );
-        this.metrics.update( ( list ) => list.map( ( m ) => ( m.id === id ? updated : m ) ) );
+      if (result.data?.updatePerformanceMetric) {
+        const updated = this.mapMetric(result.data.updatePerformanceMetric);
+        this.metrics.update((list) => list.map((m) => (m.id === id ? updated : m)));
       }
-      this.toast.success( 'Metric updated successfully' );
+      this.toast.success('Metric updated successfully');
     } catch {
-      this.toast.error( 'Failed to update metric.' );
+      this.toast.error('Failed to update metric.');
     } finally {
-      this.editingRowId.set( null );
+      this.editingRowId.set(null);
     }
   }
 
-  protected updateMetricName( id: string, value: string ): void {
-    this.metrics.update( ( list ) => list.map( ( m ) => ( m.id === id ? { ...m, name: value } : m ) ) );
+  protected updateMetricName(id: string, value: string): void {
+    this.metrics.update((list) => list.map((m) => (m.id === id ? { ...m, name: value } : m)));
   }
 
-  protected toggleMenu( metricId: string ): void {
-    this.openMenuId.set( this.openMenuId() === metricId ? null : metricId );
+  protected toggleMenu(metricId: string): void {
+    this.openMenuId.set(this.openMenuId() === metricId ? null : metricId);
   }
 
   protected closeMenu(): void {
-    this.openMenuId.set( null );
+    this.openMenuId.set(null);
   }
 
   private loadMetrics(): void {
-    this.loading.set( true );
+    this.loading.set(true);
     firstValueFrom(
-      this.apollo.query<GetAllPerformanceMetricsResponse>( {
+      this.apollo.query<GetAllPerformanceMetricsResponse>({
         query: GET_ALL_PERFORMANCE_METRICS,
-      } ),
+      }),
     )
-      .then( ( { data } ) => {
-        if ( !data ) return;
-        this.metrics.set( data.allPerformanceMetrics.content.map( this.mapMetric ) );
-      } )
-      .catch( () => {
-        this.toast.error( 'Failed to load metrics.' );
-      } )
-      .finally( () => this.loading.set( false ) );
+      .then(({ data }) => {
+        if (!data) return;
+        this.metrics.set(data.allPerformanceMetrics.content.map(this.mapMetric));
+      })
+      .catch(() => {
+        this.toast.error('Failed to load metrics.');
+      })
+      .finally(() => this.loading.set(false));
   }
 
-  private async deactivateMetric( id: string ): Promise<void> {
+  private async deactivateMetric(id: string): Promise<void> {
     try {
       const result = await firstValueFrom(
-        this.apollo.mutate<DeactivatePerformanceMetricResponse, DeactivatePerformanceMetricVars>( {
+        this.apollo.mutate<DeactivatePerformanceMetricResponse, DeactivatePerformanceMetricVars>({
           mutation: DEACTIVATE_PERFORMANCE_METRIC,
           variables: { id },
-        } ),
+        }),
       );
-      if ( result.data?.deactivatePerformanceMetric ) {
-        const updated = this.mapMetric( result.data.deactivatePerformanceMetric );
-        this.metrics.update( ( list ) => list.map( ( m ) => ( m.id === id ? updated : m ) ) );
+      if (result.data?.deactivatePerformanceMetric) {
+        const updated = this.mapMetric(result.data.deactivatePerformanceMetric);
+        this.metrics.update((list) => list.map((m) => (m.id === id ? updated : m)));
       }
     } catch {
-      this.toast.error( 'Failed to deactivate metric.' );
+      this.toast.error('Failed to deactivate metric.');
     }
   }
 
-  private mapMetric( m: { id: string; name: string; isActive: boolean } ): GlobalMetric {
+  private mapMetric(m: { id: string; name: string; isActive: boolean }): GlobalMetric {
     return {
       id: m.id,
       name: m.name,
