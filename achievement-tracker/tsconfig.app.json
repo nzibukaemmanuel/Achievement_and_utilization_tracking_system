@@ -5,15 +5,37 @@
     "rootDir": "./src",
     "types": [],
     "paths": {
-      "@core/*": ["./src/app/core/*"],
-      "@features/*": ["./src/app/features/*"],
-      "@shared/*": ["./src/app/shared/*"],
-      "@environments/*": ["./src/environments/*"],
-      "@configurations/*": ["./src/app/features/configurations/*"],
-      "@resources/*": ["./src/app/features/resources/*"],
-      "@pi/*": ["./src/app/features/pi/*"]
+      "@core/*": [
+        "./src/app/core/*"
+      ],
+      "@features/*": [
+        "./src/app/features/*"
+      ],
+      "@shared/*": [
+        "./src/app/shared/*"
+      ],
+      "@environments/*": [
+        "./src/environments/*"
+      ],
+      "@configurations/*": [
+        "./src/app/features/configurations/*"
+      ],
+      "@resources/*": [
+        "./src/app/features/resources/*"
+      ],
+      "@pi/*": [
+        "./src/app/features/pi/*"
+      ],
+      "@graphql/*": [
+        "./src/graphql/*"
+      ]
     }
   },
-  "include": ["src/**/*.ts", "src/**/*.d.ts"],
-  "exclude": ["src/**/*.spec.ts"]
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts"
+  ],
+  "exclude": [
+    "src/**/*.spec.ts"
+  ]
 }

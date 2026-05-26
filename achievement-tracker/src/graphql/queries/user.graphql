@@ -1,0 +1,8 @@
+query GetCurrentUser {
+  getCurrentUser {
+    id
+    email
+    fullName
+    role
+  }
+}
