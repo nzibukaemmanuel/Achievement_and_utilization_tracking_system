@@ -158,19 +158,37 @@ pipeline {
 
                     // 2. Pull request validation
                     if (env.CHANGE_ID) {
-                        echo "Validating PR title: ${env.CHANGE_TITLE}"
-                        def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
-                        if (!(env.CHANGE_TITLE =~ prTitlePattern)) {
-                            error "PR title does not follow Conventional Commits format. " +
-                                  "Expected: type(scope): description  (e.g. feat: add login page)"
-                        }
-
-                        echo "Validating individual commit messages in PR..."
                         withCredentials([usernamePassword(
                             credentialsId: 'caleb-github',
                             passwordVariable: 'GIT_PASSWORD',
                             usernameVariable: 'GIT_USERNAME'
                         )]) {
+                            // env.CHANGE_TITLE can arrive null when Jenkins
+                            // rebuilds a PR job from a webhook event that
+                            // didn't carry PR metadata. Fall back to the
+                            // GitHub REST API in that case.
+                            def prTitle = env.CHANGE_TITLE
+                            if (!prTitle?.trim()) {
+                                echo "env.CHANGE_TITLE is null — fetching from GitHub API for PR #${env.CHANGE_ID}..."
+                                prTitle = sh(
+                                    script: """
+                                        curl -sS -u "\${GIT_USERNAME}:\${GIT_PASSWORD}" \\
+                                          -H 'Accept: application/vnd.github+json' \\
+                                          https://api.github.com/repos/Amali-Tech/achievement-utilization-tracking-frontend/pulls/${env.CHANGE_ID} \\
+                                          | python3 -c "import sys, json; print(json.load(sys.stdin).get('title', ''))"
+                                    """,
+                                    returnStdout: true
+                                ).trim()
+                            }
+
+                            echo "Validating PR title: ${prTitle}"
+                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
+                            if (!(prTitle =~ prTitlePattern)) {
+                                error "PR title does not follow Conventional Commits format. " +
+                                      "Expected: type(scope): description  (e.g. feat: add login page)"
+                            }
+
+                            echo "Validating individual commit messages in PR..."
                             sh 'bash ci/scripts/validate-commits.sh'
                         }
                     }
