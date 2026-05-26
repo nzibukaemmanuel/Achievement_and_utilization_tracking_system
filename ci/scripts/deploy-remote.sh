@@ -31,6 +31,7 @@ WORKDIR="/home/ec2-user/auts"
 WEBROOT="/var/www/certbot"
 LE_DIR="/etc/letsencrypt"
 NGINX_CONF="/etc/nginx/conf.d/auts-frontend.conf"
+BACKEND_SERVER_NAME="${SERVER_NAME/-frontend/-backend}"
 mkdir -p "$WORKDIR" "$WEBROOT"
 cd "$WORKDIR"
 
@@ -60,12 +61,12 @@ systemctl enable --now nginx
 systemctl enable --now crond
 
 # ── Phase 1: write minimal HTTP-only host config so certbot can challenge ────
-# We must have an nginx server listening on :80 for $SERVER_NAME that serves
-# the ACME webroot before we can issue (or renew) the cert.
+# We must have an nginx server listening on :80 for $SERVER_NAME and $BACKEND_SERVER_NAME
+# that serves the ACME webroot before we can issue (or renew) the cert.
 cat > "$NGINX_CONF" <<NGINX_BOOT
 server {
     listen 80;
-    server_name ${SERVER_NAME};
+    server_name ${SERVER_NAME} ${BACKEND_SERVER_NAME};
 
     location /.well-known/acme-challenge/ {
         root ${WEBROOT};
@@ -79,7 +80,7 @@ NGINX_BOOT
 nginx -t
 systemctl reload nginx
 
-# ── Obtain cert if missing ───────────────────────────────────────────────────
+# ── Obtain certs if missing ──────────────────────────────────────────────────
 LIVE_DIR="$LE_DIR/live/$SERVER_NAME"
 if [ ! -s "$LIVE_DIR/fullchain.pem" ]; then
   echo "Issuing certificate for $SERVER_NAME via certbot --webroot..."
@@ -93,12 +94,25 @@ else
   echo "Existing certificate found at $LIVE_DIR — skipping initial issuance."
 fi
 
+BACKEND_LIVE_DIR="$LE_DIR/live/$BACKEND_SERVER_NAME"
+if [ ! -s "$BACKEND_LIVE_DIR/fullchain.pem" ]; then
+  echo "Issuing certificate for $BACKEND_SERVER_NAME via certbot --webroot..."
+  certbot certonly \
+    --webroot -w "$WEBROOT" \
+    --non-interactive \
+    --agree-tos \
+    --email "$CERTBOT_EMAIL" \
+    -d "$BACKEND_SERVER_NAME"
+else
+  echo "Existing certificate found at $BACKEND_LIVE_DIR — skipping initial issuance."
+fi
+
 # ── Phase 2: write full HTTPS host config (TLS + reverse proxy to container) ─
 # Heredoc is unquoted so $SERVER_NAME / $LIVE_DIR / $WEBROOT / $APP_PORT expand
 # from the shell. nginx's own variables are escaped with \$ so they end up
 # literal in the file.
 cat > "$NGINX_CONF" <<NGINX_FULL
-# Catch-all: drop requests that don't target \$SERVER_NAME (e.g. direct-IP
+# Catch-all: drop requests that don't target our named server blocks (e.g. direct-IP
 # scans). Without this, the named server blocks below would serve any Host
 # header because nginx falls back to the first listener as the default.
 server {
@@ -109,7 +123,7 @@ server {
     return 444;
 }
 
-# Redirect plain HTTP → HTTPS, except the ACME challenge path.
+# Redirect plain HTTP → HTTPS for frontend, except the ACME challenge path.
 server {
     listen 80;
     server_name ${SERVER_NAME};
@@ -156,6 +170,54 @@ server {
         proxy_connect_timeout 5s;
     }
 }
+
+# Redirect plain HTTP → HTTPS for backend, except the ACME challenge path.
+server {
+    listen 80;
+    server_name ${BACKEND_SERVER_NAME};
+
+    location /.well-known/acme-challenge/ {
+        root ${WEBROOT};
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+
+# TLS termination + reverse proxy to the backend container directly!
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name ${BACKEND_SERVER_NAME};
+
+    ssl_certificate     ${BACKEND_LIVE_DIR}/fullchain.pem;
+    ssl_certificate_key ${BACKEND_LIVE_DIR}/privkey.pem;
+
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers off;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 1d;
+    ssl_session_tickets off;
+
+    # Don't advertise nginx version.
+    server_tokens off;
+
+    # Reasonable upload cap for API requests.
+    client_max_body_size 10m;
+
+    location / {
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/;
+        proxy_http_version 1.1;
+        proxy_set_header Host              \$host;
+        proxy_set_header X-Real-IP         \$remote_addr;
+        proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+        proxy_read_timeout 60s;
+        proxy_connect_timeout 5s;
+    }
+}
 NGINX_FULL
 nginx -t
 systemctl reload nginx
@@ -178,6 +240,7 @@ docker rm -f "$CONTAINER" 2>/dev/null || true
 docker run -d --name "$CONTAINER" --restart unless-stopped \
   -e BACKEND_HOST="$BACKEND_HOST" \
   -e BACKEND_PORT="$BACKEND_PORT" \
+  -e BACKEND_SERVER_NAME="$BACKEND_SERVER_NAME" \
   -p 127.0.0.1:"${APP_PORT}":8080 \
   "$DEPLOY_IMAGE"
 
