@@ -9,7 +9,6 @@ export interface Pi {
 }
 
 export interface CreatePiInput {
-  name: string;
   startDate: Date | null;
   endDate: Date | null;
   scoringFrameworkId: string;
