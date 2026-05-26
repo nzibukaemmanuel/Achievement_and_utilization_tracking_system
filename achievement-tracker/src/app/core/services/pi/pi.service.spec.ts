@@ -111,7 +111,6 @@ describe('PiService', () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createNewPiPeriod: newGqlPi } }));
 
       const input: CreatePiInput = {
-        name: 'PI-25.2',
         startDate: new Date('2025-04-01'),
         endDate: new Date('2025-06-30'),
         scoringFrameworkId: '5',
@@ -127,7 +126,6 @@ describe('PiService', () => {
       await setup({ piPeriods: { content: [] } });
 
       const input: CreatePiInput = {
-        name: 'PI-25.2',
         startDate: null,
         endDate: new Date('2025-06-30'),
         scoringFrameworkId: '5',
@@ -140,7 +138,6 @@ describe('PiService', () => {
       await setup({ piPeriods: { content: [] } });
 
       const input: CreatePiInput = {
-        name: 'PI-25.2',
         startDate: new Date('2025-04-01'),
         endDate: null,
         scoringFrameworkId: '5',
@@ -154,7 +151,6 @@ describe('PiService', () => {
       mockApollo.mutate.mockReturnValue(of({ data: null }));
 
       const input: CreatePiInput = {
-        name: 'PI-25.2',
         startDate: new Date('2025-04-01'),
         endDate: new Date('2025-06-30'),
         scoringFrameworkId: '5',
