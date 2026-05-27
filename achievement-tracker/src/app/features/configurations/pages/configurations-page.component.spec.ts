@@ -2,13 +2,12 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { signal } from '@angular/core';
+import { patchState } from '@ngrx/signals';
+import { unprotected } from '@ngrx/signals/testing';
 import { vi } from 'vitest';
 import { ConfigurationsPageComponent } from './configurations-page.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
-import {
-  FilterInternals,
-  PageInternals,
-} from '@configurations/types/configurations-page.test-types';
+import { FilterInternals } from '@configurations/types/configurations-page.test-types';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
 
@@ -47,11 +46,13 @@ describe('ConfigurationsPageComponent', () => {
   const create = () => {
     const fixture = TestBed.createComponent(ConfigurationsPageComponent);
     fixture.detectChanges();
-    const component = fixture.componentInstance as unknown as PageInternals;
     const filterDebug = fixture.debugElement.query(By.directive(GlobalMetricsFilterComponent));
     const filter = filterDebug.componentInstance as unknown as FilterInternals;
-    return { fixture, component, filter };
+    return { fixture, filter };
   };
+
+  const getStore = (fixture: ReturnType<typeof create>['fixture']) =>
+    fixture.componentInstance['store'];
 
   // ─── Rendering ────────────────────────────────────────────────────────────
 
@@ -128,74 +129,81 @@ describe('ConfigurationsPageComponent', () => {
   // ─── Delete flow ──────────────────────────────────────────────────────────
 
   it('pendingDeleteId is null by default', () => {
-    const { component } = create();
-    expect(component.pendingDeleteId()).toBeNull();
+    const { fixture } = create();
+    expect(getStore(fixture).pendingDeleteId()).toBeNull();
   });
 
-  it('confirmDelete() clears pendingDeleteId', () => {
-    const { component } = create();
-    component.pendingDeleteId.set('some-id');
-    component.confirmDelete();
-    expect(component.pendingDeleteId()).toBeNull();
+  it('confirmDelete() clears pendingDeleteId', async () => {
+    const { fixture } = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { pendingDeleteId: 'some-id' });
+    await s.confirmDelete();
+    expect(s.pendingDeleteId()).toBeNull();
   });
 
   // ─── Document click handler ───────────────────────────────────────────────
 
   it('onDocumentClick() closes the actions menu when clicking outside', () => {
-    const { fixture, component } = create();
-    component.openMenuId.set('some-id');
+    const { fixture } = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { openMenuId: 'some-id' });
     fixture.detectChanges();
     const outsideEl = document.createElement('div');
     document.body.appendChild(outsideEl);
     outsideEl.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
-    expect(component.openMenuId()).toBeNull();
+    expect(s.openMenuId()).toBeNull();
     outsideEl.remove();
   });
 
   // ─── onSearch ─────────────────────────────────────────────────────────────
 
   it('onSearch() updates searchQuery and resets pagination', () => {
-    const { component } = create();
-    component.onSearch('Std');
-    expect(component.searchQuery()).toBe('Std');
+    const { fixture } = create();
+    const s = getStore(fixture);
+    s.search('Std');
+    expect(s.searchQuery()).toBe('Std');
   });
 
   // ─── onStatusFilter ───────────────────────────────────────────────────────
 
   it('onStatusFilter() updates selectedStatus and resets pagination', () => {
-    const { component } = create();
-    component.onStatusFilter('Active');
-    expect(component.selectedStatus()).toBe('Active');
+    const { fixture } = create();
+    const s = getStore(fixture);
+    s.filterByStatus('Active');
+    expect(s.selectedStatus()).toBe('Active');
   });
 
   // ─── toggleMenu / closeMenu ───────────────────────────────────────────────
 
   it('toggleMenu() opens the menu for an id', () => {
-    const { component } = create();
-    component.toggleMenu('fw-1');
-    expect(component.openMenuId()).toBe('fw-1');
+    const { fixture } = create();
+    const s = getStore(fixture);
+    s.toggleMenu('fw-1');
+    expect(s.openMenuId()).toBe('fw-1');
   });
 
   it('toggleMenu() closes the menu when called with the same id', () => {
-    const { component } = create();
-    component.openMenuId.set('fw-1');
-    component.toggleMenu('fw-1');
-    expect(component.openMenuId()).toBeNull();
+    const { fixture } = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { openMenuId: 'fw-1' });
+    s.toggleMenu('fw-1');
+    expect(s.openMenuId()).toBeNull();
   });
 
   it('closeMenu() sets openMenuId to null', () => {
-    const { component } = create();
-    component.openMenuId.set('fw-1');
-    component.closeMenu();
-    expect(component.openMenuId()).toBeNull();
+    const { fixture } = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { openMenuId: 'fw-1' });
+    s.closeMenu();
+    expect(s.openMenuId()).toBeNull();
   });
 
   // ─── hasFrameworks / filteredFrameworks ───────────────────────────────────
 
   it('hasFrameworks() returns false when no frameworks', () => {
-    const { component } = create();
-    expect(component.hasFrameworks()).toBe(false);
+    const { fixture } = create();
+    expect(getStore(fixture).hasFrameworks()).toBe(false);
   });
 
   it('filteredFrameworks() filters by search query (case insensitive)', () => {
@@ -222,10 +230,10 @@ describe('ConfigurationsPageComponent', () => {
     });
     const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
     fixture2.detectChanges();
-    const comp2 = fixture2.componentInstance as unknown as PageInternals;
-    comp2.onSearch('custom');
-    expect(comp2.filteredFrameworks()).toHaveLength(1);
-    expect(comp2.filteredFrameworks()[0]?.name).toBe('Custom');
+    const s2 = fixture2.componentInstance['store'];
+    s2.search('custom');
+    expect(s2.filteredFrameworks()).toHaveLength(1);
+    expect(s2.filteredFrameworks()[0]?.name).toBe('Custom');
   });
 
   it('filteredFrameworks() filters by status', () => {
@@ -252,40 +260,46 @@ describe('ConfigurationsPageComponent', () => {
     });
     const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
     fixture2.detectChanges();
-    const comp2 = fixture2.componentInstance as unknown as PageInternals;
-    comp2.onStatusFilter('Active');
-    expect(comp2.filteredFrameworks()).toHaveLength(1);
-    expect(comp2.filteredFrameworks()[0]?.status).toBe('Active');
+    const s2 = fixture2.componentInstance['store'];
+    s2.filterByStatus('Active');
+    expect(s2.filteredFrameworks()).toHaveLength(1);
+    expect(s2.filteredFrameworks()[0]?.status).toBe('Active');
   });
 
   // ─── rowActions ───────────────────────────────────────────────────────────
 
   it('rowActions View handler sets viewingFramework', () => {
-    const { component } = create();
+    const { fixture } = create();
+    const s = getStore(fixture);
+    const comp = fixture.componentInstance;
     const fw = makeFw();
-    const viewAction = component.rowActions.find((a) => a.label === 'View')!;
+    const viewAction = comp['rowActions'].find((a) => a.label === 'View')!;
     viewAction.handler(fw);
-    expect(component.viewingFramework()).toBe(fw);
+    expect(s.viewingFramework()).toBe(fw);
   });
 
   it('rowActions Delete handler sets pendingDeleteId', () => {
-    const { component } = create();
+    const { fixture } = create();
+    const s = getStore(fixture);
+    const comp = fixture.componentInstance;
     const fw = makeFw();
-    const deleteAction = component.rowActions.find((a) => a.label === 'Delete')!;
+    const deleteAction = comp['rowActions'].find((a) => a.label === 'Delete')!;
     deleteAction.handler(fw);
-    expect(component.pendingDeleteId()).toBe('fw-1');
+    expect(s.pendingDeleteId()).toBe('fw-1');
   });
 
   it('rowActions Activate show() returns true only for Deactivated', () => {
-    const { component } = create();
-    const action = component.rowActions.find((a) => a.label === 'Activate')!;
+    const { fixture } = create();
+    const comp = fixture.componentInstance;
+    const action = comp['rowActions'].find((a) => a.label === 'Activate')!;
     expect(action.show?.(makeFw({ status: 'Deactivated' }))).toBe(true);
     expect(action.show?.(makeFw({ status: 'Active' }))).toBe(false);
   });
 
   it('rowActions Deactivate show() returns true only for Active', () => {
-    const { component } = create();
-    const action = component.rowActions.find((a) => a.label === 'Deactivate')!;
+    const { fixture } = create();
+    const comp = fixture.componentInstance;
+    const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
     expect(action.show?.(makeFw({ status: 'Active' }))).toBe(true);
     expect(action.show?.(makeFw({ status: 'Deactivated' }))).toBe(false);
   });
@@ -307,8 +321,8 @@ describe('ConfigurationsPageComponent', () => {
     });
     const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
     fixture2.detectChanges();
-    const comp2 = fixture2.componentInstance as unknown as PageInternals;
-    const action = comp2.rowActions.find((a) => a.label === 'Activate')!;
+    const comp2 = fixture2.componentInstance;
+    const action = comp2['rowActions'].find((a) => a.label === 'Activate')!;
     action.handler(makeFw({ status: 'Deactivated' }));
     expect(mockService.activate).toHaveBeenCalledWith('fw-1');
   });
@@ -330,8 +344,8 @@ describe('ConfigurationsPageComponent', () => {
     });
     const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
     fixture2.detectChanges();
-    const comp2 = fixture2.componentInstance as unknown as PageInternals;
-    const action = comp2.rowActions.find((a) => a.label === 'Deactivate')!;
+    const comp2 = fixture2.componentInstance;
+    const action = comp2['rowActions'].find((a) => a.label === 'Deactivate')!;
     action.handler(makeFw({ status: 'Active' }));
     expect(mockService.deactivate).toHaveBeenCalledWith('fw-1');
   });

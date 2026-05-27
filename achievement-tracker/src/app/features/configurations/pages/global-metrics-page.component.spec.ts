@@ -3,12 +3,22 @@ import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { Apollo } from 'apollo-angular';
+import { patchState } from '@ngrx/signals';
+import { unprotected } from '@ngrx/signals/testing';
 import { GlobalMetricsPageComponent } from './global-metrics-page.component';
 import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
 import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
 import { signal } from '@angular/core';
+import type { GlobalMetric } from '@configurations/types/global-metric.types';
 
 const flushPromises = () => new Promise<void>((r) => setTimeout(r, 0));
+
+const makeMetric = (overrides: Partial<GlobalMetric> = {}): GlobalMetric => ({
+  id: 'gm-1',
+  name: 'PI Objective',
+  status: 'Active',
+  ...overrides,
+});
 
 describe('GlobalMetricsPageComponent', () => {
   const apolloMock = {
@@ -68,6 +78,9 @@ describe('GlobalMetricsPageComponent', () => {
     fixture.detectChanges();
     return fixture;
   };
+
+  const getStore = (fixture: Awaited<ReturnType<typeof create>>) =>
+    fixture.componentInstance['store'];
 
   it('renders the page heading "Global Metrics"', async () => {
     const fixture = await create();
@@ -203,57 +216,42 @@ describe('GlobalMetricsPageComponent', () => {
 
   it('onSearch() updates searchQuery', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      searchQuery: ReturnType<typeof signal<string>>;
-      onSearch: (v: string) => void;
-    };
-    comp.onSearch('PI');
-    expect(comp.searchQuery()).toBe('PI');
+    const s = getStore(fixture);
+    s.search('PI');
+    expect(s.searchQuery()).toBe('PI');
   });
 
   it('filteredMetrics filters by search query (case-insensitive)', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      onSearch: (v: string) => void;
-      filteredMetrics: () => { name: string }[];
-    };
-    comp.onSearch('pi objective');
-    expect(comp.filteredMetrics()).toHaveLength(1);
-    expect(comp.filteredMetrics()[0]?.name).toBe('PI Objective');
+    const s = getStore(fixture);
+    s.search('pi objective');
+    expect(s.filteredMetrics()).toHaveLength(1);
+    expect(s.filteredMetrics()[0]?.name).toBe('PI Objective');
   });
 
   // ─── onStatusFilter ───────────────────────────────────────────────────────
 
   it('onStatusFilter() updates selectedStatus', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      selectedStatus: ReturnType<typeof signal<string>>;
-      onStatusFilter: (v: string) => void;
-    };
-    comp.onStatusFilter('Active');
-    expect(comp.selectedStatus()).toBe('Active');
+    const s = getStore(fixture);
+    s.filterByStatus('Active');
+    expect(s.selectedStatus()).toBe('Active');
   });
 
   it('filteredMetrics filters by status', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      onStatusFilter: (v: string) => void;
-      filteredMetrics: () => { status: string }[];
-    };
-    comp.onStatusFilter('Deactivated');
-    expect(comp.filteredMetrics().every((m) => m.status === 'Deactivated')).toBe(true);
+    const s = getStore(fixture);
+    s.filterByStatus('Deactivated');
+    expect(s.filteredMetrics().every((m) => m.status === 'Deactivated')).toBe(true);
   });
 
   // ─── createMetric / showAddModal ──────────────────────────────────────────
 
   it('createMetric() sets showAddModal to true', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      showAddModal: ReturnType<typeof signal<boolean>>;
-      createMetric: () => void;
-    };
-    comp.createMetric();
-    expect(comp.showAddModal()).toBe(true);
+    const s = getStore(fixture);
+    s.openAddModal();
+    expect(s.showAddModal()).toBe(true);
   });
 
   // ─── onAddMetric ──────────────────────────────────────────────────────────
@@ -262,14 +260,10 @@ describe('GlobalMetricsPageComponent', () => {
     const created = { id: 'new-1', name: 'New Metric', isActive: true };
     apolloMock.mutate.mockReturnValue(of({ data: { createPerformanceMetric: created } }));
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      showAddModal: ReturnType<typeof signal<boolean>>;
-      metrics: ReturnType<typeof signal<{ id: string; name: string; status: string }[]>>;
-      onAddMetric: (name: string) => Promise<void>;
-    };
-    await comp.onAddMetric('New Metric');
-    expect(comp.showAddModal()).toBe(false);
-    expect(comp.metrics().some((m) => m.name === 'New Metric')).toBe(true);
+    const s = getStore(fixture);
+    await s.add('New Metric');
+    expect(s.showAddModal()).toBe(false);
+    expect(s.metrics().some((m) => m.name === 'New Metric')).toBe(true);
   });
 
   it('onAddMetric() shows error toast on failure', async () => {
@@ -296,10 +290,8 @@ describe('GlobalMetricsPageComponent', () => {
     const fixture2 = TestBed.createComponent(GlobalMetricsPageComponent);
     fixture2.detectChanges();
     await flushPromises();
-    const comp = fixture2.componentInstance as unknown as {
-      onAddMetric: (name: string) => Promise<void>;
-    };
-    await comp.onAddMetric('Bad');
+    const s2 = fixture2.componentInstance['store'];
+    await s2.add('Bad');
     expect(mockToast.error).toHaveBeenCalledWith('Failed to create metric.');
   });
 
@@ -307,71 +299,52 @@ describe('GlobalMetricsPageComponent', () => {
 
   it('toggleMenu() opens the menu for a metric id', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      openMenuId: ReturnType<typeof signal<string | null>>;
-      toggleMenu: (id: string) => void;
-    };
-    comp.toggleMenu('m-1');
-    expect(comp.openMenuId()).toBe('m-1');
+    const s = getStore(fixture);
+    s.toggleMenu('m-1');
+    expect(s.openMenuId()).toBe('m-1');
   });
 
   it('toggleMenu() closes the menu when toggled with the same id', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      openMenuId: ReturnType<typeof signal<string | null>>;
-      toggleMenu: (id: string) => void;
-    };
-    comp.openMenuId.set('m-1');
-    comp.toggleMenu('m-1');
-    expect(comp.openMenuId()).toBeNull();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { openMenuId: 'm-1' });
+    s.toggleMenu('m-1');
+    expect(s.openMenuId()).toBeNull();
   });
 
   it('closeMenu() sets openMenuId to null', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      openMenuId: ReturnType<typeof signal<string | null>>;
-      closeMenu: () => void;
-    };
-    comp.openMenuId.set('m-1');
-    comp.closeMenu();
-    expect(comp.openMenuId()).toBeNull();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { openMenuId: 'm-1' });
+    s.closeMenu();
+    expect(s.openMenuId()).toBeNull();
   });
 
   // ─── updateMetricName ─────────────────────────────────────────────────────
 
   it('updateMetricName() updates the name of a metric in the list', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      metrics: ReturnType<typeof signal<{ id: string; name: string }[]>>;
-      updateMetricName: (id: string, value: string) => void;
-    };
-    const firstId = comp.metrics()[0]!.id;
-    comp.updateMetricName(firstId, 'Renamed Metric');
-    expect(comp.metrics().find((m) => m.id === firstId)?.name).toBe('Renamed Metric');
+    const s = getStore(fixture);
+    const firstId = s.metrics()[0].id;
+    s.updateMetricName(firstId, 'Renamed Metric');
+    expect(s.metrics().find((m) => m.id === firstId)?.name).toBe('Renamed Metric');
   });
 
   // ─── commitMetric ─────────────────────────────────────────────────────────
 
   it('commitMetric() does nothing when editingRowId is null', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      editingRowId: ReturnType<typeof signal<string | null>>;
-      commitMetric: () => Promise<void>;
-    };
-    comp.editingRowId.set(null);
-    await comp.commitMetric();
-    expect(comp.editingRowId()).toBeNull();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { editingRowId: null });
+    await s.commitMetric();
+    expect(s.editingRowId()).toBeNull();
     expect(apolloMock.mutate).not.toHaveBeenCalled();
   });
 
   it('commitMetric() saves the updated metric on success', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      metrics: ReturnType<typeof signal<{ id: string; name: string; status: string }[]>>;
-      editingRowId: ReturnType<typeof signal<string | null>>;
-      commitMetric: () => Promise<void>;
-    };
-    const firstMetric = comp.metrics()[0]!;
+    const s = getStore(fixture);
+    const firstMetric = s.metrics()[0];
     apolloMock.mutate.mockReturnValue(
       of({
         data: {
@@ -379,24 +352,18 @@ describe('GlobalMetricsPageComponent', () => {
         },
       }),
     );
-    comp.editingRowId.set(firstMetric.id);
-    await comp.commitMetric();
-    expect(comp.editingRowId()).toBeNull();
+    patchState(unprotected(s), { editingRowId: firstMetric.id });
+    await s.commitMetric();
+    expect(s.editingRowId()).toBeNull();
   });
 
   // ─── rowActions (deactivate) ──────────────────────────────────────────────
 
   it('rowActions Deactivate handler calls deactivate mutation', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      metrics: ReturnType<typeof signal<{ id: string; name: string; status: string }[]>>;
-      rowActions: {
-        label: string;
-        handler: (m: { id: string; name: string; status: string }) => Promise<void>;
-        show?: (m: { id: string; name: string; status: string }) => boolean;
-      }[];
-    };
-    const activeMetric = comp.metrics().find((m) => m.status === 'Active')!;
+    const s = getStore(fixture);
+    const comp = fixture.componentInstance;
+    const activeMetric = s.metrics().find((m) => m.status === 'Active')!;
     apolloMock.mutate.mockReturnValue(
       of({
         data: {
@@ -408,45 +375,39 @@ describe('GlobalMetricsPageComponent', () => {
         },
       }),
     );
-    const action = comp.rowActions.find((a) => a.label === 'Deactivate')!;
+    const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
     await action.handler(activeMetric);
     expect(apolloMock.mutate).toHaveBeenCalled();
   });
 
   it('rowActions Deactivate show() returns true only for Active', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      rowActions: { label: string; show?: (m: { status: string }) => boolean }[];
-    };
-    const action = comp.rowActions.find((a) => a.label === 'Deactivate')!;
-    expect(action.show?.({ status: 'Active' })).toBe(true);
-    expect(action.show?.({ status: 'Deactivated' })).toBe(false);
+    const comp = fixture.componentInstance;
+    const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
+    expect(action.show?.(makeMetric({ status: 'Active' }))).toBe(true);
+    expect(action.show?.(makeMetric({ status: 'Deactivated' }))).toBe(false);
   });
 
   // ─── statusConfig ─────────────────────────────────────────────────────────
 
   it('statusConfig.value() returns the status of a metric', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      statusConfig: { value: (m: { status: string }) => string };
-    };
-    expect(comp.statusConfig.value({ status: 'Active' })).toBe('Active');
-    expect(comp.statusConfig.value({ status: 'Deactivated' })).toBe('Deactivated');
+    const comp = fixture.componentInstance;
+    expect(comp['statusConfig'].value(makeMetric({ status: 'Active' }))).toBe('Active');
+    expect(comp['statusConfig'].value(makeMetric({ status: 'Deactivated' }))).toBe('Deactivated');
   });
 
   // ─── onDocumentClick ─────────────────────────────────────────────────────
 
   it('onDocumentClick() closes open menu when clicking outside [data-dropdown]', async () => {
     const fixture = await create();
-    const comp = fixture.componentInstance as unknown as {
-      openMenuId: ReturnType<typeof signal<string | null>>;
-    };
-    comp.openMenuId.set('m-1');
+    const s = getStore(fixture);
+    patchState(unprotected(s), { openMenuId: 'm-1' });
     const outside = document.createElement('div');
     document.body.appendChild(outside);
     outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
-    expect(comp.openMenuId()).toBeNull();
+    expect(s.openMenuId()).toBeNull();
     outside.remove();
   });
 
