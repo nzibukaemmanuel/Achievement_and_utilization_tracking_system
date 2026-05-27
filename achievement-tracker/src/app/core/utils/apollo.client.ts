@@ -66,25 +66,7 @@ export const apolloClient = () => {
   } );
 
   return {
-    cache: new InMemoryCache( {
-      typePolicies: {
-        // Match the GraphQL Type Name of the items inside the content array
-        PiPeriod: {
-          fields: {
-            status: {
-              // Automatically converts "IN_PROGRESS" -> "In Progress"
-              read( backendStatus: string ) {
-                if ( !backendStatus ) return backendStatus;
-                return backendStatus
-                  .toLowerCase()
-                  .replace( /_/g, ' ' )
-                  .replace( /\b\w/g, char => char.toUpperCase() ); // Title Case
-              }
-            }
-          }
-        }
-      }
-    } ),
+    cache: new InMemoryCache(),
     link: ApolloLink.from( [
       authLink,
       errorLink,

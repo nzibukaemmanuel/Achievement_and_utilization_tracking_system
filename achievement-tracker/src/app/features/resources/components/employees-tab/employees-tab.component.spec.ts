@@ -5,7 +5,7 @@ import { EmployeesService } from '@core/services/resources/employees.service';
 import type { Employee } from '@resources/types/employee.types';
 import { usePagination } from '@shared/utils/pagination.utils';
 
-const makeEmployee = ( overrides: Partial<Employee> = {} ): Employee => ( {
+const makeEmployee = (overrides: Partial<Employee> = {}): Employee => ({
   id: 'e-1',
   name: 'Alice Boateng',
   initials: 'AB',
@@ -13,55 +13,53 @@ const makeEmployee = ( overrides: Partial<Employee> = {} ): Employee => ( {
   isBillable: true,
   projectAssignments: [],
   ...overrides,
-} );
+});
 
-describe( 'EmployeesTabComponent', () => {
+describe('EmployeesTabComponent', () => {
   let mockSvc: any;
 
-  const create = ( employees: Employee[] = [] ) => {
-    mockSvc.employees.set( employees );
-    mockSvc.filteredEmployees = signal( employees );
-    const fixture = TestBed.createComponent( EmployeesTabComponent );
+  const create = (employees: Employee[] = []) => {
+    mockSvc.employees.set(employees);
+    mockSvc.filteredEmployees = signal(employees);
+    const fixture = TestBed.createComponent(EmployeesTabComponent);
     fixture.detectChanges();
     return fixture;
   };
 
-  beforeEach( () => {
-    const employees = signal<readonly Employee[]>( [] );
-    const filteredEmployees = signal<readonly Employee[]>( [] );
+  beforeEach(() => {
+    const employees = signal<readonly Employee[]>([]);
+    const filteredEmployees = signal<readonly Employee[]>([]);
     mockSvc = {
       employees,
-      loading: signal( false ),
-      searchQuery: signal( '' ),
-      positionFilter: signal( '' ),
-      selectedEmployee: signal<Employee | null>( null ),
+      loading: signal(false),
+      searchQuery: signal(''),
+      positionFilter: signal(''),
+      selectedEmployee: signal<Employee | null>(null),
       filteredEmployees,
-      pagination: usePagination( filteredEmployees as any ),
-      load: vi.fn().mockResolvedValue( undefined ),
+      pagination: usePagination(filteredEmployees as any),
+      load: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onPositionFilter: vi.fn(),
       openEmployeeDetail: vi.fn(),
       closeEmployeeDetail: vi.fn(),
       navigateToPage: vi.fn(),
-      getPageButtonClasses: vi.fn().mockReturnValue( '' ),
+      getPageButtonClasses: vi.fn().mockReturnValue(''),
     };
 
-    TestBed.configureTestingModule( {
+    TestBed.configureTestingModule({
       imports: [EmployeesTabComponent],
-      providers: [
-        { provide: EmployeesService, useValue: mockSvc },
-      ],
-    } );
-  } );
+      providers: [{ provide: EmployeesService, useValue: mockSvc }],
+    });
+  });
 
-  afterEach( () => vi.clearAllMocks() );
+  afterEach(() => vi.clearAllMocks());
 
-  it( 'renders without errors', () => {
-    expect( () => create() ).not.toThrow();
-  } );
+  it('renders without errors', () => {
+    expect(() => create()).not.toThrow();
+  });
 
-  it( 'exposes svc for template binding', () => {
-    const fixture = create( [makeEmployee()] );
-    expect( fixture.componentInstance['svc'] ).toBe( mockSvc );
-  } );
-} );
+  it('exposes svc for template binding', () => {
+    const fixture = create([makeEmployee()]);
+    expect(fixture.componentInstance['svc']).toBe(mockSvc);
+  });
+});

@@ -97,5 +97,8 @@
 </div>
 
 @if (svc.selectedProject()) {
-  <auts-project-detail-modal [project]="svc.selectedProject()!" (modalClose)="svc.closeProjectDetail()" />
+  <auts-project-detail-modal
+    [project]="svc.selectedProject()!"
+    (modalClose)="svc.closeProjectDetail()"
+  />
 }

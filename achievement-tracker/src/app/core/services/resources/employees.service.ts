@@ -4,7 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Employee, EmployeePosition } from '@resources/types/employee.types';
 import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
-import type { GetEmployeesResponse, GetAssignmentsResponse, Assignment } from '@core/types/resource.types';
+import type {
+  GetEmployeesResponse,
+  GetAssignmentsResponse,
+  Assignment,
+} from '@core/types/resource.types';
 import { getPageButtonClasses, usePagination } from '@shared/utils/pagination.utils';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
@@ -15,128 +19,128 @@ export class EmployeesService {
   public readonly loading: Signal<boolean>;
 
   // UI state
-  public readonly searchQuery = signal( '' );
-  public readonly positionFilter = signal( '' );
-  public readonly selectedEmployee = signal<Employee | null>( null );
+  public readonly searchQuery = signal('');
+  public readonly positionFilter = signal('');
+  public readonly selectedEmployee = signal<Employee | null>(null);
 
-  public readonly filteredEmployees = computed( () => {
+  public readonly filteredEmployees = computed(() => {
     const q = this.searchQuery().toLowerCase();
-    return this.employees().filter( ( e ) => !q || e.name.toLowerCase().includes( q ) );
-  } );
+    return this.employees().filter((e) => !q || e.name.toLowerCase().includes(q));
+  });
 
-  public readonly pagination = usePagination( this.filteredEmployees );
+  public readonly pagination = usePagination(this.filteredEmployees);
 
-  private readonly _employees = signal<readonly Employee[]>( [] );
-  private readonly _loading = signal( false );
-  private readonly _assignments = signal<Assignment[]>( [] );
+  private readonly _employees = signal<readonly Employee[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _assignments = signal<Assignment[]>([]);
 
-  private readonly apollo = inject( Apollo );
-  private readonly toast = inject( ToastService );
+  private readonly apollo = inject(Apollo);
+  private readonly toast = inject(ToastService);
 
   constructor() {
     this.employees = this._employees.asReadonly();
     this.loading = this._loading.asReadonly();
   }
 
-  public async load( seniorityLevel?: string ): Promise<void> {
-    this._loading.set( true );
+  public async load(seniorityLevel?: string): Promise<void> {
+    this._loading.set(true);
     try {
-      const [empResult, assignResult] = await Promise.all( [
+      const [empResult, assignResult] = await Promise.all([
         firstValueFrom(
-          this.apollo.query<GetEmployeesResponse>( {
+          this.apollo.query<GetEmployeesResponse>({
             query: GET_EMPLOYEES,
             variables: {
               input: {
                 page: LARGE_PAGE,
-                ...( seniorityLevel ? { seniorityLevel } : {} ),
+                ...(seniorityLevel ? { seniorityLevel } : {}),
               },
             },
-          } ),
+          }),
         ),
         this._assignments().length === 0
           ? firstValueFrom(
-            this.apollo.query<GetAssignmentsResponse>( {
-              query: GET_ASSIGNMENTS,
-              variables: { input: { page: LARGE_PAGE } },
-            } ),
-          )
-          : Promise.resolve( null ),
-      ] );
+              this.apollo.query<GetAssignmentsResponse>({
+                query: GET_ASSIGNMENTS,
+                variables: { input: { page: LARGE_PAGE } },
+              }),
+            )
+          : Promise.resolve(null),
+      ]);
 
-      if ( !empResult.data ) return;
+      if (!empResult.data) return;
 
-      if ( assignResult?.data ) {
-        this._assignments.set( assignResult.data.assignments.content );
+      if (assignResult?.data) {
+        this._assignments.set(assignResult.data.assignments.content);
       }
 
       const assignmentsByEmployee = new Map<string, Employee['projectAssignments']>();
 
-      for ( const a of this._assignments() ) {
-        const list = assignmentsByEmployee.get( a.employee.id ) ?? [];
-        list.push( {
+      for (const a of this._assignments()) {
+        const list = assignmentsByEmployee.get(a.employee.id) ?? [];
+        list.push({
           projectName: a.project.name,
           status: a.status === 'ACTIVE' ? 'Active' : 'Completed',
           startDate: a.startDate ?? '',
           endDate: a.endDate ?? '',
-          capacity: String( a.capacity ),
+          capacity: String(a.capacity),
           billabilityStatus: a.billabilityStatus === 'BILLABLE' ? 'Billable' : 'Not Billable',
-        } );
-        assignmentsByEmployee.set( a.employee.id, list );
+        });
+        assignmentsByEmployee.set(a.employee.id, list);
       }
 
       this._employees.set(
-        empResult.data.employees.content.map( ( e ) => {
-          const assignments = assignmentsByEmployee.get( e.id ) ?? [];
-          const isBillable = assignments.some( ( a ) => a.billabilityStatus === 'Billable' );
+        empResult.data.employees.content.map((e) => {
+          const assignments = assignmentsByEmployee.get(e.id) ?? [];
+          const isBillable = assignments.some((a) => a.billabilityStatus === 'Billable');
           return {
             id: e.id,
             name: e.fullName,
-            initials: this.toInitials( e.fullName ),
-            position: ( e.seniorityLevel ?? '' ) as EmployeePosition,
+            initials: this.toInitials(e.fullName),
+            position: (e.seniorityLevel ?? '') as EmployeePosition,
             isBillable,
             projectAssignments: assignments,
           };
-        } ),
+        }),
       );
     } catch {
-      this.toast.error( 'Failed to load employees.' );
+      this.toast.error('Failed to load employees.');
     } finally {
-      this._loading.set( false );
+      this._loading.set(false);
     }
   }
 
-  public onSearch( value: string ): void {
-    this.searchQuery.set( value );
+  public onSearch(value: string): void {
+    this.searchQuery.set(value);
     this.pagination.reset();
   }
 
-  public onPositionFilter( value: string ): void {
-    this.positionFilter.set( value );
+  public onPositionFilter(value: string): void {
+    this.positionFilter.set(value);
     this.pagination.reset();
-    void this.load( value );
+    void this.load(value);
   }
 
-  public openEmployeeDetail( employee: Employee ): void {
-    this.selectedEmployee.set( employee );
+  public openEmployeeDetail(employee: Employee): void {
+    this.selectedEmployee.set(employee);
   }
 
   public closeEmployeeDetail(): void {
-    this.selectedEmployee.set( null );
+    this.selectedEmployee.set(null);
   }
 
-  public navigateToPage( pageNumber: number | '...' ): void {
-    if ( typeof pageNumber === 'number' ) {
-      this.pagination.goTo( pageNumber );
+  public navigateToPage(pageNumber: number | '...'): void {
+    if (typeof pageNumber === 'number') {
+      this.pagination.goTo(pageNumber);
     }
   }
 
-  public getPageButtonClasses( pageNumber: number ): string {
-    return getPageButtonClasses( this.pagination.currentPage(), pageNumber );
+  public getPageButtonClasses(pageNumber: number): string {
+    return getPageButtonClasses(this.pagination.currentPage(), pageNumber);
   }
 
-  private toInitials( fullName: string ): string {
-    const parts = fullName.trim().split( /\s+/ );
-    if ( parts.length >= 2 ) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return parts[0].substring( 0, 2 ).toUpperCase();
+  private toInitials(fullName: string): string {
+    const parts = fullName.trim().split(/\s+/);
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return parts[0].substring(0, 2).toUpperCase();
   }
 }

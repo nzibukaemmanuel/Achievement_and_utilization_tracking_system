@@ -11,6 +11,7 @@ import type { FilterOption } from '@shared/types/filter-option';
 import { MONTH_NAMES } from '@core/data/date.data';
 import { getPageButtonClasses, usePagination } from '@shared/utils/pagination.utils';
 import { ProjectsService } from './projects.service';
+import { PiStatus } from '@core/types/pi.types';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
@@ -144,12 +145,12 @@ export class ClockItService {
 
   private async fetchActivePiPeriodId(): Promise<string | null> {
     const result = await firstValueFrom(
-      this.apollo.query<{ piPeriods: { content: { id: string; isActive: boolean }[] } }>( {
+      this.apollo.query<{ piPeriods: { content: { id: string; status: PiStatus }[] } }>( {
         query: GET_PI_PERIODS,
         variables: { input: { page: LARGE_PAGE } },
       } ),
     );
-    const active = result.data?.piPeriods?.content?.find( ( p: { isActive: boolean } ) => p.isActive );
+    const active = result.data?.piPeriods?.content?.find( ( p ) => p.status === 'ACTIVE' );
     return active?.id ?? null;
   }
 
