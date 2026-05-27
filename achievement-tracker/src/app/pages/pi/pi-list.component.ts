@@ -9,7 +9,7 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
 import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
-import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
+import { CreatePiModalComponent } from '@pages/pi/create-pi-modal/create-pi-modal.component';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 

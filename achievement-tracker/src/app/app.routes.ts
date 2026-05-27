@@ -31,8 +31,20 @@ export const routes: Routes = [
       },
       {
         path: 'pi',
-        title: 'PI – AUTS',
-        loadComponent: () => import('@pages/pi/pi-list.component').then((m) => m.PiListComponent),
+        children: [
+          {
+            path: '',
+            title: 'PI – AUTS',
+            loadComponent: () =>
+              import('@pages/pi/pi-list.component').then((m) => m.PiListComponent),
+          },
+          {
+            path: ':id',
+            title: 'PI Details – AUTS',
+            loadComponent: () =>
+              import('@pages/pi/pi-detail.component').then((m) => m.PiDetailComponent),
+          },
+        ],
       },
       {
         path: 'bonus-calculator',

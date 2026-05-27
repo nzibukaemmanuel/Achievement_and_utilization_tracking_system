@@ -2,6 +2,13 @@ import { PerformanceMetric } from '@features/configurations/configurations.inter
 import { ScoringFramework } from '@features/configurations/types/scoring-framework.types';
 import { ResourcePageTab } from '@features/resources/types/resource.types';
 
+export type PiDetailTab = 'overview' | 'projects' | 'project-scores';
+
+export type PiDetailState = {
+  piId: string | null;
+  activeTab: PiDetailTab;
+};
+
 export type PiState = {
   searchQuery: string;
   statusFilter: string;

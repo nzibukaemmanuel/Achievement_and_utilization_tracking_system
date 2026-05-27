@@ -1,0 +1,184 @@
+<div class="flex flex-col gap-3 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Program Increments', routerLink: '/pi' },
+      { label: store.pi()?.code ?? '' },
+    ]"
+  />
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+      {{ store.pi()?.code }}-Projects
+    </h1>
+    <div class="flex items-center gap-2">
+      <auts-button
+        label="Upload scores"
+        icon="upload"
+        variant="outline"
+        iconPosition="left"
+        [iconSize]="14"
+        (click)="showUploadModal.set(true)"
+      />
+      <auts-button
+        label="Add Project"
+        icon="plus"
+        variant="filled"
+        iconPosition="left"
+        [iconSize]="14"
+        (click)="showAddScoresModal.set(true)"
+      />
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="flex border-b border-brandDarkBlue-100">
+    @for (tab of tabs; track tab.value) {
+      <button type="button" [class]="tabClass(tab.value)" (click)="store.setTab(tab.value)">
+        {{ tab.label }}
+      </button>
+    }
+  </div>
+
+  <!-- Overview tab -->
+  @if (store.activeTab() === 'overview') {
+    <!-- Summary cards -->
+    <div class="flex items-stretch gap-3">
+      <!-- Card 1: PI info -->
+      <div
+        class="flex flex-1 flex-col overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.05)]"
+      >
+        <p class="font-inter text-base font-medium text-brandDarkBlue-800">
+          PI Name: {{ store.pi()?.code ?? '—' }}
+        </p>
+        <div class="mt-2 font-inter text-sm text-brandDarkBlue-400">
+          <p>PI Period: {{ store.piPeriod() }}</p>
+          <p>Created At: —</p>
+          <p>Created By: —</p>
+        </div>
+      </div>
+
+      <!-- Card 2: Total projects -->
+      <div
+        class="flex flex-1 flex-col overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.05)]"
+      >
+        <p class="font-inter text-base font-medium text-brandDarkBlue-800">
+          Total Projects under the PI
+        </p>
+        <p class="mt-2 font-inter text-sm text-brandDarkBlue-400">—</p>
+        <button
+          type="button"
+          class="mt-3 flex items-center gap-2 font-inter text-sm text-brandDarkBlue hover:underline"
+        >
+          View all
+          <auts-icon name="arrow-right" [size]="16" />
+        </button>
+      </div>
+
+      <!-- Card 3: Scoring framework -->
+      <div
+        class="flex flex-1 flex-col overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 shadow-[0px_4px_6px_-1px_rgba(0,0,0,0.1),0px_2px_4px_-2px_rgba(0,0,0,0.05)]"
+      >
+        <p class="font-inter text-base font-medium text-brandDarkBlue-800">Scoring Framework</p>
+        @if (store.framework(); as fw) {
+          <div class="mt-2 font-inter text-sm text-brandDarkBlue-400">
+            <p>{{ fw.name }}</p>
+            <p>{{ store.metricsWithWeights().length }} metrics</p>
+          </div>
+        } @else {
+          <p class="mt-2 font-inter text-sm text-brandDarkBlue-400">—</p>
+        }
+      </div>
+    </div>
+
+    <!-- Scoring framework table -->
+    <div class="overflow-clip rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+      <div class="px-6 py-4">
+        <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">Scoring Framework</h2>
+      </div>
+      <table class="w-full table-fixed border-collapse">
+        <colgroup>
+          <col class="w-1/2" />
+          <col class="w-1/2" />
+        </colgroup>
+        <thead>
+          <tr>
+            <th
+              class="border-y border-brandDarkBlue-50 bg-brandDarkBlue-50 px-4 py-3.5 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+            >
+              Performance Metrics
+            </th>
+            <th
+              class="border-y border-brandDarkBlue-50 bg-brandDarkBlue-50 px-4 py-3.5 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+            >
+              Weight
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (metric of store.metricsWithWeights(); track metric.name) {
+            <tr class="h-20 border-t border-brandDarkBlue-50">
+              <td class="px-4 py-5 font-inter text-base text-brandDarkBlue">
+                {{ metric.name }}
+              </td>
+              <td class="px-4 py-5">
+                <div
+                  class="rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
+                >
+                  {{ metric.weight }}
+                </div>
+              </td>
+            </tr>
+          }
+          @if (store.metricsWithWeights().length === 0) {
+            <tr class="h-20 border-t border-brandDarkBlue-50">
+              <td
+                colspan="2"
+                class="px-4 py-5 text-center font-inter text-base text-brandDarkBlue-400"
+              >
+                No scoring framework associated with this PI.
+              </td>
+            </tr>
+          }
+          <tr class="border-t border-brandDarkBlue-50">
+            <td class="h-20 px-4 py-5"></td>
+            <td class="h-20 px-4 py-5 font-inter text-base text-brandDarkBlue">
+              Total weight: {{ store.totalWeight() }}
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  }
+
+  <!-- Projects tab -->
+  @if (store.activeTab() === 'projects') {
+    <auts-coming-soon
+      title="Projects"
+      description="Projects within this PI will be available here once implemented."
+    />
+  }
+
+  <!-- Project Scores tab -->
+  @if (store.activeTab() === 'project-scores') {
+    <auts-coming-soon
+      title="Project Scores"
+      description="Project scores for this PI will be available here once implemented."
+    />
+  }
+</div>
+
+@if (showUploadModal()) {
+  <auts-upload-project-scores-modal
+    (confirmed)="showUploadModal.set(false)"
+    (cancelled)="showUploadModal.set(false)"
+  />
+}
+
+@if (showAddScoresModal()) {
+  <auts-add-project-scores-modal
+    (confirmed)="showAddScoresModal.set(false)"
+    (cancelled)="showAddScoresModal.set(false)"
+  />
+}
