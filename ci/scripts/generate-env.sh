@@ -11,16 +11,31 @@
 #   SSO_BASE_URL   default https://amalitech-sso.amalitech-dev.net
 #   GRAPHQL_URL    default https://auts-backend.amalitech-dev.net/graphql
 #
-# Run from the repo root: bash ci/scripts/generate-env.sh
+# Runs from anywhere — Jenkins invokes it from the workspace root, while the
+# yarn scripts invoke it from achievement-tracker/.
 set -eo pipefail
 
-ENV_DIR="achievement-tracker/src/environments"
+# Resolve the repo root from this script's own location (ci/scripts/) so the
+# output path is correct regardless of the caller's working directory.
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+ENV_DIR="${REPO_ROOT}/achievement-tracker/src/environments"
 ENV_FILE="${ENV_DIR}/environment.ts"
 
 SSO_BASE_URL="${SSO_BASE_URL:-https://amalitech-sso.amalitech-dev.net}"
 GRAPHQL_URL="${GRAPHQL_URL:-https://auts-backend.amalitech-dev.net/graphql}"
 
 mkdir -p "$ENV_DIR"
+
+# Don't clobber a developer's locally-customised file. CI always runs on a
+# clean checkout (no file), so it regenerates every build regardless.
+if [ -f "$ENV_FILE" ]; then
+  echo "Environment file already present at ${ENV_FILE} — leaving it untouched."
+  echo "Delete it (or set SSO_BASE_URL / GRAPHQL_URL and re-run) to regenerate."
+  exit 0
+fi
+
 cat > "$ENV_FILE" <<EOF
 export const environment = {
   ssoBaseUrl: '${SSO_BASE_URL}',
