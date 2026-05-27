@@ -39,6 +39,5 @@ Thumbs.db
 # Angular specific
 .angular/
 .cache/
-achievement-tracker/src/environments/environment.ts
 achievement-tracker/codegen.ts
 achievement-tracker/graphql.config.yaml
