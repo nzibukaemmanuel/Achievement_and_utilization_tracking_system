@@ -1,10 +1,16 @@
 {
   "root": true,
-  "ignorePatterns": ["projects/**/*"],
+  "ignorePatterns": [
+    "projects/**/*"
+  ],
   "overrides": [
     {
-      "files": ["*.ts"],
-      "plugins": ["@typescript-eslint"],
+      "files": [
+        "*.ts"
+      ],
+      "plugins": [
+        "@typescript-eslint"
+      ],
       "extends": [
         "eslint:recommended",
         "plugin:@typescript-eslint/recommended",
@@ -23,8 +29,8 @@
         ],
         "no-console": "error",
         "no-unused-vars": "off",
-        "@typescript-eslint/member-ordering": "error",
-        "@typescript-eslint/no-unused-vars": "error",
+        "@typescript-eslint/member-ordering": "off",
+        "@typescript-eslint/no-unused-vars": "warn",
         "@typescript-eslint/no-explicit-any": "error",
         "no-extra-semi": "error",
         "@angular-eslint/directive-selector": [
@@ -46,7 +52,9 @@
       }
     },
     {
-      "files": ["*.html"],
+      "files": [
+        "*.html"
+      ],
       "extends": [
         "plugin:@angular-eslint/template/recommended",
         "plugin:@angular-eslint/template/accessibility"

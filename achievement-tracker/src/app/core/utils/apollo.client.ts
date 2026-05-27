@@ -11,13 +11,7 @@ import { HttpLink } from 'apollo-angular/http';
 import { ToastService } from '@core/services/toast/toast.service';
 import { environment } from '@environments/environment';
 import { AuthService } from '@core/services/auth/auth.service';
-
-type GraphQLErrorClassification =
-  | 'NOT_FOUND'
-  | 'BAD_REQUEST'
-  | 'UNAUTHORIZED'
-  | 'FORBIDDEN'
-  | 'INTERNAL_ERROR';
+import { GraphQLErrorClassification } from '@core/types/graphql.types';
 
 export const apolloClient = () => {
   const httpLink = inject(HttpLink);

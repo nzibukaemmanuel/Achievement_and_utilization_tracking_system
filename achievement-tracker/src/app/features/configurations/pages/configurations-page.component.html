@@ -27,45 +27,46 @@
     <auts-search-bar
       inputId="search-configurations"
       placeholder="Search by framework name"
-      [value]="searchQuery()"
-      (searchChange)="onSearch($event)"
+      [value]="store.searchQuery()"
+      (searchChange)="store.search($event)"
       class="w-full sm:w-91"
     />
 
-    <auts-global-metrics-filter [options]="statusOptions" (statusChange)="onStatusFilter($event)" />
+    <auts-global-metrics-filter
+      [options]="statusOptions"
+      (statusChange)="store.filterByStatus($event)"
+    />
   </div>
 
-  <!-- Table when data exists, spinner while loading, empty state otherwise -->
-  @if (frameworksLoading()) {
+  @if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">
       <auts-spinner size="md" />
     </div>
-  } @else if (hasFrameworks()) {
+  } @else if (store.hasFrameworks()) {
     <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
       <div class="px-6 py-4 font-poppins text-xl font-medium text-brandDarkBlue-800">
         Scoring Frameworks
       </div>
       <auts-table
-        [items]="pagination.paginatedItems()"
+        [items]="store.paginatedFrameworks()"
         [columns]="columns"
         [statusConfig]="statusConfig"
         [rowActions]="rowActions"
-        [openMenuId]="openMenuId()"
-        (menuToggle)="toggleMenu($event)"
-        (menuClose)="closeMenu()"
+        [openMenuId]="store.openMenuId()"
+        (menuToggle)="store.toggleMenu($event)"
+        (menuClose)="store.closeMenu()"
       />
 
-      <!-- Pagination -->
       <auts-pagination
-        [currentPage]="pagination.currentPage()"
-        [totalPages]="pagination.totalPages()"
-        [pageRangeEnd]="pagination.pageRangeEnd()"
-        [totalItems]="filteredFrameworks().length"
+        [currentPage]="store.currentPage()"
+        [totalPages]="store.totalPages()"
+        [pageRangeEnd]="store.pageRangeEnd()"
+        [totalItems]="store.filteredFrameworks().length"
         [pageSize]="6"
-        [pageNumbers]="pagination.pageNumbers()"
-        (prevClicked)="pagination.prev()"
-        (nextClicked)="pagination.next()"
-        (pageClicked)="pagination.goTo($event)"
+        [pageNumbers]="store.pageNumbers()"
+        (prevClicked)="store.prevPage()"
+        (nextClicked)="store.nextPage()"
+        (pageClicked)="store.goToPage($event)"
       />
     </div>
   } @else {
@@ -81,17 +82,17 @@
   }
 </section>
 
-@if (pendingDeleteId()) {
+@if (store.pendingDeleteId()) {
   <auts-confirm-delete-modal
     message="scoring framework?"
-    (confirmed)="confirmDelete()"
-    (cancelled)="pendingDeleteId.set(null)"
+    (confirmed)="store.confirmDelete()"
+    (cancelled)="store.cancelDelete()"
   />
 }
 
-@if (viewingFramework()) {
+@if (store.viewingFramework()) {
   <auts-view-framework-modal
-    [framework]="viewingFramework()!"
-    (closed)="viewingFramework.set(null)"
+    [framework]="store.viewingFramework()!"
+    (closed)="store.closeViewModal()"
   />
 }
