@@ -1,5 +1,5 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
-import { GetCurrentUserDocument } from '@graphql/generated';
+import { GET_CURRENT_USER } from '@graphql/queries/user.query';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 
@@ -24,7 +24,7 @@ export class UserService {
   private loadCurrentUser(): void {
     firstValueFrom(
       this.apollo.query({
-        query: GetCurrentUserDocument,
+        query: GET_CURRENT_USER,
       }),
     ).then(({ data }) => {
       if (!data) return;
