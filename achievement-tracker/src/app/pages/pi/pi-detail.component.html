@@ -50,18 +50,18 @@
     <!-- Summary cards -->
     <div class="flex items-stretch gap-3">
       <auts-card title="PI Name: {{ store.pi()?.code ?? '—' }}">
-        <div class="mt-2 font-inter text-sm text-brandDarkBlue-400">
-          <p>PI Period: {{ store.piPeriod() }}</p>
+        <div class="font-inter text-sm text-brandDarkBlue-400">
+          <p>PI Period: —</p>
           <p>Created At: —</p>
           <p>Created By: —</p>
         </div>
       </auts-card>
 
       <auts-card title="Total Projects under the PI">
-        <p class="mt-2 font-inter text-sm text-brandDarkBlue-400">—</p>
+        <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
         <button
           type="button"
-          class="mt-3 flex items-center gap-2 font-inter text-sm text-brandDarkBlue hover:underline"
+          class="flex items-center gap-2 font-inter text-sm text-brandDarkBlue hover:underline"
         >
           View all
           <auts-icon name="arrow-right" [size]="16" />
@@ -70,12 +70,12 @@
 
       <auts-card title="Scoring Framework">
         @if (store.framework(); as fw) {
-          <div class="mt-2 font-inter text-sm text-brandDarkBlue-400">
+          <div class="font-inter text-sm text-brandDarkBlue-400">
             <p>{{ fw.name }}</p>
             <p>{{ store.metricsWithWeights().length }} metrics</p>
           </div>
         } @else {
-          <p class="mt-2 font-inter text-sm text-brandDarkBlue-400">—</p>
+          <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
         }
       </auts-card>
     </div>
