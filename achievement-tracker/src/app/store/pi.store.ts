@@ -5,14 +5,7 @@ import { ScoringFrameworksService } from '@core/services/configurations/scoring-
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@shared/utils/pagination.utils';
 import type { Pi, CreatePiInput } from '@pi/types/pi.types';
-
-type PiState = {
-  searchQuery: string;
-  statusFilter: string;
-  showCreateModal: boolean;
-  openMenuId: string | null;
-  currentPage: number;
-};
+import { PiState } from '@core/types/store.types';
 
 export const PiStore = signalStore(
   withState<PiState>({

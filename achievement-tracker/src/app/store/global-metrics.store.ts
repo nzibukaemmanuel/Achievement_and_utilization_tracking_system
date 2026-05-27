@@ -3,17 +3,9 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
+import { GlobalMetricsState } from '@core/types/store.types';
 
 const PAGE_SIZE = 6;
-
-type GlobalMetricsState = {
-  searchQuery: string;
-  selectedStatus: string;
-  editingRowId: string | null;
-  openMenuId: string | null;
-  showAddModal: boolean;
-  currentPage: number;
-};
 
 export const GlobalMetricsStore = signalStore(
   withState<GlobalMetricsState>({

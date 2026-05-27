@@ -13,19 +13,10 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
 import { roundWeight } from '@shared/utils/math.utils';
 import type { PerformanceMetric } from '@configurations/configurations.interfaces';
+import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 6;
 const DEFAULT_METRIC_WEIGHT = 0;
-
-type ConfigurationsEditorState = {
-  metrics: readonly PerformanceMetric[];
-  metricsInitialized: boolean;
-  hasAttemptedSave: boolean;
-  offendingMetricId: string | null;
-  pendingDeleteId: string | null;
-  showSaveModal: boolean;
-  currentPage: number;
-};
 
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({

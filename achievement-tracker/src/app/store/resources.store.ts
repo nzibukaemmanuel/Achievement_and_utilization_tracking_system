@@ -11,13 +11,7 @@ import { ResourceService } from '@core/services/resources/resource.service';
 import type { BonusEligibility } from '@resources/types/project.types';
 import type { ResourcePageTab } from '@resources/types/resource.types';
 import type { FilterOption } from '@shared/types/filter-option';
-
-type ResourcesState = {
-  activeTab: ResourcePageTab;
-  clockItMonth: number | null;
-  clockItYear: number | null;
-  clockItProjectId: string;
-};
+import { ResourcesState } from '@core/types/store.types';
 
 export const ResourcesStore = signalStore(
   withState<ResourcesState>({

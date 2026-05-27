@@ -4,17 +4,9 @@ import { ScoringFrameworksService } from '@core/services/configurations/scoring-
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
 import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
+import { ConfigurationsPageState } from '@core/types/store.types';
 
 const PAGE_SIZE = 6;
-
-type ConfigurationsPageState = {
-  searchQuery: string;
-  selectedStatus: string;
-  openMenuId: string | null;
-  pendingDeleteId: string | null;
-  viewingFramework: ScoringFramework | null;
-  currentPage: number;
-};
 
 export const ConfigurationsPageStore = signalStore(
   withState<ConfigurationsPageState>({

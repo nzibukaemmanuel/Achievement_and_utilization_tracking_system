@@ -7,9 +7,7 @@
     "strictFunctionTypes": true,
     "strictBindCallApply": true,
     "strictPropertyInitialization": true,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
@@ -18,11 +16,7 @@
     "noPropertyAccessFromIndexSignature": true,
     "target": "ES2022",
     "module": "ES2022",
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "moduleResolution": "bundler",
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
@@ -30,30 +24,14 @@
     "importHelpers": true,
     "experimentalDecorators": true,
     "paths": {
-      "@core/*": [
-        "./src/app/core/*"
-      ],
-      "@features/*": [
-        "./src/app/features/*"
-      ],
-      "@shared/*": [
-        "./src/app/shared/*"
-      ],
-      "@environments/*": [
-        "./src/environments/*"
-      ],
-      "@configurations/*": [
-        "./src/app/features/configurations/*"
-      ],
-      "@resources/*": [
-        "./src/app/features/resources/*"
-      ],
-      "@pi/*": [
-        "./src/app/features/pi/*"
-      ],
-      "@store/*": [
-        "./src/app/store/*"
-      ]
+      "@core/*": ["./src/app/core/*"],
+      "@features/*": ["./src/app/features/*"],
+      "@shared/*": ["./src/app/shared/*"],
+      "@environments/*": ["./src/environments/*"],
+      "@configurations/*": ["./src/app/features/configurations/*"],
+      "@resources/*": ["./src/app/features/resources/*"],
+      "@pi/*": ["./src/app/features/pi/*"],
+      "@store/*": ["./src/app/store/*"]
     }
   },
   "angularCompilerOptions": {
