@@ -12,7 +12,9 @@
       "@configurations/*": ["./src/app/features/configurations/*"],
       "@resources/*": ["./src/app/features/resources/*"],
       "@pi/*": ["./src/app/features/pi/*"],
-      "@store/*": ["./src/app/store/*"]
+      "@store/*": ["./src/app/store/*"],
+      "@pages/*": ["./src/app/pages/*"],
+      "@graphql/*": ["./src/graphql/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts"],

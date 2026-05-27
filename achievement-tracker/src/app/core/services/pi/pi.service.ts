@@ -1,14 +1,14 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
+import { Pi, CreatePiInput } from '@core/types/pi.types';
 import { ToastService } from '@core/services/toast/toast.service';
-import { Pi, CreatePiInput } from '@pi/types/pi.types';
 import {
   LIST_PI_PERIODS,
   CREATE_PI_PERIOD,
   UPDATE_PI_PERIOD,
   DELETE_PI_PERIOD,
-} from '@pi/graphql/pi.operations';
+} from '@graphql/pi.operations';
 import {
   type ListPiPeriodsResponse,
   type CreatePiPeriodResponse,
@@ -20,7 +20,8 @@ import {
   type DeletePiPeriodVars,
   type GqlPiPeriod,
   type GqlPiStatus,
-} from '@pi/types/pi.models';
+} from '@core/types/pi.models';
+
 @Injectable({ providedIn: 'root' })
 export class PiService {
   public readonly piPeriods: Signal<Pi[]>;

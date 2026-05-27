@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
@@ -41,6 +42,7 @@ const STATUS_OPTIONS: FilterOption[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PiPageComponent {
+  private readonly router = inject(Router);
   protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
@@ -51,6 +53,10 @@ export class PiPageComponent {
   ];
 
   protected readonly rowActions: readonly TableRowAction<Pi>[] = [
+    {
+      label: 'View',
+      handler: (pi) => void this.router.navigate(['/pi', pi.id]),
+    },
     {
       label: 'Activate',
       handler: (pi) => void this.store.activate(pi),

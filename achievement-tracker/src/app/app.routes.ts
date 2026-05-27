@@ -32,8 +32,7 @@ export const routes: Routes = [
       {
         path: 'pi',
         title: 'PI – AUTS',
-        loadComponent: () =>
-          import('@features/pi/pages/pi-page.component').then((m) => m.PiPageComponent),
+        loadComponent: () => import('@pages/pi/pi-list.component').then((m) => m.PiListComponent),
       },
       {
         path: 'bonus-calculator',
