@@ -1,5 +1,5 @@
-import type { FilterById, GqlPage, PageInput } from '@core/graphql/gql-page.types';
 import { PiStatus } from '@core/types/pi.types';
+import { PageInput, FilterById, GqlPage } from './gql-page.types';
 
 export type Employee = {
   id: string;

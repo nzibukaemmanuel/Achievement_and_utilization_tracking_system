@@ -8,8 +8,8 @@
       type="button"
       [attr.aria-label]="'Set bonus eligibility for ' + project.name"
       [attr.title]="'Set bonus eligibility for ' + project.name"
-      [attr.aria-expanded]="openMenuProjectId() === project.id"
-      (click)="$event.stopPropagation(); toggleBonusMenu(project.id)"
+      [attr.aria-expanded]="svc.openMenuProjectId() === project.id"
+      (click)="$event.stopPropagation(); svc.toggleBonusMenu(project.id)"
       class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue-400 transition-colors hover:bg-brandBase-200"
     >
       <img
@@ -17,10 +17,10 @@
         alt=""
         aria-hidden="true"
         class="h-4 w-4 transition-transform"
-        [class.rotate-180]="openMenuProjectId() === project.id"
+        [class.rotate-180]="svc.openMenuProjectId() === project.id"
       />
     </button>
-    @if (openMenuProjectId() === project.id) {
+    @if (svc.openMenuProjectId() === project.id) {
       <div
         role="menu"
         class="absolute right-0 top-full z-10 mt-1 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-white shadow-sm"
@@ -36,7 +36,7 @@
               role="menuitem"
               [title]="eligibilityOption"
               (click)="
-                $event.stopPropagation(); selectBonusEligibility(project.id, eligibilityOption)
+                $event.stopPropagation(); svc.selectBonusEligibility(project.id, eligibilityOption)
               "
               class="w-full px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandGray-50"
             >
@@ -52,21 +52,21 @@
 
 <div class="flex flex-col gap-4 p-6">
   <auts-projects-toolbar
-    [projectSearchQuery]="searchQuery()"
+    [projectSearchQuery]="svc.searchQuery()"
     [typeFilterOptions]="projectTypeFilterOptions"
-    [selectedTypeFilter]="typeFilter()"
-    (projectSearchChange)="onSearch($event)"
-    (typeFilterChange)="onTypeFilter($event)"
+    [selectedTypeFilter]="svc.typeFilter()"
+    (projectSearchChange)="svc.onSearch($event)"
+    (typeFilterChange)="svc.onTypeFilter($event)"
   />
 
-  @if (filteredProjects().length === 0) {
+  @if (svc.filteredProjects().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
     >
       <auts-empty-state
-        [title]="allProjects().length === 0 ? 'No projects yet' : 'No projects found'"
+        [title]="svc.projects().length === 0 ? 'No projects yet' : 'No projects found'"
         [description]="
-          allProjects().length === 0
+          svc.projects().length === 0
             ? 'Project records will appear here once data is loaded.'
             : 'Try adjusting your search or type filter.'
         "
@@ -75,27 +75,27 @@
     </div>
   } @else {
     <auts-table
-      [items]="pagination.paginatedItems()"
+      [items]="svc.pagination.paginatedItems()"
       [columns]="columns()"
       [clickable]="true"
-      [rowHighlightId]="openMenuProjectId()"
-      (rowClick)="openProjectDetail($event)"
+      [rowHighlightId]="svc.openMenuProjectId()"
+      (rowClick)="svc.openProjectDetail($event)"
     >
       <auts-pagination
-        [currentPage]="pagination.currentPage()"
-        [totalPages]="pagination.totalPages()"
-        [pageRangeEnd]="pagination.pageRangeEnd()"
-        [totalItems]="filteredProjects().length"
+        [currentPage]="svc.pagination.currentPage()"
+        [totalPages]="svc.pagination.totalPages()"
+        [pageRangeEnd]="svc.pagination.pageRangeEnd()"
+        [totalItems]="svc.filteredProjects().length"
         [pageSize]="10"
-        [pageNumbers]="pagination.pageNumbers()"
-        (prevClicked)="pagination.prev()"
-        (nextClicked)="pagination.next()"
-        (pageClicked)="pagination.goTo($event)"
+        [pageNumbers]="svc.pagination.pageNumbers()"
+        (prevClicked)="svc.pagination.prev()"
+        (nextClicked)="svc.pagination.next()"
+        (pageClicked)="svc.pagination.goTo($event)"
       />
     </auts-table>
   }
 </div>
 
-@if (selectedProject()) {
-  <auts-project-detail-modal [project]="selectedProject()!" (modalClose)="closeProjectDetail()" />
+@if (svc.selectedProject()) {
+  <auts-project-detail-modal [project]="svc.selectedProject()!" (modalClose)="svc.closeProjectDetail()" />
 }
