@@ -12,11 +12,16 @@ import { AvailableMetricsService } from '@core/services/configurations/available
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
 import { roundWeight } from '@shared/utils/math.utils';
-import type { PerformanceMetric } from '@configurations/configurations.interfaces';
+import type { AvailableMetric, PerformanceMetric } from '@configurations/configurations.interfaces';
 import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 6;
 const DEFAULT_METRIC_WEIGHT = 0;
+
+const toWeightedMetric = (metric: Readonly<AvailableMetric>): PerformanceMetric => ({
+  ...metric,
+  weight: DEFAULT_METRIC_WEIGHT,
+});
 
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
@@ -170,7 +175,7 @@ export const ConfigurationsEditorStore = signalStore(
             untracked(() => {
               patchState(store, {
                 metricsInitialized: true,
-                metrics: available.map((m) => ({ ...m, weight: DEFAULT_METRIC_WEIGHT })),
+                metrics: available.map(toWeightedMetric),
                 currentPage: 1,
               });
             });
