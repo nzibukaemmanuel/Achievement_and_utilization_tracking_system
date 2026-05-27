@@ -9,8 +9,8 @@ import {
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { MetricsTableComponent } from '@configurations/components/metrics-table/metrics-table.component';
-import { validateFrameworkName } from '@shared/utils/validators.utils';
 import { ConfigurationsEditorStore } from '@store/configurations-editor.store';
+import { validateFrameworkName } from '@core/validators/string.validators';
 
 @Component({
   selector: 'auts-configurations-editor',

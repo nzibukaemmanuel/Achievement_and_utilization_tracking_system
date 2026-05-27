@@ -7,11 +7,18 @@ import { patchState } from '@ngrx/signals';
 import { unprotected } from '@ngrx/signals/testing';
 import { GlobalMetricsPageComponent } from './global-metrics-page.component';
 import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
-import { INITIAL_GLOBAL_METRICS } from '@configurations/data/global-metrics.data';
 import { signal } from '@angular/core';
 import type { GlobalMetric } from '@configurations/types/global-metric.types';
 
 const flushPromises = () => new Promise<void>((r) => setTimeout(r, 0));
+export const TEST_GLOBAL_METRICS: readonly GlobalMetric[] = [
+  { id: 'pi-objectives', name: 'PI Objective', status: 'Active' },
+  { id: 'operational-stability', name: 'Operational Stability', status: 'Active' },
+  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction', status: 'Active' },
+  { id: 'sonarqube-reports', name: 'SonarQube Reports', status: 'Active' },
+  { id: 'security-rating', name: 'Security Rating', status: 'Deactivated' },
+  { id: 'ai-usage', name: 'AI Usage', status: 'Active' },
+];
 
 const makeMetric = (overrides: Partial<GlobalMetric> = {}): GlobalMetric => ({
   id: 'gm-1',
@@ -26,7 +33,7 @@ describe('GlobalMetricsPageComponent', () => {
       of({
         data: {
           allPerformanceMetrics: {
-            content: INITIAL_GLOBAL_METRICS.map((m) => ({
+            content: TEST_GLOBAL_METRICS.map((m) => ({
               id: m.id,
               name: m.name,
               isActive: m.status === 'Active',
@@ -46,7 +53,7 @@ describe('GlobalMetricsPageComponent', () => {
       of({
         data: {
           allPerformanceMetrics: {
-            content: INITIAL_GLOBAL_METRICS.map((m) => ({
+            content: TEST_GLOBAL_METRICS.map((m) => ({
               id: m.id,
               name: m.name,
               isActive: m.status === 'Active',

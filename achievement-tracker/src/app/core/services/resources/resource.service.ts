@@ -27,7 +27,7 @@ import {
   type SyncClockItEntriesVars,
   type GqlAssignment,
 } from '@resources/graphql/resources.operations';
-import { ClockItFilters } from '@core/interfaces/resource.interface';
+import { ClockItFilters } from '@core/interfaces/resource.interfaces';
 import { MONTH_NAMES } from '@core/data/date.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };

@@ -13,8 +13,8 @@ import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
 import { GlobalMetric } from '@configurations/types/global-metric.types';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
-import { validateMetricName } from '@shared/utils/validators.utils';
 import { GlobalMetricsStore } from '@store/global-metrics.store';
+import { validateMetricName } from '@core/validators/string.validators';
 
 @Component({
   selector: 'auts-global-metrics-page',
