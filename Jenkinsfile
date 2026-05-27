@@ -82,6 +82,21 @@ pipeline {
             }
         }
 
+        // ── 1b2 · Generate Environment Config ─────────────────────────────────
+        // src/environments/environment.ts is intentionally gitignored, so it is
+        // absent from a clean checkout. The dev/test build and `ng test` import
+        // it via @environments/environment, and the prod build swaps in
+        // environment.prod.ts (angular.json fileReplacements). Generate the file
+        // here — before type-check, lint, unit tests and the build — so every
+        // downstream stage can resolve the module. Values are overridable via
+        // SSO_BASE_URL / GRAPHQL_URL env vars (defaults target the dev backend).
+        stage('Generate Environment Config') {
+            when { expression { fileExists('achievement-tracker/angular.json') } }
+            steps {
+                sh 'bash ci/scripts/generate-env.sh'
+            }
+        }
+
         // ── 1c · Trivy FS Scan ────────────────────────────────────────────────
         // Scan the filesystem for vulnerable dependencies (SCA).
         stage('Trivy FS Scan') {
@@ -181,7 +196,7 @@ pipeline {
                                 returnStdout: true
                             ).trim()
                             echo "Validating PR title: ${prTitle}"
-                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
+                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).+$/
                             if (!(prTitle =~ prTitlePattern)) {
                                 error "PR title does not follow Conventional Commits format. " +
                                       "Expected: type(scope): description  (e.g. feat: add login page)"

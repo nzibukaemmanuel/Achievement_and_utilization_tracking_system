@@ -1,4 +1,4 @@
-import { validateMetricName, validateFrameworkName } from './validators.utils';
+import { validateMetricName, validateFrameworkName } from './string.validators';
 
 describe('validateMetricName', () => {
   it('returns error when name is empty string', () => {

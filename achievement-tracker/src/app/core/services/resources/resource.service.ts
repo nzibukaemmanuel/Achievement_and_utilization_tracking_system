@@ -27,29 +27,10 @@ import {
   type SyncClockItEntriesVars,
   type GqlAssignment,
 } from '@resources/graphql/resources.operations';
+import { ClockItFilters } from '@core/interfaces/resource.interfaces';
+import { MONTH_NAMES } from '@core/data/date.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
-
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-];
-
-export interface ClockItFilters {
-  projectId?: string;
-  month?: number | null;
-  year?: number | null;
-}
 
 @Injectable({ providedIn: 'root' })
 export class ResourceService {
@@ -281,11 +262,9 @@ export class ResourceService {
       id: p.id,
       name: p.name,
       clientName: p.clientName ?? undefined,
-      projectType: (p.type === 'Client' ? 'Client' : 'Internal') as Project['projectType'],
+      projectType: p.type === 'Client' ? 'Client' : 'Internal',
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
-      status: (p.status === 'Active' || p.status === 'ACTIVE'
-        ? 'Active'
-        : 'Inactive') as Project['status'],
+      status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
   }
 

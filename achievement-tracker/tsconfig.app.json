@@ -26,6 +26,9 @@
       "@pi/*": [
         "./src/app/features/pi/*"
       ],
+      "@store/*": [
+        "./src/app/store/*"
+      ],
       "@graphql/*": [
         "./src/graphql/*"
       ]

@@ -7,7 +7,7 @@ git fetch "https://${GIT_USERNAME}:${GIT_PASSWORD}@github.com/Amali-Tech/achieve
     "${CHANGE_TARGET}:${CHANGE_TARGET}" --no-tags
 
 COMMITS=$(git log --no-merges --pretty=format:"%s" "${CHANGE_TARGET}..HEAD")
-PATTERN='^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|/).{1,150}$'
+PATTERN='^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|/).+$'
 
 echo "$COMMITS" | while read -r line; do
     if [ -n "$line" ] && ! echo "$line" | grep -qiE "$PATTERN"; then

@@ -67,6 +67,9 @@ describe('ResourcesPageComponent', () => {
     return fixture;
   };
 
+  const getStore = (fixture: Awaited<ReturnType<typeof setup>>) =>
+    fixture.componentInstance['store'];
+
   afterEach(() => {
     vi.clearAllMocks();
     TestBed.resetTestingModule();
@@ -79,89 +82,89 @@ describe('ResourcesPageComponent', () => {
 
   it('starts with loading false after initial load resolves', async () => {
     const fixture = await setup();
-    expect(fixture.componentInstance['loading']()).toBe(false);
+    expect(getStore(fixture).loading()).toBe(false);
   });
 
   it('populates allProjects from GraphQL', async () => {
     const fixture = await setup();
-    expect(fixture.componentInstance['allProjects']().length).toBeGreaterThan(0);
+    expect(getStore(fixture).allProjects().length).toBeGreaterThan(0);
   });
 
   it('populates allEmployees from GraphQL', async () => {
     const fixture = await setup();
-    expect(fixture.componentInstance['allEmployees']().length).toBeGreaterThan(0);
+    expect(getStore(fixture).allEmployees().length).toBeGreaterThan(0);
   });
 
   it('populates allClockItEntries from GraphQL', async () => {
     const fixture = await setup();
-    expect(fixture.componentInstance['allClockItEntries']().length).toBeGreaterThan(0);
+    expect(getStore(fixture).allClockItEntries().length).toBeGreaterThan(0);
   });
 
   describe('setActiveTab()', () => {
     it('changes the active tab', async () => {
       const fixture = await setup();
-      fixture.componentInstance['setActiveTab']('employees');
-      expect(fixture.componentInstance['activeTab']()).toBe('employees');
+      getStore(fixture).setActiveTab('employees');
+      expect(getStore(fixture).activeTab()).toBe('employees');
     });
   });
 
   describe('clockItProjectOptions computed', () => {
     it('includes "All projects" as the first option', async () => {
       const fixture = await setup();
-      const opts = fixture.componentInstance['clockItProjectOptions']();
+      const opts = getStore(fixture).clockItProjectOptions();
       expect(opts[0]).toEqual({ value: '', label: 'All projects' });
     });
 
     it('includes loaded projects as options', async () => {
       const fixture = await setup();
-      const opts = fixture.componentInstance['clockItProjectOptions']();
+      const opts = getStore(fixture).clockItProjectOptions();
       expect(opts.some((o) => o.label === 'Acme App')).toBe(true);
     });
   });
 
-  describe('onSeniorityFilterChange()', () => {
+  describe('filterEmployeesBySeniority()', () => {
     it('updates filter and triggers a reload', async () => {
       const fixture = await setup();
       const callsBefore = mockApollo.query.mock.calls.length;
-      fixture.componentInstance['onSeniorityFilterChange']('Senior');
+      await getStore(fixture).filterEmployeesBySeniority('Senior');
       await Promise.resolve();
       expect(mockApollo.query.mock.calls.length).toBeGreaterThan(callsBefore);
     });
   });
 
-  describe('onProjectTypeFilterChange()', () => {
+  describe('filterProjectsByType()', () => {
     it('updates filter and triggers a reload', async () => {
       const fixture = await setup();
       const callsBefore = mockApollo.query.mock.calls.length;
-      fixture.componentInstance['onProjectTypeFilterChange']('Client');
+      await getStore(fixture).filterProjectsByType('Client');
       await Promise.resolve();
       expect(mockApollo.query.mock.calls.length).toBeGreaterThan(callsBefore);
     });
   });
 
-  describe('onClockItProjectFilterChange()', () => {
+  describe('filterClockItByProject()', () => {
     it('updates filter and triggers a reload', async () => {
       const fixture = await setup();
       const callsBefore = mockApollo.query.mock.calls.length;
-      fixture.componentInstance['onClockItProjectFilterChange']('p-1');
+      await getStore(fixture).filterClockItByProject('p-1');
       await Promise.resolve();
       expect(mockApollo.query.mock.calls.length).toBeGreaterThan(callsBefore);
     });
   });
 
-  describe('onClockItPeriodFilterChange()', () => {
+  describe('filterClockItByPeriod()', () => {
     it('sets month/year and reloads when period provided', async () => {
       const fixture = await setup();
-      fixture.componentInstance['onClockItPeriodFilterChange']({ month: 3, year: 2025 });
-      expect(fixture.componentInstance['clockItMonth']()).toBe(3);
-      expect(fixture.componentInstance['clockItYear']()).toBe(2025);
+      await getStore(fixture).filterClockItByPeriod({ month: 3, year: 2025 });
+      expect(getStore(fixture).clockItMonth()).toBe(3);
+      expect(getStore(fixture).clockItYear()).toBe(2025);
     });
 
     it('clears month/year when period is null', async () => {
       const fixture = await setup();
-      fixture.componentInstance['onClockItPeriodFilterChange'](null);
-      expect(fixture.componentInstance['clockItMonth']()).toBeNull();
-      expect(fixture.componentInstance['clockItYear']()).toBeNull();
+      await getStore(fixture).filterClockItByPeriod(null);
+      expect(getStore(fixture).clockItMonth()).toBeNull();
+      expect(getStore(fixture).clockItYear()).toBeNull();
     });
   });
 
@@ -171,14 +174,18 @@ describe('ResourcesPageComponent', () => {
       const updated = { id: 'p-1', bonusEligibility: 'NO' };
       mockApollo.mutate.mockReturnValue(of({ data: { updateProjectBonusEligibility: updated } }));
 
-      await fixture.componentInstance['updateProjectBonusEligibility']('p-1', 'Client');
-      expect(fixture.componentInstance['allProjects']().some((p) => p.id === 'p-1')).toBe(true);
+      await getStore(fixture).updateProjectBonusEligibility('p-1', 'Client');
+      expect(
+        getStore(fixture)
+          .allProjects()
+          .some((p) => p.id === 'p-1'),
+      ).toBe(true);
     });
 
     it('shows toast error when mutation fails', async () => {
       const fixture = await setup();
       mockApollo.mutate.mockReturnValue(throwError(() => new Error('network')));
-      await fixture.componentInstance['updateProjectBonusEligibility']('p-1', 'Client');
+      await getStore(fixture).updateProjectBonusEligibility('p-1', 'Client');
       expect(mockToast.error).toHaveBeenCalledWith('Failed to update bonus eligibility.');
     });
   });
@@ -189,7 +196,7 @@ describe('ResourcesPageComponent', () => {
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [] } } }),
       );
-      await fixture.componentInstance['syncClockItData']();
+      await getStore(fixture).syncClockItData();
       expect(mockToast.error).toHaveBeenCalledWith(
         'No active PI period found. Cannot sync Clock-IT data.',
       );
@@ -203,7 +210,7 @@ describe('ResourcesPageComponent', () => {
       );
       mockApollo.mutate.mockReturnValue(of({ data: {} }));
 
-      await fixture.componentInstance['syncClockItData']();
+      await getStore(fixture).syncClockItData();
       expect(mockToast.success).toHaveBeenCalledWith('Clock-IT data synced successfully.');
     });
 
@@ -215,7 +222,7 @@ describe('ResourcesPageComponent', () => {
       );
       mockApollo.mutate.mockReturnValue(throwError(() => new Error('sync failed')));
 
-      await fixture.componentInstance['syncClockItData']();
+      await getStore(fixture).syncClockItData();
       expect(mockToast.error).toHaveBeenCalledWith('Failed to sync Clock-IT data.');
     });
   });
@@ -240,7 +247,9 @@ describe('ResourcesPageComponent', () => {
         },
       } as unknown as typeof defaultQueryData;
       const fixture = await setup(queryData);
-      const emp = fixture.componentInstance['allEmployees']().find((e) => e.id === 'e-1');
+      const emp = getStore(fixture)
+        .allEmployees()
+        .find((e) => e.id === 'e-1');
       expect(emp?.isBillable).toBe(true);
     });
   });

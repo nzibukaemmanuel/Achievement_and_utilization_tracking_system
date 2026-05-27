@@ -9,53 +9,9 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { DAY_HEADERS, MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
+import { CalendarDay, CalendarMonth } from '@core/interfaces/date.interfaces';
 import { IconComponent } from '@shared/components/icon/icon.component';
-
-const MONTH_NAMES = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-] as const;
-
-const MONTH_SHORT_NAMES = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
-export const DAY_HEADERS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-
-export interface CalendarDay {
-  date: Date;
-  dayOfMonth: number;
-  isCurrentMonth: boolean;
-  isSelected: boolean;
-  isToday: boolean;
-}
-
-export interface CalendarMonth {
-  monthIndex: number;
-  name: string;
-  isSelected: boolean;
-}
 
 @Component({
   selector: 'auts-date-picker',

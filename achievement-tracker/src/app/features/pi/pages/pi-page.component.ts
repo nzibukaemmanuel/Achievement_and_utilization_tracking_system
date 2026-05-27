@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
@@ -7,12 +7,10 @@ import { PaginationComponent } from '@shared/components/pagination/pagination.co
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
 import { FilterOption } from '@shared/types/filter-option';
-import { usePagination, PAGE_SIZE } from '@shared/utils/pagination.utils';
-import { ToastService } from '@core/services/toast/toast.service';
-import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
+import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
-import { PiService } from '@core/services/pi/pi.service';
-import { Pi, CreatePiInput } from '@pi/types/pi.types';
+import type { Pi } from '@pi/types/pi.types';
+import { PiStore } from '@store/pi.store';
 
 const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',
@@ -38,34 +36,14 @@ const STATUS_OPTIONS: FilterOption[] = [
     PaginationComponent,
     CreatePiModalComponent,
   ],
+  providers: [PiStore],
   templateUrl: './pi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PiPageComponent {
+  protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
-
-  protected readonly searchQuery = signal('');
-  protected readonly statusFilter = signal('');
-  protected readonly showCreateModal = signal(false);
-  protected readonly openMenuId = signal<string | null>(null);
-
-  protected readonly frameworkOptions = computed(() =>
-    this.frameworksService.frameworks().map((f) => ({ value: f.id, label: f.name })),
-  );
-
-  protected readonly filteredPis = computed(() => {
-    const query = this.searchQuery().toLowerCase();
-    const status = this.statusFilter();
-    return this.piService
-      .piPeriods()
-      .filter(
-        (pi) =>
-          (!query || pi.code.toLowerCase().includes(query)) && (!status || pi.status === status),
-      );
-  });
-
-  protected readonly pagination = usePagination(this.filteredPis);
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
     { header: 'Name', cell: (pi) => pi.code },
@@ -75,15 +53,15 @@ export class PiPageComponent {
   protected readonly rowActions: readonly TableRowAction<Pi>[] = [
     {
       label: 'Activate',
-      handler: (pi) => this.onActivate(pi),
+      handler: (pi) => void this.store.activate(pi),
       show: (pi) => pi.status === 'UPCOMING',
     },
     {
       label: 'Deactivate',
-      handler: (pi) => this.onDeactivate(pi),
+      handler: (pi) => void this.store.deactivate(pi),
       show: (pi) => pi.status === 'ACTIVE',
     },
-    { label: 'Delete', handler: (pi) => this.onDelete(pi) },
+    { label: 'Delete', handler: (pi) => void this.store.deletePi(pi) },
   ];
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
@@ -93,66 +71,10 @@ export class PiPageComponent {
     inactiveClasses: 'border-gray-300 bg-gray-100 text-gray-800',
   };
 
-  private readonly piService = inject(PiService);
-  private readonly frameworksService = inject(ScoringFrameworksService);
-  private readonly toast = inject(ToastService);
-
-  protected onSearchChange(query: string): void {
-    this.searchQuery.set(query);
-    this.pagination.reset();
-  }
-
-  protected onStatusFilterChange(value: string): void {
-    this.statusFilter.set(value);
-    this.pagination.reset();
-  }
-
-  protected openCreateModal(): void {
-    this.showCreateModal.set(true);
-  }
-
-  protected closeCreateModal(): void {
-    this.showCreateModal.set(false);
-  }
-
-  protected async onCreateConfirmed(input: CreatePiInput): Promise<void> {
-    this.showCreateModal.set(false);
-    try {
-      await this.piService.create(input);
-      this.toast.success('PI created successfully');
-    } catch {
-      this.toast.error('PI creation failed');
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+      this.store.closeMenu();
     }
-  }
-
-  protected onMenuToggle(id: string): void {
-    this.openMenuId.update((current) => (current === id ? null : id));
-  }
-
-  protected onMenuClose(): void {
-    this.openMenuId.set(null);
-  }
-
-  private async onActivate(pi: Pi): Promise<void> {
-    try {
-      await this.piService.activate(pi.id);
-      this.toast.success(`${pi.code} activated successfully.`);
-    } catch {
-      this.toast.error(`Failed to activate ${pi.code}.`);
-    }
-  }
-
-  private async onDeactivate(pi: Pi): Promise<void> {
-    try {
-      await this.piService.deactivate(pi.id);
-      this.toast.success(`${pi.code} deactivated successfully.`);
-    } catch {
-      this.toast.error(`Failed to deactivate ${pi.code}.`);
-    }
-  }
-
-  private async onDelete(pi: Pi): Promise<void> {
-    await this.piService.delete(pi.id);
-    this.toast.success(`${pi.code} deleted successfully.`);
   }
 }
