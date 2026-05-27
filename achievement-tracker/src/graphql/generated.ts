@@ -1,17 +1,19 @@
 /** Internal type. DO NOT USE DIRECTLY. */
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
-export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type Incremental<T> =
+  | T
+  | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import { TypedDocumentNode as DocumentNode } from '@graphql-typed-document-node/core';
 export type Maybe<T> = T | null;
 export type InputMaybe<T> = Maybe<T>;
 /** All built-in and custom scalars, mapped to their actual values */
 export type Scalars = {
-  ID: { input: string; output: string; }
-  String: { input: string; output: string; }
-  Boolean: { input: boolean; output: boolean; }
-  Int: { input: number; output: number; }
-  Float: { input: number; output: number; }
+  ID: { input: string; output: string };
+  String: { input: string; output: string };
+  Boolean: { input: boolean; output: boolean };
+  Int: { input: number; output: number };
+  Float: { input: number; output: number };
 };
 
 export type AssignProjectsToPiPeriodInput = {
@@ -56,7 +58,7 @@ export enum AuditAction {
   Delete = 'DELETE',
   Ingest = 'INGEST',
   Revert = 'REVERT',
-  Update = 'UPDATE'
+  Update = 'UPDATE',
 }
 
 export type AuditLogEntry = {
@@ -88,7 +90,7 @@ export type AuthenticatedUser = {
 export enum BonusEligibility {
   Client = 'CLIENT',
   ClientNonBillable = 'CLIENT_NON_BILLABLE',
-  InternalApproved = 'INTERNAL_APPROVED'
+  InternalApproved = 'INTERNAL_APPROVED',
 }
 
 export type ClockitEntry = {
@@ -165,7 +167,7 @@ export type EmployeePageInput = {
 export enum EntrySource {
   Clockit = 'CLOCKIT',
   Import = 'IMPORT',
-  Manual = 'MANUAL'
+  Manual = 'MANUAL',
 }
 
 export type Filter = {
@@ -255,173 +257,141 @@ export type Mutation = {
   updateUserRole: User;
 };
 
-
 export type MutationActivateScoringFrameworkArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationAddPiObjectiveScoreArgs = {
   input: ObjectiveSubmitInput;
   projectId: Scalars['ID']['input'];
 };
 
-
 export type MutationAssignMetricConfigToFrameworkArgs = {
   configId: Scalars['ID']['input'];
   frameworkId: Scalars['ID']['input'];
 };
 
-
 export type MutationAssignProjectsToPiPeriodArgs = {
   input: AssignProjectsToPiPeriodInput;
 };
-
 
 export type MutationCalculatePeriodPiObjectiveMetricScoresArgs = {
   periodId: Scalars['ID']['input'];
 };
 
-
 export type MutationCalculateProjectPiObjectiveMetricScoreArgs = {
   projectId: Scalars['ID']['input'];
 };
-
 
 export type MutationCreateNewPiPeriodArgs = {
   input?: InputMaybe<CreatePiPeriodInput>;
 };
 
-
 export type MutationCreatePerformanceMetricArgs = {
   input: CreatePerformanceMetricInput;
 };
-
 
 export type MutationCreateScoringFrameworkArgs = {
   input: CreateScoringFrameworkInput;
 };
 
-
 export type MutationDeactivatePerformanceMetricArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationDeleteMetricConfigurationArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type MutationDeletePiObjectiveScoreArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationDeletePiPeriodArgs = {
   id?: InputMaybe<Scalars['Int']['input']>;
 };
 
-
 export type MutationDeleteScoringFrameworkArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationFinalizeAllProjectScoresArgs = {
   piPeriodId: Scalars['ID']['input'];
 };
 
-
 export type MutationFinalizePiPeriodArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationFinalizeProjectScoresArgs = {
   piPeriodId: Scalars['ID']['input'];
   projectId: Scalars['ID']['input'];
 };
 
-
 export type MutationRemoveUserRoleArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type MutationSubmitBatchProjectMetricScoresArgs = {
   inputs: Array<SubmitProjectScoresInput>;
   periodId: Scalars['ID']['input'];
 };
 
-
 export type MutationSubmitBatchProjectPiObjectiveScoresArgs = {
   inputs: Array<SubmitProjectPiObjectivesInput>;
 };
-
 
 export type MutationSubmitProjectMetricScoresArgs = {
   input: SubmitProjectScoresInput;
   periodId: Scalars['ID']['input'];
 };
 
-
 export type MutationSubmitProjectPiObjectiveScoresArgs = {
   input: SubmitProjectPiObjectivesInput;
 };
 
-
 export type MutationSyncClockitEntriesArgs = {
   piPeriodId: Scalars['ID']['input'];
 };
-
 
 export type MutationUnassignMetricConfigFromFrameworkArgs = {
   configId: Scalars['ID']['input'];
   frameworkId: Scalars['ID']['input'];
 };
 
-
 export type MutationUnassignProjectsFromPiPeriodArgs = {
   input: AssignProjectsToPiPeriodInput;
 };
-
 
 export type MutationUpdateMetricConfigurationArgs = {
   id: Scalars['ID']['input'];
   input: UpdateMetricConfigurationInput;
 };
 
-
 export type MutationUpdatePerformanceMetricArgs = {
   id: Scalars['ID']['input'];
   input: UpdatePerformanceMetricInput;
 };
-
 
 export type MutationUpdatePiObjectiveScoreArgs = {
   id: Scalars['ID']['input'];
   input: ObjectiveSubmitInput;
 };
 
-
 export type MutationUpdatePiPeriodArgs = {
   id?: InputMaybe<Scalars['Int']['input']>;
   input?: InputMaybe<UpdatePiPeriodInput>;
 };
-
 
 export type MutationUpdateProjectBonusEligibilityArgs = {
   bonusEligibility: BonusEligibility;
   id: Scalars['ID']['input'];
 };
 
-
 export type MutationUpdateScoringFrameworkArgs = {
   id: Scalars['ID']['input'];
   input: UpdateScoringFrameworkInput;
 };
-
 
 export type MutationUpdateUserRoleArgs = {
   id: Scalars['ID']['input'];
@@ -521,7 +491,7 @@ export enum PiStatus {
   Active = 'ACTIVE',
   Completed = 'COMPLETED',
   Finalized = 'FINALIZED',
-  Upcoming = 'UPCOMING'
+  Upcoming = 'UPCOMING',
 }
 
 export type Project = {
@@ -642,21 +612,17 @@ export type Query = {
   users: UserPage;
 };
 
-
 export type QueryAllPerformanceMetricsArgs = {
   input?: InputMaybe<PageInput>;
 };
-
 
 export type QueryAssignmentArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type QueryAssignmentsArgs = {
   input?: InputMaybe<AssignmentPageInput>;
 };
-
 
 export type QueryAuditLogArgs = {
   entityId?: InputMaybe<Scalars['ID']['input']>;
@@ -664,96 +630,77 @@ export type QueryAuditLogArgs = {
   input?: InputMaybe<PageInput>;
 };
 
-
 export type QueryAuditLogsArgs = {
   input?: InputMaybe<PageInput>;
 };
-
 
 export type QueryClockitEntriesArgs = {
   input?: InputMaybe<ClockitPageInput>;
 };
 
-
 export type QueryEmployeeArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type QueryEmployeesArgs = {
   input?: InputMaybe<EmployeePageInput>;
 };
 
-
 export type QueryGetProjectScoresWithTargetAchievementArgs = {
   piPeriodId: Scalars['ID']['input'];
 };
-
 
 export type QueryMetricConfigurationArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type QueryMetricConfigurationsArgs = {
   input?: InputMaybe<PageInput>;
 };
-
 
 export type QueryPerformanceMetricArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type QueryPerformanceMetricsArgs = {
   input?: InputMaybe<PageInput>;
 };
-
 
 export type QueryPiPeriodArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type QueryPiPeriodsArgs = {
   input?: InputMaybe<PiPageInput>;
 };
-
 
 export type QueryProjectArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type QueryProjectMetricScoresArgs = {
   input?: InputMaybe<ProjectMetricScorePageInput>;
 };
-
 
 export type QueryProjectPiObjectivesArgs = {
   input?: InputMaybe<PiObjectivesPageInput>;
 };
 
-
 export type QueryProjectsArgs = {
   input?: InputMaybe<ProjectPageInput>;
 };
-
 
 export type QueryScoringFrameworkArgs = {
   id: Scalars['ID']['input'];
 };
 
-
 export type QueryScoringFrameworksArgs = {
   input?: InputMaybe<PageInput>;
 };
 
-
 export type QueryUserArgs = {
   id: Scalars['ID']['input'];
 };
-
 
 export type QueryUsersArgs = {
   input?: InputMaybe<PageInput>;
@@ -858,13 +805,40 @@ export enum UserRole {
   Employee = 'EMPLOYEE',
   Finance = 'FINANCE',
   Hr = 'HR',
-  StaffingTeam = 'STAFFING_TEAM'
+  StaffingTeam = 'STAFFING_TEAM',
 }
 
-export type GetCurrentUserQueryVariables = Exact<{ [key: string]: never; }>;
+export type GetCurrentUserQueryVariables = Exact<{ [key: string]: never }>;
 
+export type GetCurrentUserQuery = {
+  getCurrentUser: { id: string; email: string; fullName: string; role: string };
+};
 
-export type GetCurrentUserQuery = { getCurrentUser: { id: string, email: string, fullName: string, role: string } };
-
-
-export const GetCurrentUserDocument = {"kind":"Document","definitions":[{"kind":"OperationDefinition","operation":"query","name":{"kind":"Name","value":"GetCurrentUser"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"getCurrentUser"},"selectionSet":{"kind":"SelectionSet","selections":[{"kind":"Field","name":{"kind":"Name","value":"id"}},{"kind":"Field","name":{"kind":"Name","value":"email"}},{"kind":"Field","name":{"kind":"Name","value":"fullName"}},{"kind":"Field","name":{"kind":"Name","value":"role"}}]}}]}}]} as unknown as DocumentNode<GetCurrentUserQuery, GetCurrentUserQueryVariables>;
+export const GetCurrentUserDocument = {
+  kind: 'Document',
+  definitions: [
+    {
+      kind: 'OperationDefinition',
+      operation: 'query',
+      name: { kind: 'Name', value: 'GetCurrentUser' },
+      selectionSet: {
+        kind: 'SelectionSet',
+        selections: [
+          {
+            kind: 'Field',
+            name: { kind: 'Name', value: 'getCurrentUser' },
+            selectionSet: {
+              kind: 'SelectionSet',
+              selections: [
+                { kind: 'Field', name: { kind: 'Name', value: 'id' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'email' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'fullName' } },
+                { kind: 'Field', name: { kind: 'Name', value: 'role' } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  ],
+} as unknown as DocumentNode<GetCurrentUserQuery, GetCurrentUserQueryVariables>;
