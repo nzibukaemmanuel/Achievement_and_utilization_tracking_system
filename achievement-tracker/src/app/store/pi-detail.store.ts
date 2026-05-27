@@ -13,6 +13,7 @@ export const PiDetailStore = signalStore(
   withState<PiDetailState>({
     piId: null,
     activeTab: 'overview',
+    projects: [],
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -37,8 +38,8 @@ export const PiDetailStore = signalStore(
 
     const metricsWithWeights = computed(() => {
       const fw = framework();
-      if (!fw) return [];
-      return Object.entries(fw.weights).map(([name, weight]) => ({ name, weight }));
+      if (!fw) return [] as Array<{ id: string; name: string; weight: number }>;
+      return Object.entries(fw.weights).map(([name, weight]) => ({ id: name, name, weight }));
     });
 
     const totalWeight = computed(() => metricsWithWeights().reduce((sum, m) => sum + m.weight, 0));
@@ -58,6 +59,16 @@ export const PiDetailStore = signalStore(
     },
     setTab(tab: PiDetailTab): void {
       patchState(store, { activeTab: tab });
+    },
+    updateProjectBonusEligible(id: string, bonusEligible: string): void {
+      patchState(store, (state) => ({
+        projects: state.projects.map((p) => (p.id === id ? { ...p, bonusEligible } : p)),
+      }));
+    },
+    removeProject(id: string): void {
+      patchState(store, (state) => ({
+        projects: state.projects.filter((p) => p.id !== id),
+      }));
     },
   })),
 );

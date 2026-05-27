@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { IconComponent, IconName } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
 
 export type { TableColumn, TableRowAction, TableStatusConfig };
@@ -33,6 +33,12 @@ export class TableComponent<T extends { id: string }> {
   public readonly headerBorder = input<boolean>(false);
   /** When set, the matching row gets a bg-brandGray-50 highlight (e.g. while a dropdown is open). */
   public readonly rowHighlightId = input<string | null>(null);
+  /** When set, renders a titled header bar above the table. */
+  public readonly title = input<string>('');
+  /** When items is empty, shows this message spanning all columns. */
+  public readonly emptyMessage = input<string>('');
+  /** When provided, renders an extra footer row. Each string maps to a column cell; empty string = blank cell. */
+  public readonly footerCells = input<readonly string[] | null>(null);
 
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
@@ -59,6 +65,7 @@ export class TableComponent<T extends { id: string }> {
   }
 
   protected onMenuToggle(id: string, event: MouseEvent): void {
+    event.stopPropagation();
     const btn = event.currentTarget as HTMLElement;
     const rect = btn.getBoundingClientRect();
     this.menuPosition.set({ top: rect.bottom + 4, left: rect.left });
@@ -80,8 +87,20 @@ export class TableComponent<T extends { id: string }> {
     return col.cell(item);
   }
 
-  /** Returns the TemplateRef for a template column, or null for text columns. */
+  /** Returns the TemplateRef for a template column, or null for text/icon-text columns. */
   protected getTemplateRef(col: TableColumn<T>): TemplateRef<{ $implicit: T }> | null {
     return col.kind === 'template' ? col.templateRef : null;
+  }
+
+  /** Returns the icon name for an icon-text column, or null for other kinds. */
+  protected getIcon(col: TableColumn<T>): IconName | null {
+    return col.kind === 'icon-text' ? col.icon : null;
+  }
+
+  /** Calls the onIconClick handler for an icon-text column if one is defined. */
+  protected callIconClick(col: TableColumn<T>, item: T, event: MouseEvent): void {
+    if (col.kind === 'icon-text' && col.onIconClick) {
+      col.onIconClick(item, event);
+    }
   }
 }

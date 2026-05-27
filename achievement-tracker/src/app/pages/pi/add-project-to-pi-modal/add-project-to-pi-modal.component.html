@@ -54,12 +54,15 @@
       >
         @for (project of selectedProjects(); track project.id) {
           <span
-            class="flex items-center gap-1 rounded-md border border-[#c3c3c2] bg-brandGray-50 px-2.5 py-0.5"
+            class="flex items-center gap-1 rounded-md border border-brandGray-100 bg-brandGray-50 px-2.5 py-0.5"
           >
-            <span class="font-inter text-xs font-medium text-[#222220]">{{ project.name }}</span>
+            <span class="font-inter text-xs font-medium text-brandGray-800">{{
+              project.name
+            }}</span>
             <button
+              title=" Remove {{ project.name }} from selection"
               type="button"
-              class="flex items-center text-[#222220]"
+              class="flex items-center text-brandGray-800"
               (click)="removeProject(project.id)"
             >
               <auts-icon name="x" [size]="16" />

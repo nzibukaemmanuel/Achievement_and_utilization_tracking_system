@@ -212,6 +212,12 @@
 
   --border-width-3: 3px;
 
+  --shadow-card: 0px 4px 6px -1px rgba(0, 0, 0, 0.1), 0px 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-dropdown: 0px 1px 3px 0px rgba(0, 0, 0, 0.1), 0px 1px 2px -1px rgba(0, 0, 0, 0.1);
+
+  --spacing-score-input: 214px;
+  --spacing-dropzone: 228px;
+
   /* Clock-IT illustration layer tokens — pixel-perfect Figma coordinates,not 4px multiples */
   --spacing-ci-3-5: 3.5px;
   --spacing-ci-11: 11px;

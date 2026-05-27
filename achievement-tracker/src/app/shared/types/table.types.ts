@@ -1,6 +1,7 @@
 import { TemplateRef } from '@angular/core';
+import type { IconName } from '@shared/components/icon/icon.component';
 
-export type TableColumn<T> = TextColumn<T> | TemplateColumn<T>;
+export type TableColumn<T> = TextColumn<T> | TemplateColumn<T> | IconTextColumn<T> | BoxedColumn<T>;
 
 export type TextColumn<T> = {
   readonly kind?: 'text';
@@ -14,6 +15,24 @@ export type TemplateColumn<T> = {
   readonly kind: 'template';
   readonly header: string;
   readonly templateRef: TemplateRef<{ $implicit: T }>;
+  readonly colWidth?: string;
+};
+
+/** Renders the cell value inside a rounded bordered box (e.g. weight inputs). */
+export type BoxedColumn<T> = {
+  readonly kind: 'boxed';
+  readonly header: string;
+  readonly cell: (item: T) => string;
+  readonly colWidth?: string;
+};
+
+/** Renders a text value with a trailing icon button on the right side of the cell. */
+export type IconTextColumn<T> = {
+  readonly kind: 'icon-text';
+  readonly header: string;
+  readonly cell: (item: T) => string;
+  readonly icon: IconName;
+  readonly onIconClick?: (item: T, event: MouseEvent) => void;
   readonly colWidth?: string;
 };
 

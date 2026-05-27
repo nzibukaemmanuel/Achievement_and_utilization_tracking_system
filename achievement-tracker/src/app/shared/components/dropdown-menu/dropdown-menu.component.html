@@ -1,0 +1,15 @@
+<div
+  class="fixed z-50 w-52 overflow-clip rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
+  [style.top.px]="top()"
+  [style.left.px]="left()"
+>
+  @for (option of options(); track option) {
+    <button
+      type="button"
+      class="flex w-full items-center px-4 py-2 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+      (click)="selected.emit(option)"
+    >
+      {{ option }}
+    </button>
+  }
+</div>
