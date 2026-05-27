@@ -181,7 +181,7 @@ pipeline {
                                 returnStdout: true
                             ).trim()
                             echo "Validating PR title: ${prTitle}"
-                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).{1,150}$/
+                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).+$/
                             if (!(prTitle =~ prTitlePattern)) {
                                 error "PR title does not follow Conventional Commits format. " +
                                       "Expected: type(scope): description  (e.g. feat: add login page)"
