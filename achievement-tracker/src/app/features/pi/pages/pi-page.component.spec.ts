@@ -135,12 +135,12 @@ describe('PiPageComponent', () => {
     const s = getStore(fixture);
 
     // Modal should not be rendered initially
-    expect(el.querySelector('auts-create-pi-modal')).toBeFalsy();
+    expect(el.querySelector('auts-add-modal')).toBeFalsy();
 
     s.openCreateModal();
     fixture.detectChanges();
 
-    expect(el.querySelector('auts-create-pi-modal')).toBeTruthy();
+    expect(el.querySelector('auts-add-modal')).toBeTruthy();
   });
 
   it('closes create modal when cancelled event fires', () => {
@@ -152,13 +152,13 @@ describe('PiPageComponent', () => {
     patchState(unprotected(s), { showCreateModal: true });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('auts-create-pi-modal')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-add-modal')).toBeTruthy();
 
     // Close it
     s.closeCreateModal();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('auts-create-pi-modal')).toBeFalsy();
+    expect(fixture.nativeElement.querySelector('auts-add-modal')).toBeFalsy();
   });
 
   it('calls piService.create and shows success toast on confirmed', async () => {

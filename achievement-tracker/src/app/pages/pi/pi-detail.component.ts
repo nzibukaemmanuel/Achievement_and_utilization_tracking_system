@@ -7,16 +7,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { IconComponent } from '@shared/components/icon/icon.component';
-import { TableComponent } from '@shared/components/table/table.component';
 import { DropdownMenuComponent } from '@shared/components/dropdown-menu/dropdown-menu.component';
 import { CardComponent } from '@shared/components/card/card.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
-import { AddProjectScoresModalComponent } from '@pages/pi/add-project-scores-modal/add-project-scores-modal.component';
-import { AddProjectToPiModalComponent } from '@pages/pi/add-project-to-pi-modal/add-project-to-pi-modal.component';
+import { TableComponent } from '@shared/components/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
@@ -51,8 +50,7 @@ const TABS: readonly { value: PiDetailTab; label: string }[] = [
     TableComponent,
     DropdownMenuComponent,
     UploadProjectScoresModalComponent,
-    AddProjectScoresModalComponent,
-    AddProjectToPiModalComponent,
+    AddModalComponent,
   ],
   providers: [PiDetailStore],
   templateUrl: './pi-detail.component.html',
@@ -60,6 +58,7 @@ const TABS: readonly { value: PiDetailTab; label: string }[] = [
 })
 export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
   protected readonly showUploadModal = signal(false);
@@ -67,6 +66,13 @@ export class PiDetailComponent implements OnInit {
   protected readonly showAddProjectModal = signal(false);
   protected readonly showManageColumns = signal(false);
   protected readonly draftMetricColumns = signal<string[]>([]);
+  protected readonly stakeholderSatisfaction = signal(20);
+  protected readonly operationalStability = signal(20);
+  protected readonly securityRating = signal(20);
+  protected readonly sonarQube = signal(20);
+  protected readonly aiUsage = signal(20);
+  protected readonly selectedProjectIds = signal<Set<string>>(new Set());
+  protected readonly addProjectDropdownOpen = signal(false);
 
   protected readonly openBonusDropdownId = signal<string | null>(null);
   protected readonly bonusDropdownPos = signal<{ top: number; left: number }>({ top: 0, left: 0 });
@@ -98,7 +104,15 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectRowActions: readonly TableRowAction<PiProject>[] = [
     { label: 'Add Project Scores', handler: () => this.showAddScoresModal.set(true) },
-    { label: 'Add PI Objectives scores', handler: () => {} },
+    {
+      label: 'Add PI Objectives scores',
+      handler: () =>
+        void this.router.navigate([
+          '/pi',
+          this.route.snapshot.paramMap.get('id') ?? '',
+          'objective-scores',
+        ]),
+    },
     { label: 'Remove Project', handler: (p) => this.store.removeProject(p.id) },
   ];
 
@@ -138,6 +152,7 @@ export class PiDetailComponent implements OnInit {
     this.openBonusDropdownId.set(null);
     this.projectOpenMenuId.set(null);
     this.showManageColumns.set(false);
+    this.addProjectDropdownOpen.set(false);
   }
 
   protected selectBonusOption(projectId: string, option: string): void {
@@ -147,6 +162,91 @@ export class PiDetailComponent implements OnInit {
 
   protected onProjectsAdded(): void {
     this.showAddProjectModal.set(false);
+    this.selectedProjectIds.set(new Set());
+  }
+
+  protected closeAddProjectModal(): void {
+    this.showAddProjectModal.set(false);
+    this.selectedProjectIds.set(new Set());
+    this.addProjectDropdownOpen.set(false);
+  }
+
+  protected requestAddScoresModal(): void {
+    this.showAddScoresModal.set(true);
+  }
+
+  protected closeAddScoresModal(): void {
+    this.showAddScoresModal.set(false);
+    this.resetProjectScoresForm();
+  }
+
+  protected confirmAddScores(): void {
+    this.closeAddScoresModal();
+  }
+
+  protected parseScore(raw: string): number {
+    const value = Number(raw.replace('%', '').trim());
+    return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
+  }
+
+  protected onScoreInput(
+    field: 'stakeholder' | 'operational' | 'security' | 'sonarqube' | 'ai',
+    raw: string,
+  ): void {
+    const value = this.parseScore(raw);
+    if (field === 'stakeholder') this.stakeholderSatisfaction.set(value);
+    if (field === 'operational') this.operationalStability.set(value);
+    if (field === 'security') this.securityRating.set(value);
+    if (field === 'sonarqube') this.sonarQube.set(value);
+    if (field === 'ai') this.aiUsage.set(value);
+  }
+
+  protected get selectedProjectCount(): number {
+    return this.selectedProjectIds().size;
+  }
+
+  protected get selectedProjects(): readonly PiProject[] {
+    return this.store.projects().filter((project) => this.selectedProjectIds().has(project.id));
+  }
+
+  protected get addProjectTriggerLabel(): string {
+    const count = this.selectedProjectCount;
+    if (count === 0) return 'Select projects';
+    return `${count} project${count > 1 ? 's' : ''} selected`;
+  }
+
+  protected toggleAddProjectDropdown(event: Event): void {
+    event.stopPropagation();
+    this.addProjectDropdownOpen.update((open) => !open);
+  }
+
+  protected toggleProjectSelection(id: string): void {
+    this.selectedProjectIds.update((set) => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  protected removeSelectedProject(id: string): void {
+    this.selectedProjectIds.update((set) => {
+      const next = new Set(set);
+      next.delete(id);
+      return next;
+    });
+  }
+
+  protected confirmAddProjects(): void {
+    this.onProjectsAdded();
+  }
+
+  private resetProjectScoresForm(): void {
+    this.stakeholderSatisfaction.set(20);
+    this.operationalStability.set(20);
+    this.securityRating.set(20);
+    this.sonarQube.set(20);
+    this.aiUsage.set(20);
   }
 
   protected applyColumns(columns: string[]): void {
