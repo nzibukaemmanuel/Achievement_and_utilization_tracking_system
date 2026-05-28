@@ -10,8 +10,8 @@ import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/ta
 import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 import { CreatePiModalComponent } from '@pages/pi/create-pi-modal/create-pi-modal.component';
-import type { Pi } from '@pi/types/pi.types';
 import { PiStore } from '@store/pi.store';
+import { Pi } from '@core/types/pi.types';
 
 const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',

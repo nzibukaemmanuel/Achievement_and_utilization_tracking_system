@@ -1,6 +1,4 @@
 import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
-import { ScoringFramework } from '@features/configurations/types/scoring-framework.types';
-import { ResourcePageTab } from '@features/resources/types/resource.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 
 export type PiDetailTab = 'overview' | 'projects' | 'project-scores';
