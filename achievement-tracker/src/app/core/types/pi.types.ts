@@ -2,6 +2,11 @@ import { GqlPage, PageInput } from './gql-page.types';
 
 export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPLETED' | 'FINALIZED';
 
+export type PiLoadParams = {
+  name?: string;
+  status?: string;
+  page?: number;
+};
 export type Pi = {
   id: string;
   code: string;

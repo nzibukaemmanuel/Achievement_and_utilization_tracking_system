@@ -36,6 +36,7 @@ export const PiStore = signalStore(
   withMethods((store) => {
     const piService = inject(PiService);
     const toast = inject(ToastService);
+    piService.load();
 
     const reload = () =>
       piService.load({

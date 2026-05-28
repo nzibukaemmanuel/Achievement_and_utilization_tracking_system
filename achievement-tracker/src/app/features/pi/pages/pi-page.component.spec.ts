@@ -199,7 +199,8 @@ describe('PiPageComponent', () => {
   it('filters PIs by search query (case insensitive)', async () => {
     const allPis = [makePi({ id: '1', code: 'PI-25.1' }), makePi({ id: '2', code: 'PI-26.1' })];
     mockPiService.piPeriods.set(allPis);
-    mockPiService.load.mockImplementation(({ name }: { name?: string }) => {
+    mockPiService.load.mockImplementation((params?: { name?: string }) => {
+      const name = params?.name;
       mockPiService.piPeriods.set(
         name ? allPis.filter((p) => p.code.toLowerCase().includes(name.toLowerCase())) : allPis,
       );
@@ -218,7 +219,8 @@ describe('PiPageComponent', () => {
   it('filters PIs by status', async () => {
     const allPis = [makePi({ id: '1', status: 'ACTIVE' }), makePi({ id: '2', status: 'UPCOMING' })];
     mockPiService.piPeriods.set(allPis);
-    mockPiService.load.mockImplementation(({ status }: { status?: string }) => {
+    mockPiService.load.mockImplementation((params?: { status?: string }) => {
+      const status = params?.status;
       mockPiService.piPeriods.set(status ? allPis.filter((p) => p.status === status) : allPis);
     });
 
@@ -235,7 +237,8 @@ describe('PiPageComponent', () => {
   it('shows all PIs when status filter is cleared', async () => {
     const allPis = [makePi({ id: '1', status: 'ACTIVE' }), makePi({ id: '2', status: 'UPCOMING' })];
     mockPiService.piPeriods.set(allPis);
-    mockPiService.load.mockImplementation(({ status }: { status?: string }) => {
+    mockPiService.load.mockImplementation((params?: { status?: string }) => {
+      const status = params?.status;
       mockPiService.piPeriods.set(status ? allPis.filter((p) => p.status === status) : allPis);
     });
 

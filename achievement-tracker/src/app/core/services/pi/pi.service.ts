@@ -16,6 +16,7 @@ import type {
   UpdatePiPeriodVars,
   DeletePiPeriodVars,
   GqlPiPeriod,
+  PiLoadParams,
 } from '@core/types/pi.types';
 import { LIST_PI_PERIODS } from '@graphql/queries/pi.queries';
 import {
@@ -24,12 +25,6 @@ import {
   DELETE_PI_PERIOD,
 } from '@graphql/mutations/pi.mutations';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
-
-export type PiLoadParams = {
-  name?: string;
-  status?: string;
-  page?: number;
-};
 
 @Injectable({ providedIn: 'root' })
 export class PiService {

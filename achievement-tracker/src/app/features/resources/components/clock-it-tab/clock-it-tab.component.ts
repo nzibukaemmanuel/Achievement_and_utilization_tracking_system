@@ -14,22 +14,22 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { TableComponent } from '@shared/components/table/table.component';
 import { TableColumn } from '@shared/types/table.types';
 
-@Component( {
+@Component({
   selector: 'auts-clock-it-tab',
   imports: [ClockItToolbarComponent, EmptyStateComponent, TableComponent],
   templateUrl: './clock-it-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-} )
+})
 export class ClockItTabComponent {
-  protected readonly svc = inject( ClockItService );
+  protected readonly svc = inject(ClockItService);
   protected readonly lastSyncedDate = CLOCK_IT_LAST_SYNCED_DATE;
 
   private readonly nameCell =
-    viewChild.required<TemplateRef<{ $implicit: ClockItEntry }>>( 'nameCell' );
+    viewChild.required<TemplateRef<{ $implicit: ClockItEntry }>>('nameCell');
 
-  protected readonly columns = computed( (): TableColumn<ClockItEntry>[] => [
+  protected readonly columns = computed((): TableColumn<ClockItEntry>[] => [
     { kind: 'template', header: 'Employee Name', templateRef: this.nameCell() },
-    { kind: 'text', header: 'Project', cell: ( e ) => e.projectName },
-    { kind: 'text', header: 'Clock Date', cell: ( e ) => e.period },
-  ] );
+    { kind: 'text', header: 'Project', cell: (e) => e.projectName },
+    { kind: 'text', header: 'Clock Date', cell: (e) => e.period },
+  ]);
 }
