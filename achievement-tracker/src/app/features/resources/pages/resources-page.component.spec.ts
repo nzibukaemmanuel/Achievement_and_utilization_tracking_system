@@ -60,7 +60,7 @@ describe('ResourcesPageComponent', () => {
 
     const fixture = TestBed.createComponent(ResourcesPageComponent);
     fixture.detectChanges();
-    // Flush all async work (constructor Promise.all)
+    // Flush all async work
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
@@ -90,20 +90,24 @@ describe('ResourcesPageComponent', () => {
     expect(getStore(fixture).allProjects().length).toBeGreaterThan(0);
   });
 
-  it('populates allEmployees from GraphQL', async () => {
+  it('populates allEmployees after activating employees tab', async () => {
     const fixture = await setup();
+    await getStore(fixture).activateTab('employees');
+    await Promise.resolve();
     expect(getStore(fixture).allEmployees().length).toBeGreaterThan(0);
   });
 
-  it('populates allClockItEntries from GraphQL', async () => {
+  it('populates allClockItEntries after activating clock-it tab', async () => {
     const fixture = await setup();
+    await getStore(fixture).activateTab('clock-it');
+    await Promise.resolve();
     expect(getStore(fixture).allClockItEntries().length).toBeGreaterThan(0);
   });
 
-  describe('setActiveTab()', () => {
+  describe('activateTab()', () => {
     it('changes the active tab', async () => {
       const fixture = await setup();
-      getStore(fixture).setActiveTab('employees');
+      await getStore(fixture).activateTab('employees');
       expect(getStore(fixture).activeTab()).toBe('employees');
     });
   });
@@ -123,8 +127,9 @@ describe('ResourcesPageComponent', () => {
   });
 
   describe('filterEmployeesBySeniority()', () => {
-    it('updates filter and triggers a reload', async () => {
+    it('triggers a reload', async () => {
       const fixture = await setup();
+      await getStore(fixture).activateTab('employees');
       const callsBefore = mockApollo.query.mock.calls.length;
       await getStore(fixture).filterEmployeesBySeniority('Senior');
       await Promise.resolve();
@@ -133,7 +138,7 @@ describe('ResourcesPageComponent', () => {
   });
 
   describe('filterProjectsByType()', () => {
-    it('updates filter and triggers a reload', async () => {
+    it('triggers a reload', async () => {
       const fixture = await setup();
       const callsBefore = mockApollo.query.mock.calls.length;
       await getStore(fixture).filterProjectsByType('Client');
@@ -143,8 +148,9 @@ describe('ResourcesPageComponent', () => {
   });
 
   describe('filterClockItByProject()', () => {
-    it('updates filter and triggers a reload', async () => {
+    it('triggers a reload', async () => {
       const fixture = await setup();
+      await getStore(fixture).activateTab('clock-it');
       const callsBefore = mockApollo.query.mock.calls.length;
       await getStore(fixture).filterClockItByProject('p-1');
       await Promise.resolve();
@@ -204,7 +210,7 @@ describe('ResourcesPageComponent', () => {
 
     it('shows success toast after successful sync', async () => {
       const fixture = await setup();
-      const activePeriod = { id: 'pi-1', isActive: true };
+      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
       );
@@ -216,7 +222,7 @@ describe('ResourcesPageComponent', () => {
 
     it('shows error toast when sync mutation fails', async () => {
       const fixture = await setup();
-      const activePeriod = { id: 'pi-1', isActive: true };
+      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
       );
@@ -247,6 +253,9 @@ describe('ResourcesPageComponent', () => {
         },
       } as unknown as typeof defaultQueryData;
       const fixture = await setup(queryData);
+      await getStore(fixture).activateTab('employees');
+      await Promise.resolve();
+      await Promise.resolve();
       const emp = getStore(fixture)
         .allEmployees()
         .find((e) => e.id === 'e-1');

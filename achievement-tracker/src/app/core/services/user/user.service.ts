@@ -1,7 +1,7 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
+import { GET_CURRENT_USER } from '@graphql/queries/user.query';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { GET_CURRENT_USER, type GetCurrentUserResponse } from '@core/graphql/user.operations';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -23,7 +23,7 @@ export class UserService {
 
   private loadCurrentUser(): void {
     firstValueFrom(
-      this.apollo.query<GetCurrentUserResponse>({
+      this.apollo.query({
         query: GET_CURRENT_USER,
       }),
     ).then(({ data }) => {

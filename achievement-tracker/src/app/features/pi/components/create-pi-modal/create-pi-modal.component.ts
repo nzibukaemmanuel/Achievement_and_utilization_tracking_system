@@ -5,7 +5,7 @@ import { DropdownFilterComponent } from '@shared/components/dropdown-filter/drop
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { ModalComponent } from '@shared/components/modal/modal.component';
 import { FilterOption } from '@shared/types/filter-option';
-import { CreatePiInput } from '@pi/types/pi.types';
+import { CreatePiInput } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-create-pi-modal',

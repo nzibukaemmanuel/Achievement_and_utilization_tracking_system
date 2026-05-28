@@ -1,1 +1,1 @@
-export type { PerformanceMetric, AvailableMetric } from './types/metric.types';
+export type { PerformanceMetric } from './types/metric.types';

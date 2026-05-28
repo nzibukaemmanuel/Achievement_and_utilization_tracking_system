@@ -1,7 +1,4 @@
 import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
-import { ScoringFramework } from '@features/configurations/types/scoring-framework.types';
-import { ResourcePageTab } from '@features/resources/types/resource.types';
-
 export type PiState = {
   searchQuery: string;
   statusFilter: string;
@@ -20,7 +17,6 @@ export type GlobalMetricsState = {
 
 export type ConfigurationsEditorState = {
   metrics: readonly PerformanceMetric[];
-  metricsInitialized: boolean;
   hasAttemptedSave: boolean;
   offendingMetricId: string | null;
   pendingDeleteId: string | null;
@@ -33,13 +29,6 @@ export type ConfigurationsPageState = {
   selectedStatus: string;
   openMenuId: string | null;
   pendingDeleteId: string | null;
-  viewingFramework: ScoringFramework | null;
+  viewingFrameworkId: string | null;
   currentPage: number;
-};
-
-export type ResourcesState = {
-  activeTab: ResourcePageTab;
-  clockItMonth: number | null;
-  clockItYear: number | null;
-  clockItProjectId: string;
 };

@@ -1,26 +1,14 @@
 import { gql } from 'apollo-angular';
+import type {
+  CreatePiPeriodResponse,
+  CreatePiPeriodVars,
+  UpdatePiPeriodResponse,
+  UpdatePiPeriodVars,
+  DeletePiPeriodResponse,
+  DeletePiPeriodVars,
+} from '@core/types/pi.types';
 
-export const LIST_PI_PERIODS = gql`
-  query ListPiPeriods($input: PiPageInput) {
-    piPeriods(input: $input) {
-      content {
-        id
-        code
-        startDate
-        endDate
-        status
-      }
-      meta {
-        currentPage
-        pageSize
-        totalElements
-        totalPages
-      }
-    }
-  }
-`;
-
-export const CREATE_PI_PERIOD = gql`
+export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
   mutation CreateNewPiPeriod($input: CreatePiPeriodInput) {
     createNewPiPeriod(input: $input) {
       id
@@ -32,7 +20,7 @@ export const CREATE_PI_PERIOD = gql`
   }
 `;
 
-export const UPDATE_PI_PERIOD = gql`
+export const UPDATE_PI_PERIOD = gql<UpdatePiPeriodResponse, UpdatePiPeriodVars>`
   mutation UpdatePiPeriod($id: Int, $input: UpdatePiPeriodInput) {
     updatePiPeriod(id: $id, input: $input) {
       id
@@ -44,7 +32,7 @@ export const UPDATE_PI_PERIOD = gql`
   }
 `;
 
-export const DELETE_PI_PERIOD = gql`
+export const DELETE_PI_PERIOD = gql<DeletePiPeriodResponse, DeletePiPeriodVars>`
   mutation DeletePiPeriod($id: Int) {
     deletePiPeriod(id: $id) {
       message

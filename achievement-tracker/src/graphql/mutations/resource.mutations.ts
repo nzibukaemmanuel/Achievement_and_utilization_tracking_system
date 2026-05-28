@@ -1,0 +1,27 @@
+import { gql } from 'apollo-angular';
+import type {
+  UpdateProjectBonusEligibilityResponse,
+  UpdateProjectBonusEligibilityVars,
+  SyncClockItEntriesResponse,
+  SyncClockItEntriesVars,
+} from '@core/types/resource.types';
+
+export const UPDATE_PROJECT_BONUS_ELIGIBILITY = gql<
+  UpdateProjectBonusEligibilityResponse,
+  UpdateProjectBonusEligibilityVars
+>`
+  mutation UpdateProjectBonusEligibility($id: ID!, $bonusEligibility: BonusEligibility!) {
+    updateProjectBonusEligibility(id: $id, bonusEligibility: $bonusEligibility) {
+      id
+      bonusEligibility
+    }
+  }
+`;
+
+export const SYNC_CLOCK_IT_ENTRIES = gql<SyncClockItEntriesResponse, SyncClockItEntriesVars>`
+  mutation SyncClockItEntries($piPeriodId: ID!) {
+    syncClockitEntries(piPeriodId: $piPeriodId) {
+      message
+    }
+  }
+`;

@@ -10,7 +10,7 @@ import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/ta
 import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
-import type { Pi } from '@pi/types/pi.types';
+import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 
 const PI_STATUS_LABELS: Record<string, string> = {
@@ -22,8 +22,10 @@ const PI_STATUS_LABELS: Record<string, string> = {
 
 const STATUS_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },
+  { value: 'UPCOMING', label: 'Upcoming' },
   { value: 'ACTIVE', label: 'Active' },
-  { value: 'UPCOMING', label: 'Deactivated' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'FINALIZED', label: 'Finalized' },
 ];
 
 @Component({
