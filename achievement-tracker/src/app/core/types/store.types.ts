@@ -1,7 +1,5 @@
 import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
 import { ScoringFramework } from '@features/configurations/types/scoring-framework.types';
-import { ResourcePageTab } from '@features/resources/types/resource.types';
-
 export type PiState = {
   searchQuery: string;
   statusFilter: string;
@@ -35,11 +33,4 @@ export type ConfigurationsPageState = {
   pendingDeleteId: string | null;
   viewingFramework: ScoringFramework | null;
   currentPage: number;
-};
-
-export type ResourcesState = {
-  activeTab: ResourcePageTab;
-  clockItMonth: number | null;
-  clockItYear: number | null;
-  clockItProjectId: string;
 };
