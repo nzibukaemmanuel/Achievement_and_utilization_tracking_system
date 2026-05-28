@@ -1,96 +1,58 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { vi } from 'vitest';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ViewFrameworkModalComponent } from './view-framework-modal.component';
-import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
 
-const FRAMEWORK: ScoringFramework = {
+const DETAIL = {
   id: 'fw-1',
   name: 'Standard',
-  status: 'Active',
-  createdAt: '1 Jan 2025',
-  createdBy: 'Alice',
-  weights: { 'm-1': 0.6, 'm-2': 0.4 },
+  status: 'Active' as const,
+  metrics: [{ name: 'Quality', weight: 0.6 }],
+  piCodes: ['PI-1', 'PI-2'],
 };
 
-const METRICS = [
-  { id: 'm-1', name: 'Quality' },
-  { id: 'm-2', name: 'Delivery' },
-];
-
 describe('ViewFrameworkModalComponent', () => {
-  let mockMetricsService: { metrics: ReturnType<typeof signal> };
+  let mockService: { getById: ReturnType<typeof vi.fn> };
 
-  const create = (framework = FRAMEWORK) => {
+  const create = async (id = 'fw-1') => {
     const fixture = TestBed.createComponent(ViewFrameworkModalComponent);
-    fixture.componentRef.setInput('framework', framework);
+    fixture.componentRef.setInput('frameworkId', id);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(mockService.getById).toHaveBeenCalled());
     fixture.detectChanges();
     return fixture;
   };
 
   beforeEach(() => {
-    mockMetricsService = { metrics: signal(METRICS) };
-
+    mockService = { getById: vi.fn().mockResolvedValue(DETAIL) };
     TestBed.configureTestingModule({
       imports: [ViewFrameworkModalComponent],
-      providers: [
-        provideRouter([]),
-        { provide: AvailableMetricsService, useValue: mockMetricsService },
-      ],
+      providers: [provideRouter([]), { provide: ScoringFrameworksService, useValue: mockService }],
     });
   });
 
-  afterEach(() => vi.clearAllMocks());
-
-  it('renders without errors', () => {
-    expect(() => create()).not.toThrow();
+  it('fetches framework by id on init', async () => {
+    await create('fw-1');
+    expect(mockService.getById).toHaveBeenCalledWith('fw-1');
   });
 
-  describe('metricRows computed', () => {
-    it('resolves metric names from the available metrics service', () => {
-      const fixture = create();
-      const rows = fixture.componentInstance['metricRows']();
-      expect(rows.find((r) => r.name === 'Quality')?.weight).toBe(0.6);
-      expect(rows.find((r) => r.name === 'Delivery')?.weight).toBe(0.4);
-    });
-
-    it('falls back to the metric id when no matching metric is found', () => {
-      const framework: ScoringFramework = {
-        ...FRAMEWORK,
-        weights: { 'unknown-id': 0.5 },
-      };
-      const fixture = create(framework);
-      const rows = fixture.componentInstance['metricRows']();
-      expect(rows[0]?.name).toBe('unknown-id');
-    });
-
-    it('returns empty array for a framework with no weights', () => {
-      const framework: ScoringFramework = { ...FRAMEWORK, weights: {} };
-      const fixture = create(framework);
-      expect(fixture.componentInstance['metricRows']()).toHaveLength(0);
-    });
+  it('displays PI codes as usage', async () => {
+    const fixture = await create();
+    expect(fixture.componentInstance['usage']()).toBe('PI-1, PI-2');
   });
 
-  describe('totalWeight computed', () => {
-    it('sums all metric weights and rounds to 2 decimal places', () => {
-      const fixture = create();
-      expect(fixture.componentInstance['totalWeight']()).toBe(1);
-    });
-
-    it('returns 0 when there are no weights', () => {
-      const framework: ScoringFramework = { ...FRAMEWORK, weights: {} };
-      const fixture = create(framework);
-      expect(fixture.componentInstance['totalWeight']()).toBe(0);
-    });
+  it('shows "None" when no PI codes', async () => {
+    mockService.getById.mockResolvedValue({ ...DETAIL, piCodes: [] });
+    const fixture = await create();
+    expect(fixture.componentInstance['usage']()).toBe('None');
   });
 
-  it('emits closed when the modal is dismissed', () => {
-    const fixture = create();
-    let callCount = 0;
-    fixture.componentInstance.closed.subscribe(() => callCount++);
-
+  it('emits closed when dismissed', async () => {
+    const fixture = await create();
+    let called = false;
+    fixture.componentInstance.closed.subscribe(() => (called = true));
     fixture.componentInstance.closed.emit();
-    expect(callCount).toBe(1);
+    expect(called).toBe(true);
   });
 });

@@ -22,8 +22,10 @@ const PI_STATUS_LABELS: Record<string, string> = {
 
 const STATUS_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },
+  { value: 'UPCOMING', label: 'Upcoming' },
   { value: 'ACTIVE', label: 'Active' },
-  { value: 'UPCOMING', label: 'Deactivated' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'FINALIZED', label: 'Finalized' },
 ];
 
 @Component({

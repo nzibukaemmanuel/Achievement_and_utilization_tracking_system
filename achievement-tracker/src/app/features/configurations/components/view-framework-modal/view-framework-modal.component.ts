@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  OnInit,
+} from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
-import { ScoringFramework } from '@configurations/types/scoring-framework.types';
-import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { roundWeight } from '@shared/utils/math.utils';
 
 @Component({
@@ -10,23 +18,30 @@ import { roundWeight } from '@shared/utils/math.utils';
   templateUrl: './view-framework-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ViewFrameworkModalComponent {
-  public readonly framework = input.required<ScoringFramework>();
+export class ViewFrameworkModalComponent implements OnInit {
+  public readonly frameworkId = input.required<string>();
   public readonly closed = output<void>();
 
-  protected readonly metricRows = computed(() => {
-    const metrics = this.availableMetrics();
-    const weights = this.framework().weights;
-    return Object.entries(weights).map(([id, weight]) => ({
-      name: metrics.find((m) => m.id === id)?.name ?? id,
-      weight,
-    }));
-  });
+  protected readonly loading = signal(true);
+  protected readonly frameworkName = signal('');
+  protected readonly usage = signal('');
+  protected readonly metricRows = signal<{ name: string; weight: number }[]>([]);
 
   protected readonly totalWeight = computed(() => {
     const sum = this.metricRows().reduce((acc, r) => acc + r.weight, 0);
     return roundWeight(sum);
   });
 
-  private readonly availableMetrics = inject(AvailableMetricsService).metrics;
+  private readonly service = inject(ScoringFrameworksService);
+
+  public ngOnInit(): void {
+    this.service
+      .getById(this.frameworkId())
+      .then((framework) => {
+        this.frameworkName.set(framework.name);
+        this.usage.set(framework.piCodes.join(', ') || 'None');
+        this.metricRows.set(framework.metrics);
+      })
+      .finally(() => this.loading.set(false));
+  }
 }
