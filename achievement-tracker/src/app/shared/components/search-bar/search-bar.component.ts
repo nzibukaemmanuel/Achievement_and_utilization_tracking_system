@@ -21,6 +21,7 @@ import { IconComponent } from '@shared/components/icon/icon.component';
       [placeholder]="placeholder()"
       [value]="value()"
       (input)="searchChange.emit($any($event.target).value)"
+      (keydown.enter)="searchSubmit.emit($any($event.target).value)"
       class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
     />
   `,
@@ -32,4 +33,5 @@ export class SearchBarComponent {
   public readonly inputId = input('');
 
   public readonly searchChange = output<string>();
+  public readonly searchSubmit = output<string>();
 }
