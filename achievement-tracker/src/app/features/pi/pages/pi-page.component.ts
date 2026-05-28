@@ -19,8 +19,8 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
 import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
-import type { Pi } from '@pi/types/pi.types';
 import { PiStore } from '@store/pi.store';
+import { Pi } from '@core/types/pi.types';
 
 const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',
