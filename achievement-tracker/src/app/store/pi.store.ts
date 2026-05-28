@@ -39,6 +39,7 @@ export const PiStore = signalStore(
         frameworksService.frameworks().map((f) => ({ value: f.id, label: f.name })),
       ),
       filteredPis,
+      totalElements: computed(() => filteredPis().length),
       totalPages,
       paginatedPis: computed(() => {
         const page = store.currentPage();
@@ -54,16 +55,24 @@ export const PiStore = signalStore(
     const toast = inject(ToastService);
 
     return {
-      search(query: string): void {
+      setSearchQuery(query: string): void {
         patchState(store, { searchQuery: query, currentPage: 1 });
       },
-      filterByStatus(value: string): void {
+      async search(query: string): Promise<void> {
+        patchState(store, { searchQuery: query, currentPage: 1 });
+        await piService.load({ name: query, status: store.statusFilter() || undefined });
+      },
+      async filterByStatus(value: string): Promise<void> {
         patchState(store, { statusFilter: value, currentPage: 1 });
+        await piService.load({
+          status: value || undefined,
+          name: store.searchQuery() || undefined,
+        });
       },
       goToPage(n: number): void {
         patchState(store, { currentPage: n });
       },
-      nextPage(): void {
+      async nextPage(): Promise<void> {
         const max = store.totalPages();
         patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
       },

@@ -19,7 +19,7 @@
           type="button"
           [title]="tab.label"
           [attr.aria-selected]="store.activeTab() === tab.id"
-          (click)="store.setActiveTab(tab.id)"
+          (click)="store.activateTab(tab.id)"
           class="relative flex flex-1 items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors"
           [class.border-b-2]="store.activeTab() === tab.id"
           [class.border-brandDarkBlue]="store.activeTab() === tab.id"
@@ -37,29 +37,15 @@
     </div>
   } @else {
     @if (store.activeTab() === 'projects') {
-      <auts-projects-tab
-        [allProjects]="store.allProjects()"
-        (bonusEligibilitySet)="
-          store.updateProjectBonusEligibility($event.projectId, $event.eligibility)
-        "
-        (typeFilterChange)="store.filterProjectsByType($event)"
-      />
+      <auts-projects-tab />
     }
 
     @if (store.activeTab() === 'clock-it') {
-      <auts-clock-it-tab
-        [allEntries]="store.allClockItEntries()"
-        [projectOptions]="store.clockItProjectOptions()"
-        (clockItProjectFilterChange)="store.filterClockItByProject($event)"
-        (clockItPeriodFilterChange)="store.filterClockItByPeriod($event)"
-      />
+      <auts-clock-it-tab />
     }
 
     @if (store.activeTab() === 'employees') {
-      <auts-employees-tab
-        [allEmployees]="store.allEmployees()"
-        (seniorityFilterChange)="store.filterEmployeesBySeniority($event)"
-      />
+      <auts-employees-tab />
     }
   }
 </div>

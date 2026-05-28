@@ -131,7 +131,7 @@ describe('ScoringFrameworksService', () => {
       await setup({ scoringFrameworks: { content: [fw] } });
 
       const updated = makeGqlFramework({ id: 'fw-1', isActive: true });
-      mockApollo.mutate.mockReturnValue(of({ data: { updateScoringFramework: updated } }));
+      mockApollo.mutate.mockReturnValue(of({ data: { activateScoringFramework: updated } }));
 
       await service.activate('fw-1');
 
