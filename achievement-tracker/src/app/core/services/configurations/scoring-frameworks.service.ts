@@ -1,24 +1,35 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { ScoringFramework } from '@configurations/types/scoring-framework.types';
+import {
+  ScoringFramework,
+  ScoringFrameworkDetail,
+} from '@configurations/types/scoring-framework.types';
 import { ToastService } from '@core/services/toast/toast.service';
 import {
   GET_SCORING_FRAMEWORKS,
+  GET_SCORING_FRAMEWORK,
+} from '@graphql/queries/configuration.queries';
+import {
   CREATE_SCORING_FRAMEWORK,
   UPDATE_SCORING_FRAMEWORK,
   DELETE_SCORING_FRAMEWORK,
-} from '@configurations/graphql/scoring-frameworks.operations';
+  ACTIVATE_SCORING_FRAMEWORK,
+} from '@graphql/mutations/configuration.mutations';
 import {
   type GetScoringFrameworksResponse,
+  type GetScoringFrameworkResponse,
+  type GetScoringFrameworkVars,
   type CreateScoringFrameworkResponse,
   type UpdateScoringFrameworkResponse,
   type DeleteScoringFrameworkResponse,
+  type ActivateScoringFrameworkResponse,
+  type ActivateScoringFrameworkVars,
   type CreateScoringFrameworkVars,
   type UpdateScoringFrameworkVars,
   type DeleteScoringFrameworkVars,
   type GqlScoringFramework,
-} from '@configurations/types/scoring-framework.models';
+} from '@core/types/configuration.types';
 
 @Injectable({ providedIn: 'root' })
 export class ScoringFrameworksService {
@@ -41,7 +52,7 @@ export class ScoringFrameworksService {
     firstValueFrom(
       this.apollo.query<GetScoringFrameworksResponse>({
         query: GET_SCORING_FRAMEWORKS,
-        variables: { page: { page: 0, pageSize: 1000 } },
+        variables: { page: { page: 0, pageSize: 1000, sortBy: 'isActive', sortDirection: 'DESC' } },
         fetchPolicy: 'network-only',
       }),
     )
@@ -78,8 +89,44 @@ export class ScoringFrameworksService {
     ]);
   }
 
+  public async getById(id: string): Promise<ScoringFrameworkDetail> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetScoringFrameworkResponse, GetScoringFrameworkVars>({
+        query: GET_SCORING_FRAMEWORK,
+        variables: { id },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    const gql = data!.scoringFramework;
+    return {
+      id: gql.id,
+      name: gql.name,
+      status: gql.isActive ? 'Active' : 'Deactivated',
+      metrics: (gql.metricConfigurations ?? []).map((mc) => ({
+        name: mc.metric.name,
+        weight: mc.weight,
+      })),
+      piCodes: (gql.piPeriods ?? []).map((p) => p.code),
+    };
+  }
+
   public async activate(id: string): Promise<void> {
-    await this.updateStatus(id, true);
+    const result = await firstValueFrom(
+      this.apollo.mutate<ActivateScoringFrameworkResponse, ActivateScoringFrameworkVars>({
+        mutation: ACTIVATE_SCORING_FRAMEWORK,
+        variables: { id },
+      }),
+    );
+    if (result.data?.activateScoringFramework) {
+      const updated = this.mapFramework(result.data.activateScoringFramework);
+      this._frameworks.update((list) =>
+        list.map((f) => {
+          if (f.id === id) return updated;
+          if (f.status === 'Active') return { ...f, status: 'Deactivated' as const };
+          return f;
+        }),
+      );
+    }
   }
 
   public async deactivate(id: string): Promise<void> {

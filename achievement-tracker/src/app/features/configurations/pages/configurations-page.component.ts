@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -19,6 +19,7 @@ import { ViewFrameworkModalComponent } from '@configurations/components/view-fra
 import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ConfigurationsPageStore } from '@store/configurations-page.store';
 
 @Component({
@@ -39,8 +40,13 @@ import { ConfigurationsPageStore } from '@store/configurations-page.store';
   templateUrl: './configurations-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConfigurationsPageComponent {
+export class ConfigurationsPageComponent implements OnInit {
   protected readonly store = inject(ConfigurationsPageStore);
+  private readonly frameworksService = inject(ScoringFrameworksService);
+
+  public ngOnInit(): void {
+    this.frameworksService.load();
+  }
 
   protected readonly breadcrumbs: BreadcrumbItem[] = [{ label: 'Scoring Framework' }];
   protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
@@ -48,7 +54,7 @@ export class ConfigurationsPageComponent {
   protected readonly statusConfig = SCORING_FRAMEWORK_STATUS_CONFIG;
 
   protected readonly rowActions: TableRowAction<ScoringFramework>[] = [
-    { label: 'View', handler: (f) => this.store.openViewModal(f) },
+    { label: 'View', handler: (f) => this.store.openViewModal(f.id) },
     {
       label: 'Activate',
       handler: (f) => void this.store.activate(f.id),

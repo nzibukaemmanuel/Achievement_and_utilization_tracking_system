@@ -3,22 +3,18 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { GlobalMetric } from '@configurations/types/global-metric.types';
 import { ToastService } from '@core/services/toast/toast.service';
-import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { GET_ALL_PERFORMANCE_METRICS } from '@graphql/queries/configuration.queries';
 import {
-  GET_ALL_PERFORMANCE_METRICS,
   CREATE_PERFORMANCE_METRIC,
   UPDATE_PERFORMANCE_METRIC,
-  DEACTIVATE_PERFORMANCE_METRIC,
-} from '@configurations/graphql/performance-metrics.operations';
+} from '@graphql/mutations/configuration.mutations';
 import {
   type GetAllPerformanceMetricsResponse,
   type CreatePerformanceMetricResponse,
   type UpdatePerformanceMetricResponse,
-  type DeactivatePerformanceMetricResponse,
   type CreatePerformanceMetricVars,
   type UpdatePerformanceMetricVars,
-  type DeactivatePerformanceMetricVars,
-} from '@configurations/types/performance-metrics.models';
+} from '@core/types/configuration.types';
 
 @Injectable({ providedIn: 'root' })
 export class GlobalMetricsService {
@@ -29,7 +25,6 @@ export class GlobalMetricsService {
   private readonly _loading = signal(false);
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
-  private readonly availableMetrics = inject(AvailableMetricsService);
 
   constructor() {
     this.metrics = this._metrics.asReadonly();
@@ -64,7 +59,6 @@ export class GlobalMetricsService {
     const created = result.data?.createPerformanceMetric;
     if (!created) throw new Error('Failed to create metric.');
     this._metrics.update((list) => [...list, this.mapMetric(created)]);
-    this.availableMetrics.add({ id: created.id, name: created.name });
   }
 
   public updateLocalName(id: string, name: string): void {
@@ -86,13 +80,26 @@ export class GlobalMetricsService {
 
   public async deactivate(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<DeactivatePerformanceMetricResponse, DeactivatePerformanceMetricVars>({
-        mutation: DEACTIVATE_PERFORMANCE_METRIC,
-        variables: { id },
+      this.apollo.mutate<UpdatePerformanceMetricResponse, UpdatePerformanceMetricVars>({
+        mutation: UPDATE_PERFORMANCE_METRIC,
+        variables: { id, input: { isActive: false } },
       }),
     );
-    if (result.data?.deactivatePerformanceMetric) {
-      const updated = this.mapMetric(result.data.deactivatePerformanceMetric);
+    if (result.data?.updatePerformanceMetric) {
+      const updated = this.mapMetric(result.data.updatePerformanceMetric);
+      this._metrics.update((list) => list.map((m) => (m.id === id ? updated : m)));
+    }
+  }
+
+  public async activate(id: string): Promise<void> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<UpdatePerformanceMetricResponse, UpdatePerformanceMetricVars>({
+        mutation: UPDATE_PERFORMANCE_METRIC,
+        variables: { id, input: { isActive: true } },
+      }),
+    );
+    if (result.data?.updatePerformanceMetric) {
+      const updated = this.mapMetric(result.data.updatePerformanceMetric);
       this._metrics.update((list) => list.map((m) => (m.id === id ? updated : m)));
     }
   }

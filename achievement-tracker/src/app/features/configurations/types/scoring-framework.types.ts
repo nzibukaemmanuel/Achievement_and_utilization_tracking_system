@@ -7,6 +7,14 @@ export interface ScoringFramework {
   status: 'Active' | 'Deactivated';
 }
 
+export interface ScoringFrameworkDetail {
+  id: string;
+  name: string;
+  status: 'Active' | 'Deactivated';
+  metrics: { name: string; weight: number }[];
+  piCodes: string[];
+}
+
 export interface ColumnDef {
   id: string;
   name: string;
