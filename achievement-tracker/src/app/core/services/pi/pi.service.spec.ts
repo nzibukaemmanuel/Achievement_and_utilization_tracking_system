@@ -3,7 +3,7 @@ import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PiService } from './pi.service';
-import type { CreatePiInput } from '@pi/types/pi.types';
+import type { CreatePiInput } from '@core/types/pi.types';
 
 const makeGqlPi = (
   overrides: Partial<{

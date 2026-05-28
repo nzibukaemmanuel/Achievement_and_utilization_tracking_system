@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, TemplateRef, computed, inject, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  viewChild,
+} from '@angular/core';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import { ClockItToolbarComponent } from '@resources/components/clock-it-toolbar/clock-it-toolbar.component';
 import { CLOCK_IT_LAST_SYNCED_DATE } from '@resources/data/clock-it.data';
@@ -17,7 +24,8 @@ export class ClockItTabComponent {
   protected readonly svc = inject( ClockItService );
   protected readonly lastSyncedDate = CLOCK_IT_LAST_SYNCED_DATE;
 
-  private readonly nameCell = viewChild.required<TemplateRef<{ $implicit: ClockItEntry }>>( 'nameCell' );
+  private readonly nameCell =
+    viewChild.required<TemplateRef<{ $implicit: ClockItEntry }>>( 'nameCell' );
 
   protected readonly columns = computed( (): TableColumn<ClockItEntry>[] => [
     { kind: 'template', header: 'Employee Name', templateRef: this.nameCell() },

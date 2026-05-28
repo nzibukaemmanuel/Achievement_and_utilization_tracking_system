@@ -9,7 +9,7 @@ import { PiPageComponent } from '@pi/pages/pi-page.component';
 import { PiService } from '@core/services/pi/pi.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { Pi } from '@pi/types/pi.types';
+import type { Pi } from '@core/types/pi.types';
 
 const makePi = (overrides: Partial<Pi> = {}): Pi => ({
   id: '1',
@@ -24,6 +24,9 @@ describe('PiPageComponent', () => {
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    meta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
     load: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
@@ -57,6 +60,7 @@ describe('PiPageComponent', () => {
     mockPiService = {
       piPeriods: signal<Pi[]>([]),
       loading: signal(false),
+      meta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
       load: vi.fn(),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
@@ -192,52 +196,57 @@ describe('PiPageComponent', () => {
     expect(mockToast.error).toHaveBeenCalledWith('PI creation failed');
   });
 
-  it('filters PIs by search query (case insensitive)', () => {
-    mockPiService.piPeriods.set([
-      makePi({ id: '1', code: 'PI-25.1' }),
-      makePi({ id: '2', code: 'PI-26.1' }),
-    ]);
+  it('filters PIs by search query (case insensitive)', async () => {
+    const allPis = [makePi({ id: '1', code: 'PI-25.1' }), makePi({ id: '2', code: 'PI-26.1' })];
+    mockPiService.piPeriods.set(allPis);
+    mockPiService.load.mockImplementation(({ name }: { name?: string }) => {
+      mockPiService.piPeriods.set(
+        name ? allPis.filter((p) => p.code.toLowerCase().includes(name.toLowerCase())) : allPis,
+      );
+    });
 
     const fixture = createFixture();
     const s = getStore(fixture);
 
-    s.search('pi-26');
+    await s.search('pi-26');
     fixture.detectChanges();
 
-    expect(s.filteredPis()).toHaveLength(1);
-    expect(s.filteredPis()[0]?.code).toBe('PI-26.1');
+    expect(s.piPeriods()).toHaveLength(1);
+    expect(s.piPeriods()[0]?.code).toBe('PI-26.1');
   });
 
-  it('filters PIs by status', () => {
-    mockPiService.piPeriods.set([
-      makePi({ id: '1', status: 'ACTIVE' }),
-      makePi({ id: '2', status: 'UPCOMING' }),
-    ]);
+  it('filters PIs by status', async () => {
+    const allPis = [makePi({ id: '1', status: 'ACTIVE' }), makePi({ id: '2', status: 'UPCOMING' })];
+    mockPiService.piPeriods.set(allPis);
+    mockPiService.load.mockImplementation(({ status }: { status?: string }) => {
+      mockPiService.piPeriods.set(status ? allPis.filter((p) => p.status === status) : allPis);
+    });
 
     const fixture = createFixture();
     const s = getStore(fixture);
 
-    s.filterByStatus('ACTIVE');
+    await s.filterByStatus('ACTIVE');
     fixture.detectChanges();
 
-    expect(s.filteredPis()).toHaveLength(1);
-    expect(s.filteredPis()[0]?.status).toBe('ACTIVE');
+    expect(s.piPeriods()).toHaveLength(1);
+    expect(s.piPeriods()[0]?.status).toBe('ACTIVE');
   });
 
-  it('shows all PIs when status filter is cleared', () => {
-    mockPiService.piPeriods.set([
-      makePi({ id: '1', status: 'ACTIVE' }),
-      makePi({ id: '2', status: 'UPCOMING' }),
-    ]);
+  it('shows all PIs when status filter is cleared', async () => {
+    const allPis = [makePi({ id: '1', status: 'ACTIVE' }), makePi({ id: '2', status: 'UPCOMING' })];
+    mockPiService.piPeriods.set(allPis);
+    mockPiService.load.mockImplementation(({ status }: { status?: string }) => {
+      mockPiService.piPeriods.set(status ? allPis.filter((p) => p.status === status) : allPis);
+    });
 
     const fixture = createFixture();
     const s = getStore(fixture);
 
-    s.filterByStatus('ACTIVE');
-    s.filterByStatus('');
+    await s.filterByStatus('ACTIVE');
+    await s.filterByStatus('');
     fixture.detectChanges();
 
-    expect(s.filteredPis()).toHaveLength(2);
+    expect(s.piPeriods()).toHaveLength(2);
   });
 
   it('exposes framework options derived from the frameworks service', () => {

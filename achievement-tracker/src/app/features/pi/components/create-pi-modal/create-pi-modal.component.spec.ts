@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { CreatePiModalComponent } from './create-pi-modal.component';
-import type { CreatePiInput } from '../../types/pi.types';
+import { CreatePiInput } from '@core/types/pi.types';
 
 describe('CreatePiModalComponent', () => {
   beforeEach(() => {
