@@ -96,7 +96,7 @@ export const ResourcesStore = signalStore(
         await projectsSvc.updateBonusEligibility(projectId, eligibility);
       },
       async syncClockItData(): Promise<void> {
-        await clockItSvc.sync();
+        await clockItSvc.syncClockEntries();
       },
     };
   }),

@@ -85,7 +85,7 @@ export class ClockItService {
     }
   }
 
-  public async sync(): Promise<void> {
+  public async syncClockEntries(): Promise<void> {
     this._loading.set(true);
     try {
       const activePeriodId = await this.fetchActivePiPeriodId();
