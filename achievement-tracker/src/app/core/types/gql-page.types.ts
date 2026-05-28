@@ -24,3 +24,7 @@ export type FilterById = {
   periodId?: string;
   metricId?: string;
 };
+
+export type GqlWithId = {
+  id: string;
+};

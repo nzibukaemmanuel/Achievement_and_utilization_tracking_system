@@ -6,8 +6,6 @@ import { Apollo } from 'apollo-angular';
 import { patchState } from '@ngrx/signals';
 import { unprotected } from '@ngrx/signals/testing';
 import { GlobalMetricsPageComponent } from './global-metrics-page.component';
-import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
-import { signal } from '@angular/core';
 import type { GlobalMetric } from '@configurations/types/global-metric.types';
 
 const flushPromises = () => new Promise<void>((r) => setTimeout(r, 0));
@@ -67,14 +65,7 @@ describe('GlobalMetricsPageComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [GlobalMetricsPageComponent],
-      providers: [
-        provideRouter([]),
-        { provide: Apollo, useValue: apolloMock },
-        {
-          provide: AvailableMetricsService,
-          useValue: { metrics: signal([]), add: vi.fn() },
-        },
-      ],
+      providers: [provideRouter([]), { provide: Apollo, useValue: apolloMock }],
     });
   });
 
@@ -285,10 +276,6 @@ describe('GlobalMetricsPageComponent', () => {
         provideRouter([]),
         { provide: Apollo, useValue: apolloMock },
         {
-          provide: AvailableMetricsService,
-          useValue: { metrics: signal([]), add: vi.fn() },
-        },
-        {
           provide: (await import('@core/services/toast/toast.service')).ToastService,
           useValue: mockToast,
         },
@@ -374,7 +361,7 @@ describe('GlobalMetricsPageComponent', () => {
     apolloMock.mutate.mockReturnValue(
       of({
         data: {
-          deactivatePerformanceMetric: {
+          updatePerformanceMetric: {
             id: activeMetric.id,
             name: activeMetric.name,
             isActive: false,
@@ -434,10 +421,6 @@ describe('GlobalMetricsPageComponent', () => {
       providers: [
         provideRouter([]),
         { provide: Apollo, useValue: failingApollo },
-        {
-          provide: AvailableMetricsService,
-          useValue: { metrics: signal([]), add: vi.fn() },
-        },
         {
           provide: (await import('@core/services/toast/toast.service')).ToastService,
           useValue: mockToast,

@@ -90,9 +90,9 @@
   />
 }
 
-@if (store.viewingFramework()) {
+@if (store.viewingFrameworkId()) {
   <auts-view-framework-modal
-    [framework]="store.viewingFramework()!"
+    [frameworkId]="store.viewingFrameworkId()!"
     (closed)="store.closeViewModal()"
   />
 }

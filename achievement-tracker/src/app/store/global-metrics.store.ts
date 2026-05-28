@@ -117,6 +117,13 @@ export const GlobalMetricsStore = signalStore(
           toast.error('Failed to deactivate metric.');
         }
       },
+      async activate(id: string): Promise<void> {
+        try {
+          await service.activate(id);
+        } catch {
+          toast.error('Failed to activate metric.');
+        }
+      },
     };
   }),
 );
