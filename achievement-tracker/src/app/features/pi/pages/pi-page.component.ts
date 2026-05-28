@@ -1,10 +1,80 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { ComingSoonComponent } from '@shared/components/coming-soon/coming-soon.component';
+import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import { ButtonComponent } from '@shared/components/button/button.component';
+import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
+import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
+import { TableComponent } from '@shared/components/table/table.component';
+import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
+import { FilterOption } from '@shared/types/filter-option';
+import { PAGE_SIZE } from '@shared/utils/pagination.utils';
+import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
+import type { Pi } from '@pi/types/pi.types';
+import { PiStore } from '@store/pi.store';
+
+const PI_STATUS_LABELS: Record<string, string> = {
+  ACTIVE: 'Active',
+  UPCOMING: 'Upcoming',
+  COMPLETED: 'Completed',
+  FINALIZED: 'Finalized',
+};
+
+const STATUS_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'UPCOMING', label: 'Deactivated' },
+];
 
 @Component({
   selector: 'auts-pi-page',
-  imports: [ComingSoonComponent],
+  imports: [
+    ButtonComponent,
+    EmptyStateComponent,
+    SearchBarComponent,
+    DropdownFilterComponent,
+    TableComponent,
+    PaginationComponent,
+    CreatePiModalComponent,
+  ],
+  providers: [PiStore],
   templateUrl: './pi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PiPageComponent {}
+export class PiPageComponent {
+  protected readonly store = inject(PiStore);
+  protected readonly statusOptions = STATUS_OPTIONS;
+  protected readonly pageSize = PAGE_SIZE;
+
+  protected readonly columns: readonly TableColumn<Pi>[] = [
+    { header: 'Name', cell: (pi) => pi.code },
+    { header: 'Start Date', cell: (pi) => pi.startDate },
+  ];
+
+  protected readonly rowActions: readonly TableRowAction<Pi>[] = [
+    {
+      label: 'Activate',
+      handler: (pi) => void this.store.activate(pi),
+      show: (pi) => pi.status === 'UPCOMING',
+    },
+    {
+      label: 'Deactivate',
+      handler: (pi) => void this.store.deactivate(pi),
+      show: (pi) => pi.status === 'ACTIVE',
+    },
+    { label: 'Delete', handler: (pi) => void this.store.deletePi(pi) },
+  ];
+
+  protected readonly statusConfig: TableStatusConfig<Pi> = {
+    value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
+    activeValue: 'Active',
+    activeClasses: 'border-green-200 bg-green-50 text-green-800',
+    inactiveClasses: 'border-gray-300 bg-gray-100 text-gray-800',
+  };
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+      this.store.closeMenu();
+    }
+  }
+}

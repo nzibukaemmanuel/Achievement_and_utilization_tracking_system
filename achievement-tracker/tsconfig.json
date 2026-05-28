@@ -7,9 +7,7 @@
     "strictFunctionTypes": true,
     "strictBindCallApply": true,
     "strictPropertyInitialization": true,
-
     "types": ["node"],
-
     "noImplicitReturns": true,
     "noFallthroughCasesInSwitch": true,
     "noUnusedLocals": true,
@@ -31,7 +29,9 @@
       "@shared/*": ["./src/app/shared/*"],
       "@environments/*": ["./src/environments/*"],
       "@configurations/*": ["./src/app/features/configurations/*"],
-      "@resources/*": ["./src/app/features/resources/*"]
+      "@resources/*": ["./src/app/features/resources/*"],
+      "@pi/*": ["./src/app/features/pi/*"],
+      "@store/*": ["./src/app/store/*"]
     }
   },
   "angularCompilerOptions": {
@@ -41,5 +41,12 @@
     "enableI18nLegacyMessageIdFormat": false
   },
   "files": [],
-  "references": [{ "path": "./tsconfig.app.json" }, { "path": "./tsconfig.spec.json" }]
+  "references": [
+    {
+      "path": "./tsconfig.app.json"
+    },
+    {
+      "path": "./tsconfig.spec.json"
+    }
+  ]
 }

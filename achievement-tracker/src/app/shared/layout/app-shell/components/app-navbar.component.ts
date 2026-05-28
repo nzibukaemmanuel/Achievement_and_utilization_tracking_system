@@ -1,5 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { SidebarUiService } from '@core/services/sidebar-ui.service';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
+import { SidebarUiService } from '@core/services/sidebar-ui/sidebar-ui.service';
+import { AuthService } from '@core/services/auth/auth.service';
 import { IconComponent } from '@shared/components/icon/icon.component';
 
 @Component({
@@ -13,6 +22,23 @@ export class AppNavbarComponent {
   public readonly userRole = input.required<string>();
 
   protected readonly ui = inject(SidebarUiService);
-
   protected readonly initial = computed(() => this.name().charAt(0).toUpperCase());
+  protected readonly dropdownOpen = signal(false);
+
+  private readonly auth = inject(AuthService);
+
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+      this.dropdownOpen.set(false);
+    }
+  }
+
+  protected toggleDropdown(): void {
+    this.dropdownOpen.update((open) => !open);
+  }
+
+  protected logout(): void {
+    this.auth.logout();
+  }
 }

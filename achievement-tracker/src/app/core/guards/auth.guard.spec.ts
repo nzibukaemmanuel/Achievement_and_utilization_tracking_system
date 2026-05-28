@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, RouterStateSnapshot, UrlTree } from '@angular/router';
 import { firstValueFrom, isObservable, Observable, of } from 'rxjs';
-import { AuthService } from '../services/auth.service';
 import { authGuard } from './auth.guard';
+import { AuthService } from '@core/services/auth/auth.service';
 
 describe('authGuard', () => {
   let authStub: {

@@ -6,68 +6,67 @@
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Configuration</h1>
 
     <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
-      <a
-        routerLink="/configurations/global-metrics"
-        aria-label="Global metrics"
-        class="flex items-center justify-center gap-1 rounded-md border border-brandDarkBlue-700 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-      >
-        <auts-icon name="blocks" [size]="14" aria-hidden="true" />
-        Global metrics
-      </a>
-
-      <a
-        routerLink="/configurations/new"
-        aria-label="New scoring framework"
-        class="flex items-center justify-center gap-1 rounded-md bg-brandDarkBlue px-3 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <auts-icon name="plus" [size]="14" aria-hidden="true" />
-        New scoring framework
-      </a>
+      <auts-button
+        label="Global metrics"
+        icon="blocks"
+        variant="secondary"
+        link="/configurations/global-metrics"
+      />
+      <auts-button
+        label="New scoring framework"
+        icon="plus"
+        variant="primary"
+        link="/configurations/new"
+      />
     </div>
   </div>
 
   <!-- Toolbar: search + filter -->
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-configurations" class="sr-only">Search by framework name</label>
-    <div
-      class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 transition-colors focus-within:border-brandDarkBlue sm:w-91"
-    >
-      <auts-icon
-        name="search"
-        [size]="16"
-        aria-hidden="true"
-        class="shrink-0 text-brandDarkBlue-300"
-      />
-      <input
-        id="search-configurations"
-        type="search"
-        placeholder="Search by framework name"
-        [value]="searchQuery()"
-        (input)="searchQuery.set($any($event.target).value)"
-        class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-      />
-    </div>
+    <auts-search-bar
+      inputId="search-configurations"
+      placeholder="Search by framework name"
+      [value]="store.searchQuery()"
+      (searchChange)="store.search($event)"
+      class="w-full sm:w-91"
+    />
 
     <auts-global-metrics-filter
       [options]="statusOptions"
-      (statusChange)="selectedStatus.set($event)"
+      (statusChange)="store.filterByStatus($event)"
     />
   </div>
 
-  <!-- Table when data exists, empty state otherwise -->
-  @if (hasFrameworks()) {
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (store.hasFrameworks()) {
     <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
       <div class="px-6 py-4 font-poppins text-xl font-medium text-brandDarkBlue-800">
         Scoring Frameworks
       </div>
       <auts-table
-        [items]="filteredFrameworks()"
+        [items]="store.paginatedFrameworks()"
         [columns]="columns"
         [statusConfig]="statusConfig"
         [rowActions]="rowActions"
-        [openMenuId]="openMenuId()"
-        (menuToggle)="toggleMenu($event)"
-        (menuClose)="closeMenu()"
+        [openMenuId]="store.openMenuId()"
+        (menuToggle)="store.toggleMenu($event)"
+        (menuClose)="store.closeMenu()"
+      />
+
+      <auts-pagination
+        [currentPage]="store.currentPage()"
+        [totalPages]="store.totalPages()"
+        [pageRangeEnd]="store.pageRangeEnd()"
+        [totalItems]="store.filteredFrameworks().length"
+        [pageSize]="6"
+        [pageNumbers]="store.pageNumbers()"
+        (prevClicked)="store.prevPage()"
+        (nextClicked)="store.nextPage()"
+        (pageClicked)="store.goToPage($event)"
       />
     </div>
   } @else {
@@ -83,17 +82,17 @@
   }
 </section>
 
-@if (pendingDeleteId()) {
+@if (store.pendingDeleteId()) {
   <auts-confirm-delete-modal
     message="scoring framework?"
-    (confirmed)="confirmDelete()"
-    (cancelled)="pendingDeleteId.set(null)"
+    (confirmed)="store.confirmDelete()"
+    (cancelled)="store.cancelDelete()"
   />
 }
 
-@if (viewingFramework()) {
+@if (store.viewingFramework()) {
   <auts-view-framework-modal
-    [framework]="viewingFramework()!"
-    (closed)="viewingFramework.set(null)"
+    [framework]="store.viewingFramework()!"
+    (closed)="store.closeViewModal()"
   />
 }

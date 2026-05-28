@@ -37,28 +37,26 @@
             min="0"
             step="0.01"
             placeholder="0.00"
-            [value]="metric.weight"
+            [value]="metric.weight === 0 ? null : metric.weight"
             [title]="'Weight for ' + metric.name"
-            (input)="onWeightChange(metric.id, $event)"
-            class="no-spin-buttons w-full appearance-none rounded-lg border px-4 py-2 font-inter text-sm focus:outline-none"
-            [class]="
-              offendingMetricId() === metric.id
-                ? 'border-brandError-700 bg-brandGray-50 text-brandDarkBlue-400'
-                : 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-400'
+            (keydown)="
+              $event.key === 'e' || $event.key === '+' || $event.key === '-'
+                ? $event.preventDefault()
+                : null
             "
+            (input)="onWeightChange(metric.id, $event)"
+            class="no-spin-buttons w-full appearance-none rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none focus:border-brandDarkBlue"
+            [class.border-brandError-700]="offendingMetricId() === metric.id"
+            [class.border-brandDarkBlue-100]="offendingMetricId() !== metric.id"
           />
         </td>
         <td class="px-4 py-4">
-          <button
-            type="button"
-            [attr.aria-label]="'Delete ' + metric.name"
-            title="Delete metric"
-            [attr.title]="'Delete ' + metric.name"
-            (click)="deleteRequest.emit(metric.id)"
-            class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-          >
-            <auts-icon name="trash-2" [size]="16" aria-hidden="true" />
-          </button>
+          <auts-button
+            variant="ghost"
+            icon="trash-2"
+            [iconSize]="16"
+            (clicked)="deleteRequest.emit(metric.id)"
+          />
         </td>
       </tr>
     } @empty {

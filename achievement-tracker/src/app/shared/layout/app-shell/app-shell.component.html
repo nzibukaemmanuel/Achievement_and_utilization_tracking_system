@@ -22,7 +22,7 @@
   }
 
   <div class="flex min-w-0 flex-1 flex-col">
-    <auts-navbar name="Patricia" userRole="Admin" />
+    <auts-navbar [name]="user.fullName()" [userRole]="user.role()" />
 
     <main
       id="main-content"

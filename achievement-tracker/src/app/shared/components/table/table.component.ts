@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
@@ -7,7 +15,7 @@ export type { TableColumn, TableRowAction, TableStatusConfig };
 
 @Component({
   selector: 'auts-table',
-  imports: [IconComponent, FormsModule],
+  imports: [IconComponent, FormsModule, NgTemplateOutlet],
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -19,11 +27,18 @@ export class TableComponent<T extends { id: string }> {
   public readonly openMenuId = input<string | null>(null);
   public readonly editingRowId = input<string | null>(null);
   public readonly editPlaceholder = input<string>('');
+  /** When true, rows show a pointer cursor, hover highlight, and emit rowClick. */
+  public readonly clickable = input<boolean>(false);
+  /** When true, adds a bottom border to each <th> element. */
+  public readonly headerBorder = input<boolean>(false);
+  /** When set, the matching row gets a bg-brandGray-50 highlight (e.g. while a dropdown is open). */
+  public readonly rowHighlightId = input<string | null>(null);
 
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
   public readonly cellEdit = output<{ id: string; value: string }>();
   public readonly cellEditCommit = output<void>();
+  public readonly rowClick = output<T>();
 
   protected readonly menuPosition = signal<{ top: number; left: number }>({ top: 0, left: 0 });
 
@@ -48,5 +63,25 @@ export class TableComponent<T extends { id: string }> {
     const rect = btn.getBoundingClientRect();
     this.menuPosition.set({ top: rect.bottom + 4, left: rect.left });
     this.menuToggle.emit(id);
+  }
+
+  protected onRowClick(item: T): void {
+    if (this.clickable()) this.rowClick.emit(item);
+  }
+
+  /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */
+  protected colClass(col: TableColumn<T>): string {
+    return col.colWidth ?? 'w-1/3';
+  }
+
+  /** Reads the text value of a column. Returns '' for template columns. */
+  protected getCell(col: TableColumn<T>, item: T): string {
+    if (col.kind === 'template') return '';
+    return col.cell(item);
+  }
+
+  /** Returns the TemplateRef for a template column, or null for text columns. */
+  protected getTemplateRef(col: TableColumn<T>): TemplateRef<{ $implicit: T }> | null {
+    return col.kind === 'template' ? col.templateRef : null;
   }
 }

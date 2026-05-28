@@ -38,21 +38,55 @@
       <span class="sr-only">Toggle theme</span>
     </button>
 
-    <section
-      class="flex items-center gap-2"
-      [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
-    >
-      <div
-        class="flex h-12 w-12 items-center justify-center rounded-full border border-brandGray-300 bg-[#ECECEB] font-inter text-base font-medium text-[#08283B]"
-        aria-hidden="true"
+    <!-- User dropdown trigger + panel -->
+    <div class="relative" data-dropdown>
+      <button
+        type="button"
+        data-dropdown
+        (click)="toggleDropdown()"
+        [attr.aria-expanded]="dropdownOpen()"
+        aria-haspopup="true"
+        class="flex cursor-pointer items-center gap-2 rounded-lg p-1 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
       >
-        {{ initial() }}
-      </div>
+        <div
+          class="flex h-12 w-12 items-center justify-center rounded-full border border-brandGray-300 bg-brandGray-50 font-inter text-base font-medium text-brandDarkBlue"
+          aria-hidden="true"
+        >
+          {{ initial() }}
+        </div>
 
-      <div class="hidden flex-col sm:flex">
-        <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
-        <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
-      </div>
-    </section>
+        <div
+          class="hidden flex-col sm:flex"
+          [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
+        >
+          <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
+          <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
+        </div>
+
+        <auts-icon
+          name="chevron-down"
+          [size]="16"
+          aria-hidden="true"
+          class="text-brandDarkBlue-300 transition-transform duration-200"
+          [class.rotate-180]="dropdownOpen()"
+        />
+      </button>
+
+      @if (dropdownOpen()) {
+        <div
+          data-dropdown
+          class="absolute right-0 top-full z-50 mt-1 w-36 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 py-1 shadow-md"
+        >
+          <button
+            type="button"
+            (click)="logout()"
+            class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+          >
+            <auts-icon name="log-out" [size]="16" aria-hidden="true" />
+            Logout
+          </button>
+        </div>
+      }
+    </div>
   </div>
 </header>

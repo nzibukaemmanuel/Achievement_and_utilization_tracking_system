@@ -1,8 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { signal } from '@angular/core';
+import { patchState } from '@ngrx/signals';
+import { unprotected } from '@ngrx/signals/testing';
 import { vi } from 'vitest';
-import { AvailableMetric, PerformanceMetric } from '../configurations.interfaces';
+import { PerformanceMetric } from '../configurations.interfaces';
 import { ConfigurationsEditorComponent } from './configurations-editor.component';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
+import { AVAILABLE_METRICS } from '@configurations/data/metrics.data';
 
 describe('ConfigurationsEditorComponent', () => {
   let router: Router;
@@ -10,7 +16,25 @@ describe('ConfigurationsEditorComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [ConfigurationsEditorComponent],
-      providers: [provideRouter([])],
+      providers: [
+        provideRouter([]),
+        {
+          provide: AvailableMetricsService,
+          useValue: { metrics: signal([...AVAILABLE_METRICS]), add: vi.fn() },
+        },
+        {
+          provide: ScoringFrameworksService,
+          useValue: {
+            frameworks: signal([]),
+            loading: signal(false),
+            add: vi.fn().mockResolvedValue(undefined),
+            activate: vi.fn().mockResolvedValue(undefined),
+            deactivate: vi.fn().mockResolvedValue(undefined),
+            delete: vi.fn().mockResolvedValue(undefined),
+            load: vi.fn(),
+          },
+        },
+      ],
     });
     router = TestBed.inject(Router);
   });
@@ -20,6 +44,8 @@ describe('ConfigurationsEditorComponent', () => {
     fixture.detectChanges();
     return fixture;
   };
+
+  const getStore = (fixture: ReturnType<typeof create>) => fixture.componentInstance['store'];
 
   // ─── Rendering ───────────────────────────────────────────────────────────
 
@@ -44,197 +70,171 @@ describe('ConfigurationsEditorComponent', () => {
     expect(btn).toBeTruthy();
   });
 
-  // ─── Dropdown ────────────────────────────────────────────────────────────
+  // ─── currentMetricIds ────────────────────────────────────────────────────
 
-  it('dropdown is hidden by default', () => {
-    const { componentInstance: c } = create();
-    expect(c.isDropdownOpen()).toBe(false);
-  });
-
-  it('toggleDropdown() opens the dropdown', () => {
+  it('currentMetricIds() returns the IDs of all metrics currently in the table', () => {
     const fixture = create();
-    fixture.componentInstance.toggleDropdown();
-    fixture.detectChanges();
-    expect(fixture.componentInstance.isDropdownOpen()).toBe(true);
+    const s = getStore(fixture);
+    const ids = s.currentMetricIds();
+    expect(ids.size).toBe(9);
   });
 
-  it('toggleDropdown() pre-selects metrics already in the table when opening', () => {
-    const { componentInstance: c } = create();
-    c.toggleDropdown();
-    const selected: Set<string> = c.selectedMetricIds();
-    expect(selected.size).toBe(6);
-  });
+  // ─── onMetricsApplied ────────────────────────────────────────────────────
 
-  it('toggleDropdown() closes the dropdown when called again', () => {
-    const { componentInstance: c } = create();
-    c.toggleDropdown();
-    c.toggleDropdown();
-    expect(c.isDropdownOpen()).toBe(false);
-  });
-
-  // ─── Select all / deselect all ───────────────────────────────────────────
-
-  it('toggleSelectAll() selects all available metrics when none are selected', () => {
-    const { componentInstance: c } = create();
-    c.selectedMetricIds.set(new Set());
-    c.toggleSelectAll();
-    expect(c.isAllSelected()).toBe(true);
-  });
-
-  it('toggleSelectAll() clears selection when all are already selected', () => {
-    const { componentInstance: c } = create();
-    c.selectedMetricIds.set(new Set(c.availableToAdd().map((m: AvailableMetric) => m.id)));
-    c.toggleSelectAll();
-    expect(c.selectedMetricIds().size).toBe(0);
-  });
-
-  // ─── Toggle individual metric ─────────────────────────────────────────────
-
-  it('toggleMetricSelection() adds an id when not already selected', () => {
-    const { componentInstance: c } = create();
-    c.selectedMetricIds.set(new Set());
-    c.toggleMetricSelection('code-quality');
-    expect(c.selectedMetricIds().has('code-quality')).toBe(true);
-  });
-
-  it('toggleMetricSelection() removes an id when already selected', () => {
-    const { componentInstance: c } = create();
-    c.selectedMetricIds.set(new Set(['code-quality']));
-    c.toggleMetricSelection('code-quality');
-    expect(c.selectedMetricIds().has('code-quality')).toBe(false);
-  });
-
-  // ─── clearSelection ───────────────────────────────────────────────────────
-
-  it('clearSelection() empties selectedMetricIds', () => {
-    const { componentInstance: c } = create();
-    c.selectedMetricIds.set(new Set(['pi-objectives', 'ai-usage']));
-    c.clearSelection();
-    expect(c.selectedMetricIds().size).toBe(0);
-  });
-
-  // ─── applySelection ───────────────────────────────────────────────────────
-
-  it('applySelection() updates metrics to the selected set', () => {
-    const { componentInstance: c } = create();
-    c.selectedMetricIds.set(new Set(['pi-objectives', 'code-quality']));
-    c.applySelection();
-    const ids = c.metrics().map((m: PerformanceMetric) => m.id);
+  it('onMetricsApplied() updates metrics to the selected set', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    s.onMetricsApplied(new Set(['pi-objectives', 'code-quality']));
+    const ids = s.metrics().map((m: PerformanceMetric) => m.id);
     expect(ids).toContain('pi-objectives');
     expect(ids).toContain('code-quality');
     expect(ids.length).toBe(2);
   });
 
-  it('applySelection() preserves existing weight for a metric already in the table', () => {
-    const { componentInstance: c } = create();
-    c.metrics.update((ms: readonly PerformanceMetric[]) =>
-      ms.map((m) => (m.id === 'pi-objectives' ? { ...m, weight: 0.5 } : m)),
-    );
-    c.selectedMetricIds.set(new Set(['pi-objectives']));
-    c.applySelection();
-    const metric = c.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+  it('onMetricsApplied() preserves existing weight for a metric already in the table', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), (st) => ({
+      metrics: st.metrics.map((m: PerformanceMetric) =>
+        m.id === 'pi-objectives' ? { ...m, weight: 0.5 } : m,
+      ),
+    }));
+    s.onMetricsApplied(new Set(['pi-objectives']));
+    const metric = s.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
     expect(metric?.weight).toBe(0.5);
   });
 
-  it('applySelection() closes the dropdown', () => {
-    const { componentInstance: c } = create();
-    c.isDropdownOpen.set(true);
-    c.selectedMetricIds.set(new Set(['pi-objectives']));
-    c.applySelection();
-    expect(c.isDropdownOpen()).toBe(false);
+  it('onMetricsApplied() adds a new metric with weight 0 when not already in the table', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { metrics: [] });
+    s.onMetricsApplied(new Set(['code-quality']));
+    const metric = s.metrics().find((m: PerformanceMetric) => m.id === 'code-quality');
+    expect(metric).toBeTruthy();
+    expect(metric?.weight).toBe(0);
   });
 
   // ─── Delete metric ────────────────────────────────────────────────────────
 
-  it('deleteMetric() removes the metric from the list', () => {
-    const { componentInstance: c } = create();
-    c.deleteMetric('pi-objectives');
-    const ids = c.metrics().map((m: PerformanceMetric) => m.id);
+  it('openDeleteConfirm + confirmDelete removes the metric from the list', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    s.openDeleteConfirm('pi-objectives');
+    s.confirmDelete();
+    const ids = s.metrics().map((m: PerformanceMetric) => m.id);
     expect(ids).not.toContain('pi-objectives');
-    expect(ids.length).toBe(5);
+    expect(ids.length).toBe(8);
   });
 
   // ─── Weight change ────────────────────────────────────────────────────────
 
   it('onWeightChange() updates the metric weight', () => {
-    const { componentInstance: c } = create();
+    const fixture = create();
+    const s = getStore(fixture);
     const event = { target: { value: '0.25' } } as unknown as Event;
-    c.onWeightChange('pi-objectives', event);
-    const metric = c.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    s.onWeightChange('pi-objectives', event);
+    const metric = s.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
     expect(metric?.weight).toBe(0.25);
   });
 
   it('onWeightChange() defaults to 0 for a non-numeric value', () => {
-    const { componentInstance: c } = create();
+    const fixture = create();
+    const s = getStore(fixture);
     const event = { target: { value: 'abc' } } as unknown as Event;
-    c.onWeightChange('pi-objectives', event);
-    const metric = c.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    s.onWeightChange('pi-objectives', event);
+    const metric = s.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
     expect(metric?.weight).toBe(0);
   });
 
   it('onWeightChange() defaults to 0 for a negative value', () => {
-    const { componentInstance: c } = create();
+    const fixture = create();
+    const s = getStore(fixture);
     const event = { target: { value: '-1' } } as unknown as Event;
-    c.onWeightChange('pi-objectives', event);
-    const metric = c.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
+    s.onWeightChange('pi-objectives', event);
+    const metric = s.metrics().find((m: PerformanceMetric) => m.id === 'pi-objectives');
     expect(metric?.weight).toBe(0);
   });
 
   // ─── totalWeight computed ─────────────────────────────────────────────────
 
   it('totalWeight() sums all metric weights correctly', () => {
-    const { componentInstance: c } = create();
-    // 6 metrics × 0.08 = 0.48
-    expect(c.totalWeight()).toBe(0.48);
+    const fixture = create();
+    const s = getStore(fixture);
+    expect(s.totalWeight()).toBe(0);
   });
 
   // ─── saveConfiguration ────────────────────────────────────────────────────
 
   it('saveConfiguration() does not navigate when metrics list is empty', () => {
-    const { componentInstance: c } = create();
+    const fixture = create();
+    const s = getStore(fixture);
     const navigateSpy = vi.spyOn(router, 'navigate');
-    c.metrics.set([]);
-    c.saveConfiguration();
-    expect(c.hasAttemptedSave()).toBe(true);
+    patchState(unprotected(s), { metrics: [] });
+    s.saveConfiguration();
+    expect(s.hasAttemptedSave()).toBe(true);
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
   it('saveConfiguration() sets offendingMetricId when totalWeight > 1', () => {
-    const { componentInstance: c } = create();
-    c.metrics.update((ms: readonly PerformanceMetric[]) => ms.map((m) => ({ ...m, weight: 0.2 })));
-    c.saveConfiguration();
-    expect(c.hasAttemptedSave()).toBe(true);
-    expect(c.offendingMetricId()).not.toBeNull();
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), (st) => ({
+      metrics: st.metrics.map((m: PerformanceMetric) => ({ ...m, weight: 0.2 })),
+    }));
+    s.saveConfiguration();
+    expect(s.hasAttemptedSave()).toBe(true);
+    expect(s.offendingMetricId()).not.toBeNull();
   });
 
   it('saveConfiguration() does not navigate when totalWeight exceeds 1', () => {
-    const { componentInstance: c } = create();
+    const fixture = create();
+    const s = getStore(fixture);
     const navigateSpy = vi.spyOn(router, 'navigate');
-    c.metrics.update((ms: readonly PerformanceMetric[]) => ms.map((m) => ({ ...m, weight: 0.2 })));
-    c.saveConfiguration();
-    expect(c.hasAttemptedSave()).toBe(true);
-    expect(c.offendingMetricId()).not.toBeNull();
+    patchState(unprotected(s), (st) => ({
+      metrics: st.metrics.map((m: PerformanceMetric) => ({ ...m, weight: 0.2 })),
+    }));
+    s.saveConfiguration();
+    expect(s.hasAttemptedSave()).toBe(true);
+    expect(s.offendingMetricId()).not.toBeNull();
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('saveConfiguration() stays on the page when valid', async () => {
-    const { componentInstance: c } = create();
-    const navigateSpy = vi.spyOn(router, 'navigate');
-    c.metrics.set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
-    c.saveConfiguration();
-    expect(c.hasAttemptedSave()).toBe(false);
-    expect(c.offendingMetricId()).toBeNull();
-    expect(navigateSpy).not.toHaveBeenCalled();
+  it('saveConfiguration() opens the save modal when totalWeight equals 1', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [{ id: 'pi-objectives', name: 'PI Objectives', weight: 1 }],
+    });
+    s.saveConfiguration();
+    expect(s.showSaveModal()).toBe(true);
+    expect(s.offendingMetricId()).toBeNull();
   });
 
-  it('saveConfiguration() resets hasAttemptedSave and offendingMetricId on success', async () => {
-    const { componentInstance: c } = create();
-    vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    c.metrics.set([{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.08 }]);
-    c.hasAttemptedSave.set(true);
-    c.offendingMetricId.set('pi-objectives');
-    c.saveConfiguration();
-    expect(c.hasAttemptedSave()).toBe(false);
-    expect(c.offendingMetricId()).toBeNull();
+  it('onSaveConfirmed() resets hasAttemptedSave and offendingMetricId', async () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { hasAttemptedSave: true, offendingMetricId: 'pi-objectives' });
+    await s.onSaveConfirmed('Test Framework');
+    expect(s.hasAttemptedSave()).toBe(false);
+    expect(s.offendingMetricId()).toBeNull();
+  });
+
+  it('confirmDelete() deletes the pending metric and clears pendingDeleteId', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), { pendingDeleteId: 'pi-objectives' });
+    s.confirmDelete();
+    expect(s.pendingDeleteId()).toBeNull();
+    const ids = s.metrics().map((m: PerformanceMetric) => m.id);
+    expect(ids).not.toContain('pi-objectives');
+  });
+
+  it('confirmDelete() does nothing when pendingDeleteId is null', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    const countBefore = s.metrics().length;
+    patchState(unprotected(s), { pendingDeleteId: null });
+    s.confirmDelete();
+    expect(s.metrics().length).toBe(countBefore);
   });
 });

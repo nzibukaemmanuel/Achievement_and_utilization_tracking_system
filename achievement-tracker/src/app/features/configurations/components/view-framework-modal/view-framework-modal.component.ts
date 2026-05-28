@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ButtonComponent } from '@shared/components/button/button.component';
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
-import { AvailableMetricsService } from '@configurations/services/available-metrics.service';
+import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { roundWeight } from '@shared/utils/math.utils';
 
 @Component({
   selector: 'auts-view-framework-modal',
-  imports: [],
+  imports: [ButtonComponent],
   templateUrl: './view-framework-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,7 +25,7 @@ export class ViewFrameworkModalComponent {
 
   protected readonly totalWeight = computed(() => {
     const sum = this.metricRows().reduce((acc, r) => acc + r.weight, 0);
-    return Math.round(sum * 100) / 100;
+    return roundWeight(sum);
   });
 
   private readonly availableMetrics = inject(AvailableMetricsService).metrics;

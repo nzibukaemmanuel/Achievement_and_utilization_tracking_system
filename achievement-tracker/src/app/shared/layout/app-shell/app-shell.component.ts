@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
-import { SidebarUiService } from '@core/services/sidebar-ui.service';
+import { SidebarUiService } from '@core/services/sidebar-ui/sidebar-ui.service';
+import { UserService } from '@core/services/user/user.service';
 import { AppNavbarComponent } from './components/app-navbar.component';
 import { AppSidebarComponent } from './components/app-sidebar.component';
 import { ToastComponent } from '@shared/components/toast/toast.component';
@@ -15,6 +16,7 @@ import { ToastComponent } from '@shared/components/toast/toast.component';
 })
 export class AppShellComponent {
   protected readonly ui = inject(SidebarUiService);
+  protected readonly user = inject(UserService);
   private readonly router = inject(Router);
 
   constructor() {
