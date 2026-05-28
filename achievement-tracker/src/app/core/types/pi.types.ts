@@ -7,12 +7,34 @@ export type PiLoadParams = {
   status?: string;
   page?: number;
 };
+
 export type Pi = {
   id: string;
   code: string;
   startDate: string;
   endDate: string | null;
   status: PiStatus;
+  createdAt?: string;
+  totalProjects?: number;
+  createdBy?: {
+    id: string;
+    fullName: string;
+    email: string;
+  };
+  scoringFramework?: {
+    id: string;
+    name: string;
+    totalWeight: number;
+    metricConfigurations: {
+      id: string;
+      weight: number;
+      metric: {
+        id: string;
+        name: string;
+        isActive: boolean;
+      };
+    }[];
+  };
 };
 
 export type CreatePiInput = {
@@ -27,10 +49,39 @@ export type GqlPiPeriod = {
   startDate: string;
   endDate: string | null;
   status: PiStatus;
+  createdAt?: string;
+  totalProjects?: number;
+  createdBy?: {
+    id: string;
+    fullName: string;
+    email: string;
+  };
+  scoringFramework?: {
+    id: string;
+    name: string;
+    totalWeight: number;
+    metricConfigurations: {
+      id: string;
+      weight: number;
+      metric: {
+        id: string;
+        name: string;
+        isActive: boolean;
+      };
+    }[];
+  };
 };
 
 export type ListPiPeriodsResponse = {
   piPeriods: GqlPage<GqlPiPeriod>;
+};
+
+export type GetPiPeriodResponse = {
+  piPeriod: GqlPiPeriod;
+};
+
+export type GetPiPeriodVars = {
+  id: string;
 };
 
 export type CreatePiPeriodResponse = {
@@ -64,4 +115,34 @@ export type UpdatePiPeriodVars = {
 
 export type DeletePiPeriodVars = {
   id: number;
+};
+
+export type MetricScore = {
+  metricId: string;
+  achievedScore: number;
+};
+
+export type ProjectScoreResult = {
+  project: {
+    id: string;
+    name: string;
+    status: string;
+  };
+  metricScores: MetricScore[];
+  targetAchievement: number;
+};
+
+export type GetProjectScoresWithTargetAchievementResponse = {
+  getProjectScoresWithTargetAchievement: {
+    piPeriod: {
+      id: string;
+      code: string;
+    };
+    metricColumns: string[];
+    projectScores: ProjectScoreResult[];
+  };
+};
+
+export type GetProjectScoresWithTargetAchievementVars = {
+  piPeriodId: string;
 };

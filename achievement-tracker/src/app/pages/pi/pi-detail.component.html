@@ -51,17 +51,18 @@
     <div class="flex items-stretch gap-3">
       <auts-card title="PI Name: {{ store.pi()?.code ?? '—' }}">
         <div class="font-inter text-sm text-brandDarkBlue-400">
-          <p>PI Period: —</p>
-          <p>Created At: —</p>
-          <p>Created By: —</p>
+          <p>PI Period: {{ store.piPeriod() }}</p>
+          <p>Created At: {{ store.pi()?.createdAt | date: 'dd MMM yyyy' }}</p>
+          <p>Created By: {{ store.pi()?.createdBy?.fullName ?? '—' }}</p>
         </div>
       </auts-card>
 
       <auts-card title="Total Projects under the PI">
-        <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
+        <p class="font-inter text-sm text-brandDarkBlue-400">{{ store.projects().length }}</p>
         <button
           type="button"
           class="flex items-center gap-2 font-inter text-sm text-brandDarkBlue hover:underline"
+          (click)="store.setTab('projects')"
         >
           View all
           <auts-icon name="arrow-right" [size]="16" />
@@ -69,7 +70,7 @@
       </auts-card>
 
       <auts-card title="Scoring Framework">
-        @if (store.framework(); as fw) {
+        @if (store.pi()?.scoringFramework; as fw) {
           <div class="font-inter text-sm text-brandDarkBlue-400">
             <p>{{ fw.name }}</p>
             <p>{{ store.metricsWithWeights().length }} metrics</p>
@@ -86,7 +87,7 @@
       [items]="store.metricsWithWeights()"
       [columns]="frameworkColumns"
       [emptyMessage]="'No scoring framework associated with this PI.'"
-      [footerCells]="['', 'Total weight: ' + store.totalWeight()]"
+      [footerCells]="['', 'Total weight: ' + store.totalWeight() + '%']"
     />
   }
 

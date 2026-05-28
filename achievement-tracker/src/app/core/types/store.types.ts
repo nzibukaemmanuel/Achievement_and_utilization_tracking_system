@@ -8,6 +8,7 @@ export type PiDetailState = {
   activeTab: PiDetailTab;
   projects: PiProject[];
   projectScores: ProjectScore[];
+  metricColumns: string[];
   visibleMetricColumns: string[];
 };
 

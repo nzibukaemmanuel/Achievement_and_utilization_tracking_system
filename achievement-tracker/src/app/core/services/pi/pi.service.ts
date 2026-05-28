@@ -17,14 +17,21 @@ import type {
   DeletePiPeriodVars,
   GqlPiPeriod,
   PiLoadParams,
+  GetPiPeriodResponse,
+  GetPiPeriodVars,
+  GetProjectScoresWithTargetAchievementResponse,
+  GetProjectScoresWithTargetAchievementVars,
 } from '@core/types/pi.types';
-import { LIST_PI_PERIODS } from '@graphql/queries/pi.queries';
+import {
+  LIST_PI_PERIODS,
+  GET_PI_PERIOD,
+  GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
+} from '@graphql/queries/pi.queries';
 import {
   CREATE_PI_PERIOD,
   UPDATE_PI_PERIOD,
   DELETE_PI_PERIOD,
 } from '@graphql/mutations/pi.mutations';
-import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 
 @Injectable({ providedIn: 'root' })
 export class PiService {
@@ -56,7 +63,7 @@ export class PiService {
               status: params.status || null,
               page: {
                 page: (params.page ?? 1) - 1,
-                pageSize: PAGE_SIZE,
+                pageSize: 1000,
                 sortBy: 'startDate',
                 sortDirection: 'DESC',
               },
@@ -74,6 +81,37 @@ export class PiService {
     } finally {
       this._loading.set(false);
     }
+  }
+
+  public async getById(id: string): Promise<Pi> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetPiPeriodResponse, GetPiPeriodVars>({
+        query: GET_PI_PERIOD,
+        variables: { id },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!data?.piPeriod) throw new Error('PI period not found.');
+    return this.mapPiPeriod(data.piPeriod);
+  }
+
+  public async getProjectScores(
+    piPeriodId: string,
+  ): Promise<GetProjectScoresWithTargetAchievementResponse['getProjectScoresWithTargetAchievement']> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<
+        GetProjectScoresWithTargetAchievementResponse,
+        GetProjectScoresWithTargetAchievementVars
+      >({
+        query: GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
+        variables: { piPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!data?.getProjectScoresWithTargetAchievement) {
+      throw new Error('Project scores not found.');
+    }
+    return data.getProjectScoresWithTargetAchievement;
   }
 
   public async create(input: CreatePiInput): Promise<void> {
@@ -129,6 +167,10 @@ export class PiService {
       startDate: gql.startDate,
       endDate: gql.endDate ?? null,
       status: gql.status,
+      createdAt: gql.createdAt,
+      totalProjects: gql.totalProjects,
+      createdBy: gql.createdBy,
+      scoringFramework: gql.scoringFramework,
     };
   }
 

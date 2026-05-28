@@ -70,6 +70,29 @@ export class ProjectsService {
     }
   }
 
+  public async loadByPiPeriod(piPeriodId: string): Promise<void> {
+    this._loading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+              filter: { periodId: piPeriodId },
+            },
+          },
+        }),
+      );
+      if (!result.data) return;
+      this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
+    } catch {
+      this.toast.error('Failed to load projects for this PI.');
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
   public async updateBonusEligibility(
     projectId: string,
     eligibility: BonusEligibility,
@@ -142,11 +165,12 @@ export class ProjectsService {
     bonusEligibility: string | null;
     status: string | null;
   }): Project {
+    const mappedType = p.type?.toUpperCase() === 'CLIENT' ? 'Client' : 'Internal';
     return {
       id: p.id,
       name: p.name,
       clientName: p.clientName ?? undefined,
-      projectType: p.type === 'Client' ? 'Client' : 'Internal',
+      projectType: mappedType,
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
