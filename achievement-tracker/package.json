@@ -11,7 +11,6 @@
     "format": "prettier src/ --write",
     "test": "ng test",
     "test:watch": "ng test --watch",
-    "codegen": "graphql-codegen",
     "verify": "yarn format && yarn lint:fix &&  yarn lint && yarn tsc --noEmit && yarn ng test --watch=false --coverage"
   },
   "private": true,

@@ -1,12 +1,12 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import type { Project } from '@resources/types/project.types';
 import { usePagination } from '@shared/utils/pagination.utils';
 
-const makeProject = ( overrides: Partial<Project> = {} ): Project => ( {
+const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-1',
   name: 'Acme App',
   clientName: 'Acme Corp',
@@ -14,33 +14,53 @@ const makeProject = ( overrides: Partial<Project> = {} ): Project => ( {
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,
-} );
+});
 
-describe( 'ProjectsTabComponent', () => {
-  let mockSvc: any;
+interface MockProjectsSvc {
+  projects: WritableSignal<readonly Project[]>;
+  loading: WritableSignal<boolean>;
+  searchQuery: WritableSignal<string>;
+  typeFilter: WritableSignal<string>;
+  selectedProject: WritableSignal<Project | null>;
+  openMenuProjectId: WritableSignal<string | null>;
+  filteredProjects: Signal<readonly Project[]>;
+  pagination: ReturnType<typeof usePagination>;
+  load: ReturnType<typeof vi.fn>;
+  updateBonusEligibility: ReturnType<typeof vi.fn>;
+  onSearch: ReturnType<typeof vi.fn>;
+  onTypeFilter: ReturnType<typeof vi.fn>;
+  openProjectDetail: ReturnType<typeof vi.fn>;
+  closeProjectDetail: ReturnType<typeof vi.fn>;
+  toggleBonusMenu: ReturnType<typeof vi.fn>;
+  selectBonusEligibility: ReturnType<typeof vi.fn>;
+  closeBonusMenu: ReturnType<typeof vi.fn>;
+}
 
-  const create = ( projects: Project[] = [] ) => {
-    mockSvc.projects.set( projects );
-    mockSvc.filteredProjects = signal( projects );
-    const fixture = TestBed.createComponent( ProjectsTabComponent );
+describe('ProjectsTabComponent', () => {
+  let mockSvc: MockProjectsSvc;
+
+  const create = (projects: Project[] = []) => {
+    mockSvc.projects.set(projects);
+    mockSvc.filteredProjects = signal(projects);
+    const fixture = TestBed.createComponent(ProjectsTabComponent);
     fixture.detectChanges();
     return fixture;
   };
 
-  beforeEach( () => {
-    const projects = signal<readonly Project[]>( [] );
-    const filteredProjects = signal<readonly Project[]>( [] );
+  beforeEach(() => {
+    const projects = signal<readonly Project[]>([]);
+    const filteredProjects = signal<readonly Project[]>([]);
     mockSvc = {
       projects,
-      loading: signal( false ),
-      searchQuery: signal( '' ),
-      typeFilter: signal( '' ),
-      selectedProject: signal<Project | null>( null ),
-      openMenuProjectId: signal<string | null>( null ),
+      loading: signal(false),
+      searchQuery: signal(''),
+      typeFilter: signal(''),
+      selectedProject: signal<Project | null>(null),
+      openMenuProjectId: signal<string | null>(null),
       filteredProjects,
-      pagination: usePagination( filteredProjects as any ),
-      load: vi.fn().mockResolvedValue( undefined ),
-      updateBonusEligibility: vi.fn().mockResolvedValue( undefined ),
+      pagination: usePagination(filteredProjects as unknown as Signal<Project[]>),
+      load: vi.fn().mockResolvedValue(undefined),
+      updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onTypeFilter: vi.fn(),
       openProjectDetail: vi.fn(),
@@ -50,30 +70,27 @@ describe( 'ProjectsTabComponent', () => {
       closeBonusMenu: vi.fn(),
     };
 
-    TestBed.configureTestingModule( {
+    TestBed.configureTestingModule({
       imports: [ProjectsTabComponent],
-      providers: [
-        provideRouter( [] ),
-        { provide: ProjectsService, useValue: mockSvc },
-      ],
-    } );
-  } );
+      providers: [provideRouter([]), { provide: ProjectsService, useValue: mockSvc }],
+    });
+  });
 
-  afterEach( () => vi.clearAllMocks() );
+  afterEach(() => vi.clearAllMocks());
 
-  it( 'renders without errors', () => {
-    expect( () => create() ).not.toThrow();
-  } );
+  it('renders without errors', () => {
+    expect(() => create()).not.toThrow();
+  });
 
-  it( 'exposes svc for template binding', () => {
-    const fixture = create( [makeProject()] );
-    expect( fixture.componentInstance['svc'] ).toBe( mockSvc );
-  } );
+  it('exposes svc for template binding', () => {
+    const fixture = create([makeProject()]);
+    expect(fixture.componentInstance['svc']).toBe(mockSvc);
+  });
 
-  it( 'delegates document click to svc.closeBonusMenu', () => {
-    const fixture = create( [makeProject()] );
-    const event = new MouseEvent( 'click' );
-    fixture.componentInstance['onDocumentClick']( event );
-    expect( mockSvc.closeBonusMenu ).toHaveBeenCalledWith( event );
-  } );
-} );
+  it('delegates document click to svc.closeBonusMenu', () => {
+    const fixture = create([makeProject()]);
+    const event = new MouseEvent('click');
+    fixture.componentInstance['onDocumentClick'](event);
+    expect(mockSvc.closeBonusMenu).toHaveBeenCalledWith(event);
+  });
+});

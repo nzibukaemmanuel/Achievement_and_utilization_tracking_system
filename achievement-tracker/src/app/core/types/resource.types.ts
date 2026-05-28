@@ -43,33 +43,32 @@ export type PiPageInput = {
 };
 
 export type EmployeePageInput = {
-  page: PageInput
-  role?: string
-  seniorityLevel?: string
-}
+  page: PageInput;
+  role?: string;
+  seniorityLevel?: string;
+};
 export type ClockitPageInput = {
-  projectId?: string
-  employeeId?: string
-  year?: number
-  month?: number
-  page: PageInput
-}
+  projectId?: string;
+  employeeId?: string;
+  year?: number;
+  month?: number;
+  page: PageInput;
+};
 export type ProjectPageInput = {
-  page: PageInput
-  filter?: FilterById
-  status?: string
-  type?: string
-  bonusEligibility?: string
-}
+  page: PageInput;
+  filter?: FilterById;
+  status?: string;
+  type?: string;
+  bonusEligibility?: string;
+};
 export type AssignmentPageInput = {
-  page: PageInput
-  filter?: FilterById
-  employeeId?: string
-  startDate?: string
-  endDate?: string
-  status?: string
-}
-
+  page: PageInput;
+  filter?: FilterById;
+  employeeId?: string;
+  startDate?: string;
+  endDate?: string;
+  status?: string;
+};
 
 export type PiPeriod = {
   id: string;

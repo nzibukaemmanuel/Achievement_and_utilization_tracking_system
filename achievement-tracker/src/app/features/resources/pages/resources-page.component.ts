@@ -10,7 +10,7 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 
-@Component( {
+@Component({
   selector: 'auts-resources-page',
   imports: [
     ButtonComponent,
@@ -22,12 +22,12 @@ import { ClockItService } from '@core/services/resources/clock-it.service';
   providers: [ResourcesStore, ProjectsService, EmployeesService, ClockItService],
   templateUrl: './resources-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-} )
+})
 export class ResourcesPageComponent implements OnInit {
-  protected readonly store = inject( ResourcesStore );
+  protected readonly store = inject(ResourcesStore);
   protected readonly resourcePageTabs = RESOURCE_PAGE_TABS;
 
-  ngOnInit(): void {
-    void this.store.activateTab( this.store.activeTab() );
+  public ngOnInit(): void {
+    void this.store.activateTab(this.store.activeTab());
   }
 }
