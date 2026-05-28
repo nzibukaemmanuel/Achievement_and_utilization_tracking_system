@@ -15,23 +15,23 @@
 
 <div class="flex flex-col gap-4 p-6">
   <auts-clock-it-toolbar
-    [searchQuery]="searchQuery()"
-    [projectFilterOptions]="projectOptions()"
-    [selectedProjectFilter]="projectFilter()"
+    [searchQuery]="svc.searchQuery()"
+    [projectFilterOptions]="svc.projectOptions()"
+    [selectedProjectFilter]="svc.projectFilter()"
     [lastSyncedDate]="lastSyncedDate"
-    (searchChange)="onSearch($event)"
-    (projectFilterChange)="onProjectFilter($event)"
-    (periodChange)="onPeriodFilter($event)"
+    (searchChange)="svc.onSearch($event)"
+    (projectFilterChange)="svc.onProjectFilter($event)"
+    (periodChange)="svc.onPeriodFilter($event)"
   />
 
-  @if (filteredEntries().length === 0) {
+  @if (svc.filteredEntries().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
     >
       <auts-empty-state
-        [title]="allEntries().length === 0 ? 'Nothing Here Yet' : 'No entries found'"
+        [title]="svc.entries().length === 0 ? 'Nothing Here Yet' : 'No entries found'"
         [description]="
-          allEntries().length === 0
+          svc.entries().length === 0
             ? 'Pull the latest entries from the Clock-IT resource.'
             : 'Try adjusting your search or filters.'
         "
@@ -39,22 +39,26 @@
       />
     </div>
   } @else {
-    <auts-table [items]="pagination.paginatedItems()" [columns]="columns()" [headerBorder]="true">
+    <auts-table
+      [items]="svc.pagination.paginatedItems()"
+      [columns]="columns()"
+      [headerBorder]="true"
+    >
       <div
         class="flex min-h-16 items-center justify-between border-t border-brandDarkBlue-50 px-4 font-inter text-sm text-brandDarkBlue-400"
       >
         <span>
           Showing
           <strong class="text-base font-semibold text-brandDarkBlue">
-            {{ (pagination.currentPage() - 1) * 10 + 1 }}
+            {{ (svc.pagination.currentPage() - 1) * 10 + 1 }}
           </strong>
           to
           <strong class="text-base font-semibold text-brandDarkBlue">{{
-            pagination.pageRangeEnd()
+            svc.pagination.pageRangeEnd()
           }}</strong>
           of
           <strong class="text-base font-semibold text-brandDarkBlue">{{
-            filteredEntries().length
+            svc.filteredEntries().length
           }}</strong>
           Entries
         </span>
@@ -73,14 +77,14 @@
             <button
               type="button"
               aria-label="Previous page"
-              (click)="pagination.prev()"
-              [disabled]="pagination.currentPage() === 1"
+              (click)="svc.pagination.prev()"
+              [disabled]="svc.pagination.currentPage() === 1"
               class="flex items-center justify-center px-3 py-1.5 text-brandDarkBlue-400 transition-colors hover:bg-brandGray-50 disabled:opacity-40"
             >
               <img src="/icons/chevron-left.svg" alt="" aria-hidden="true" class="h-5 w-5" />
             </button>
 
-            @for (pageNumber of pagination.pageNumbers(); track $index) {
+            @for (pageNumber of svc.pagination.pageNumbers(); track $index) {
               @if (pageNumber === '...') {
                 <span
                   class="flex items-center justify-center px-3 py-1.5 font-inter text-sm text-brandDarkBlue-300"
@@ -91,10 +95,10 @@
                 <button
                   type="button"
                   [attr.aria-label]="'Page ' + pageNumber"
-                  [attr.aria-current]="pagination.currentPage() === pageNumber ? 'page' : null"
-                  (click)="navigateToPage(pageNumber)"
+                  [attr.aria-current]="svc.pagination.currentPage() === pageNumber ? 'page' : null"
+                  (click)="svc.navigateToPage(pageNumber)"
                   class="px-3 py-1.5 font-inter text-sm font-medium transition-colors"
-                  [class]="getPageButtonClasses(pageNumber)"
+                  [class]="svc.getPageButtonClasses(pageNumber)"
                 >
                   {{ pageNumber }}
                 </button>
@@ -104,8 +108,8 @@
             <button
               type="button"
               aria-label="Next page"
-              (click)="pagination.next()"
-              [disabled]="pagination.currentPage() === pagination.totalPages()"
+              (click)="svc.pagination.next()"
+              [disabled]="svc.pagination.currentPage() === svc.pagination.totalPages()"
               class="flex items-center justify-center px-3 py-1.5 text-brandDarkBlue-400 transition-colors hover:bg-brandGray-50 disabled:opacity-40"
             >
               <img src="/icons/chevron-right.svg" alt="" aria-hidden="true" class="h-5 w-5" />

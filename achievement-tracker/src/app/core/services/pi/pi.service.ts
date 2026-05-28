@@ -1,60 +1,79 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { Pi, CreatePiInput } from '@core/types/pi.types';
 import { ToastService } from '@core/services/toast/toast.service';
+import { PageMeta } from '@core/types/gql-page.types';
+import type {
+  Pi,
+  CreatePiInput,
+  PiStatus,
+  ListPiPeriodsResponse,
+  CreatePiPeriodResponse,
+  UpdatePiPeriodResponse,
+  DeletePiPeriodResponse,
+  ListPiPeriodsVars,
+  CreatePiPeriodVars,
+  UpdatePiPeriodVars,
+  DeletePiPeriodVars,
+  GqlPiPeriod,
+  PiLoadParams,
+} from '@core/types/pi.types';
+import { LIST_PI_PERIODS } from '@graphql/queries/pi.queries';
 import {
-  LIST_PI_PERIODS,
   CREATE_PI_PERIOD,
   UPDATE_PI_PERIOD,
   DELETE_PI_PERIOD,
-} from '@graphql/pi.operations';
-import {
-  type ListPiPeriodsResponse,
-  type CreatePiPeriodResponse,
-  type UpdatePiPeriodResponse,
-  type DeletePiPeriodResponse,
-  type ListPiPeriodsVars,
-  type CreatePiPeriodVars,
-  type UpdatePiPeriodVars,
-  type DeletePiPeriodVars,
-  type GqlPiPeriod,
-  type GqlPiStatus,
-} from '@core/types/pi.models';
+} from '@graphql/mutations/pi.mutations';
+import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 
 @Injectable({ providedIn: 'root' })
 export class PiService {
   public readonly piPeriods: Signal<Pi[]>;
   public readonly loading: Signal<boolean>;
+  public readonly meta: Signal<PageMeta>;
 
   private readonly _piPeriods = signal<Pi[]>([]);
   private readonly _loading = signal(false);
+  private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
 
   constructor() {
     this.piPeriods = this._piPeriods.asReadonly();
     this.loading = this._loading.asReadonly();
-    this.load();
+    this.meta = this._meta.asReadonly();
   }
 
-  public load(): void {
+  public async load(params: PiLoadParams = {}): Promise<void> {
     this._loading.set(true);
-    firstValueFrom(
-      this.apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
-        query: LIST_PI_PERIODS,
-        variables: { input: { name: '', status: null, page: { page: 0, pageSize: 1000 } } },
-        fetchPolicy: 'network-only',
-      }),
-    )
-      .then(({ data }) => {
-        if (!data) return;
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
+          query: LIST_PI_PERIODS,
+          variables: {
+            input: {
+              name: params.name || '',
+              status: params.status || null,
+              page: {
+                page: (params.page ?? 1) - 1,
+                pageSize: PAGE_SIZE,
+                sortBy: 'startDate',
+                sortDirection: 'DESC',
+              },
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (data) {
         this._piPeriods.set(data.piPeriods.content.map(this.mapPiPeriod));
-      })
-      .catch(() => {
-        this.toast.error('Failed to load PI periods.');
-      })
-      .finally(() => this._loading.set(false));
+        this._meta.set(data.piPeriods.meta);
+      }
+    } catch {
+      this.toast.error('Failed to load PI periods.');
+    } finally {
+      this._loading.set(false);
+    }
   }
 
   public async create(input: CreatePiInput): Promise<void> {
@@ -72,8 +91,7 @@ export class PiService {
       }),
     );
     if (!result.data?.createNewPiPeriod) throw new Error('Failed to create PI period.');
-    const created = this.mapPiPeriod(result.data.createNewPiPeriod);
-    this._piPeriods.update((list) => [created, ...list]);
+    this._piPeriods.update((list) => [this.mapPiPeriod(result.data!.createNewPiPeriod), ...list]);
   }
 
   public async activate(id: string): Promise<void> {
@@ -91,20 +109,17 @@ export class PiService {
         variables: { id: Number.parseInt(id, 10) },
       }),
     );
-    this._piPeriods.update((list) => list.filter((p) => p.id !== id));
+    this._piPeriods.update((list) => list.filter((pi) => pi.id !== id));
   }
 
-  private async setStatus(id: string, status: GqlPiStatus): Promise<void> {
-    const result = await firstValueFrom(
+  private async setStatus(id: string, status: PiStatus): Promise<void> {
+    await firstValueFrom(
       this.apollo.mutate<UpdatePiPeriodResponse, UpdatePiPeriodVars>({
         mutation: UPDATE_PI_PERIOD,
         variables: { id: Number.parseInt(id, 10), input: { status } },
       }),
     );
-    if (result.data?.updatePiPeriod) {
-      const updated = this.mapPiPeriod(result.data.updatePiPeriod);
-      this._piPeriods.update((list) => list.map((p) => (p.id === id ? updated : p)));
-    }
+    this._piPeriods.update((list) => list.map((pi) => (pi.id === id ? { ...pi, status } : pi)));
   }
 
   private mapPiPeriod(gql: GqlPiPeriod): Pi {

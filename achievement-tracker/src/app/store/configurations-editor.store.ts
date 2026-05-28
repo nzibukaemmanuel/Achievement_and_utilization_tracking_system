@@ -1,32 +1,19 @@
-import { computed, effect, inject, untracked } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withHooks,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
+import { computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
-import { AvailableMetricsService } from '@core/services/configurations/available-metrics.service';
+import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
 import { roundWeight } from '@shared/utils/math.utils';
-import type { AvailableMetric, PerformanceMetric } from '@configurations/configurations.interfaces';
+import type { PerformanceMetric } from '@configurations/configurations.interfaces';
 import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 6;
 const DEFAULT_METRIC_WEIGHT = 0;
 
-const toWeightedMetric = (metric: Readonly<AvailableMetric>): PerformanceMetric => ({
-  ...metric,
-  weight: DEFAULT_METRIC_WEIGHT,
-});
-
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
     metrics: [],
-    metricsInitialized: false,
     hasAttemptedSave: false,
     offendingMetricId: null,
     pendingDeleteId: null,
@@ -34,12 +21,14 @@ export const ConfigurationsEditorStore = signalStore(
     currentPage: 1,
   }),
   withComputed((store) => {
-    const availableMetricsService = inject(AvailableMetricsService);
+    const globalMetricsService = inject(GlobalMetricsService);
 
     const totalPages = computed(() => Math.max(1, Math.ceil(store.metrics().length / PAGE_SIZE)));
 
     return {
-      availableToAdd: computed(() => availableMetricsService.metrics()),
+      availableToAdd: computed(() =>
+        globalMetricsService.metrics().filter((m) => m.status === 'Active'),
+      ),
       totalWeight: computed(() => {
         const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
         return roundWeight(sum);
@@ -59,15 +48,15 @@ export const ConfigurationsEditorStore = signalStore(
   }),
   withMethods((store) => {
     const frameworksService = inject(ScoringFrameworksService);
-    const availableMetricsService = inject(AvailableMetricsService);
+    const globalMetricsService = inject(GlobalMetricsService);
     const toast = inject(ToastService);
 
     return {
       onMetricsApplied(ids: Set<string>): void {
         const existingById = new Map(store.metrics().map((m) => [m.id, m]));
         const next: PerformanceMetric[] = [];
-        for (const available of availableMetricsService.metrics()) {
-          if (!ids.has(available.id)) continue;
+        for (const available of globalMetricsService.metrics()) {
+          if (available.status !== 'Active' || !ids.has(available.id)) continue;
           next.push(
             existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT },
           );
@@ -161,26 +150,6 @@ export const ConfigurationsEditorStore = signalStore(
       },
       prevPage(): void {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
-      },
-    };
-  }),
-  withHooks((store) => {
-    const availableMetricsService = inject(AvailableMetricsService);
-
-    return {
-      onInit() {
-        effect(() => {
-          const available = availableMetricsService.metrics();
-          if (available.length > 0 && !store.metricsInitialized()) {
-            untracked(() => {
-              patchState(store, {
-                metricsInitialized: true,
-                metrics: available.map(toWeightedMetric),
-                currentPage: 1,
-              });
-            });
-          }
-        });
       },
     };
   }),
