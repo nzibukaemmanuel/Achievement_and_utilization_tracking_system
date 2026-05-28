@@ -1,17 +1,19 @@
 import { computed, inject } from '@angular/core';
-import {
-  patchState,
-  signalStore,
-  withComputed,
-  withHooks,
-  withMethods,
-  withState,
-} from '@ngrx/signals';
-import { ResourceService } from '@core/services/resources/resource.service';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { ProjectsService } from '@core/services/resources/projects.service';
+import { EmployeesService } from '@core/services/resources/employees.service';
+import { ClockItService } from '@core/services/resources/clock-it.service';
 import type { BonusEligibility } from '@resources/types/project.types';
 import type { ResourcePageTab } from '@resources/types/resource.types';
 import type { FilterOption } from '@shared/types/filter-option';
-import { ResourcesState } from '@core/types/store.types';
+
+type ResourcesState = {
+  activeTab: ResourcePageTab;
+  clockItMonth: number | null;
+  clockItYear: number | null;
+  clockItProjectId: string;
+  tabsLoaded: Record<ResourcePageTab, boolean>;
+};
 
 export const ResourcesStore = signalStore(
   withState<ResourcesState>({
@@ -19,40 +21,58 @@ export const ResourcesStore = signalStore(
     clockItMonth: null,
     clockItYear: null,
     clockItProjectId: '',
+    tabsLoaded: { projects: false, 'clock-it': false, employees: false },
   }),
   withComputed(() => {
-    const service = inject(ResourceService);
+    const projectsSvc = inject(ProjectsService);
+    const employeesSvc = inject(EmployeesService);
+    const clockItSvc = inject(ClockItService);
 
     return {
-      allProjects: computed(() => service.allProjects()),
-      allEmployees: computed(() => service.allEmployees()),
-      allClockItEntries: computed(() => service.allClockItEntries()),
-      loading: computed(() => service.loading()),
+      allProjects: computed(() => projectsSvc.projects()),
+      allEmployees: computed(() => employeesSvc.employees()),
+      allClockItEntries: computed(() => clockItSvc.entries()),
+      loading: computed(
+        () => projectsSvc.loading() || employeesSvc.loading() || clockItSvc.loading(),
+      ),
       clockItProjectOptions: computed((): FilterOption[] => [
         { value: '', label: 'All projects' },
-        ...service.allProjects().map((p) => ({ value: p.id, label: p.name })),
+        ...projectsSvc.projects().map((p) => ({ value: p.id, label: p.name })),
       ]),
     };
   }),
+
   withMethods((store) => {
-    const service = inject(ResourceService);
+    const projectsSvc = inject(ProjectsService);
+    const employeesSvc = inject(EmployeesService);
+    const clockItSvc = inject(ClockItService);
 
     return {
-      async loadAll(): Promise<void> {
-        await service.loadAll();
-      },
-      setActiveTab(tab: ResourcePageTab): void {
+      async activateTab(tab: ResourcePageTab): Promise<void> {
         patchState(store, { activeTab: tab });
-      },
-      async filterEmployeesBySeniority(seniorityLevel: string): Promise<void> {
-        await service.loadEmployees(seniorityLevel);
+        if (store.tabsLoaded()[tab]) return;
+        patchState(store, { tabsLoaded: { ...store.tabsLoaded(), [tab]: true } });
+        switch (tab) {
+          case 'projects':
+            await projectsSvc.load();
+            break;
+          case 'employees':
+            await employeesSvc.load();
+            break;
+          case 'clock-it':
+            await clockItSvc.load({});
+            break;
+        }
       },
       async filterProjectsByType(type: string): Promise<void> {
-        await service.loadProjects(type);
+        await projectsSvc.load(type);
+      },
+      async filterEmployeesBySeniority(seniorityLevel: string): Promise<void> {
+        await employeesSvc.load(seniorityLevel);
       },
       async filterClockItByProject(projectId: string): Promise<void> {
         patchState(store, { clockItProjectId: projectId });
-        await service.loadClockItEntries({
+        await clockItSvc.load({
           projectId,
           month: store.clockItMonth(),
           year: store.clockItYear(),
@@ -63,7 +83,7 @@ export const ResourcesStore = signalStore(
           clockItMonth: period?.month ?? null,
           clockItYear: period?.year ?? null,
         });
-        await service.loadClockItEntries({
+        await clockItSvc.load({
           projectId: store.clockItProjectId(),
           month: period?.month ?? null,
           year: period?.year ?? null,
@@ -73,16 +93,11 @@ export const ResourcesStore = signalStore(
         projectId: string,
         eligibility: BonusEligibility,
       ): Promise<void> {
-        await service.updateProjectBonusEligibility(projectId, eligibility);
+        await projectsSvc.updateBonusEligibility(projectId, eligibility);
       },
       async syncClockItData(): Promise<void> {
-        await service.syncClockItData();
+        await clockItSvc.sync();
       },
     };
-  }),
-  withHooks({
-    onInit(store) {
-      void store.loadAll();
-    },
   }),
 );

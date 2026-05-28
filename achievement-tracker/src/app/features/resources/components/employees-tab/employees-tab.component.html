@@ -15,21 +15,21 @@
 
 <div class="flex flex-col gap-4 p-6">
   <auts-employees-toolbar
-    [searchQuery]="searchQuery()"
+    [searchQuery]="svc.searchQuery()"
     [positionFilterOptions]="positionFilterOptions"
-    [selectedPositionFilter]="positionFilter()"
-    (searchChange)="onSearch($event)"
-    (positionFilterChange)="onPositionFilter($event)"
+    [selectedPositionFilter]="svc.positionFilter()"
+    (searchChange)="svc.onSearch($event)"
+    (positionFilterChange)="svc.onPositionFilter($event)"
   />
 
-  @if (filteredEmployees().length === 0) {
+  @if (svc.filteredEmployees().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
     >
       <auts-empty-state
-        [title]="allEmployees().length === 0 ? 'No employees yet' : 'No employees found'"
+        [title]="svc.employees().length === 0 ? 'No employees yet' : 'No employees found'"
         [description]="
-          allEmployees().length === 0
+          svc.employees().length === 0
             ? 'Employee records will appear here once data is loaded.'
             : 'Try adjusting your search or position filter.'
         "
@@ -38,11 +38,11 @@
     </div>
   } @else {
     <auts-table
-      [items]="pagination.paginatedItems()"
+      [items]="svc.pagination.paginatedItems()"
       [columns]="columns()"
       [clickable]="true"
       [headerBorder]="true"
-      (rowClick)="openEmployeeDetail($event)"
+      (rowClick)="svc.openEmployeeDetail($event)"
     >
       <div
         class="flex min-h-16 items-center justify-between border-t border-brandDarkBlue-50 px-4 font-inter text-sm text-brandDarkBlue-400"
@@ -50,15 +50,15 @@
         <span>
           Showing
           <strong class="text-base font-semibold text-brandDarkBlue">
-            {{ (pagination.currentPage() - 1) * 10 + 1 }}
+            {{ (svc.pagination.currentPage() - 1) * 10 + 1 }}
           </strong>
           to
           <strong class="text-base font-semibold text-brandDarkBlue">{{
-            pagination.pageRangeEnd()
+            svc.pagination.pageRangeEnd()
           }}</strong>
           of
           <strong class="text-base font-semibold text-brandDarkBlue">{{
-            filteredEmployees().length
+            svc.filteredEmployees().length
           }}</strong>
           Entries
         </span>
@@ -77,14 +77,14 @@
             <button
               type="button"
               aria-label="Previous page"
-              (click)="pagination.prev()"
-              [disabled]="pagination.currentPage() === 1"
+              (click)="svc.pagination.prev()"
+              [disabled]="svc.pagination.currentPage() === 1"
               class="flex items-center justify-center px-3 py-1.5 text-brandDarkBlue-400 transition-colors hover:bg-brandGray-50 disabled:opacity-40"
             >
               <img src="/icons/chevron-left.svg" alt="" aria-hidden="true" class="h-5 w-5" />
             </button>
 
-            @for (pageNumber of pagination.pageNumbers(); track $index) {
+            @for (pageNumber of svc.pagination.pageNumbers(); track $index) {
               @if (pageNumber === '...') {
                 <span
                   class="flex items-center justify-center px-3 py-1.5 font-inter text-sm text-brandDarkBlue-300"
@@ -95,10 +95,10 @@
                 <button
                   type="button"
                   [attr.aria-label]="'Page ' + pageNumber"
-                  [attr.aria-current]="pagination.currentPage() === pageNumber ? 'page' : null"
-                  (click)="navigateToPage(pageNumber)"
+                  [attr.aria-current]="svc.pagination.currentPage() === pageNumber ? 'page' : null"
+                  (click)="svc.navigateToPage(pageNumber)"
                   class="px-3 py-1.5 font-inter text-sm font-medium transition-colors"
-                  [class]="getPageButtonClasses(pageNumber)"
+                  [class]="svc.getPageButtonClasses(pageNumber)"
                 >
                   {{ pageNumber }}
                 </button>
@@ -108,8 +108,8 @@
             <button
               type="button"
               aria-label="Next page"
-              (click)="pagination.next()"
-              [disabled]="pagination.currentPage() === pagination.totalPages()"
+              (click)="svc.pagination.next()"
+              [disabled]="svc.pagination.currentPage() === svc.pagination.totalPages()"
               class="flex items-center justify-center px-3 py-1.5 text-brandDarkBlue-400 transition-colors hover:bg-brandGray-50 disabled:opacity-40"
             >
               <img src="/icons/chevron-right.svg" alt="" aria-hidden="true" class="h-5 w-5" />
@@ -121,9 +121,9 @@
   }
 </div>
 
-@if (selectedEmployee()) {
+@if (svc.selectedEmployee()) {
   <auts-employee-detail-modal
-    [employee]="selectedEmployee()!"
-    (modalClose)="closeEmployeeDetail()"
+    [employee]="svc.selectedEmployee()!"
+    (modalClose)="svc.closeEmployeeDetail()"
   />
 }

@@ -16,7 +16,8 @@
     <auts-search-bar
       placeholder="Search by PI name"
       [value]="store.searchQuery()"
-      (searchChange)="store.search($event)"
+      (searchChange)="store.setSearchQuery($event)"
+      (searchSubmit)="store.search($event)"
       class="w-91"
     />
     <auts-dropdown-filter
@@ -28,7 +29,7 @@
   </div>
 
   <!-- Table or empty state -->
-  @if (store.filteredPis().length === 0) {
+  @if (store.piPeriods().length === 0 && !store.loading()) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
     >
@@ -40,7 +41,7 @@
     </div>
   } @else {
     <auts-table
-      [items]="store.paginatedPis()"
+      [items]="store.piPeriods()"
       [columns]="columns"
       [rowActions]="rowActions"
       [statusConfig]="statusConfig"
@@ -52,8 +53,8 @@
       <auts-pagination
         [currentPage]="store.currentPage()"
         [totalPages]="store.totalPages()"
-        [pageRangeEnd]="store.pageRangeEnd()"
-        [totalItems]="store.filteredPis().length"
+        [pageRangeEnd]="store.piPeriods().length"
+        [totalItems]="store.totalElements()"
         [pageSize]="pageSize"
         [pageNumbers]="store.pageNumbers()"
         (prevClicked)="store.prevPage()"

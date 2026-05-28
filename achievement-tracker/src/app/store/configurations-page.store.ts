@@ -3,7 +3,6 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
-import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
 import { ConfigurationsPageState } from '@core/types/store.types';
 
 const PAGE_SIZE = 6;
@@ -14,7 +13,7 @@ export const ConfigurationsPageStore = signalStore(
     selectedStatus: '',
     openMenuId: null,
     pendingDeleteId: null,
-    viewingFramework: null,
+    viewingFrameworkId: null,
     currentPage: 1,
   }),
   withComputed((store) => {
@@ -95,11 +94,11 @@ export const ConfigurationsPageStore = signalStore(
           toast.error('Failed to delete framework.');
         }
       },
-      openViewModal(framework: ScoringFramework): void {
-        patchState(store, { viewingFramework: framework });
+      openViewModal(id: string): void {
+        patchState(store, { viewingFrameworkId: id });
       },
       closeViewModal(): void {
-        patchState(store, { viewingFramework: null });
+        patchState(store, { viewingFrameworkId: null });
       },
       async activate(id: string): Promise<void> {
         try {

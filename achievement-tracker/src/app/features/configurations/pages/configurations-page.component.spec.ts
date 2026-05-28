@@ -268,14 +268,14 @@ describe('ConfigurationsPageComponent', () => {
 
   // ─── rowActions ───────────────────────────────────────────────────────────
 
-  it('rowActions View handler sets viewingFramework', () => {
+  it('rowActions View handler sets viewingFrameworkId', () => {
     const { fixture } = create();
     const s = getStore(fixture);
     const comp = fixture.componentInstance;
     const fw = makeFw();
     const viewAction = comp['rowActions'].find((a) => a.label === 'View')!;
     viewAction.handler(fw);
-    expect(s.viewingFramework()).toBe(fw);
+    expect(s.viewingFrameworkId()).toBe(fw.id);
   });
 
   it('rowActions Delete handler sets pendingDeleteId', () => {
