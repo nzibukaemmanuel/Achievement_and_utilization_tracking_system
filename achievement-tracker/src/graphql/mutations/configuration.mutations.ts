@@ -9,10 +9,9 @@ import type {
   UpdateScoringFrameworkResponse,
   UpdateScoringFrameworkVars,
   DeleteScoringFrameworkResponse,
-  DeleteScoringFrameworkVars,
   ActivateScoringFrameworkResponse,
-  ActivateScoringFrameworkVars,
 } from '@core/types/configuration.types';
+import { GqlWithId } from '@core/types/gql-page.types';
 
 export const CREATE_PERFORMANCE_METRIC = gql<
   CreatePerformanceMetricResponse,
@@ -92,10 +91,7 @@ export const UPDATE_SCORING_FRAMEWORK = gql<
   }
 `;
 
-export const DELETE_SCORING_FRAMEWORK = gql<
-  DeleteScoringFrameworkResponse,
-  DeleteScoringFrameworkVars
->`
+export const DELETE_SCORING_FRAMEWORK = gql<DeleteScoringFrameworkResponse, GqlWithId>`
   mutation DeleteScoringFramework($id: ID!) {
     deleteScoringFramework(id: $id) {
       message
@@ -103,10 +99,7 @@ export const DELETE_SCORING_FRAMEWORK = gql<
   }
 `;
 
-export const ACTIVATE_SCORING_FRAMEWORK = gql<
-  ActivateScoringFrameworkResponse,
-  ActivateScoringFrameworkVars
->`
+export const ACTIVATE_SCORING_FRAMEWORK = gql<ActivateScoringFrameworkResponse, GqlWithId>`
   mutation ActivateScoringFramework($id: ID!) {
     activateScoringFramework(id: $id) {
       id
