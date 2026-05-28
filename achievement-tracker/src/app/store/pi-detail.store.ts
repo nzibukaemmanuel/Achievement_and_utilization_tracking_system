@@ -14,6 +14,61 @@ export const PiDetailStore = signalStore(
     piId: null,
     activeTab: 'overview',
     projects: [],
+    projectScores: [
+      {
+        id: 'ps-1',
+        projectName: 'AUTS',
+        scores: {
+          'PI Objectives': 15,
+          'Operational Stability': 15,
+          'Stakeholder Satisfaction': 15,
+          SonarQube: 20,
+          'Security Rating': 10,
+          'AI Usage': 20,
+          'Target Achievement': 80,
+        },
+      },
+      {
+        id: 'ps-2',
+        projectName: 'Hilfe',
+        scores: {
+          'PI Objectives': 15,
+          'Operational Stability': null,
+          'Stakeholder Satisfaction': 15,
+          SonarQube: 20,
+          'Security Rating': 15,
+          'AI Usage': 10,
+          'Target Achievement': 100,
+        },
+      },
+      {
+        id: 'ps-3',
+        projectName: 'Amaliblog',
+        scores: {
+          'PI Objectives': 20,
+          'Operational Stability': 20,
+          'Stakeholder Satisfaction': null,
+          SonarQube: 15,
+          'Security Rating': 15,
+          'AI Usage': 10,
+          'Target Achievement': 100,
+        },
+      },
+      {
+        id: 'ps-4',
+        projectName: 'Dodokpo',
+        scores: {
+          'PI Objectives': 20,
+          'Operational Stability': 20,
+          'Stakeholder Satisfaction': 10,
+          SonarQube: 10,
+          'Security Rating': 15,
+          'AI Usage': 15,
+          'Target Achievement': 100,
+        },
+      },
+    ],
+    visibleMetricColumns: [],
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -32,8 +87,25 @@ export const PiDetailStore = signalStore(
       return `${start} - ${shortMonth(p.endDate)}`;
     });
 
+    const DUMMY_FRAMEWORK = {
+      id: 'dummy',
+      name: 'Default Framework',
+      status: 'Active' as const,
+      createdAt: '',
+      createdBy: '',
+      weights: {
+        'PI Objectives': 15,
+        'Operational Stability': 15,
+        'Stakeholder Satisfaction': 15,
+        SonarQube: 20,
+        'Security Rating': 10,
+        'AI Usage': 20,
+        'Target Achievement': 5,
+      },
+    };
+
     const framework = computed(
-      () => frameworksService.frameworks().find((f) => f.status === 'Active') ?? null,
+      () => frameworksService.frameworks().find((f) => f.status === 'Active') ?? DUMMY_FRAMEWORK,
     );
 
     const metricsWithWeights = computed(() => {
@@ -69,6 +141,9 @@ export const PiDetailStore = signalStore(
       patchState(store, (state) => ({
         projects: state.projects.filter((p) => p.id !== id),
       }));
+    },
+    setVisibleColumns(columns: string[]): void {
+      patchState(store, { visibleMetricColumns: columns });
     },
   })),
 );

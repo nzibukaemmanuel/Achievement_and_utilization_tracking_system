@@ -29,9 +29,9 @@
         variant="filled"
         iconPosition="left"
         [iconSize]="14"
-        (click)="showAddScoresModal.set(true)"
-        (keydown.enter)="showAddScoresModal.set(true)"
-        (keydown.space)="showAddScoresModal.set(true)"
+        (click)="showAddProjectModal.set(true)"
+        (keydown.enter)="showAddProjectModal.set(true)"
+        (keydown.space)="showAddProjectModal.set(true)"
       />
     </div>
   </div>
@@ -104,10 +104,78 @@
 
   <!-- Project Scores tab -->
   @if (store.activeTab() === 'project-scores') {
-    <auts-coming-soon
-      title="Project Scores"
-      description="Project scores for this PI will be available here once implemented."
-    />
+    <div class="relative">
+      <div class="mb-3 flex justify-end">
+        <auts-button
+          label="Manage Columns"
+          icon="columns-2"
+          variant="outline"
+          iconPosition="left"
+          [iconSize]="16"
+          (click)="$event.stopPropagation(); showManageColumns.set(!showManageColumns())"
+          (keydown.enter)="$event.stopPropagation(); showManageColumns.set(!showManageColumns())"
+          (keydown.space)="$event.stopPropagation(); showManageColumns.set(!showManageColumns())"
+        />
+      </div>
+
+      @if (showManageColumns()) {
+        <div class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown">
+          <div class="border-b border-brandDarkBlue-50 px-4 py-3">
+            <label class="flex cursor-pointer items-center gap-2">
+              <input
+                type="checkbox"
+                class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                [checked]="isAllMetricColumnsSelected()"
+                (change)="toggleAllMetrics()"
+              />
+              <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
+            </label>
+            <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+              Selected Options ({{ selectedMetricCount() }})
+            </p>
+          </div>
+
+          <div class="max-h-60 overflow-y-auto px-4 py-2">
+            @for (col of allMetricColumnNames(); track col) {
+              <label class="flex cursor-pointer items-center gap-2 py-1.5">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                  [checked]="draftMetricColumns().includes(col)"
+                  (change)="toggleMetricColumn(col)"
+                />
+                <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+              </label>
+            }
+          </div>
+
+          <div class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3">
+            <button
+              type="button"
+              class="font-inter text-sm text-brandError hover:underline"
+              (click)="clearMetricColumns()"
+            >
+              Clear all
+            </button>
+            <auts-button
+              label="Apply Changes"
+              variant="filled"
+              (click)="applyColumns(draftMetricColumns())"
+              (keydown.enter)="applyColumns(draftMetricColumns())"
+              (keydown.space)="applyColumns(draftMetricColumns())"
+            />
+          </div>
+        </div>
+      }
+
+      <auts-table
+        [title]="'Projects in ' + (store.pi()?.code ?? '—')"
+        [items]="store.projectScores()"
+        [columns]="projectScoreColumns()"
+        [emptyMessage]="'No project scores available for this PI.'"
+        [scrollable]="true"
+      />
+    </div>
   }
 </div>
 
@@ -131,5 +199,12 @@
   <auts-add-project-scores-modal
     (confirmed)="showAddScoresModal.set(false)"
     (cancelled)="showAddScoresModal.set(false)"
+  />
+}
+
+@if (showAddProjectModal()) {
+  <auts-add-project-to-pi-modal
+    (confirmed)="onProjectsAdded()"
+    (cancelled)="showAddProjectModal.set(false)"
   />
 }

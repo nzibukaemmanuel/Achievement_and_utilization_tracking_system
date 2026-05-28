@@ -4,3 +4,9 @@ export type PiProject = {
   type: string;
   bonusEligible: string;
 };
+
+export type ProjectScore = {
+  id: string;
+  projectName: string;
+  scores: Record<string, number | null>;
+};
