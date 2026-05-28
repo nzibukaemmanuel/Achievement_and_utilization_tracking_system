@@ -210,7 +210,7 @@ describe('ResourcesPageComponent', () => {
 
     it('shows success toast after successful sync', async () => {
       const fixture = await setup();
-      const activePeriod = { id: 'pi-1', isActive: true };
+      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
       );
@@ -222,7 +222,7 @@ describe('ResourcesPageComponent', () => {
 
     it('shows error toast when sync mutation fails', async () => {
       const fixture = await setup();
-      const activePeriod = { id: 'pi-1', isActive: true };
+      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
       );

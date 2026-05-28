@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { EmployeesTabComponent } from './employees-tab.component';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import type { Employee } from '@resources/types/employee.types';
@@ -15,8 +15,25 @@ const makeEmployee = (overrides: Partial<Employee> = {}): Employee => ({
   ...overrides,
 });
 
+interface MockEmployeesSvc {
+  employees: WritableSignal<readonly Employee[]>;
+  loading: WritableSignal<boolean>;
+  searchQuery: WritableSignal<string>;
+  positionFilter: WritableSignal<string>;
+  selectedEmployee: WritableSignal<Employee | null>;
+  filteredEmployees: Signal<readonly Employee[]>;
+  pagination: ReturnType<typeof usePagination>;
+  load: ReturnType<typeof vi.fn>;
+  onSearch: ReturnType<typeof vi.fn>;
+  onPositionFilter: ReturnType<typeof vi.fn>;
+  openEmployeeDetail: ReturnType<typeof vi.fn>;
+  closeEmployeeDetail: ReturnType<typeof vi.fn>;
+  navigateToPage: ReturnType<typeof vi.fn>;
+  getPageButtonClasses: ReturnType<typeof vi.fn>;
+}
+
 describe('EmployeesTabComponent', () => {
-  let mockSvc: any;
+  let mockSvc: MockEmployeesSvc;
 
   const create = (employees: Employee[] = []) => {
     mockSvc.employees.set(employees);
@@ -36,7 +53,7 @@ describe('EmployeesTabComponent', () => {
       positionFilter: signal(''),
       selectedEmployee: signal<Employee | null>(null),
       filteredEmployees,
-      pagination: usePagination(filteredEmployees as any),
+      pagination: usePagination(filteredEmployees as unknown as Signal<Employee[]>),
       load: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onPositionFilter: vi.fn(),

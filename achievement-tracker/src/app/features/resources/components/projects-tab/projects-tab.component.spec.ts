@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
+import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -16,8 +16,28 @@ const makeProject = (overrides: Partial<Project> = {}): Project => ({
   ...overrides,
 });
 
+interface MockProjectsSvc {
+  projects: WritableSignal<readonly Project[]>;
+  loading: WritableSignal<boolean>;
+  searchQuery: WritableSignal<string>;
+  typeFilter: WritableSignal<string>;
+  selectedProject: WritableSignal<Project | null>;
+  openMenuProjectId: WritableSignal<string | null>;
+  filteredProjects: Signal<readonly Project[]>;
+  pagination: ReturnType<typeof usePagination>;
+  load: ReturnType<typeof vi.fn>;
+  updateBonusEligibility: ReturnType<typeof vi.fn>;
+  onSearch: ReturnType<typeof vi.fn>;
+  onTypeFilter: ReturnType<typeof vi.fn>;
+  openProjectDetail: ReturnType<typeof vi.fn>;
+  closeProjectDetail: ReturnType<typeof vi.fn>;
+  toggleBonusMenu: ReturnType<typeof vi.fn>;
+  selectBonusEligibility: ReturnType<typeof vi.fn>;
+  closeBonusMenu: ReturnType<typeof vi.fn>;
+}
+
 describe('ProjectsTabComponent', () => {
-  let mockSvc: any;
+  let mockSvc: MockProjectsSvc;
 
   const create = (projects: Project[] = []) => {
     mockSvc.projects.set(projects);
@@ -38,7 +58,7 @@ describe('ProjectsTabComponent', () => {
       selectedProject: signal<Project | null>(null),
       openMenuProjectId: signal<string | null>(null),
       filteredProjects,
-      pagination: usePagination(filteredProjects as any),
+      pagination: usePagination(filteredProjects as unknown as Signal<Project[]>),
       load: vi.fn().mockResolvedValue(undefined),
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),

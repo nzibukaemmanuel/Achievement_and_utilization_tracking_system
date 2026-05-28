@@ -27,7 +27,7 @@ export class ResourcesPageComponent implements OnInit {
   protected readonly store = inject(ResourcesStore);
   protected readonly resourcePageTabs = RESOURCE_PAGE_TABS;
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     void this.store.activateTab(this.store.activeTab());
   }
 }

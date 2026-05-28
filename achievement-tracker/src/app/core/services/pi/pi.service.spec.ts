@@ -3,7 +3,9 @@ import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PiService } from './pi.service';
-import type { CreatePiInput } from '@pi/types/pi.types';
+import type { CreatePiInput } from '@core/types/pi.types';
+
+const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 const makeGqlPi = (
   overrides: Partial<{
@@ -27,10 +29,14 @@ describe('PiService', () => {
   let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
-  const setup = async (queryData: unknown = { piPeriods: { content: [] } }) => {
+  const setup = (queryData?: unknown) => {
     TestBed.resetTestingModule();
     mockApollo = {
-      query: vi.fn().mockReturnValue(of({ data: queryData })),
+      query: vi
+        .fn()
+        .mockReturnValue(
+          of({ data: queryData ?? { piPeriods: { content: [], meta: defaultMeta } } }),
+        ),
       mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
@@ -44,9 +50,6 @@ describe('PiService', () => {
     });
 
     service = TestBed.inject(PiService);
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
   };
 
   afterEach(() => {
@@ -57,7 +60,9 @@ describe('PiService', () => {
   describe('load()', () => {
     it('populates piPeriods signal from GraphQL response', async () => {
       const gqlPi = makeGqlPi();
-      await setup({ piPeriods: { content: [gqlPi] } });
+      setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
+
+      await service.load();
 
       expect(service.piPeriods()).toHaveLength(1);
       expect(service.piPeriods()[0]?.id).toBe('1');
@@ -65,11 +70,13 @@ describe('PiService', () => {
     });
 
     it('leaves piPeriods empty when data is null', async () => {
-      await setup(null);
+      setup(null);
+      await service.load();
       expect(service.piPeriods()).toHaveLength(0);
     });
 
     it('shows toast error when query fails', async () => {
+      TestBed.resetTestingModule();
       mockApollo = {
         query: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
         mutate: vi.fn(),
@@ -84,28 +91,31 @@ describe('PiService', () => {
         ],
       });
       service = TestBed.inject(PiService);
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+
+      await service.load();
 
       expect(mockToast.error).toHaveBeenCalledWith('Failed to load PI periods.');
     });
 
     it('sets loading to false after successful load', async () => {
-      await setup({ piPeriods: { content: [] } });
+      setup();
+      await service.load();
       expect(service.loading()).toBe(false);
     });
 
     it('maps endDate to null when absent', async () => {
       const gqlPi = makeGqlPi({ endDate: null });
-      await setup({ piPeriods: { content: [gqlPi] } });
+      setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
+
+      await service.load();
+
       expect(service.piPeriods()[0]?.endDate).toBeNull();
     });
   });
 
   describe('create()', () => {
     it('prepends a newly created PI to the list', async () => {
-      await setup({ piPeriods: { content: [] } });
+      setup();
 
       const newGqlPi = makeGqlPi({ id: '99', code: 'PI-25.2', status: 'UPCOMING' });
       mockApollo.mutate.mockReturnValue(of({ data: { createNewPiPeriod: newGqlPi } }));
@@ -123,7 +133,7 @@ describe('PiService', () => {
     });
 
     it('throws when startDate is missing', async () => {
-      await setup({ piPeriods: { content: [] } });
+      setup();
 
       const input: CreatePiInput = {
         startDate: null,
@@ -135,7 +145,7 @@ describe('PiService', () => {
     });
 
     it('throws when endDate is missing', async () => {
-      await setup({ piPeriods: { content: [] } });
+      setup();
 
       const input: CreatePiInput = {
         startDate: new Date('2025-04-01'),
@@ -147,7 +157,7 @@ describe('PiService', () => {
     });
 
     it('throws when mutation returns no data', async () => {
-      await setup({ piPeriods: { content: [] } });
+      setup();
       mockApollo.mutate.mockReturnValue(of({ data: null }));
 
       const input: CreatePiInput = {
@@ -163,7 +173,8 @@ describe('PiService', () => {
   describe('activate()', () => {
     it('updates the matching PI status to ACTIVE', async () => {
       const gqlPi = makeGqlPi({ id: '1', status: 'UPCOMING' });
-      await setup({ piPeriods: { content: [gqlPi] } });
+      setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
+      await service.load();
 
       const updatedGqlPi = makeGqlPi({ id: '1', status: 'ACTIVE' });
       mockApollo.mutate.mockReturnValue(of({ data: { updatePiPeriod: updatedGqlPi } }));
@@ -177,7 +188,8 @@ describe('PiService', () => {
   describe('deactivate()', () => {
     it('updates the matching PI status to UPCOMING', async () => {
       const gqlPi = makeGqlPi({ id: '1', status: 'ACTIVE' });
-      await setup({ piPeriods: { content: [gqlPi] } });
+      setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
+      await service.load();
 
       const updatedGqlPi = makeGqlPi({ id: '1', status: 'UPCOMING' });
       mockApollo.mutate.mockReturnValue(of({ data: { updatePiPeriod: updatedGqlPi } }));
@@ -192,7 +204,8 @@ describe('PiService', () => {
     it('removes the PI from the list by id', async () => {
       const pi1 = makeGqlPi({ id: '1' });
       const pi2 = makeGqlPi({ id: '2', code: 'PI-25.2' });
-      await setup({ piPeriods: { content: [pi1, pi2] } });
+      setup({ piPeriods: { content: [pi1, pi2], meta: defaultMeta } });
+      await service.load();
 
       mockApollo.mutate.mockReturnValue(of({ data: { deletePiPeriod: { message: 'ok' } } }));
 
