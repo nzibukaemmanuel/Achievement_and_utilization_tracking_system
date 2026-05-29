@@ -61,8 +61,14 @@ export class PiListComponent {
   protected readonly statusConfig: TableStatusConfig<Pi> = {
     value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
     activeValue: 'Active',
-    activeClasses: 'bg-[#f3faf7] border-[#def7ec] text-[#03543f]',
-    inactiveClasses: 'bg-[#ececeb] border-[#c3c3c2] text-[#222220]',
+    activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+    classesMap: {
+      Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      Completed: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      Finalized: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+    },
   };
 
   @HostListener('document:click', ['$event'])
