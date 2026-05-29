@@ -11,10 +11,12 @@ import type {
   CreatePiPeriodResponse,
   UpdatePiPeriodResponse,
   DeletePiPeriodResponse,
+  UnassignProjectsFromPiPeriodResponse,
   ListPiPeriodsVars,
   CreatePiPeriodVars,
   UpdatePiPeriodVars,
   DeletePiPeriodVars,
+  UnassignProjectsFromPiPeriodVars,
   GqlPiPeriod,
   PiLoadParams,
   GetPiPeriodResponse,
@@ -31,6 +33,7 @@ import {
   CREATE_PI_PERIOD,
   UPDATE_PI_PERIOD,
   DELETE_PI_PERIOD,
+  UNASSIGN_PROJECTS_FROM_PI_PERIOD,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -148,6 +151,15 @@ export class PiService {
       }),
     );
     this._piPeriods.update((list) => list.filter((pi) => pi.id !== id));
+  }
+
+  public async unassignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>({
+        mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+        variables: { piPeriodId, projectIds },
+      }),
+    );
   }
 
   private async setStatus(id: string, status: PiStatus): Promise<void> {

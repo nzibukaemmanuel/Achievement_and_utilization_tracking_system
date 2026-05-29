@@ -13,6 +13,7 @@ import type {
   GetProjectsResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
+  Project as GqlProject,
 } from '@core/types/resource.types';
 import { usePagination } from '@shared/utils/pagination.utils';
 
@@ -93,6 +94,26 @@ export class ProjectsService {
     }
   }
 
+  public async getAllProjects(): Promise<Project[]> {
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+            },
+          },
+        }),
+      );
+      if (!result.data) return [];
+      return result.data.projects.content.map((p) => this.mapProject(p));
+    } catch {
+      this.toast.error('Failed to fetch projects.');
+      return [];
+    }
+  }
+
   public async updateBonusEligibility(
     projectId: string,
     eligibility: BonusEligibility,
@@ -157,14 +178,7 @@ export class ProjectsService {
     }
   }
 
-  private mapProject(p: {
-    id: string;
-    name: string;
-    clientName: string | null;
-    type: string | null;
-    bonusEligibility: string | null;
-    status: string | null;
-  }): Project {
+  private mapProject(p: GqlProject): Project {
     const mappedType = p.type?.toUpperCase() === 'CLIENT' ? 'Client' : 'Internal';
     return {
       id: p.id,

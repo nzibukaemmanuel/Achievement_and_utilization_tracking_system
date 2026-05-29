@@ -15,6 +15,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 import { DropdownMenuComponent } from '@shared/components/dropdown-menu/dropdown-menu.component';
 import { CardComponent } from '@shared/components/card/card.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
 import { TableComponent } from '@shared/components/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
@@ -43,6 +44,7 @@ const TABS: readonly { value: PiDetailTab; label: string }[] = [
     DropdownMenuComponent,
     UploadProjectScoresModalComponent,
     AddModalComponent,
+    ConfirmDeleteModalComponent,
   ],
   providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',
@@ -105,7 +107,7 @@ export class PiDetailComponent implements OnInit {
           'objective-scores',
         ]),
     },
-    { label: 'Remove Project', handler: (p) => this.store.removeProject(p.id) },
+    { label: 'Remove Project', handler: (p) => this.store.openDeleteConfirm(p.id) },
   ];
 
   protected readonly allMetricColumnNames = computed(() => [
@@ -201,7 +203,9 @@ export class PiDetailComponent implements OnInit {
   }
 
   protected get selectedProjects(): readonly PiProject[] {
-    return this.store.projects().filter((project) => this.selectedProjectIds().has(project.id));
+    return this.store
+      .allAvailableProjects()
+      .filter((project) => this.selectedProjectIds().has(project.id));
   }
 
   protected get addProjectTriggerLabel(): string {

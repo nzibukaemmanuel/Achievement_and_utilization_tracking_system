@@ -1,11 +1,13 @@
 import { gql } from 'apollo-angular';
-import type {
+import {
   CreatePiPeriodResponse,
   CreatePiPeriodVars,
   UpdatePiPeriodResponse,
   UpdatePiPeriodVars,
   DeletePiPeriodResponse,
   DeletePiPeriodVars,
+  UnassignProjectsFromPiPeriodResponse,
+  UnassignProjectsFromPiPeriodVars,
 } from '@core/types/pi.types';
 
 export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
@@ -39,3 +41,16 @@ export const DELETE_PI_PERIOD = gql<DeletePiPeriodResponse, DeletePiPeriodVars>`
     }
   }
 `;
+
+export const UNASSIGN_PROJECTS_FROM_PI_PERIOD = gql<
+  UnassignProjectsFromPiPeriodResponse,
+  UnassignProjectsFromPiPeriodVars
+>`
+  mutation UnassignProjectsFromPiPeriod($piPeriodId: ID!, $projectIds: [ID!]!) {
+    unassignProjectsFromPiPeriod(input: { piPeriodId: $piPeriodId, projectIds: $projectIds }) {
+      id
+      code
+    }
+  }
+`;
+

@@ -329,7 +329,7 @@
 
         @if (addProjectDropdownOpen()) {
           <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
-            @for (project of store.projects(); track project.id) {
+            @for (project of store.allAvailableProjects(); track project.id) {
               <button
                 type="button"
                 class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
@@ -378,4 +378,14 @@
       </div>
     </div>
   </auts-add-modal>
+}
+
+@if (store.pendingDeleteProjectId()) {
+  <auts-confirm-delete-modal
+    title="Remove Project from PI"
+    message="Are you sure you want to remove this project from the PI? This action cannot be undone."
+    confirmLabel="Remove"
+    (confirmed)="store.removeProject()"
+    (cancelled)="store.cancelDelete()"
+  />
 }

@@ -117,6 +117,18 @@ export type DeletePiPeriodVars = {
   id: number;
 };
 
+export type UnassignProjectsFromPiPeriodResponse = {
+  unassignProjectsFromPiPeriod: {
+    id: string;
+    code: string;
+  };
+};
+
+export type UnassignProjectsFromPiPeriodVars = {
+  piPeriodId: string;
+  projectIds: string[];
+};
+
 export type MetricScore = {
   metricId: string;
   achievedScore: number;

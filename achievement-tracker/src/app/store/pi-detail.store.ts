@@ -4,7 +4,7 @@ import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailState, PiDetailTab } from '@core/types/store.types';
 import type { Pi, ProjectScoreResult } from '@core/types/pi.types';
-import type { PiProject, ProjectScore } from '@core/types/project.types';
+import type { ProjectScore } from '@core/types/project.types';
 
 const shortMonth = (iso: string): string => {
   const [y, m, d] = iso.split('-').map(Number);
@@ -13,6 +13,7 @@ const shortMonth = (iso: string): string => {
 
 type PiDetailStateExtended = PiDetailState & {
   detailedPi: Pi | null;
+  pendingDeleteProjectId: string | null;
 };
 
 export const PiDetailStore = signalStore(
@@ -21,9 +22,11 @@ export const PiDetailStore = signalStore(
     detailedPi: null,
     activeTab: 'overview',
     projects: [],
+    allAvailableProjects: [],
     projectScores: [],
     metricColumns: [],
     visibleMetricColumns: [],
+    pendingDeleteProjectId: null,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -67,9 +70,10 @@ export const PiDetailStore = signalStore(
       async load(id: string): Promise<void> {
         patchState(store, { piId: id });
         try {
-          const [detailedPi, _, scoresData] = await Promise.all([
+          const [detailedPi, _, allProjectsData, scoresData] = await Promise.all([
             piService.getById(id),
             projectsService.loadByPiPeriod(id),
+            projectsService.getAllProjects(),
             piService.getProjectScores(id),
           ]);
 
@@ -97,6 +101,12 @@ export const PiDetailStore = signalStore(
               type: p.projectType,
               bonusEligible: p.bonusEligibility,
             })),
+            allAvailableProjects: allProjectsData.map((p) => ({
+              id: p.id,
+              name: p.name,
+              type: p.projectType,
+              bonusEligible: p.bonusEligibility,
+            })),
           });
 
           if (store.visibleMetricColumns().length === 0) {
@@ -116,10 +126,27 @@ export const PiDetailStore = signalStore(
           projects: state.projects.map((p) => (p.id === id ? { ...p, bonusEligible } : p)),
         }));
       },
-      removeProject(id: string): void {
-        patchState(store, (state) => ({
-          projects: state.projects.filter((p) => p.id !== id),
-        }));
+      openDeleteConfirm(id: string): void {
+        patchState(store, { pendingDeleteProjectId: id });
+      },
+      cancelDelete(): void {
+        patchState(store, { pendingDeleteProjectId: null });
+      },
+      async removeProject(): Promise<void> {
+        const piId = store.piId();
+        const projectId = store.pendingDeleteProjectId();
+        if (!piId || !projectId) return;
+
+        try {
+          await piService.unassignProjects(piId, [projectId]);
+          patchState(store, (state) => ({
+            projects: state.projects.filter((p) => p.id !== projectId),
+            projectScores: state.projectScores.filter((ps) => ps.id !== projectId),
+            pendingDeleteProjectId: null,
+          }));
+        } catch {
+          patchState(store, { pendingDeleteProjectId: null });
+        }
       },
       setVisibleColumns(columns: string[]): void {
         patchState(store, { visibleMetricColumns: columns });
