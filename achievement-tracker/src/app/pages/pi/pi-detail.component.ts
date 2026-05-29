@@ -20,25 +20,8 @@ import { PiDetailStore } from '@store/pi-detail.store';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@shared/types/table.types';
-
-type Metric = { id: string; name: string; weight: number };
-type ProjectScoreMetric = { id: string; name: string };
-
-const PROJECT_SCORE_METRICS: readonly ProjectScoreMetric[] = [
-  { id: 'pi-objectives', name: 'PI Objectives' },
-  { id: 'operational-stability', name: 'Operational Stability' },
-  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
-  { id: 'sonarqube', name: 'SonarQube' },
-  { id: 'security-rating', name: 'Security Rating' },
-  { id: 'ai-usage', name: 'AI Usage' },
-  { id: 'target-achievement', name: 'Target Achievement' },
-];
-
-const TABS: readonly { value: PiDetailTab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'projects', label: 'Projects' },
-  { value: 'project-scores', label: 'Project Scores' },
-];
+import { PROJECT_SCORE_METRICS, TABS } from '@core/data/pi.data';
+import { Metric } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',

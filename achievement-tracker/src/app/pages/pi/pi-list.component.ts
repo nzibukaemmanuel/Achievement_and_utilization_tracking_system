@@ -17,32 +17,11 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { DatePickerComponent } from '@shared/components/date-picker/date-picker.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
-import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
-
-const PI_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Active',
-  UPCOMING: 'Deactivated',
-  COMPLETED: 'Deactivated',
-  FINALIZED: 'Deactivated',
-};
-
-const STATUS_OPTIONS: FilterOption[] = [
-  { value: '', label: 'All' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'UPCOMING', label: 'Deactivated' },
-];
-
-const formatStartDate = (iso: string): string => {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-};
+import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
+import { formatStartDate } from '@core/data/date.data';
 
 @Component({
   selector: 'auts-pi-list',
