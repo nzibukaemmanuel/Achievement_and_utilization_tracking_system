@@ -47,4 +47,6 @@ export type TableStatusConfig<T> = {
   readonly activeValue: string;
   readonly activeClasses: string;
   readonly inactiveClasses: string;
+  /** Per-value class overrides. When provided, takes precedence over activeClasses/inactiveClasses. */
+  readonly classesMap?: Record<string, string>;
 };
