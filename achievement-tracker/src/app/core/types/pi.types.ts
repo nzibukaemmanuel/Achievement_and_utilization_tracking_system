@@ -1,6 +1,13 @@
 import { GqlPage, PageInput } from './gql-page.types';
 
 export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPLETED' | 'FINALIZED';
+export type ProjectScoresInput = {
+  stakeholderSatisfaction: number;
+  operationalStability: number;
+  securityRating: number;
+  sonarQube: number;
+  aiUsage: number;
+};
 
 export type PiLoadParams = {
   name?: string;
