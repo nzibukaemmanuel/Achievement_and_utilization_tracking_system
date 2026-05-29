@@ -1,14 +1,7 @@
 import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ProjectScoresInput } from '@core/types/pi.types';
 import { ModalComponent } from '@shared/components/modal/modal.component';
-
-export interface ProjectScoresInput {
-  stakeholderSatisfaction: number;
-  operationalStability: number;
-  securityRating: number;
-  sonarQube: number;
-  aiUsage: number;
-}
 
 @Component({
   selector: 'auts-add-project-scores-modal',
