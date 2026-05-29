@@ -19,17 +19,15 @@ import {
 import {
   type GetScoringFrameworksResponse,
   type GetScoringFrameworkResponse,
-  type GetScoringFrameworkVars,
   type CreateScoringFrameworkResponse,
   type UpdateScoringFrameworkResponse,
   type DeleteScoringFrameworkResponse,
   type ActivateScoringFrameworkResponse,
-  type ActivateScoringFrameworkVars,
   type CreateScoringFrameworkVars,
   type UpdateScoringFrameworkVars,
-  type DeleteScoringFrameworkVars,
   type GqlScoringFramework,
 } from '@core/types/configuration.types';
+import { GqlWithId } from '@core/types/gql-page.types';
 
 @Injectable({ providedIn: 'root' })
 export class ScoringFrameworksService {
@@ -91,7 +89,7 @@ export class ScoringFrameworksService {
 
   public async getById(id: string): Promise<ScoringFrameworkDetail> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetScoringFrameworkResponse, GetScoringFrameworkVars>({
+      this.apollo.query<GetScoringFrameworkResponse, GqlWithId>({
         query: GET_SCORING_FRAMEWORK,
         variables: { id },
         fetchPolicy: 'network-only',
@@ -112,7 +110,7 @@ export class ScoringFrameworksService {
 
   public async activate(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<ActivateScoringFrameworkResponse, ActivateScoringFrameworkVars>({
+      this.apollo.mutate<ActivateScoringFrameworkResponse, GqlWithId>({
         mutation: ACTIVATE_SCORING_FRAMEWORK,
         variables: { id },
       }),
@@ -135,7 +133,7 @@ export class ScoringFrameworksService {
 
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<DeleteScoringFrameworkResponse, DeleteScoringFrameworkVars>({
+      this.apollo.mutate<DeleteScoringFrameworkResponse, GqlWithId>({
         mutation: DELETE_SCORING_FRAMEWORK,
         variables: { id },
       }),
