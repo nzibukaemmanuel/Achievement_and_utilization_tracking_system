@@ -3,41 +3,80 @@ import {
   Component,
   booleanAttribute,
   computed,
+  ElementRef,
   input,
+  model,
+  inject,
   output,
   signal,
 } from '@angular/core';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import type { IconName } from '@shared/components/icon/icon.component';
+import type { FilterOption } from '@shared/types/filter-option';
+
+export type AddModalVariant = 'default' | 'role-assignment';
 
 @Component({
   selector: 'auts-add-modal',
   imports: [IconComponent],
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event.target)',
+  },
 })
 export class AddModalComponent {
   public readonly title = input.required<string>();
+  public readonly variant = input<AddModalVariant>('default');
   public readonly confirmLabel = input<string>('Add');
+  public readonly roleConfirmLabel = input<string>('Add role');
   public readonly confirmIcon = input<IconName | ''>('');
   public readonly custom = input(false, { transform: booleanAttribute });
   public readonly isValid = input<boolean>(true);
   public readonly label = input<string>('');
   public readonly placeholder = input<string>('');
   public readonly validator = input<(value: string) => string | null>();
+  public readonly roleOptions = input<readonly FilterOption[]>([]);
+  public readonly userInitials = input<string>('');
+  public readonly userName = input<string>('');
+  public readonly userEmail = input<string>('');
+  public readonly currentRole = input<string>('');
+  public readonly currentRoleLabel = input<string>('Current role');
+  public readonly newRoleLabel = input<string>('New role');
+  public readonly newRolePlaceholder = input<string>('Select a role');
+  public readonly roleHint = input<string>('New role will replace the current one');
+  public readonly selectedRole = model<string>('');
 
   public readonly confirmed = output<string>();
   public readonly cancelled = output<void>();
 
   protected readonly value = signal('');
   protected readonly touched = signal(false);
+  protected readonly roleMenuOpen = signal(false);
+  protected readonly isRoleAssignment = computed(() => this.variant() === 'role-assignment');
+  protected readonly resolvedConfirmLabel = computed(() =>
+    this.isRoleAssignment() ? this.roleConfirmLabel() : this.confirmLabel(),
+  );
+  protected readonly selectRoleOptions = computed(() =>
+    this.roleOptions().filter((option) => option.value !== ''),
+  );
+  protected readonly selectedRoleLabel = computed(
+    () =>
+      this.selectRoleOptions().find((option) => option.value === this.selectedRole())?.label ??
+      this.newRolePlaceholder(),
+  );
   protected readonly confirmIconName = computed<IconName>(() => {
     const icon = this.confirmIcon();
     if (icon === '') return 'arrow-right';
     return icon;
   });
 
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+
   protected readonly error = computed(() => {
+    if (this.isRoleAssignment()) {
+      return this.selectedRole().trim() ? null : 'Select a role to continue.';
+    }
     if (this.custom()) return null;
     const validate = this.validator();
     if (validate) return validate(this.value());
@@ -46,6 +85,7 @@ export class AddModalComponent {
   });
 
   protected readonly canConfirm = computed(() => {
+    if (this.isRoleAssignment()) return this.selectedRole().trim().length > 0;
     if (this.custom()) return this.isValid();
     return this.error() === null;
   });
@@ -53,14 +93,35 @@ export class AddModalComponent {
   protected onConfirm(): void {
     this.touched.set(true);
     if (!this.canConfirm()) return;
-    this.confirmed.emit(this.value().trim());
+    this.confirmed.emit(this.isRoleAssignment() ? this.selectedRole().trim() : this.value().trim());
     this.value.set('');
+    this.selectedRole.set('');
+    this.roleMenuOpen.set(false);
     this.touched.set(false);
   }
 
   protected onCancel(): void {
     this.value.set('');
+    this.selectedRole.set('');
+    this.roleMenuOpen.set(false);
     this.touched.set(false);
     this.cancelled.emit();
+  }
+
+  protected toggleRoleMenu(): void {
+    this.roleMenuOpen.update((open) => !open);
+  }
+
+  protected selectRole(optionValue: string): void {
+    this.selectedRole.set(optionValue);
+    this.roleMenuOpen.set(false);
+    this.touched.set(true);
+  }
+
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (!(target instanceof Node)) return;
+    if (!this.elementRef.nativeElement.contains(target)) {
+      this.roleMenuOpen.set(false);
+    }
   }
 }

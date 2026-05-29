@@ -7,6 +7,9 @@ import { IconComponent } from '@shared/components/icon/icon.component';
   imports: [ButtonComponent, IconComponent],
   templateUrl: './confirm-delete-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'cancel()',
+  },
 })
 export class ConfirmDeleteModalComponent {
   public readonly message = input.required<string>();

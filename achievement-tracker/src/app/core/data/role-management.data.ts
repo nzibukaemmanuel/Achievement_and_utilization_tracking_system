@@ -3,6 +3,15 @@ import type { FilterOption } from '@shared/components/dropdown-filter/dropdown-f
 import type { RoleAssignment } from '@core/types/role-management.types';
 import type { TableColumn } from '@shared/components/table/table.component';
 
+export const ROLE_LABELS: Record<string, string> = {
+  admin: 'Admin',
+  coach: 'Delivery Coach',
+  manager: 'Manager',
+  hr: 'HR',
+  finance: 'Finance',
+  staffing: 'Staffing Team',
+};
+
 export const ROLE_OPTIONS: FilterOption[] = [
   { value: '', label: 'Role' },
   { value: 'admin', label: 'Admin' },
@@ -14,6 +23,10 @@ export const ROLE_OPTIONS: FilterOption[] = [
 ];
 
 export const ROLE_MANAGEMENT_PAGE_SIZE = 10;
+
+export function formatRoleLabel(role: string): string {
+  return ROLE_LABELS[role] ?? role;
+}
 
 export function createRoleManagementColumns(
   userCellTemplate: TemplateRef<{ $implicit: RoleAssignment }>,
@@ -29,7 +42,7 @@ export function createRoleManagementColumns(
     {
       kind: 'text',
       header: 'Role',
-      cell: (item) => item.role,
+      cell: (item) => formatRoleLabel(item.role),
       colWidth: 'w-[189px]',
     },
     {

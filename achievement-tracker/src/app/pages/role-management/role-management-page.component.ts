@@ -13,8 +13,10 @@ import { SearchBarComponent } from '@shared/components/search-bar/search-bar.com
 import { TableComponent, type TableColumn } from '@shared/components/table/table.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { type RoleAssignment } from '@core/types/role-management.types';
 import {
+  formatRoleLabel,
   ROLE_MANAGEMENT_PAGE_SIZE,
   ROLE_OPTIONS,
   createRoleManagementColumns,
@@ -29,6 +31,7 @@ import {
     TableComponent,
     PaginationComponent,
     IconComponent,
+    AddModalComponent,
   ],
   templateUrl: './role-management-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -44,11 +47,11 @@ export class RoleManagementPageComponent implements AfterViewInit {
   protected readonly searchTerm = signal('');
   protected readonly role = signal('');
   protected readonly roleOptions = ROLE_OPTIONS;
+  protected readonly formatRoleLabel = formatRoleLabel;
   protected readonly currentPage = signal(1);
   protected readonly pageSize = ROLE_MANAGEMENT_PAGE_SIZE;
   protected readonly totalItems = computed(() => this.filteredData().length);
 
-  // Start with no data; populate from API/service in real usage.
   protected readonly allData = signal<readonly RoleAssignment[]>([]);
   protected lastEditedItem?: RoleAssignment | null = null;
 
@@ -91,6 +94,8 @@ export class RoleManagementPageComponent implements AfterViewInit {
   protected readonly hasData = computed(() => this.paginatedData().length > 0);
 
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
+  protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
+  protected readonly roleAssignmentSelectedRole = signal('');
 
   public ngAfterViewInit(): void {
     this.tableColumns.set(
@@ -122,6 +127,29 @@ export class RoleManagementPageComponent implements AfterViewInit {
   }
 
   protected onEditRole(item: RoleAssignment): void {
+    this.roleAssignmentSelectedRole.set('');
+    this.editingRoleItem.set(item);
     this.lastEditedItem = item;
+  }
+
+  protected onCloseRoleModal(): void {
+    this.editingRoleItem.set(null);
+    this.roleAssignmentSelectedRole.set('');
+  }
+
+  protected onConfirmRoleChange(newRole: string): void {
+    const currentItem = this.editingRoleItem();
+    if (!currentItem) return;
+
+    const updatedItem: RoleAssignment = {
+      ...currentItem,
+      role: newRole,
+    };
+
+    this.allData.update((items) =>
+      items.map((item) => (item.id === currentItem.id ? updatedItem : item)),
+    );
+    this.lastEditedItem = updatedItem;
+    this.onCloseRoleModal();
   }
 }

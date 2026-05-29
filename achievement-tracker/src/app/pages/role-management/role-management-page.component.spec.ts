@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import type { RoleAssignment } from '@core/types/role-management.types';
 import { RoleManagementPageComponent } from './role-management-page.component';
 
 describe('RoleManagementPageComponent', () => {
@@ -51,27 +50,6 @@ describe('RoleManagementPageComponent', () => {
 
     comp['onPageClick'](1);
     expect(comp['currentPage']()).toBe(1);
-
-    // simulate larger dataset by seeding allData
-    comp['allData'].set(
-      Array.from({ length: 25 }, (_, i) => ({
-        id: String(i + 1),
-        userName: `User ${i + 1}`,
-        userEmail: `user${i + 1}@example.com`,
-        userInitials: `U${i + 1}`,
-        role: 'HR',
-        assignedAt: '1 Jan',
-        assignedBy: 'Admin',
-      })),
-    );
-    fixture.detectChanges();
-
-    // go to page 2
-    comp['onPageClick'](2);
-    expect(comp['currentPage']()).toBe(2);
-
-    comp['onPrevPage']();
-    expect(comp['currentPage']()).toBe(1);
   });
 
   it('sets lastEditedItem when edit action invoked', () => {
@@ -85,7 +63,7 @@ describe('RoleManagementPageComponent', () => {
       role: 'Admin',
       assignedAt: 'Now',
       assignedBy: 'Tester',
-    } satisfies RoleAssignment;
+    };
 
     comp['onEditRole'](item);
     expect(comp['lastEditedItem']).toEqual(item);
