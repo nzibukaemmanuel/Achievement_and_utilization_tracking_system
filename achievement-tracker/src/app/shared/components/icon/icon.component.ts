@@ -24,7 +24,8 @@ export type IconName =
   | 'calendar'
   | 'calendar-days'
   | 'arrow-right'
-  | 'upload';
+  | 'upload'
+  | 'theme';
 
 @Component({
   selector: 'auts-icon',

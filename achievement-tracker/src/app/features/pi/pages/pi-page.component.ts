@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -6,27 +13,14 @@ import { DropdownFilterComponent } from '@shared/components/dropdown-filter/drop
 import { TableComponent } from '@shared/components/table/table.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
+import { DatePickerComponent } from '@shared/components/date-picker/date-picker.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
-import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
-import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
-import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
-
-const PI_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Active',
-  UPCOMING: 'Upcoming',
-  COMPLETED: 'Completed',
-  FINALIZED: 'Finalized',
-};
-
-const STATUS_OPTIONS: FilterOption[] = [
-  { value: '', label: 'All' },
-  { value: 'UPCOMING', label: 'Upcoming' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'FINALIZED', label: 'Finalized' },
-];
+import { Pi } from '@core/types/pi.types';
+import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 
 @Component({
   selector: 'auts-pi-page',
@@ -37,7 +31,9 @@ const STATUS_OPTIONS: FilterOption[] = [
     DropdownFilterComponent,
     TableComponent,
     PaginationComponent,
-    CreatePiModalComponent,
+    AddModalComponent,
+    DatePickerComponent,
+    IconComponent,
   ],
   providers: [PiStore],
   templateUrl: './pi-page.component.html',
@@ -48,6 +44,13 @@ export class PiPageComponent {
   protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
+  protected readonly startDate = signal<Date | null>(null);
+  protected readonly endDate = signal<Date | null>(null);
+  protected readonly selectedFramework = signal('');
+
+  protected readonly isCreatePiValid = computed(
+    () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework(),
+  );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
     { header: 'Name', cell: (pi) => pi.code },
@@ -84,5 +87,24 @@ export class PiPageComponent {
     if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
       this.store.closeMenu();
     }
+  }
+
+  protected onCreatePiConfirmed(): void {
+    void this.store.createPi({
+      startDate: this.startDate(),
+      endDate: this.endDate(),
+      scoringFrameworkId: this.selectedFramework(),
+    });
+    this.startDate.set(null);
+    this.endDate.set(null);
+    this.selectedFramework.set('');
+  }
+
+  protected onStartDateChange(date: Date | null): void {
+    this.startDate.set(date);
+  }
+
+  protected onEndDateChange(date: Date | null): void {
+    this.endDate.set(date);
   }
 }
