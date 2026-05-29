@@ -73,26 +73,28 @@ export const PiDetailStore = signalStore(
         const detailedPi = await piService.getById(id);
         patchState(store, { detailedPi });
 
-        const [_, allProjectsData, scoresData] = await Promise.all([
+        const [, allProjectsData, scoresData] = await Promise.all([
           projectsService.loadByPiPeriod(id),
           projectsService.getAllProjects(),
           piService.getProjectScores(id),
         ]);
 
-        const mappedScores: ProjectScore[] = scoresData.projectScores.map((res: ProjectScoreResult) => {
-          const scores: Record<string, number | null> = {
-            'Target Achievement': res.targetAchievement,
-          };
-          scoresData.metricColumns.forEach((col, index) => {
-            const metricScore = res.metricScores[index];
-            scores[col] = metricScore ? metricScore.achievedScore : 0;
-          });
-          return {
-            id: res.project.id,
-            projectName: res.project.name,
-            scores,
-          };
-        });
+        const mappedScores: ProjectScore[] = scoresData.projectScores.map(
+          (res: ProjectScoreResult) => {
+            const scores: Record<string, number | null> = {
+              'Target Achievement': res.targetAchievement,
+            };
+            scoresData.metricColumns.forEach((col, index) => {
+              const metricScore = res.metricScores[index];
+              scores[col] = metricScore ? metricScore.achievedScore : 0;
+            });
+            return {
+              id: res.project.id,
+              projectName: res.project.name,
+              scores,
+            };
+          },
+        );
 
         patchState(store, {
           metricColumns: scoresData.metricColumns,
@@ -171,7 +173,11 @@ export const PiDetailStore = signalStore(
           toast.error('Failed to assign projects to PI.');
         }
       },
-      async addPiObjectiveScore(projectId: string, businessValue: number, achievementScore: number): Promise<void> {
+      async addPiObjectiveScore(
+        projectId: string,
+        businessValue: number,
+        achievementScore: number,
+      ): Promise<void> {
         try {
           await piService.addPiObjectiveScore(projectId, businessValue, achievementScore);
           toast.success('PI objective score added successfully.');

@@ -113,7 +113,9 @@ export class PiService {
 
   public async getProjectScores(
     piPeriodId: string,
-  ): Promise<GetProjectScoresWithTargetAchievementResponse['getProjectScoresWithTargetAchievement']> {
+  ): Promise<
+    GetProjectScoresWithTargetAchievementResponse['getProjectScoresWithTargetAchievement']
+  > {
     const { data } = await firstValueFrom(
       this.apollo.query<
         GetProjectScoresWithTargetAchievementResponse,
@@ -202,7 +204,10 @@ export class PiService {
     objectives: PiObjectiveInput[],
   ): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<SubmitProjectPiObjectiveScoresResponse, SubmitProjectPiObjectiveScoresVars>({
+      this.apollo.mutate<
+        SubmitProjectPiObjectiveScoresResponse,
+        SubmitProjectPiObjectiveScoresVars
+      >({
         mutation: SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
         variables: { input: { projectId, piPeriodId, objectives } },
       }),

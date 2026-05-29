@@ -86,7 +86,9 @@ export class ResourceService {
         }),
       );
       if (!result.data) return;
-      this._allProjects.set(result.data.projects.content.map((p: GqlProject) => this.mapProject(p)));
+      this._allProjects.set(
+        result.data.projects.content.map((p: GqlProject) => this.mapProject(p)),
+      );
     } catch {
       this.toast.error('Failed to load projects.');
     }

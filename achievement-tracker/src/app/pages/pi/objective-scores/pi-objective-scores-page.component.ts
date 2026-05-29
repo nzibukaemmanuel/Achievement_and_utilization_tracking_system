@@ -38,9 +38,7 @@ export class PiObjectiveScoresPageComponent {
     { label: this.piId || 'Program Increments', routerLink: '/pi' },
     { label: 'PI Objective Scores' },
   ]);
-  protected readonly rows = signal<ObjectiveScoreRow[]>([
-    createRow('row-1'),
-  ]);
+  protected readonly rows = signal<ObjectiveScoreRow[]>([createRow('row-1')]);
   protected readonly pendingDeleteRowId = signal<string | null>(null);
 
   private nextRowId = 2;
@@ -77,7 +75,9 @@ export class PiObjectiveScoresPageComponent {
   ): void {
     this.rows.update((rows) =>
       rows.map((row) =>
-        row.id === rowId ? { ...row, [field]: field === 'objectiveScore' ? this.normalizePercent(value) : value } : row,
+        row.id === rowId
+          ? { ...row, [field]: field === 'objectiveScore' ? this.normalizePercent(value) : value }
+          : row,
       ),
     );
   }
