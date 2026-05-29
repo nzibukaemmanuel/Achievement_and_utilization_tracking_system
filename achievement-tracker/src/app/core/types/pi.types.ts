@@ -172,6 +172,31 @@ export type SubmitProjectMetricScoresVars = {
   achievedScore: number;
 };
 
+export type PiObjectiveInput = {
+  businessValue: number;
+  achievementScore: number;
+};
+
+export type SubmitProjectPiObjectiveScoresVars = {
+  input: {
+    projectId: string;
+    piPeriodId: string;
+    objectives: PiObjectiveInput[];
+  };
+};
+
+export type SubmitProjectPiObjectiveScoresResponse = {
+  submitProjectPiObjectiveScores: Array<{
+    id: string;
+    businessValue: number;
+    achievementScore: number;
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+    createdAt: string;
+    updatedAt: string;
+  }>;
+};
+
 export type MetricScore = {
   metricId: string;
   achievedScore: number;

@@ -15,6 +15,9 @@ import type {
   AssignProjectsToPiPeriodResponse,
   AddPiObjectiveScoreResponse,
   SubmitProjectMetricScoresResponse,
+  SubmitProjectPiObjectiveScoresResponse,
+  SubmitProjectPiObjectiveScoresVars,
+  PiObjectiveInput,
   ListPiPeriodsVars,
   CreatePiPeriodVars,
   UpdatePiPeriodVars,
@@ -43,6 +46,7 @@ import {
   ASSIGN_PROJECTS_TO_PI_PERIOD,
   ADD_PI_OBJECTIVE_SCORE,
   SUBMIT_PROJECT_METRIC_SCORES,
+  SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -187,6 +191,19 @@ export class PiService {
       this.apollo.mutate<AddPiObjectiveScoreResponse, AddPiObjectiveScoreVars>({
         mutation: ADD_PI_OBJECTIVE_SCORE,
         variables: { projectId, businessValue, achievementScore },
+      }),
+    );
+  }
+
+  public async submitProjectPiObjectiveScores(
+    projectId: string,
+    piPeriodId: string,
+    objectives: PiObjectiveInput[],
+  ): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<SubmitProjectPiObjectiveScoresResponse, SubmitProjectPiObjectiveScoresVars>({
+        mutation: SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+        variables: { input: { projectId, piPeriodId, objectives } },
       }),
     );
   }

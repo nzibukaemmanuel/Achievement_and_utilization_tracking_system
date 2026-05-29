@@ -14,6 +14,8 @@ import {
   AddPiObjectiveScoreVars,
   SubmitProjectMetricScoresResponse,
   SubmitProjectMetricScoresVars,
+  SubmitProjectPiObjectiveScoresResponse,
+  SubmitProjectPiObjectiveScoresVars,
 } from '@core/types/pi.types';
 
 export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
@@ -84,6 +86,28 @@ export const ADD_PI_OBJECTIVE_SCORE = gql<AddPiObjectiveScoreResponse, AddPiObje
       project {
         id
       }
+    }
+  }
+`;
+
+export const SUBMIT_PROJECT_PI_OBJECTIVE_SCORES = gql<
+  SubmitProjectPiObjectiveScoresResponse,
+  SubmitProjectPiObjectiveScoresVars
+>`
+  mutation SubmitProjectPiObjectiveScores($input: SubmitProjectPiObjectivesInput!) {
+    submitProjectPiObjectiveScores(input: $input) {
+      id
+      businessValue
+      achievementScore
+      project {
+        id
+        name
+      }
+      piPeriod {
+        id
+      }
+      createdAt
+      updatedAt
     }
   }
 `;

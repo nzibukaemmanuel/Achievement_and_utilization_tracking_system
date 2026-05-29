@@ -15,8 +15,8 @@ type ObjectiveScoreRow = {
 
 const createRow = (id: string): ObjectiveScoreRow => ({
   id,
-  objectiveScore: '20%',
-  businessValue: '20',
+  objectiveScore: '',
+  businessValue: '',
 });
 
 @Component({
@@ -98,17 +98,17 @@ export class PiObjectiveScoresPageComponent {
       return;
     }
 
-    try {
-      for (const row of this.rows()) {
-        const businessValue = Number(row.businessValue);
-        const achievementScore = Number(row.objectiveScore.replace('%', ''));
-        await this.piService.addPiObjectiveScore(
-          projectId,
-          isNaN(businessValue) ? 0 : businessValue,
-          isNaN(achievementScore) ? 0 : achievementScore,
-        );
-      }
+    const objectives = this.rows().map((row) => {
+      const businessValue = Number(row.businessValue);
+      const achievementScore = Number(row.objectiveScore.replace('%', ''));
+      return {
+        businessValue: isNaN(businessValue) ? 0 : businessValue,
+        achievementScore: isNaN(achievementScore) ? 0 : achievementScore,
+      };
+    });
 
+    try {
+      await this.piService.submitProjectPiObjectiveScores(projectId, this.piId, objectives);
       this.toast.success('Objective scores saved successfully.');
       void this.router.navigate(['/pi', this.piId]);
     } catch {
