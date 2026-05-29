@@ -23,7 +23,7 @@ import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 import { formatStartDate } from '@core/data/date.data';
 
-@Component({
+@Component( {
   selector: 'auts-pi-list',
   imports: [
     ButtonComponent,
@@ -39,10 +39,10 @@ import { formatStartDate } from '@core/data/date.data';
   providers: [PiStore],
   templateUrl: './pi-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-})
+} )
 export class PiListComponent {
-  private readonly router = inject(Router);
-  protected readonly store = inject(PiStore);
+  private readonly router = inject( Router );
+  protected readonly store = inject( PiStore );
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly startDate = signal<Date | null>(null);
@@ -54,38 +54,44 @@ export class PiListComponent {
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
-    { header: 'Name', cell: (pi) => pi.code },
-    { header: 'Start Date', cell: (pi) => formatStartDate(pi.startDate) },
+    { header: 'Name', cell: ( pi ) => pi.code },
+    { header: 'Start Date', cell: ( pi ) => formatStartDate( pi.startDate ) },
   ];
 
   protected readonly rowActions: readonly TableRowAction<Pi>[] = [
     {
       label: 'View',
-      handler: (pi) => void this.router.navigate(['/pi', pi.id]),
+      handler: ( pi ) => void this.router.navigate( ['/pi', pi.id] ),
     },
     {
       label: 'Activate',
-      handler: (pi) => void this.store.activate(pi),
-      show: (pi) => pi.status === 'UPCOMING',
+      handler: ( pi ) => void this.store.activate( pi ),
+      show: ( pi ) => pi.status === 'UPCOMING',
     },
     {
       label: 'Deactivate',
-      handler: (pi) => void this.store.deactivate(pi),
-      show: (pi) => pi.status === 'ACTIVE',
+      handler: ( pi ) => void this.store.deactivate( pi ),
+      show: ( pi ) => pi.status === 'ACTIVE',
     },
-    { label: 'Delete', handler: (pi) => void this.store.deletePi(pi) },
+    { label: 'Delete', handler: ( pi ) => void this.store.deletePi( pi ) },
   ];
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
-    value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
+    value: ( pi ) => PI_STATUS_LABELS[pi.status] ?? pi.status,
     activeValue: 'Active',
     activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
     inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+    classesMap: {
+      Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      Completed: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      Finalized: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+    },
   };
 
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: Event): void {
-    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+  @HostListener( 'document:click', ['$event'] )
+  protected onDocumentClick( event: Event ): void {
+    if ( !( event.target as HTMLElement ).closest( '[data-dropdown]' ) ) {
       this.store.closeMenu();
     }
   }
