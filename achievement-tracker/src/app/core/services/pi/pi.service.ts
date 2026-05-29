@@ -168,21 +168,29 @@ export class PiService {
   }
 
   public async unassignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
-    await firstValueFrom(
-      this.apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>({
-        mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
-        variables: { piPeriodId, projectIds },
-      }),
-    );
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>({
+          mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+          variables: { piPeriodId, projectIds },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to unassign projects from PI.');
+    }
   }
 
   public async assignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
-    await firstValueFrom(
-      this.apollo.mutate<AssignProjectsToPiPeriodResponse, AssignProjectsToPiPeriodVars>({
-        mutation: ASSIGN_PROJECTS_TO_PI_PERIOD,
-        variables: { piPeriodId, projectIds },
-      }),
-    );
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<AssignProjectsToPiPeriodResponse, AssignProjectsToPiPeriodVars>({
+          mutation: ASSIGN_PROJECTS_TO_PI_PERIOD,
+          variables: { piPeriodId, projectIds },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to assign projects to PI.');
+    }
   }
 
   public async addPiObjectiveScore(
@@ -190,12 +198,16 @@ export class PiService {
     businessValue: number,
     achievementScore: number,
   ): Promise<void> {
-    await firstValueFrom(
-      this.apollo.mutate<AddPiObjectiveScoreResponse, AddPiObjectiveScoreVars>({
-        mutation: ADD_PI_OBJECTIVE_SCORE,
-        variables: { projectId, businessValue, achievementScore },
-      }),
-    );
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<AddPiObjectiveScoreResponse, AddPiObjectiveScoreVars>({
+          mutation: ADD_PI_OBJECTIVE_SCORE,
+          variables: { projectId, businessValue, achievementScore },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to add PI objective score.');
+    }
   }
 
   public async submitProjectPiObjectiveScores(
@@ -203,15 +215,19 @@ export class PiService {
     piPeriodId: string,
     objectives: PiObjectiveInput[],
   ): Promise<void> {
-    await firstValueFrom(
-      this.apollo.mutate<
-        SubmitProjectPiObjectiveScoresResponse,
-        SubmitProjectPiObjectiveScoresVars
-      >({
-        mutation: SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
-        variables: { input: { projectId, piPeriodId, objectives } },
-      }),
-    );
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<
+          SubmitProjectPiObjectiveScoresResponse,
+          SubmitProjectPiObjectiveScoresVars
+        >({
+          mutation: SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+          variables: { input: { projectId, piPeriodId, objectives } },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to submit PI objective scores.');
+    }
   }
 
   public async submitProjectMetricScores(

@@ -21,6 +21,7 @@ import { TableComponent } from '@shared/components/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@shared/types/table.types';
@@ -49,6 +50,7 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly piService = inject(PiService);
+  private readonly toast = inject(ToastService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
   protected readonly showUploadModal = signal(false);
@@ -208,8 +210,9 @@ export class PiDetailComponent implements OnInit {
       try {
         await this.piService.submitProjectMetricScores(piId, projectId, scores);
         this.store.load(piId);
+        this.toast.success('Project scores saved successfully.');
       } catch {
-        // Error handling is in the service
+        this.toast.error('Failed to save project scores.');
       }
     }
     this.closeAddScoresModal();
