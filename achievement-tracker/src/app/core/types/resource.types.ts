@@ -21,11 +21,14 @@ export type Assignment = {
 
 export type Project = {
   id: string;
+  externalId: string | null;
   name: string;
   clientName: string | null;
   type: string | null;
   bonusEligibility: string | null;
   status: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
 };
 
 export type ClockItEntry = {

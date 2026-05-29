@@ -17,27 +17,12 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { DatePickerComponent } from '@shared/components/date-picker/date-picker.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
-import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 import { PiStore } from '@store/pi.store';
 import { Pi } from '@core/types/pi.types';
+import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 
-const PI_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Active',
-  UPCOMING: 'Upcoming',
-  COMPLETED: 'Completed',
-  FINALIZED: 'Finalized',
-};
-
-const STATUS_OPTIONS: FilterOption[] = [
-  { value: '', label: 'All' },
-  { value: 'UPCOMING', label: 'Upcoming' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'COMPLETED', label: 'Completed' },
-  { value: 'FINALIZED', label: 'Finalized' },
-];
-
-@Component({
+@Component( {
   selector: 'auts-pi-page',
   imports: [
     ButtonComponent,
@@ -53,73 +38,73 @@ const STATUS_OPTIONS: FilterOption[] = [
   providers: [PiStore],
   templateUrl: './pi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-})
+} )
 export class PiPageComponent {
-  private readonly router = inject(Router);
-  protected readonly store = inject(PiStore);
+  private readonly router = inject( Router );
+  protected readonly store = inject( PiStore );
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly startDate = signal<Date | null>(null);
-  protected readonly endDate = signal<Date | null>(null);
-  protected readonly selectedFramework = signal('');
+  protected readonly startDate = signal<Date | null>( null );
+  protected readonly endDate = signal<Date | null>( null );
+  protected readonly selectedFramework = signal( '' );
 
   protected readonly isCreatePiValid = computed(
     () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
-    { header: 'Name', cell: (pi) => pi.code },
-    { header: 'Start Date', cell: (pi) => pi.startDate },
+    { header: 'Name', cell: ( pi ) => pi.code },
+    { header: 'Start Date', cell: ( pi ) => pi.startDate },
   ];
 
   protected readonly rowActions: readonly TableRowAction<Pi>[] = [
     {
       label: 'View',
-      handler: (pi) => void this.router.navigate(['/pi', pi.id]),
+      handler: ( pi ) => void this.router.navigate( ['/pi', pi.id] ),
     },
     {
       label: 'Activate',
-      handler: (pi) => void this.store.activate(pi),
-      show: (pi) => pi.status === 'UPCOMING',
+      handler: ( pi ) => void this.store.activate( pi ),
+      show: ( pi ) => pi.status === 'UPCOMING',
     },
     {
       label: 'Deactivate',
-      handler: (pi) => void this.store.deactivate(pi),
-      show: (pi) => pi.status === 'ACTIVE',
+      handler: ( pi ) => void this.store.deactivate( pi ),
+      show: ( pi ) => pi.status === 'ACTIVE',
     },
-    { label: 'Delete', handler: (pi) => void this.store.deletePi(pi) },
+    { label: 'Delete', handler: ( pi ) => void this.store.deletePi( pi ) },
   ];
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
-    value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
+    value: ( pi ) => PI_STATUS_LABELS[pi.status] ?? pi.status,
     activeValue: 'Active',
     activeClasses: 'border-green-200 bg-green-50 text-green-800',
     inactiveClasses: 'border-gray-300 bg-gray-100 text-gray-800',
   };
 
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: Event): void {
-    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+  @HostListener( 'document:click', ['$event'] )
+  protected onDocumentClick( event: Event ): void {
+    if ( !( event.target as HTMLElement ).closest( '[data-dropdown]' ) ) {
       this.store.closeMenu();
     }
   }
 
   protected onCreatePiConfirmed(): void {
-    void this.store.createPi({
+    void this.store.createPi( {
       startDate: this.startDate(),
       endDate: this.endDate(),
       scoringFrameworkId: this.selectedFramework(),
-    });
-    this.startDate.set(null);
-    this.endDate.set(null);
-    this.selectedFramework.set('');
+    } );
+    this.startDate.set( null );
+    this.endDate.set( null );
+    this.selectedFramework.set( '' );
   }
 
-  protected onStartDateChange(date: Date | null): void {
-    this.startDate.set(date);
+  protected onStartDateChange( date: Date | null ): void {
+    this.startDate.set( date );
   }
 
-  protected onEndDateChange(date: Date | null): void {
-    this.endDate.set(date);
+  protected onEndDateChange( date: Date | null ): void {
+    this.endDate.set( date );
   }
 }

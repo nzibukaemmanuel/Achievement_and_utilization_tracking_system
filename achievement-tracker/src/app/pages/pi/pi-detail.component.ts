@@ -7,6 +7,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
@@ -14,35 +15,22 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 import { DropdownMenuComponent } from '@shared/components/dropdown-menu/dropdown-menu.component';
 import { CardComponent } from '@shared/components/card/card.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
 import { TableComponent } from '@shared/components/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
+import { PiService } from '@core/services/pi/pi.service';
+import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@shared/types/table.types';
-
-type Metric = { id: string; name: string; weight: number };
-type ProjectScoreMetric = { id: string; name: string };
-
-const PROJECT_SCORE_METRICS: readonly ProjectScoreMetric[] = [
-  { id: 'pi-objectives', name: 'PI Objectives' },
-  { id: 'operational-stability', name: 'Operational Stability' },
-  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
-  { id: 'sonarqube', name: 'SonarQube' },
-  { id: 'security-rating', name: 'Security Rating' },
-  { id: 'ai-usage', name: 'AI Usage' },
-  { id: 'target-achievement', name: 'Target Achievement' },
-];
-
-const TABS: readonly { value: PiDetailTab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'projects', label: 'Projects' },
-  { value: 'project-scores', label: 'Project Scores' },
-];
+import { TABS } from '@core/data/pi.data';
+import { Metric } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',
   imports: [
+    CommonModule,
     BreadcrumbComponent,
     ButtonComponent,
     CardComponent,
@@ -51,14 +39,16 @@ const TABS: readonly { value: PiDetailTab; label: string }[] = [
     DropdownMenuComponent,
     UploadProjectScoresModalComponent,
     AddModalComponent,
+    ConfirmDeleteModalComponent,
   ],
-  providers: [PiDetailStore],
+  providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly piService = inject(PiService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
   protected readonly showUploadModal = signal(false);
@@ -66,12 +56,10 @@ export class PiDetailComponent implements OnInit {
   protected readonly showAddProjectModal = signal(false);
   protected readonly showManageColumns = signal(false);
   protected readonly draftMetricColumns = signal<string[]>([]);
-  protected readonly stakeholderSatisfaction = signal(20);
-  protected readonly operationalStability = signal(20);
-  protected readonly securityRating = signal(20);
-  protected readonly sonarQube = signal(20);
-  protected readonly aiUsage = signal(20);
+  protected readonly metricScoresMap = signal<Record<string, number | undefined>>({});
+  protected readonly piObjectivesScore = signal<number | null>(null);
   protected readonly selectedProjectIds = signal<Set<string>>(new Set());
+  protected readonly selectedProjectId = signal<string | null>(null);
   protected readonly addProjectDropdownOpen = signal(false);
 
   protected readonly openBonusDropdownId = signal<string | null>(null);
@@ -103,22 +91,29 @@ export class PiDetailComponent implements OnInit {
   ];
 
   protected readonly projectRowActions: readonly TableRowAction<PiProject>[] = [
-    { label: 'Add Project Scores', handler: () => this.showAddScoresModal.set(true) },
+    {
+      label: 'Add Project Scores',
+      handler: (p) => {
+        this.selectedProjectId.set(p.id);
+        this.preFillScores(p.id);
+        this.showAddScoresModal.set(true);
+      },
+    },
     {
       label: 'Add PI Objectives scores',
-      handler: () =>
-        void this.router.navigate([
-          '/pi',
-          this.route.snapshot.paramMap.get('id') ?? '',
-          'objective-scores',
-        ]),
+      handler: (p) =>
+        void this.router.navigate(
+          ['/pi', this.route.snapshot.paramMap.get('id') ?? '', 'objective-scores'],
+          { queryParams: { projectId: p.id } },
+        ),
     },
-    { label: 'Remove Project', handler: (p) => this.store.removeProject(p.id) },
+    { label: 'Remove Project', handler: (p) => this.store.openDeleteConfirm(p.id) },
   ];
 
-  protected readonly allMetricColumnNames = computed(() =>
-    PROJECT_SCORE_METRICS.map((m) => m.name),
-  );
+  protected readonly allMetricColumnNames = computed(() => [
+    ...this.store.metricColumns(),
+    'Target Achievement',
+  ]);
 
   protected readonly isAllMetricColumnsSelected = computed(
     () =>
@@ -130,18 +125,20 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
     const visible = this.store.visibleMetricColumns();
+    const allColumns = this.allMetricColumnNames();
     const metricNames =
-      visible.length > 0
-        ? PROJECT_SCORE_METRICS.filter((m) => visible.includes(m.name))
-        : PROJECT_SCORE_METRICS;
+      visible.length > 0 ? allColumns.filter((m) => visible.includes(m)) : allColumns;
 
     return [
       { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
       ...metricNames.map((m) => ({
         kind: 'score' as const,
-        header: m.name,
-        splitHeader: m.name.includes(' '),
-        cell: (row: ProjectScore) => String(row.scores[m.name] ?? '-'),
+        header: m,
+        splitHeader: m.includes(' '),
+        cell: (row: ProjectScore) => {
+          const val = row.scores[m];
+          return val === null || val === undefined ? '-' : String(val);
+        },
         colWidth: 'w-36',
       })),
     ];
@@ -177,10 +174,44 @@ export class PiDetailComponent implements OnInit {
 
   protected closeAddScoresModal(): void {
     this.showAddScoresModal.set(false);
+    this.selectedProjectId.set(null);
     this.resetProjectScoresForm();
   }
 
-  protected confirmAddScores(): void {
+  private preFillScores(projectId: string): void {
+    const scoreRow = this.store.projectScores().find((ps) => ps.id === projectId);
+    const metrics = this.store.metricsWithWeights();
+    const newScores: Record<string, number> = {};
+
+    if (scoreRow) {
+      metrics.forEach((m) => {
+        newScores[m.id] = scoreRow.scores[m.name] ?? 0;
+      });
+      this.metricScoresMap.set(newScores);
+      this.piObjectivesScore.set(scoreRow.scores['PI Objectives'] ?? null);
+    } else {
+      this.resetProjectScoresForm();
+    }
+  }
+
+  protected async confirmAddScores(): Promise<void> {
+    const projectId = this.selectedProjectId();
+    const piId = this.route.snapshot.paramMap.get('id');
+
+    if (projectId && piId) {
+      const scoresMap = this.metricScoresMap();
+      const scores = this.store
+        .metricsWithWeights()
+        .filter((m) => m.name !== 'PI Objectives')
+        .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 }));
+
+      try {
+        await this.piService.submitProjectMetricScores(piId, projectId, scores);
+        this.store.load(piId);
+      } catch {
+        // Error handling is in the service
+      }
+    }
     this.closeAddScoresModal();
   }
 
@@ -189,16 +220,9 @@ export class PiDetailComponent implements OnInit {
     return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
   }
 
-  protected onScoreInput(
-    field: 'stakeholder' | 'operational' | 'security' | 'sonarqube' | 'ai',
-    raw: string,
-  ): void {
+  protected onScoreInput(metricId: string, raw: string): void {
     const value = this.parseScore(raw);
-    if (field === 'stakeholder') this.stakeholderSatisfaction.set(value);
-    if (field === 'operational') this.operationalStability.set(value);
-    if (field === 'security') this.securityRating.set(value);
-    if (field === 'sonarqube') this.sonarQube.set(value);
-    if (field === 'ai') this.aiUsage.set(value);
+    this.metricScoresMap.update((map) => ({ ...map, [metricId]: value }));
   }
 
   protected get selectedProjectCount(): number {
@@ -206,7 +230,9 @@ export class PiDetailComponent implements OnInit {
   }
 
   protected get selectedProjects(): readonly PiProject[] {
-    return this.store.projects().filter((project) => this.selectedProjectIds().has(project.id));
+    return this.store
+      .allAvailableProjects()
+      .filter((project) => this.selectedProjectIds().has(project.id));
   }
 
   protected get addProjectTriggerLabel(): string {
@@ -237,16 +263,17 @@ export class PiDetailComponent implements OnInit {
     });
   }
 
-  protected confirmAddProjects(): void {
+  protected async confirmAddProjects(): Promise<void> {
+    const ids = Array.from(this.selectedProjectIds());
+    if (ids.length > 0) {
+      await this.store.assignProjects(ids);
+    }
     this.onProjectsAdded();
   }
 
   private resetProjectScoresForm(): void {
-    this.stakeholderSatisfaction.set(20);
-    this.operationalStability.set(20);
-    this.securityRating.set(20);
-    this.sonarQube.set(20);
-    this.aiUsage.set(20);
+    this.metricScoresMap.set({});
+    this.piObjectivesScore.set(null);
   }
 
   protected applyColumns(columns: string[]): void {
@@ -272,14 +299,15 @@ export class PiDetailComponent implements OnInit {
 
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
-    this.store.load(id);
-    if (this.store.visibleMetricColumns().length === 0) {
-      const columns = this.allMetricColumnNames();
-      this.store.setVisibleColumns(columns);
-      this.draftMetricColumns.set([...columns]);
-    } else {
-      this.draftMetricColumns.set([...this.store.visibleMetricColumns()]);
-    }
+    void this.store.load(id).then(() => {
+      if (this.store.visibleMetricColumns().length === 0) {
+        const columns = this.allMetricColumnNames();
+        this.store.setVisibleColumns(columns);
+        this.draftMetricColumns.set([...columns]);
+      } else {
+        this.draftMetricColumns.set([...this.store.visibleMetricColumns()]);
+      }
+    });
   }
 
   protected tabClass(tab: PiDetailTab): string {
