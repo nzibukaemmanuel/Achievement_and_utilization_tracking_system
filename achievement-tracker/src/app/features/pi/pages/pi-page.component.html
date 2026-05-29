@@ -67,9 +67,52 @@
 
 <!-- Create PI modal -->
 @if (store.showCreateModal()) {
-  <auts-create-pi-modal
-    [scoringFrameworks]="store.frameworkOptions()"
-    (confirmed)="store.createPi($event)"
+  <auts-add-modal
+    custom
+    title="Create new PI"
+    confirmLabel="Save"
+    confirmIcon="arrow-right"
+    [isValid]="isCreatePiValid()"
+    (confirmed)="onCreatePiConfirmed()"
     (cancelled)="store.closeCreateModal()"
-  />
+  >
+    <!-- Content group: subtitle + fields -->
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">Fill in the details to add a new PI</p>
+
+      <!-- Fields -->
+      <div class="flex flex-col gap-3">
+        <!-- PI period -->
+        <div class="flex flex-col gap-2">
+          <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
+          <div class="flex items-center gap-2">
+            <auts-date-picker
+              class="flex-1"
+              placeholder="Start date"
+              [selectedDate]="startDate()"
+              (selectedDateChange)="onStartDateChange($event)"
+            />
+            <auts-icon name="arrow-right" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+            <auts-date-picker
+              class="flex-1"
+              placeholder="End date"
+              [selectedDate]="endDate()"
+              (selectedDateChange)="onEndDateChange($event)"
+            />
+          </div>
+        </div>
+
+        <!-- Scoring framework -->
+        <div class="flex flex-col gap-2">
+          <p class="font-inter text-sm font-medium text-brandDarkBlue">Scoring framework</p>
+          <auts-dropdown-filter
+            [options]="store.frameworkOptions()"
+            placeholder="Select framework"
+            width="w-full"
+            [(selectedValue)]="selectedFramework"
+          />
+        </div>
+      </div>
+    </div>
+  </auts-add-modal>
 }

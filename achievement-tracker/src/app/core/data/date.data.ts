@@ -38,3 +38,8 @@ export const formatStartDate = (iso: string): string => {
     year: 'numeric',
   });
 };
+
+export const shortMonth = (iso: string): string => {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { month: 'short' });
+};

@@ -1,12 +1,19 @@
 import { TemplateRef } from '@angular/core';
+import type { IconName } from '@shared/components/icon/icon.component';
 
-export type TableColumn<T> = TextColumn<T> | TemplateColumn<T>;
+export type TableColumn<T> =
+  | TextColumn<T>
+  | TemplateColumn<T>
+  | IconTextColumn<T>
+  | BoxedColumn<T>
+  | ScoreColumn<T>;
 
 export type TextColumn<T> = {
   readonly kind?: 'text';
   readonly header: string;
   readonly cell: (item: T) => string;
   readonly editable?: boolean;
+  readonly splitHeader?: boolean;
   readonly colWidth?: string;
 };
 
@@ -14,6 +21,36 @@ export type TemplateColumn<T> = {
   readonly kind: 'template';
   readonly header: string;
   readonly templateRef: TemplateRef<{ $implicit: T }>;
+  readonly splitHeader?: boolean;
+  readonly colWidth?: string;
+};
+
+/** Renders the cell value inside a rounded bordered box — inline badge style (e.g. weight values). */
+export type BoxedColumn<T> = {
+  readonly kind: 'boxed';
+  readonly header: string;
+  readonly cell: (item: T) => string;
+  readonly splitHeader?: boolean;
+  readonly colWidth?: string;
+};
+
+/** Renders the cell value inside a full-width input-style box (e.g. project score entries). */
+export type ScoreColumn<T> = {
+  readonly kind: 'score';
+  readonly header: string;
+  readonly cell: (item: T) => string;
+  readonly splitHeader?: boolean;
+  readonly colWidth?: string;
+};
+
+/** Renders a text value with a trailing icon button on the right side of the cell. */
+export type IconTextColumn<T> = {
+  readonly kind: 'icon-text';
+  readonly header: string;
+  readonly cell: (item: T) => string;
+  readonly icon: IconName;
+  readonly onIconClick?: (item: T, event: MouseEvent) => void;
+  readonly splitHeader?: boolean;
   readonly colWidth?: string;
 };
 
