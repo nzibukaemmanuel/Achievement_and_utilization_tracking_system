@@ -382,9 +382,7 @@
 
 @if (store.pendingDeleteProjectId()) {
   <auts-confirm-delete-modal
-    title="Remove Project from PI"
-    message="Are you sure you want to remove this project from the PI? This action cannot be undone."
-    confirmLabel="Remove"
+    message="project from the PI?"
     (confirmed)="store.removeProject()"
     (cancelled)="store.cancelDelete()"
   />

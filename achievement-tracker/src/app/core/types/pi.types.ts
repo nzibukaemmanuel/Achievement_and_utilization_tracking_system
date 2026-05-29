@@ -129,6 +129,18 @@ export type UnassignProjectsFromPiPeriodVars = {
   projectIds: string[];
 };
 
+export type AssignProjectsToPiPeriodResponse = {
+  assignProjectsToPiPeriod: {
+    id: string;
+    code: string;
+  };
+};
+
+export type AssignProjectsToPiPeriodVars = {
+  piPeriodId: string;
+  projectIds: string[];
+};
+
 export type MetricScore = {
   metricId: string;
   achievedScore: number;

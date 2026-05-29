@@ -2,6 +2,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import type { PiDetailState, PiDetailTab } from '@core/types/store.types';
 import type { Pi, ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
@@ -65,58 +66,65 @@ export const PiDetailStore = signalStore(
   withMethods((store) => {
     const piService = inject(PiService);
     const projectsService = inject(ProjectsService);
+    const toast = inject(ToastService);
+
+    const loadData = async (id: string): Promise<void> => {
+      try {
+        const detailedPi = await piService.getById(id);
+        patchState(store, { detailedPi });
+
+        const [_, allProjectsData, scoresData] = await Promise.all([
+          projectsService.loadByPiPeriod(id),
+          projectsService.getAllProjects(),
+          piService.getProjectScores(id),
+        ]);
+
+        const mappedScores: ProjectScore[] = scoresData.projectScores.map((res: ProjectScoreResult) => {
+          const scores: Record<string, number | null> = {
+            'Target Achievement': res.targetAchievement,
+          };
+          scoresData.metricColumns.forEach((col, index) => {
+            const metricScore = res.metricScores[index];
+            scores[col] = metricScore ? metricScore.achievedScore : 0;
+          });
+          return {
+            id: res.project.id,
+            projectName: res.project.name,
+            scores,
+          };
+        });
+
+        patchState(store, {
+          metricColumns: scoresData.metricColumns,
+          projectScores: mappedScores,
+          projects: projectsService.projects().map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.projectType,
+            bonusEligible: p.bonusEligibility,
+          })),
+          allAvailableProjects: allProjectsData.map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.projectType,
+            bonusEligible: p.bonusEligibility,
+          })),
+        });
+
+        if (store.visibleMetricColumns().length === 0) {
+          patchState(store, {
+            visibleMetricColumns: [...scoresData.metricColumns, 'Target Achievement'],
+          });
+        }
+      } catch {
+        toast.error('Failed to load PI details.');
+      }
+    };
 
     return {
       async load(id: string): Promise<void> {
         patchState(store, { piId: id });
-        try {
-          const [detailedPi, _, allProjectsData, scoresData] = await Promise.all([
-            piService.getById(id),
-            projectsService.loadByPiPeriod(id),
-            projectsService.getAllProjects(),
-            piService.getProjectScores(id),
-          ]);
-
-          const mappedScores: ProjectScore[] = scoresData.projectScores.map((res: ProjectScoreResult) => {
-            const scores: Record<string, number | null> = {
-              'Target Achievement': res.targetAchievement,
-            };
-            scoresData.metricColumns.forEach((col, index) => {
-              scores[col] = res.metricScores[index].achievedScore;
-            });
-            return {
-              id: res.project.id,
-              projectName: res.project.name,
-              scores,
-            };
-          });
-
-          patchState(store, {
-            detailedPi,
-            metricColumns: scoresData.metricColumns,
-            projectScores: mappedScores,
-            projects: projectsService.projects().map((p) => ({
-              id: p.id,
-              name: p.name,
-              type: p.projectType,
-              bonusEligible: p.bonusEligibility,
-            })),
-            allAvailableProjects: allProjectsData.map((p) => ({
-              id: p.id,
-              name: p.name,
-              type: p.projectType,
-              bonusEligible: p.bonusEligibility,
-            })),
-          });
-
-          if (store.visibleMetricColumns().length === 0) {
-            patchState(store, {
-              visibleMetricColumns: [...scoresData.metricColumns, 'Target Achievement'],
-            });
-          }
-        } catch {
-          // Handle error if needed
-        }
+        await loadData(id);
       },
       setTab(tab: PiDetailTab): void {
         patchState(store, { activeTab: tab });
@@ -144,8 +152,23 @@ export const PiDetailStore = signalStore(
             projectScores: state.projectScores.filter((ps) => ps.id !== projectId),
             pendingDeleteProjectId: null,
           }));
+          toast.success('Project removed from PI successfully.');
         } catch {
           patchState(store, { pendingDeleteProjectId: null });
+          toast.error('Failed to remove project from PI.');
+        }
+      },
+      async assignProjects(projectIds: string[]): Promise<void> {
+        const piId = store.piId();
+        if (!piId) return;
+
+        try {
+          await piService.assignProjects(piId, projectIds);
+          toast.success('Projects assigned to PI successfully.');
+          // Reload to get updated projects and scores
+          await loadData(piId);
+        } catch {
+          toast.error('Failed to assign projects to PI.');
         }
       },
       setVisibleColumns(columns: string[]): void {

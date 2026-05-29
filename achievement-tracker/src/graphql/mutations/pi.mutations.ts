@@ -8,6 +8,8 @@ import {
   DeletePiPeriodVars,
   UnassignProjectsFromPiPeriodResponse,
   UnassignProjectsFromPiPeriodVars,
+  AssignProjectsToPiPeriodResponse,
+  AssignProjectsToPiPeriodVars,
 } from '@core/types/pi.types';
 
 export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
@@ -48,6 +50,18 @@ export const UNASSIGN_PROJECTS_FROM_PI_PERIOD = gql<
 >`
   mutation UnassignProjectsFromPiPeriod($piPeriodId: ID!, $projectIds: [ID!]!) {
     unassignProjectsFromPiPeriod(input: { piPeriodId: $piPeriodId, projectIds: $projectIds }) {
+      id
+      code
+    }
+  }
+`;
+
+export const ASSIGN_PROJECTS_TO_PI_PERIOD = gql<
+  AssignProjectsToPiPeriodResponse,
+  AssignProjectsToPiPeriodVars
+>`
+  mutation AssignProjectsToPiPeriod($piPeriodId: ID!, $projectIds: [ID!]!) {
+    assignProjectsToPiPeriod(input: { piPeriodId: $piPeriodId, projectIds: $projectIds }) {
       id
       code
     }

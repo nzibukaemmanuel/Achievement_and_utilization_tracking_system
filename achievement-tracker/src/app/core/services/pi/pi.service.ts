@@ -12,11 +12,13 @@ import type {
   UpdatePiPeriodResponse,
   DeletePiPeriodResponse,
   UnassignProjectsFromPiPeriodResponse,
+  AssignProjectsToPiPeriodResponse,
   ListPiPeriodsVars,
   CreatePiPeriodVars,
   UpdatePiPeriodVars,
   DeletePiPeriodVars,
   UnassignProjectsFromPiPeriodVars,
+  AssignProjectsToPiPeriodVars,
   GqlPiPeriod,
   PiLoadParams,
   GetPiPeriodResponse,
@@ -34,6 +36,7 @@ import {
   UPDATE_PI_PERIOD,
   DELETE_PI_PERIOD,
   UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+  ASSIGN_PROJECTS_TO_PI_PERIOD,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -91,7 +94,6 @@ export class PiService {
       this.apollo.query<GetPiPeriodResponse, GetPiPeriodVars>({
         query: GET_PI_PERIOD,
         variables: { id },
-        fetchPolicy: 'network-only',
       }),
     );
     if (!data?.piPeriod) throw new Error('PI period not found.');
@@ -108,7 +110,6 @@ export class PiService {
       >({
         query: GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
         variables: { piPeriodId },
-        fetchPolicy: 'network-only',
       }),
     );
     if (!data?.getProjectScoresWithTargetAchievement) {
@@ -157,6 +158,15 @@ export class PiService {
     await firstValueFrom(
       this.apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>({
         mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+        variables: { piPeriodId, projectIds },
+      }),
+    );
+  }
+
+  public async assignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<AssignProjectsToPiPeriodResponse, AssignProjectsToPiPeriodVars>({
+        mutation: ASSIGN_PROJECTS_TO_PI_PERIOD,
         variables: { piPeriodId, projectIds },
       }),
     );

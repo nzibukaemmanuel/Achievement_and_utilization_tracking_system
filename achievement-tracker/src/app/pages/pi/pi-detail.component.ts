@@ -236,7 +236,11 @@ export class PiDetailComponent implements OnInit {
     });
   }
 
-  protected confirmAddProjects(): void {
+  protected async confirmAddProjects(): Promise<void> {
+    const ids = Array.from(this.selectedProjectIds());
+    if (ids.length > 0) {
+      await this.store.assignProjects(ids);
+    }
     this.onProjectsAdded();
   }
 
