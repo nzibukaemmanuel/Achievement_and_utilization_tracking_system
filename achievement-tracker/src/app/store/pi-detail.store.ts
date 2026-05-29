@@ -8,9 +8,8 @@ import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
 import { shortMonth } from '@core/data/date.data';
 
-
 export const PiDetailStore = signalStore(
-  withState<PiDetailStateExtended>( {
+  withState<PiDetailStateExtended>({
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
@@ -20,66 +19,66 @@ export const PiDetailStore = signalStore(
     metricColumns: [],
     visibleMetricColumns: [],
     pendingDeleteProjectId: null,
-  } ),
-  withComputed( ( store ) => {
-    const piService = inject( PiService );
-    const projectsService = inject( ProjectsService );
+  }),
+  withComputed((store) => {
+    const piService = inject(PiService);
+    const projectsService = inject(ProjectsService);
 
-    const pi = computed( () => store.detailedPi() );
+    const pi = computed(() => store.detailedPi());
 
-    const piPeriod = computed( () => {
+    const piPeriod = computed(() => {
       const p = pi();
-      if ( !p ) return '—';
-      const start = shortMonth( p.startDate );
-      if ( !p.endDate ) return start;
-      return `${start} - ${shortMonth( p.endDate )}`;
-    } );
+      if (!p) return '—';
+      const start = shortMonth(p.startDate);
+      if (!p.endDate) return start;
+      return `${start} - ${shortMonth(p.endDate)}`;
+    });
 
-    const metricsWithWeights = computed( () => {
+    const metricsWithWeights = computed(() => {
       const fw = pi()?.scoringFramework;
-      if ( !fw ) return [] as Array<{ id: string; name: string; weight: number }>;
-      return fw.metricConfigurations.map( ( mc ) => ( {
+      if (!fw) return [] as Array<{ id: string; name: string; weight: number }>;
+      return fw.metricConfigurations.map((mc) => ({
         id: mc.metric.id,
         name: mc.metric.name,
         weight: mc.weight * 100,
-      } ) );
-    } );
+      }));
+    });
 
-    const totalWeight = computed( () => metricsWithWeights().reduce( ( sum, m ) => sum + m.weight, 0 ) );
+    const totalWeight = computed(() => metricsWithWeights().reduce((sum, m) => sum + m.weight, 0));
 
     return {
       pi,
       piPeriod,
-      loading: computed( () => piService.loading() || projectsService.loading() ),
+      loading: computed(() => piService.loading() || projectsService.loading()),
       metricsWithWeights,
       totalWeight,
     };
-  } ),
-  withMethods( ( store ) => {
-    const piService = inject( PiService );
-    const projectsService = inject( ProjectsService );
-    const toast = inject( ToastService );
+  }),
+  withMethods((store) => {
+    const piService = inject(PiService);
+    const projectsService = inject(ProjectsService);
+    const toast = inject(ToastService);
 
-    const loadData = async ( id: string ): Promise<void> => {
+    const loadData = async (id: string): Promise<void> => {
       try {
-        const detailedPi = await piService.getById( id );
-        patchState( store, { detailedPi } );
+        const detailedPi = await piService.getById(id);
+        patchState(store, { detailedPi });
 
-        const [, allProjectsData, scoresData] = await Promise.all( [
-          projectsService.loadByPiPeriod( id ),
+        const [, allProjectsData, scoresData] = await Promise.all([
+          projectsService.loadByPiPeriod(id),
           projectsService.getAllProjects(),
-          piService.getProjectScores( id ),
-        ] );
+          piService.getProjectScores(id),
+        ]);
 
         const mappedScores: ProjectScore[] = scoresData.projectScores.map(
-          ( res: ProjectScoreResult ) => {
+          (res: ProjectScoreResult) => {
             const scores: Record<string, number | null> = {
               'Target Achievement': res.targetAchievement,
             };
-            scoresData.metricColumns.forEach( ( col, index ) => {
+            scoresData.metricColumns.forEach((col, index) => {
               const metricScore = res.metricScores[index];
               scores[col] = metricScore ? metricScore.achievedScore : 0;
-            } );
+            });
             return {
               id: res.project.id,
               projectName: res.project.name,
@@ -88,81 +87,81 @@ export const PiDetailStore = signalStore(
           },
         );
 
-        patchState( store, {
+        patchState(store, {
           metricColumns: scoresData.metricColumns,
           projectScores: mappedScores,
-          projects: projectsService.projects().map( ( p ) => ( {
+          projects: projectsService.projects().map((p) => ({
             id: p.id,
             name: p.name,
             type: p.projectType,
             bonusEligible: p.bonusEligibility,
-          } ) ),
-          allAvailableProjects: allProjectsData.map( ( p ) => ( {
+          })),
+          allAvailableProjects: allProjectsData.map((p) => ({
             id: p.id,
             name: p.name,
             type: p.projectType,
             bonusEligible: p.bonusEligibility,
-          } ) ),
-        } );
+          })),
+        });
 
-        if ( store.visibleMetricColumns().length === 0 ) {
-          patchState( store, {
+        if (store.visibleMetricColumns().length === 0) {
+          patchState(store, {
             visibleMetricColumns: [...scoresData.metricColumns, 'Target Achievement'],
-          } );
+          });
         }
       } catch {
-        toast.error( 'Failed to load PI details.' );
+        toast.error('Failed to load PI details.');
       }
     };
 
     return {
-      async load( id: string ): Promise<void> {
-        patchState( store, { piId: id } );
-        await loadData( id );
+      async load(id: string): Promise<void> {
+        patchState(store, { piId: id });
+        await loadData(id);
       },
-      setTab( tab: PiDetailTab ): void {
-        patchState( store, { activeTab: tab } );
+      setTab(tab: PiDetailTab): void {
+        patchState(store, { activeTab: tab });
       },
-      updateProjectBonusEligible( id: string, bonusEligible: string ): void {
-        patchState( store, ( state ) => ( {
-          projects: state.projects.map( ( p ) => ( p.id === id ? { ...p, bonusEligible } : p ) ),
-        } ) );
+      updateProjectBonusEligible(id: string, bonusEligible: string): void {
+        patchState(store, (state) => ({
+          projects: state.projects.map((p) => (p.id === id ? { ...p, bonusEligible } : p)),
+        }));
       },
-      openDeleteConfirm( id: string ): void {
-        patchState( store, { pendingDeleteProjectId: id } );
+      openDeleteConfirm(id: string): void {
+        patchState(store, { pendingDeleteProjectId: id });
       },
       cancelDelete(): void {
-        patchState( store, { pendingDeleteProjectId: null } );
+        patchState(store, { pendingDeleteProjectId: null });
       },
       async removeProject(): Promise<void> {
         const piId = store.piId();
         const projectId = store.pendingDeleteProjectId();
-        if ( !piId || !projectId ) return;
+        if (!piId || !projectId) return;
 
         try {
-          await piService.unassignProjects( piId, [projectId] );
-          patchState( store, ( state ) => ( {
-            projects: state.projects.filter( ( p ) => p.id !== projectId ),
-            projectScores: state.projectScores.filter( ( ps ) => ps.id !== projectId ),
+          await piService.unassignProjects(piId, [projectId]);
+          patchState(store, (state) => ({
+            projects: state.projects.filter((p) => p.id !== projectId),
+            projectScores: state.projectScores.filter((ps) => ps.id !== projectId),
             pendingDeleteProjectId: null,
-          } ) );
-          toast.success( 'Project removed from PI successfully.' );
+          }));
+          toast.success('Project removed from PI successfully.');
         } catch {
-          patchState( store, { pendingDeleteProjectId: null } );
-          toast.error( 'Failed to remove project from PI.' );
+          patchState(store, { pendingDeleteProjectId: null });
+          toast.error('Failed to remove project from PI.');
         }
       },
-      async assignProjects( projectIds: string[] ): Promise<void> {
+      async assignProjects(projectIds: string[]): Promise<void> {
         const piId = store.piId();
-        if ( !piId ) return;
+        if (!piId) return;
 
         try {
-          await piService.assignProjects( piId, projectIds );
-          toast.success( 'Projects assigned to PI successfully.' );
+          await piService.assignProjects(piId, projectIds);
+          toast.success('Projects assigned to PI successfully.');
           // Reload to get updated projects and scores
-          await loadData( piId );
+          await loadData(piId);
         } catch {
-          toast.error( 'Failed to assign projects to PI.' );
+          toast.error('Failed to assign projects to PI.');
         }
       },
       async addPiObjectiveScore(
@@ -171,17 +170,17 @@ export const PiDetailStore = signalStore(
         achievementScore: number,
       ): Promise<void> {
         try {
-          await piService.addPiObjectiveScore( projectId, businessValue, achievementScore );
-          toast.success( 'PI objective score added successfully.' );
+          await piService.addPiObjectiveScore(projectId, businessValue, achievementScore);
+          toast.success('PI objective score added successfully.');
           const piId = store.piId();
-          if ( piId ) await loadData( piId );
+          if (piId) await loadData(piId);
         } catch {
-          toast.error( 'Failed to add PI objective score.' );
+          toast.error('Failed to add PI objective score.');
         }
       },
-      setVisibleColumns( columns: string[] ): void {
-        patchState( store, { visibleMetricColumns: columns } );
+      setVisibleColumns(columns: string[]): void {
+        patchState(store, { visibleMetricColumns: columns });
       },
     };
-  } ),
+  }),
 );
