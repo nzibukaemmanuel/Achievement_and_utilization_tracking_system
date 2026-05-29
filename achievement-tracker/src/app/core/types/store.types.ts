@@ -1,4 +1,18 @@
 import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
+import type { PiProject, ProjectScore } from '@core/types/project.types';
+
+export type PiDetailTab = 'overview' | 'projects' | 'project-scores';
+
+export type PiDetailState = {
+  piId: string | null;
+  activeTab: PiDetailTab;
+  projects: PiProject[];
+  allAvailableProjects: PiProject[];
+  projectScores: ProjectScore[];
+  metricColumns: string[];
+  visibleMetricColumns: string[];
+};
+
 export type PiState = {
   searchQuery: string;
   statusFilter: string;

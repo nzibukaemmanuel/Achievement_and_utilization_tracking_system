@@ -61,11 +61,14 @@ export const GET_PROJECTS = gql<GetProjectsResponse, ProjectPageInput>`
     projects(input: $input) {
       content {
         id
+        externalId
         name
         clientName
         type
         bonusEligibility
         status
+        createdAt
+        updatedAt
       }
       meta {
         totalElements

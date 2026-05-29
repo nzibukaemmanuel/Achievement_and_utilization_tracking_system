@@ -31,9 +31,28 @@ export const routes: Routes = [
       },
       {
         path: 'pi',
-        title: 'PI – AUTS',
-        loadComponent: () =>
-          import('@features/pi/pages/pi-page.component').then((m) => m.PiPageComponent),
+        children: [
+          {
+            path: '',
+            title: 'PI – AUTS',
+            loadComponent: () =>
+              import('@pages/pi/pi-list.component').then((m) => m.PiListComponent),
+          },
+          {
+            path: ':id/objective-scores',
+            title: 'PI Objective Scores – AUTS',
+            loadComponent: () =>
+              import('@pages/pi/objective-scores/pi-objective-scores-page.component').then(
+                (m) => m.PiObjectiveScoresPageComponent,
+              ),
+          },
+          {
+            path: ':id',
+            title: 'PI Details – AUTS',
+            loadComponent: () =>
+              import('@pages/pi/pi-detail.component').then((m) => m.PiDetailComponent),
+          },
+        ],
       },
       {
         path: 'bonus-calculator',

@@ -1,9 +1,16 @@
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withMethods,
+  withState,
+  withHooks,
+} from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers } from '@shared/utils/pagination.utils';
+import { buildPageNumbers, PAGE_SIZE } from '@shared/utils/pagination.utils';
 import type { Pi, CreatePiInput } from '@core/types/pi.types';
 import { PiState } from '@core/types/store.types';
 
@@ -19,8 +26,18 @@ export const PiStore = signalStore(
     const piService = inject(PiService);
     const frameworksService = inject(ScoringFrameworksService);
 
-    const meta = computed(() => piService.meta());
-    const totalPages = computed(() => Math.max(1, meta().totalPages));
+    const filteredPis = computed(() => {
+      const query = store.searchQuery().toLowerCase();
+      const status = store.statusFilter();
+      return piService
+        .piPeriods()
+        .filter(
+          (pi) =>
+            (!query || pi.code.toLowerCase().includes(query)) && (!status || pi.status === status),
+        );
+    });
+
+    const totalPages = computed(() => Math.max(1, Math.ceil(filteredPis().length / PAGE_SIZE)));
 
     return {
       piPeriods: computed(() => piService.piPeriods()),
@@ -28,47 +45,46 @@ export const PiStore = signalStore(
       frameworkOptions: computed(() =>
         frameworksService.frameworks().map((f) => ({ value: f.id, label: f.name })),
       ),
+      filteredPis,
+      totalElements: computed(() => filteredPis().length),
       totalPages,
-      totalElements: computed(() => meta().totalElements),
+      paginatedPis: computed(() => {
+        const page = store.currentPage();
+        const start = (page - 1) * PAGE_SIZE;
+        return filteredPis().slice(start, start + PAGE_SIZE);
+      }),
+      pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, filteredPis().length)),
       pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
     };
   }),
   withMethods((store) => {
     const piService = inject(PiService);
     const toast = inject(ToastService);
-    piService.load();
-
-    const reload = () =>
-      piService.load({
-        name: store.searchQuery(),
-        status: store.statusFilter(),
-        page: store.currentPage(),
-      });
 
     return {
       setSearchQuery(query: string): void {
-        patchState(store, { searchQuery: query });
+        patchState(store, { searchQuery: query, currentPage: 1 });
       },
       async search(query: string): Promise<void> {
         patchState(store, { searchQuery: query, currentPage: 1 });
-        await reload();
+        await piService.load({ name: query, status: store.statusFilter() || undefined });
       },
       async filterByStatus(value: string): Promise<void> {
         patchState(store, { statusFilter: value, currentPage: 1 });
-        await reload();
+        await piService.load({
+          status: value || undefined,
+          name: store.searchQuery() || undefined,
+        });
       },
-      async goToPage(n: number): Promise<void> {
+      goToPage(n: number): void {
         patchState(store, { currentPage: n });
-        await reload();
       },
       async nextPage(): Promise<void> {
         const max = store.totalPages();
         patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
-        await reload();
       },
-      async prevPage(): Promise<void> {
+      prevPage(): void {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
-        await reload();
       },
       openCreateModal(): void {
         patchState(store, { showCreateModal: true });
@@ -87,7 +103,6 @@ export const PiStore = signalStore(
         try {
           await piService.create(input);
           toast.success('PI created successfully');
-          await reload();
         } catch {
           toast.error('PI creation failed');
         }
@@ -96,7 +111,6 @@ export const PiStore = signalStore(
         try {
           await piService.activate(pi.id);
           toast.success(`${pi.code} activated successfully.`);
-          await reload();
         } catch {
           toast.error(`Failed to activate ${pi.code}.`);
         }
@@ -105,16 +119,24 @@ export const PiStore = signalStore(
         try {
           await piService.deactivate(pi.id);
           toast.success(`${pi.code} deactivated successfully.`);
-          await reload();
         } catch {
           toast.error(`Failed to deactivate ${pi.code}.`);
         }
       },
       async deletePi(pi: Pi): Promise<void> {
-        await piService.delete(pi.id);
-        toast.success(`${pi.code} deleted successfully.`);
-        await reload();
+        try {
+          await piService.delete(pi.id);
+          toast.success(`${pi.code} deleted successfully.`);
+        } catch {
+          toast.error(`Failed to delete ${pi.code}.`);
+        }
       },
     };
+  }),
+  withHooks({
+    onInit() {
+      const piService = inject(PiService);
+      void piService.load();
+    },
   }),
 );
