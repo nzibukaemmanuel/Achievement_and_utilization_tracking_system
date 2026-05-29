@@ -22,8 +22,7 @@ import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@shared/types/table.types';
 import { PROJECT_SCORE_METRICS, TABS } from '@core/data/pi.data';
 import { AddProjectToPiModalComponent } from './add-project-to-pi-modal/add-project-to-pi-modal.component';
-
-type Metric = { id: string; name: string; weight: number };
+import { Metric } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',
