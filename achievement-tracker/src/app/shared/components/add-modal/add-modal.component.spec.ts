@@ -127,16 +127,16 @@ describe('AddModalComponent', () => {
     });
   });
 
-  describe('isValid computed', () => {
+  describe('canConfirm computed', () => {
     it('is false when error is non-null', () => {
       const fixture = create();
-      expect(fixture.componentInstance['isValid']()).toBe(false);
+      expect(fixture.componentInstance['canConfirm']()).toBe(false);
     });
 
     it('is true when error is null', () => {
       const fixture = create();
       fixture.componentInstance['value'].set('Quality');
-      expect(fixture.componentInstance['isValid']()).toBe(true);
+      expect(fixture.componentInstance['canConfirm']()).toBe(true);
     });
   });
 

@@ -39,6 +39,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly emptyMessage = input<string>('');
   /** When provided, renders an extra footer row. Each string maps to a column cell; empty string = blank cell. */
   public readonly footerCells = input<readonly string[] | null>(null);
+  /** When true, wraps the table in overflow-x-auto and sizes columns from their colWidth instead of filling the container. */
+  public readonly scrollable = input<boolean>(false);
 
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
@@ -47,6 +49,16 @@ export class TableComponent<T extends { id: string }> {
   public readonly rowClick = output<T>();
 
   protected readonly menuPosition = signal<{ top: number; left: number }>({ top: 0, left: 0 });
+
+  protected columnHeaderFirst(header: string): string {
+    const parts = header.split(' ');
+    return parts.slice(0, Math.ceil(parts.length / 2)).join(' ');
+  }
+
+  protected columnHeaderSecond(header: string): string {
+    const parts = header.split(' ');
+    return parts.slice(Math.ceil(parts.length / 2)).join(' ');
+  }
 
   protected trackById(_index: number, item: T): string {
     return item.id;
@@ -87,7 +99,7 @@ export class TableComponent<T extends { id: string }> {
     return col.cell(item);
   }
 
-  /** Returns the TemplateRef for a template column, or null for text/icon-text columns. */
+  /** Returns the TemplateRef for a template column, or null for other kinds. */
   protected getTemplateRef(col: TableColumn<T>): TemplateRef<{ $implicit: T }> | null {
     return col.kind === 'template' ? col.templateRef : null;
   }
