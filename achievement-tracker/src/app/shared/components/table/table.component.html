@@ -25,8 +25,6 @@
               scope="col"
               class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
               [class.leading-tight]="col.splitHeader"
-              [class.rounded-tl-lg]="first && !statusConfig() && !rowActions().length"
-              [class.rounded-tr-lg]="last && !statusConfig() && !rowActions().length"
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
             >
@@ -54,7 +52,7 @@
           @if (rowActions().length) {
             <th
               scope="col"
-              class="rounded-tr-lg px-4 py-4 text-left font-poppins text-base font-medium leading-tight text-brandDarkBlue-400"
+              class="px-4 py-4 text-left font-poppins text-base font-medium leading-tight text-brandDarkBlue-400"
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
             >

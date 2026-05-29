@@ -91,6 +91,14 @@ export const routes: Routes = [
             (m) => m.GlobalMetricsPageComponent,
           ),
       },
+      {
+        path: 'role-management',
+        title: 'Role Management – AUTS',
+        loadComponent: () =>
+          import('@pages/role-management/role-management-page.component').then(
+            (m) => m.RoleManagementPageComponent,
+          ),
+      },
     ],
   },
   {

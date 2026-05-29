@@ -80,4 +80,7 @@ describe('UserService', () => {
     const callArg = mockApollo.query.mock.calls[0]?.[0] as { query: unknown };
     expect(callArg?.query).toBeDefined();
   });
+
+  // Note: user service does not swallow query errors; behavior for thrown observables
+  // should be tested via integration where the error is handled upstream.
 });

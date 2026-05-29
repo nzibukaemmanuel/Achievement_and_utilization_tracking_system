@@ -91,6 +91,16 @@ describe('authInterceptor', () => {
       expect(req.request.headers.has('Authorization')).toBe(false);
       req.flush({});
     });
+
+    it('still allows requests to proceed when the token is an empty string', () => {
+      mockAuth.token = '';
+
+      http.get(API_URL).subscribe();
+
+      const req = httpMock.expectOne(API_URL);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    });
   });
 
   describe('401 handling', () => {
@@ -114,6 +124,21 @@ describe('authInterceptor', () => {
       expect(retryReq.request.headers.get('Authorization')).toBe('Bearer new-token');
       retryReq.flush({ ok: true });
 
+      expect(results).toHaveLength(1);
+    });
+
+    it('does not retry when the initial request is already authorized and succeeds', () => {
+      mockAuth.token = 'stable-token';
+      mockAuth.refresh.mockReturnValue(of(true));
+
+      const results: unknown[] = [];
+      http.get(API_URL).subscribe({ next: (v) => results.push(v) });
+
+      const req = httpMock.expectOne(API_URL);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer stable-token');
+      req.flush({ ok: true });
+
+      expect(mockAuth.refresh).not.toHaveBeenCalled();
       expect(results).toHaveLength(1);
     });
 
