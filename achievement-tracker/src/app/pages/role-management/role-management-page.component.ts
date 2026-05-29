@@ -1,13 +1,13 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
-  OnInit,
   computed,
-  inject,
+  effect,
   signal,
   TemplateRef,
-  ViewChild,
+  viewChild,
+  inject,
+  OnInit,
 } from '@angular/core';
 import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -41,13 +41,11 @@ import { RoleManagementStore } from '@store/role-management.store';
   templateUrl: './role-management-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleManagementPageComponent implements OnInit, AfterViewInit {
-  @ViewChild('userCell', { static: false }) protected userCellTemplate!: TemplateRef<{
-    $implicit: RoleAssignment;
-  }>;
-  @ViewChild('actionCell', { static: false }) protected actionCellTemplate!: TemplateRef<{
-    $implicit: RoleAssignment;
-  }>;
+export class RoleManagementPageComponent implements OnInit {
+  protected readonly userCellTemplate =
+    viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('userCell');
+  protected readonly actionCellTemplate =
+    viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('actionCell');
 
   private readonly store = inject(RoleManagementStore);
 
@@ -106,10 +104,12 @@ export class RoleManagementPageComponent implements OnInit, AfterViewInit {
     void this.store.load();
   }
 
-  public ngAfterViewInit(): void {
-    this.tableColumns.set(
-      createRoleManagementColumns(this.userCellTemplate, this.actionCellTemplate),
-    );
+  constructor() {
+    effect(() => {
+      this.tableColumns.set(
+        createRoleManagementColumns(this.userCellTemplate(), this.actionCellTemplate()),
+      );
+    });
   }
 
   protected onSearchChange(value: string): void {
