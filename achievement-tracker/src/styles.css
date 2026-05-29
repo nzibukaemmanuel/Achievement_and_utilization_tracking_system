@@ -66,6 +66,8 @@
 
   --color-signInOverlay: #156090;
 
+  --grid-template-columns-main-layout: minmax(0, 1fr) minmax(0, 1fr) 93px;
+
   --color-brandOrange-50: #ffefe6;
   --color-brandOrange-100: #ffccb0;
   --color-brandOrange-200: #ffb38a;

@@ -39,6 +39,14 @@ export const routes: Routes = [
               import('@pages/pi/pi-list.component').then((m) => m.PiListComponent),
           },
           {
+            path: ':id/objective-scores',
+            title: 'PI Objective Scores – AUTS',
+            loadComponent: () =>
+              import('@pages/pi/objective-scores/pi-objective-scores-page.component').then(
+                (m) => m.PiObjectiveScoresPageComponent,
+              ),
+          },
+          {
             path: ':id',
             title: 'PI Details – AUTS',
             loadComponent: () =>
