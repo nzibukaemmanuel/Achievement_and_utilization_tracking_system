@@ -6,11 +6,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import type { PiDetailState, PiDetailTab } from '@core/types/store.types';
 import type { Pi, ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
-
-const shortMonth = (iso: string): string => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { month: 'short' });
-};
+import { shortMonth } from '@core/data/date.data';
 
 type PiDetailStateExtended = PiDetailState & {
   detailedPi: Pi | null;

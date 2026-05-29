@@ -6,8 +6,8 @@ import type {
   GetScoringFrameworksResponse,
   GetScoringFrameworksVars,
   GetScoringFrameworkResponse,
-  GetScoringFrameworkVars,
 } from '@core/types/configuration.types';
+import { GqlWithId } from '@core/types/gql-page.types';
 
 export const GET_ALL_PERFORMANCE_METRICS = gql<GetAllPerformanceMetricsResponse, undefined>`
   query GetAllPerformanceMetrics {
@@ -68,7 +68,7 @@ export const GET_SCORING_FRAMEWORKS = gql<GetScoringFrameworksResponse, GetScori
   }
 `;
 
-export const GET_SCORING_FRAMEWORK = gql<GetScoringFrameworkResponse, GetScoringFrameworkVars>`
+export const GET_SCORING_FRAMEWORK = gql<GetScoringFrameworkResponse, GqlWithId>`
   query GetScoringFramework($id: ID!) {
     scoringFramework(id: $id) {
       id

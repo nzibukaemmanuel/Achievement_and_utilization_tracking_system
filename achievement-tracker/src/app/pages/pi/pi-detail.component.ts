@@ -24,14 +24,8 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@shared/types/table.types';
-
-type Metric = { id: string; name: string; weight: number };
-
-const TABS: readonly { value: PiDetailTab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'projects', label: 'Projects' },
-  { value: 'project-scores', label: 'Project Scores' },
-];
+import { PROJECT_SCORE_METRICS, TABS } from '@core/data/pi.data';
+import { Metric } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',
