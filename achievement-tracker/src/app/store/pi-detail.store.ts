@@ -3,11 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { PiService } from '@core/services/pi/pi.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import type { PiDetailState, PiDetailTab } from '@core/types/store.types';
-
-const shortMonth = (iso: string): string => {
-  const [y, m, d] = iso.split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString('en-GB', { month: 'short' });
-};
+import { shortMonth } from '@core/data/date.data';
 
 export const PiDetailStore = signalStore(
   withState<PiDetailState>({

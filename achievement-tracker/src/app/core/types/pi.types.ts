@@ -1,5 +1,6 @@
 import { GqlPage, PageInput } from './gql-page.types';
 
+export type Metric = { id: string; name: string; weight: number };
 export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPLETED' | 'FINALIZED';
 export type ProjectScoresInput = {
   stakeholderSatisfaction: number;
