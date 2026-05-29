@@ -86,25 +86,12 @@ export type UpdateScoringFrameworkVars = {
   id: string;
   input: { name?: string; isActive?: boolean };
 };
-
-export type DeleteScoringFrameworkVars = {
-  id: string;
-};
-
 // Single scoring framework query
 export type GetScoringFrameworkResponse = {
   scoringFramework: GqlScoringFramework;
 };
 
-export type GetScoringFrameworkVars = {
-  id: string;
-};
-
 // Activate scoring framework mutation
 export type ActivateScoringFrameworkResponse = {
   activateScoringFramework: GqlScoringFramework;
-};
-
-export type ActivateScoringFrameworkVars = {
-  id: string;
 };
