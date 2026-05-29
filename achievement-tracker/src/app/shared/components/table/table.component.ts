@@ -49,9 +49,9 @@ export class TableComponent<T extends { id: string }> {
   protected getStatusClasses(item: T): string {
     const config = this.statusConfig();
     if (!config) return '';
-    return config.value(item) === config.activeValue
-      ? config.activeClasses
-      : config.inactiveClasses;
+    const label = config.value(item);
+    if (config.classesMap) return config.classesMap[label] ?? config.inactiveClasses;
+    return label === config.activeValue ? config.activeClasses : config.inactiveClasses;
   }
 
   protected visibleActions(item: T): readonly TableRowAction<T>[] {
