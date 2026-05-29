@@ -7,33 +7,12 @@ import { TableComponent } from '@shared/components/table/table.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
-import { FilterOption } from '@shared/types/filter-option';
 import { PAGE_SIZE } from '@shared/utils/pagination.utils';
 import { CreatePiModalComponent } from '@pi/components/create-pi-modal/create-pi-modal.component';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
-
-const PI_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Active',
-  UPCOMING: 'Deactivated',
-  COMPLETED: 'Deactivated',
-  FINALIZED: 'Deactivated',
-};
-
-const STATUS_OPTIONS: FilterOption[] = [
-  { value: '', label: 'All' },
-  { value: 'ACTIVE', label: 'Active' },
-  { value: 'UPCOMING', label: 'Deactivated' },
-];
-
-const formatStartDate = (iso: string): string => {
-  const [year, month, day] = iso.split('-').map(Number);
-  return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-};
+import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
+import { formatStartDate } from '@core/data/date.data';
 
 @Component({
   selector: 'auts-pi-list',
