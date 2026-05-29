@@ -13,6 +13,7 @@ import type {
   GetProjectsResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
+  Project as GqlProject,
 } from '@core/types/resource.types';
 import { usePagination } from '@shared/utils/pagination.utils';
 
@@ -67,6 +68,49 @@ export class ProjectsService {
       this.toast.error('Failed to load projects.');
     } finally {
       this._loading.set(false);
+    }
+  }
+
+  public async loadByPiPeriod(piPeriodId: string): Promise<void> {
+    this._loading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+              filter: { periodId: piPeriodId },
+            },
+          },
+        }),
+      );
+      if (!result.data) return;
+      this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
+    } catch {
+      this.toast.error('Failed to load projects for this PI.');
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
+  public async getAllProjects(): Promise<Project[]> {
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+            },
+          },
+        }),
+      );
+      if (!result.data) return [];
+      return result.data.projects.content.map((p) => this.mapProject(p));
+    } catch {
+      this.toast.error('Failed to fetch projects.');
+      return [];
     }
   }
 
@@ -134,19 +178,13 @@ export class ProjectsService {
     }
   }
 
-  private mapProject(p: {
-    id: string;
-    name: string;
-    clientName: string | null;
-    type: string | null;
-    bonusEligibility: string | null;
-    status: string | null;
-  }): Project {
+  private mapProject(p: GqlProject): Project {
+    const mappedType = p.type?.toUpperCase() === 'CLIENT' ? 'Client' : 'Internal';
     return {
       id: p.id,
       name: p.name,
       clientName: p.clientName ?? undefined,
-      projectType: p.type === 'Client' ? 'Client' : 'Internal',
+      projectType: mappedType,
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
