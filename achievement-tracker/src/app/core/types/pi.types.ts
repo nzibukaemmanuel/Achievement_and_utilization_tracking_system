@@ -158,18 +158,28 @@ export type AddPiObjectiveScoreVars = {
   achievementScore: number;
 };
 
+export type ProjectMetricScoreInput = {
+  metricId: string;
+  achievedScore: number;
+};
+
 export type SubmitProjectMetricScoresResponse = {
-  submitProjectMetricScores: {
+  submitProjectMetricScores: Array<{
     id: string;
     achievedScore: number;
-  };
+    submittedAt: string;
+    metric: { id: string; name: string };
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+  }>;
 };
 
 export type SubmitProjectMetricScoresVars = {
   periodId: string;
-  projectId: string;
-  metricId: string;
-  achievedScore: number;
+  input: {
+    projectId: string;
+    scores: ProjectMetricScoreInput[];
+  };
 };
 
 export type PiObjectiveInput = {

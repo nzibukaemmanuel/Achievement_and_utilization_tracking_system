@@ -116,18 +116,22 @@ export const SUBMIT_PROJECT_METRIC_SCORES = gql<
   SubmitProjectMetricScoresResponse,
   SubmitProjectMetricScoresVars
 >`
-  mutation SubmitProjectMetricScores(
-    $periodId: ID!
-    $projectId: ID!
-    $metricId: ID!
-    $achievedScore: Float!
-  ) {
-    submitProjectMetricScores(
-      periodId: $periodId
-      input: { projectId: $projectId, scores: { metricId: $metricId, achievedScore: $achievedScore } }
-    ) {
+  mutation SubmitProjectMetricScores($periodId: ID!, $input: SubmitProjectScoresInput!) {
+    submitProjectMetricScores(periodId: $periodId, input: $input) {
       id
       achievedScore
+      submittedAt
+      metric {
+        id
+        name
+      }
+      project {
+        id
+        name
+      }
+      piPeriod {
+        id
+      }
     }
   }
 `;

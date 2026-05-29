@@ -63,7 +63,7 @@ export class PiDetailComponent implements OnInit {
   protected readonly showManageColumns = signal(false);
   protected readonly draftMetricColumns = signal<string[]>([]);
   protected readonly metricScoresMap = signal<Record<string, number | undefined>>({});
-  protected readonly piObjectiveScore = signal(100);
+  protected readonly piObjectivesScore = signal<number | null>(null);
   protected readonly selectedProjectIds = signal<Set<string>>(new Set());
   protected readonly selectedProjectId = signal<string | null>(null);
   protected readonly addProjectDropdownOpen = signal(false);
@@ -194,7 +194,7 @@ export class PiDetailComponent implements OnInit {
         newScores[m.id] = scoreRow.scores[m.name] ?? 0;
       });
       this.metricScoresMap.set(newScores);
-      this.piObjectiveScore.set(scoreRow.scores['Target Achievement'] ?? 100);
+      this.piObjectivesScore.set(scoreRow.scores['PI Objectives'] ?? null);
     } else {
       this.resetProjectScoresForm();
     }
@@ -205,23 +205,17 @@ export class PiDetailComponent implements OnInit {
     const piId = this.route.snapshot.paramMap.get('id');
 
     if (projectId && piId) {
-      const metrics = this.store.metricsWithWeights();
-      const scores = this.metricScoresMap();
+      const scoresMap = this.metricScoresMap();
+      const scores = this.store
+        .metricsWithWeights()
+        .filter((m) => m.name !== 'PI Objectives')
+        .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 }));
 
       try {
-        for (const metric of metrics) {
-          const value = scores[metric.id] ?? 0;
-          await this.piService.submitProjectMetricScores(piId, projectId, metric.id, value);
-        }
-
-        // Also add PI Objective score sequentially
-        // Note: The mutation expects businessValue and achievementScore.
-        // Clarification needed: mapping businessValue to what? Using 100 as placeholder.
-        await this.store.addPiObjectiveScore(projectId, 100, this.piObjectiveScore());
-
+        await this.piService.submitProjectMetricScores(piId, projectId, scores);
         this.store.load(piId);
       } catch {
-        // Error handling is likely in the service
+        // Error handling is in the service
       }
     }
     this.closeAddScoresModal();
@@ -235,10 +229,6 @@ export class PiDetailComponent implements OnInit {
   protected onScoreInput(metricId: string, raw: string): void {
     const value = this.parseScore(raw);
     this.metricScoresMap.update((map) => ({ ...map, [metricId]: value }));
-  }
-
-  protected onPiObjectiveInput(raw: string): void {
-    this.piObjectiveScore.set(this.parseScore(raw));
   }
 
   protected get selectedProjectCount(): number {
@@ -289,7 +279,7 @@ export class PiDetailComponent implements OnInit {
 
   private resetProjectScoresForm(): void {
     this.metricScoresMap.set({});
-    this.piObjectiveScore.set(100);
+    this.piObjectivesScore.set(null);
   }
 
   protected applyColumns(columns: string[]): void {

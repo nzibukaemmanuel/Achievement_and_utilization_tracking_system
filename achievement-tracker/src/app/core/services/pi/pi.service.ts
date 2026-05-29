@@ -14,6 +14,7 @@ import type {
   UnassignProjectsFromPiPeriodResponse,
   AssignProjectsToPiPeriodResponse,
   AddPiObjectiveScoreResponse,
+  ProjectMetricScoreInput,
   SubmitProjectMetricScoresResponse,
   SubmitProjectPiObjectiveScoresResponse,
   SubmitProjectPiObjectiveScoresVars,
@@ -211,13 +212,12 @@ export class PiService {
   public async submitProjectMetricScores(
     periodId: string,
     projectId: string,
-    metricId: string,
-    achievedScore: number,
+    scores: ProjectMetricScoreInput[],
   ): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<SubmitProjectMetricScoresResponse, SubmitProjectMetricScoresVars>({
         mutation: SUBMIT_PROJECT_METRIC_SCORES,
-        variables: { periodId, projectId, metricId, achievedScore },
+        variables: { periodId, input: { projectId, scores } },
       }),
     );
   }
