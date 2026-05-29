@@ -1,63 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
+import { DEFAULT_COLUMNS, DEFAULT_FRAMEWORKS } from '@core/data/project.data';
+import { FrameworkColumn, ScoringFramework } from '@core/types/project.types';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
-
-type FrameworkColumn = {
-  id: string;
-  name: string;
-  visible: boolean;
-};
-
-type ScoringFramework = {
-  id: string;
-  name: string;
-  weights: Record<string, string>;
-};
-
-const DEFAULT_COLUMNS: FrameworkColumn[] = [
-  { id: 'delivery', name: 'Delivery', visible: true },
-  { id: 'quality', name: 'Quality', visible: true },
-  { id: 'governance', name: 'Governance', visible: true },
-  { id: 'risk', name: 'Risk', visible: false },
-  { id: 'customer', name: 'Customer Impact', visible: false },
-];
-
-const DEFAULT_FRAMEWORKS: ScoringFramework[] = [
-  {
-    id: '1',
-    name: 'Platform Delivery',
-    weights: {
-      delivery: '35%',
-      quality: '25%',
-      governance: '20%',
-      risk: '10%',
-      customer: '10%',
-    },
-  },
-  {
-    id: '2',
-    name: 'Customer Growth',
-    weights: {
-      delivery: '20%',
-      quality: '15%',
-      governance: '15%',
-      risk: '20%',
-      customer: '30%',
-    },
-  },
-  {
-    id: '3',
-    name: 'Operational Excellence',
-    weights: {
-      delivery: '25%',
-      quality: '30%',
-      governance: '25%',
-      risk: '10%',
-      customer: '10%',
-    },
-  },
-];
-
 @Component({
   selector: 'auts-projects-page',
   imports: [EmptyStateComponent, IconComponent],

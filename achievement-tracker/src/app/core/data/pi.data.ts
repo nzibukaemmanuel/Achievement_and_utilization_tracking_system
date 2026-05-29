@@ -1,0 +1,34 @@
+import { ProjectScoreMetric } from '@core/types/pi.types';
+import { PiDetailTab } from '@core/types/store.types';
+import { FilterOption } from '@shared/types/filter-option';
+
+export const PI_STATUS_LABELS: Record<string, string> = {
+  ACTIVE: 'Active',
+  UPCOMING: 'Upcoming',
+  COMPLETED: 'Completed',
+  FINALIZED: 'Finalized',
+};
+
+export const STATUS_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'UPCOMING', label: 'Upcoming' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'FINALIZED', label: 'Finalized' },
+];
+
+export const TABS: readonly { value: PiDetailTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'projects', label: 'Projects' },
+  { value: 'project-scores', label: 'Project Scores' },
+];
+
+export const PROJECT_SCORE_METRICS: readonly ProjectScoreMetric[] = [
+  { id: 'pi-objectives', name: 'PI Objectives' },
+  { id: 'operational-stability', name: 'Operational Stability' },
+  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
+  { id: 'sonarqube', name: 'SonarQube' },
+  { id: 'security-rating', name: 'Security Rating' },
+  { id: 'ai-usage', name: 'AI Usage' },
+  { id: 'target-achievement', name: 'Target Achievement' },
+];
