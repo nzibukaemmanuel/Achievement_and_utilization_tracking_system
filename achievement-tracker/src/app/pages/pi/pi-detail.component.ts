@@ -16,30 +16,14 @@ import { DropdownMenuComponent } from '@shared/components/dropdown-menu/dropdown
 import { CardComponent } from '@shared/components/card/card.component';
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
 import { AddProjectScoresModalComponent } from '@pages/pi/add-project-scores-modal/add-project-scores-modal.component';
-import { AddProjectToPiModalComponent } from '@pages/pi/add-project-to-pi-modal/add-project-to-pi-modal.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@shared/types/table.types';
+import { PROJECT_SCORE_METRICS, TABS } from '@core/data/pi.data';
+import { AddProjectToPiModalComponent } from './add-project-to-pi-modal/add-project-to-pi-modal.component';
 
 type Metric = { id: string; name: string; weight: number };
-type ProjectScoreMetric = { id: string; name: string };
-
-const PROJECT_SCORE_METRICS: readonly ProjectScoreMetric[] = [
-  { id: 'pi-objectives', name: 'PI Objectives' },
-  { id: 'operational-stability', name: 'Operational Stability' },
-  { id: 'stakeholder-satisfaction', name: 'Stakeholder Satisfaction' },
-  { id: 'sonarqube', name: 'SonarQube' },
-  { id: 'security-rating', name: 'Security Rating' },
-  { id: 'ai-usage', name: 'AI Usage' },
-  { id: 'target-achievement', name: 'Target Achievement' },
-];
-
-const TABS: readonly { value: PiDetailTab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'projects', label: 'Projects' },
-  { value: 'project-scores', label: 'Project Scores' },
-];
 
 @Component({
   selector: 'auts-pi-detail',
