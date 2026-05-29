@@ -1,19 +1,23 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  TemplateRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { ComingSoonComponent } from '@shared/components/coming-soon/coming-soon.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { TableComponent, TableColumn } from '@shared/components/table/table.component';
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
 import { AddProjectScoresModalComponent } from '@pages/pi/add-project-scores-modal/add-project-scores-modal.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import type { PiDetailTab } from '@core/types/store.types';
-
-const TABS: readonly { value: PiDetailTab; label: string }[] = [
-  { value: 'overview', label: 'Overview' },
-  { value: 'projects', label: 'Projects' },
-  { value: 'project-scores', label: 'Project Scores' },
-];
+import { TABS } from '@core/data/pi.data';
 
 @Component({
   selector: 'auts-pi-detail',
@@ -22,6 +26,7 @@ const TABS: readonly { value: PiDetailTab; label: string }[] = [
     ButtonComponent,
     ComingSoonComponent,
     IconComponent,
+    TableComponent,
     UploadProjectScoresModalComponent,
     AddProjectScoresModalComponent,
   ],
@@ -35,6 +40,20 @@ export class PiDetailComponent implements OnInit {
   protected readonly tabs = TABS;
   protected readonly showUploadModal = signal(false);
   protected readonly showAddScoresModal = signal(false);
+
+  private readonly weightTpl =
+    viewChild.required<TemplateRef<{ $implicit: { id: string; name: string; weight: number } }>>(
+      'weightTpl',
+    );
+
+  public readonly scoringColumns = (): readonly TableColumn<{
+    id: string;
+    name: string;
+    weight: number;
+  }>[] => [
+    { header: 'Performance Metrics', cell: (m) => m.name, colWidth: 'w-1/2' },
+    { kind: 'template', header: 'Weight', templateRef: this.weightTpl(), colWidth: 'w-1/2' },
+  ];
 
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';

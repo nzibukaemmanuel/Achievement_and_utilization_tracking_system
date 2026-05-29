@@ -97,59 +97,30 @@
       <div class="px-6 py-4">
         <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">Scoring Framework</h2>
       </div>
-      <table class="w-full table-fixed border-collapse">
-        <colgroup>
-          <col class="w-1/2" />
-          <col class="w-1/2" />
-        </colgroup>
-        <thead>
-          <tr>
-            <th
-              class="border-y border-brandDarkBlue-50 bg-brandDarkBlue-50 px-4 py-3.5 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-            >
-              Performance Metrics
-            </th>
-            <th
-              class="border-y border-brandDarkBlue-50 bg-brandDarkBlue-50 px-4 py-3.5 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-            >
-              Weight
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (metric of store.metricsWithWeights(); track metric.name) {
-            <tr class="h-20 border-t border-brandDarkBlue-50">
-              <td class="px-4 py-5 font-inter text-base text-brandDarkBlue">
-                {{ metric.name }}
-              </td>
-              <td class="px-4 py-5">
-                <div
-                  class="rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
-                >
-                  {{ metric.weight }}
-                </div>
-              </td>
-            </tr>
-          }
-          @if (store.metricsWithWeights().length === 0) {
-            <tr class="h-20 border-t border-brandDarkBlue-50">
-              <td
-                colspan="2"
-                class="px-4 py-5 text-center font-inter text-base text-brandDarkBlue-400"
-              >
-                No scoring framework associated with this PI.
-              </td>
-            </tr>
-          }
-          <tr class="border-t border-brandDarkBlue-50">
-            <td class="h-20 px-4 py-5"></td>
-            <td class="h-20 px-4 py-5 font-inter text-base text-brandDarkBlue">
-              Total weight: {{ store.totalWeight() }}
-            </td>
-          </tr>
-        </tbody>
-      </table>
+      <auts-table [items]="store.metricsWithWeights()" [columns]="scoringColumns()">
+        @if (store.metricsWithWeights().length === 0) {
+          <div
+            class="border-t border-brandDarkBlue-50 px-4 py-5 text-center font-inter text-base text-brandDarkBlue-400"
+          >
+            No scoring framework associated with this PI.
+          </div>
+        }
+        <div
+          class="border-t border-brandDarkBlue-50 flex h-20 items-center px-4 py-5 font-inter text-base text-brandDarkBlue"
+        >
+          <span class="w-1/2"></span>
+          <span class="w-1/2">Total weight: {{ store.totalWeight() }}</span>
+        </div>
+      </auts-table>
     </div>
+
+    <ng-template #weightTpl let-metric>
+      <div
+        class="rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
+      >
+        {{ metric.weight }}
+      </div>
+    </ng-template>
   }
 
   <!-- Projects tab -->

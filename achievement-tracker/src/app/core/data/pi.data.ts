@@ -1,3 +1,4 @@
+import { PiDetailTab } from '@core/types/store.types';
 import { FilterOption } from '@shared/types/filter-option';
 
 export const PI_STATUS_LABELS: Record<string, string> = {
@@ -13,4 +14,10 @@ export const STATUS_OPTIONS: FilterOption[] = [
   { value: 'UPCOMING', label: 'Upcoming' },
   { value: 'COMPLETED', label: 'Completed' },
   { value: 'FINALIZED', label: 'Finalized' },
+];
+
+export const TABS: readonly { value: PiDetailTab; label: string }[] = [
+  { value: 'overview', label: 'Overview' },
+  { value: 'projects', label: 'Projects' },
+  { value: 'project-scores', label: 'Project Scores' },
 ];

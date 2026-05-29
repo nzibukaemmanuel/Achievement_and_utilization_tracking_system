@@ -38,7 +38,7 @@ export const PiDetailStore = signalStore(
     const metricsWithWeights = computed(() => {
       const fw = framework();
       if (!fw) return [];
-      return Object.entries(fw.weights).map(([name, weight]) => ({ name, weight }));
+      return Object.entries(fw.weights).map(([name, weight]) => ({ id: name, name, weight }));
     });
 
     const totalWeight = computed(() => metricsWithWeights().reduce((sum, m) => sum + m.weight, 0));
