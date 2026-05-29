@@ -2,7 +2,9 @@ import {
   AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  OnInit,
   computed,
+  inject,
   signal,
   TemplateRef,
   ViewChild,
@@ -15,12 +17,14 @@ import { PaginationComponent } from '@shared/components/pagination/pagination.co
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { type RoleAssignment } from '@core/types/role-management.types';
+import type { UserRole } from '@core/types/user.types';
 import {
   formatRoleLabel,
   ROLE_MANAGEMENT_PAGE_SIZE,
   ROLE_OPTIONS,
   createRoleManagementColumns,
 } from '@core/data/role-management.data';
+import { RoleManagementStore } from '@store/role-management.store';
 
 @Component({
   selector: 'auts-role-management-page',
@@ -33,16 +37,19 @@ import {
     IconComponent,
     AddModalComponent,
   ],
+  providers: [RoleManagementStore],
   templateUrl: './role-management-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleManagementPageComponent implements AfterViewInit {
+export class RoleManagementPageComponent implements OnInit, AfterViewInit {
   @ViewChild('userCell', { static: false }) protected userCellTemplate!: TemplateRef<{
     $implicit: RoleAssignment;
   }>;
   @ViewChild('actionCell', { static: false }) protected actionCellTemplate!: TemplateRef<{
     $implicit: RoleAssignment;
   }>;
+
+  private readonly store = inject(RoleManagementStore);
 
   protected readonly searchTerm = signal('');
   protected readonly role = signal('');
@@ -52,14 +59,11 @@ export class RoleManagementPageComponent implements AfterViewInit {
   protected readonly pageSize = ROLE_MANAGEMENT_PAGE_SIZE;
   protected readonly totalItems = computed(() => this.filteredData().length);
 
-  protected readonly allData = signal<readonly RoleAssignment[]>([]);
-  protected lastEditedItem?: RoleAssignment | null = null;
-
   protected readonly filteredData = computed(() => {
     const search = this.searchTerm().toLowerCase();
     const selectedRole = this.role();
 
-    return this.allData().filter((item) => {
+    return this.store.users().filter((item) => {
       const matchesSearch =
         !search ||
         item.userName.toLowerCase().includes(search) ||
@@ -96,6 +100,11 @@ export class RoleManagementPageComponent implements AfterViewInit {
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
   protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
   protected readonly roleAssignmentSelectedRole = signal('');
+  protected lastEditedItem: RoleAssignment | null = null;
+
+  public ngOnInit(): void {
+    void this.store.load();
+  }
 
   public ngAfterViewInit(): void {
     this.tableColumns.set(
@@ -127,7 +136,7 @@ export class RoleManagementPageComponent implements AfterViewInit {
   }
 
   protected onEditRole(item: RoleAssignment): void {
-    this.roleAssignmentSelectedRole.set('');
+    this.roleAssignmentSelectedRole.set(item.role);
     this.editingRoleItem.set(item);
     this.lastEditedItem = item;
   }
@@ -137,19 +146,10 @@ export class RoleManagementPageComponent implements AfterViewInit {
     this.roleAssignmentSelectedRole.set('');
   }
 
-  protected onConfirmRoleChange(newRole: string): void {
+  protected async onConfirmRoleChange(newRole: string): Promise<void> {
     const currentItem = this.editingRoleItem();
-    if (!currentItem) return;
-
-    const updatedItem: RoleAssignment = {
-      ...currentItem,
-      role: newRole,
-    };
-
-    this.allData.update((items) =>
-      items.map((item) => (item.id === currentItem.id ? updatedItem : item)),
-    );
-    this.lastEditedItem = updatedItem;
+    if (!currentItem || !newRole) return;
+    await this.store.updateRole(currentItem.id, newRole as UserRole);
     this.onCloseRoleModal();
   }
 }

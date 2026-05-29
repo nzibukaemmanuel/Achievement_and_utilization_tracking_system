@@ -4,22 +4,22 @@ import type { RoleAssignment } from '@core/types/role-management.types';
 import type { TableColumn } from '@shared/components/table/table.component';
 
 export const ROLE_LABELS: Record<string, string> = {
-  admin: 'Admin',
-  coach: 'Delivery Coach',
-  manager: 'Manager',
-  hr: 'HR',
-  finance: 'Finance',
-  staffing: 'Staffing Team',
+  ADMIN: 'Admin',
+  DELIVERY_COACH: 'Delivery Coach',
+  STAFFING_TEAM: 'Staffing Team',
+  HR: 'HR',
+  FINANCE: 'Finance',
+  EMPLOYEE: 'Employee',
 };
 
 export const ROLE_OPTIONS: FilterOption[] = [
   { value: '', label: 'Role' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'coach', label: 'Delivery Coach' },
-  { value: 'manager', label: 'Manager' },
-  { value: 'hr', label: 'HR' },
-  { value: 'finance', label: 'Finance' },
-  { value: 'staffing', label: 'Staffing Team' },
+  { value: 'ADMIN', label: 'Admin' },
+  { value: 'DELIVERY_COACH', label: 'Delivery Coach' },
+  { value: 'STAFFING_TEAM', label: 'Staffing Team' },
+  { value: 'HR', label: 'HR' },
+  { value: 'FINANCE', label: 'Finance' },
+  { value: 'EMPLOYEE', label: 'Employee' },
 ];
 
 export const ROLE_MANAGEMENT_PAGE_SIZE = 10;
