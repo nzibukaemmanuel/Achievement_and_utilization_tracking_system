@@ -141,6 +141,37 @@ export type AssignProjectsToPiPeriodVars = {
   projectIds: string[];
 };
 
+export type AddPiObjectiveScoreResponse = {
+  addPiObjectiveScore: {
+    id: string;
+    businessValue: number;
+    achievementScore: number;
+    project: {
+      id: string;
+    };
+  };
+};
+
+export type AddPiObjectiveScoreVars = {
+  projectId: string;
+  businessValue: number;
+  achievementScore: number;
+};
+
+export type SubmitProjectMetricScoresResponse = {
+  submitProjectMetricScores: {
+    id: string;
+    achievedScore: number;
+  };
+};
+
+export type SubmitProjectMetricScoresVars = {
+  periodId: string;
+  projectId: string;
+  metricId: string;
+  achievedScore: number;
+};
+
 export type MetricScore = {
   metricId: string;
   achievedScore: number;

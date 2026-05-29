@@ -5,6 +5,7 @@ import { ButtonComponent } from '@shared/components/button/button.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { ToastService } from '@core/services/toast/toast.service';
+import { PiService } from '@core/services/pi/pi.service';
 
 type ObjectiveScoreRow = {
   id: string;
@@ -15,7 +16,7 @@ type ObjectiveScoreRow = {
 const createRow = (id: string): ObjectiveScoreRow => ({
   id,
   objectiveScore: '20%',
-  businessValue: '20%',
+  businessValue: '20',
 });
 
 @Component({
@@ -28,21 +29,21 @@ export class PiObjectiveScoresPageComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly piService = inject(PiService);
 
   protected readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
+  protected readonly projectId = this.route.snapshot.queryParamMap.get('projectId');
+
   protected readonly breadcrumbItems = computed(() => [
     { label: this.piId || 'Program Increments', routerLink: '/pi' },
     { label: 'PI Objective Scores' },
   ]);
   protected readonly rows = signal<ObjectiveScoreRow[]>([
     createRow('row-1'),
-    createRow('row-2'),
-    createRow('row-3'),
-    createRow('row-4'),
   ]);
   protected readonly pendingDeleteRowId = signal<string | null>(null);
 
-  private nextRowId = 5;
+  private nextRowId = 2;
 
   protected addRow(): void {
     this.rows.update((rows) => [...rows, createRow(`row-${this.nextRowId++}`)]);
@@ -76,7 +77,7 @@ export class PiObjectiveScoresPageComponent {
   ): void {
     this.rows.update((rows) =>
       rows.map((row) =>
-        row.id === rowId ? { ...row, [field]: this.normalizePercent(value) } : row,
+        row.id === rowId ? { ...row, [field]: field === 'objectiveScore' ? this.normalizePercent(value) : value } : row,
       ),
     );
   }
@@ -90,8 +91,29 @@ export class PiObjectiveScoresPageComponent {
     this.updateRow(rowId, field, target?.value ?? '');
   }
 
-  protected save(): void {
-    void this.router.navigate(['/pi', this.piId]);
+  protected async save(): Promise<void> {
+    const projectId = this.projectId;
+    if (!projectId) {
+      this.toast.error('No project selected.');
+      return;
+    }
+
+    try {
+      for (const row of this.rows()) {
+        const businessValue = Number(row.businessValue);
+        const achievementScore = Number(row.objectiveScore.replace('%', ''));
+        await this.piService.addPiObjectiveScore(
+          projectId,
+          isNaN(businessValue) ? 0 : businessValue,
+          isNaN(achievementScore) ? 0 : achievementScore,
+        );
+      }
+
+      this.toast.success('Objective scores saved successfully.');
+      void this.router.navigate(['/pi', this.piId]);
+    } catch {
+      this.toast.error('Failed to save objective scores.');
+    }
   }
 
   private normalizePercent(raw: string): string {

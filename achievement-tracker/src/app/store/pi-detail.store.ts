@@ -171,6 +171,16 @@ export const PiDetailStore = signalStore(
           toast.error('Failed to assign projects to PI.');
         }
       },
+      async addPiObjectiveScore(projectId: string, businessValue: number, achievementScore: number): Promise<void> {
+        try {
+          await piService.addPiObjectiveScore(projectId, businessValue, achievementScore);
+          toast.success('PI objective score added successfully.');
+          const piId = store.piId();
+          if (piId) await loadData(piId);
+        } catch {
+          toast.error('Failed to add PI objective score.');
+        }
+      },
       setVisibleColumns(columns: string[]): void {
         patchState(store, { visibleMetricColumns: columns });
       },

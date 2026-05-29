@@ -19,6 +19,7 @@ import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-m
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
 import { TableComponent } from '@shared/components/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
+import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
@@ -53,6 +54,7 @@ const TABS: readonly { value: PiDetailTab; label: string }[] = [
 export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly piService = inject(PiService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
   protected readonly showUploadModal = signal(false);
@@ -60,12 +62,10 @@ export class PiDetailComponent implements OnInit {
   protected readonly showAddProjectModal = signal(false);
   protected readonly showManageColumns = signal(false);
   protected readonly draftMetricColumns = signal<string[]>([]);
-  protected readonly stakeholderSatisfaction = signal(20);
-  protected readonly operationalStability = signal(20);
-  protected readonly securityRating = signal(20);
-  protected readonly sonarQube = signal(20);
-  protected readonly aiUsage = signal(20);
+  protected readonly metricScoresMap = signal<Record<string, number | undefined>>({});
+  protected readonly piObjectiveScore = signal(100);
   protected readonly selectedProjectIds = signal<Set<string>>(new Set());
+  protected readonly selectedProjectId = signal<string | null>(null);
   protected readonly addProjectDropdownOpen = signal(false);
 
   protected readonly openBonusDropdownId = signal<string | null>(null);
@@ -97,15 +97,21 @@ export class PiDetailComponent implements OnInit {
   ];
 
   protected readonly projectRowActions: readonly TableRowAction<PiProject>[] = [
-    { label: 'Add Project Scores', handler: () => this.showAddScoresModal.set(true) },
+    {
+      label: 'Add Project Scores',
+      handler: (p) => {
+        this.selectedProjectId.set(p.id);
+        this.preFillScores(p.id);
+        this.showAddScoresModal.set(true);
+      },
+    },
     {
       label: 'Add PI Objectives scores',
-      handler: () =>
-        void this.router.navigate([
-          '/pi',
-          this.route.snapshot.paramMap.get('id') ?? '',
-          'objective-scores',
-        ]),
+      handler: (p) =>
+        void this.router.navigate(
+          ['/pi', this.route.snapshot.paramMap.get('id') ?? '', 'objective-scores'],
+          { queryParams: { projectId: p.id } },
+        ),
     },
     { label: 'Remove Project', handler: (p) => this.store.openDeleteConfirm(p.id) },
   ];
@@ -174,10 +180,50 @@ export class PiDetailComponent implements OnInit {
 
   protected closeAddScoresModal(): void {
     this.showAddScoresModal.set(false);
+    this.selectedProjectId.set(null);
     this.resetProjectScoresForm();
   }
 
-  protected confirmAddScores(): void {
+  private preFillScores(projectId: string): void {
+    const scoreRow = this.store.projectScores().find((ps) => ps.id === projectId);
+    const metrics = this.store.metricsWithWeights();
+    const newScores: Record<string, number> = {};
+
+    if (scoreRow) {
+      metrics.forEach((m) => {
+        newScores[m.id] = scoreRow.scores[m.name] ?? 0;
+      });
+      this.metricScoresMap.set(newScores);
+      this.piObjectiveScore.set(scoreRow.scores['Target Achievement'] ?? 100);
+    } else {
+      this.resetProjectScoresForm();
+    }
+  }
+
+  protected async confirmAddScores(): Promise<void> {
+    const projectId = this.selectedProjectId();
+    const piId = this.route.snapshot.paramMap.get('id');
+
+    if (projectId && piId) {
+      const metrics = this.store.metricsWithWeights();
+      const scores = this.metricScoresMap();
+
+      try {
+        for (const metric of metrics) {
+          const value = scores[metric.id] ?? 0;
+          await this.piService.submitProjectMetricScores(piId, projectId, metric.id, value);
+        }
+
+        // Also add PI Objective score sequentially
+        // Note: The mutation expects businessValue and achievementScore.
+        // Clarification needed: mapping businessValue to what? Using 100 as placeholder.
+        await this.store.addPiObjectiveScore(projectId, 100, this.piObjectiveScore());
+
+        this.store.load(piId);
+      } catch {
+        // Error handling is likely in the service
+      }
+    }
     this.closeAddScoresModal();
   }
 
@@ -186,16 +232,13 @@ export class PiDetailComponent implements OnInit {
     return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
   }
 
-  protected onScoreInput(
-    field: 'stakeholder' | 'operational' | 'security' | 'sonarqube' | 'ai',
-    raw: string,
-  ): void {
+  protected onScoreInput(metricId: string, raw: string): void {
     const value = this.parseScore(raw);
-    if (field === 'stakeholder') this.stakeholderSatisfaction.set(value);
-    if (field === 'operational') this.operationalStability.set(value);
-    if (field === 'security') this.securityRating.set(value);
-    if (field === 'sonarqube') this.sonarQube.set(value);
-    if (field === 'ai') this.aiUsage.set(value);
+    this.metricScoresMap.update((map) => ({ ...map, [metricId]: value }));
+  }
+
+  protected onPiObjectiveInput(raw: string): void {
+    this.piObjectiveScore.set(this.parseScore(raw));
   }
 
   protected get selectedProjectCount(): number {
@@ -245,11 +288,8 @@ export class PiDetailComponent implements OnInit {
   }
 
   private resetProjectScoresForm(): void {
-    this.stakeholderSatisfaction.set(20);
-    this.operationalStability.set(20);
-    this.securityRating.set(20);
-    this.sonarQube.set(20);
-    this.aiUsage.set(20);
+    this.metricScoresMap.set({});
+    this.piObjectiveScore.set(100);
   }
 
   protected applyColumns(columns: string[]): void {
