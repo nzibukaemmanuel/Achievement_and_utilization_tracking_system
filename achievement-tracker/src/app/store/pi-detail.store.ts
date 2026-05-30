@@ -175,6 +175,7 @@ export const PiDetailStore = signalStore(
         try {
           await piService.finalizeProjectScores(projectId, piId);
           toast.success('Project scores finalized successfully.');
+          await loadData(piId);
         } catch {
           toast.error('Failed to finalize project scores.');
         }
@@ -185,6 +186,7 @@ export const PiDetailStore = signalStore(
         try {
           await piService.finalizeAllProjectScores(piId);
           toast.success('All project scores finalized successfully.');
+          await loadData(piId);
         } catch {
           toast.error('Failed to finalize all project scores.');
         }
