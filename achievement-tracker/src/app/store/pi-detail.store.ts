@@ -169,6 +169,26 @@ export const PiDetailStore = signalStore(
           toast.error('Failed to assign projects to PI.');
         }
       },
+      async finalizeProject(projectId: string): Promise<void> {
+        const piId = store.piId();
+        if (!piId) return;
+        try {
+          await piService.finalizeProjectScores(projectId, piId);
+          toast.success('Project scores finalized successfully.');
+        } catch {
+          toast.error('Failed to finalize project scores.');
+        }
+      },
+      async finalizeAll(): Promise<void> {
+        const piId = store.piId();
+        if (!piId) return;
+        try {
+          await piService.finalizeAllProjectScores(piId);
+          toast.success('All project scores finalized successfully.');
+        } catch {
+          toast.error('Failed to finalize all project scores.');
+        }
+      },
       async addPiObjectiveScore(
         projectId: string,
         businessValue: number,

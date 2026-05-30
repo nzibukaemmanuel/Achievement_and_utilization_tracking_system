@@ -109,6 +109,10 @@ export class PiDetailComponent implements OnInit {
           { queryParams: { projectId: p.id } },
         ),
     },
+    {
+      label: 'Finalize Score',
+      handler: (p) => void this.store.finalizeProject(p.id),
+    },
     { label: 'Remove Project', handler: (p) => this.store.openDeleteConfirm(p.id) },
   ];
 

@@ -1,14 +1,23 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PiService } from '@core/services/pi/pi.service';
 
 type ObjectiveScoreRow = {
   id: string;
+  existingId?: string;
   objectiveScore: string;
   businessValue: string;
 };
@@ -21,11 +30,11 @@ const createRow = (id: string): ObjectiveScoreRow => ({
 
 @Component({
   selector: 'auts-pi-objective-scores-page',
-  imports: [BreadcrumbComponent, ButtonComponent, IconComponent, ConfirmDeleteModalComponent],
+  imports: [BreadcrumbComponent, ButtonComponent, IconComponent, SpinnerComponent, ConfirmDeleteModalComponent],
   templateUrl: './pi-objective-scores-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PiObjectiveScoresPageComponent {
+export class PiObjectiveScoresPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -34,14 +43,61 @@ export class PiObjectiveScoresPageComponent {
   protected readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
   protected readonly projectId = this.route.snapshot.queryParamMap.get('projectId');
 
+  protected readonly piCode = signal('');
+
   protected readonly breadcrumbItems = computed(() => [
-    { label: this.piId || 'Program Increments', routerLink: '/pi' },
+    { label: 'Program Increments', routerLink: '/pi' },
+    { label: this.piCode() || this.piId, routerLink: `/pi/${this.piId}` },
     { label: 'PI Objective Scores' },
   ]);
-  protected readonly rows = signal<ObjectiveScoreRow[]>([createRow('row-1')]);
+  protected readonly rows = signal<ObjectiveScoreRow[]>([]);
+  protected readonly loading = signal(false);
+  protected readonly saving = signal(false);
   protected readonly pendingDeleteRowId = signal<string | null>(null);
 
-  private nextRowId = 2;
+  private nextRowId = 1;
+
+  async ngOnInit(): Promise<void> {
+    void this.loadPiCode();
+    await this.loadObjectives();
+  }
+
+  private async loadPiCode(): Promise<void> {
+    if (!this.piId) return;
+    try {
+      const pi = await this.piService.getById(this.piId);
+      this.piCode.set(pi.code);
+    } catch {
+      // breadcrumb falls back to the raw ID
+    }
+  }
+
+  private async loadObjectives(): Promise<void> {
+    const { projectId, piId } = this;
+    if (!projectId || !piId) {
+      this.rows.set([createRow(`row-${this.nextRowId++}`)]);
+      return;
+    }
+    this.loading.set(true);
+    try {
+      const objectives = await this.piService.getProjectPiObjectives(projectId, piId);
+      this.rows.set(
+        objectives.length > 0
+          ? objectives.map((obj) => ({
+              id: `row-${this.nextRowId++}`,
+              existingId: obj.id,
+              objectiveScore: `${obj.achievementScore}%`,
+              businessValue: String(obj.businessValue),
+            }))
+          : [createRow(`row-${this.nextRowId++}`)],
+      );
+    } catch {
+      this.toast.error('Failed to load objective scores.');
+      this.rows.set([createRow(`row-${this.nextRowId++}`)]);
+    } finally {
+      this.loading.set(false);
+    }
+  }
 
   protected addRow(): void {
     this.rows.update((rows) => [...rows, createRow(`row-${this.nextRowId++}`)]);
@@ -51,21 +107,29 @@ export class PiObjectiveScoresPageComponent {
     this.pendingDeleteRowId.set(rowId);
   }
 
-  protected confirmDeleteRow(): void {
+  protected async confirmDeleteRow(): Promise<void> {
     const rowId = this.pendingDeleteRowId();
     if (!rowId) return;
 
-    this.removeRow(rowId);
-    this.toast.success('Row deleted successfully');
+    const row = this.rows().find((r) => r.id === rowId);
+
+    if (row?.existingId) {
+      try {
+        await this.piService.deletePiObjectiveScore(row.existingId);
+      } catch {
+        this.toast.error('Failed to delete objective score.');
+        this.pendingDeleteRowId.set(null);
+        return;
+      }
+    }
+
+    this.rows.update((rows) => rows.filter((r) => r.id !== rowId));
     this.pendingDeleteRowId.set(null);
+    this.toast.success('Row deleted successfully.');
   }
 
   protected cancelDeleteRow(): void {
     this.pendingDeleteRowId.set(null);
-  }
-
-  protected removeRow(rowId: string): void {
-    this.rows.update((rows) => rows.filter((row) => row.id !== rowId));
   }
 
   protected updateRow(
@@ -92,7 +156,7 @@ export class PiObjectiveScoresPageComponent {
   }
 
   protected async save(): Promise<void> {
-    const projectId = this.projectId;
+    const { projectId, piId } = this;
     if (!projectId) {
       this.toast.error('No project selected.');
       return;
@@ -107,22 +171,23 @@ export class PiObjectiveScoresPageComponent {
       };
     });
 
+    this.saving.set(true);
     try {
-      await this.piService.submitProjectPiObjectiveScores(projectId, this.piId, objectives);
+      await this.piService.submitProjectPiObjectiveScores(projectId, piId, objectives);
       this.toast.success('Objective scores saved successfully.');
-      void this.router.navigate(['/pi', this.piId]);
+      void this.router.navigate(['/pi', piId]);
     } catch {
       this.toast.error('Failed to save objective scores.');
+    } finally {
+      this.saving.set(false);
     }
   }
 
   private normalizePercent(raw: string): string {
     const trimmed = raw.trim();
     if (trimmed === '') return '';
-
     const numeric = Number(trimmed.replace('%', ''));
     if (Number.isNaN(numeric)) return trimmed;
-
     return `${Math.min(100, Math.max(0, numeric))}%`;
   }
 }

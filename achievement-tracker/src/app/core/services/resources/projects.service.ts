@@ -83,6 +83,7 @@ export class ProjectsService {
               filter: { periodId: piPeriodId },
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return;
@@ -104,6 +105,7 @@ export class ProjectsService {
               page: LARGE_PAGE,
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return [];

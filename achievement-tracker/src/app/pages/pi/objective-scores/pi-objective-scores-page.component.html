@@ -8,6 +8,7 @@
       variant="filled"
       iconPosition="left"
       [iconSize]="14"
+      [disabled]="saving() || loading()"
       (clicked)="save()"
     />
   </div>
@@ -20,7 +21,8 @@
     <div class="flex items-center justify-end px-6 py-5">
       <button
         type="button"
-        class="inline-flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:text-brandDarkBlue-900"
+        [disabled]="loading()"
+        class="inline-flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:text-brandDarkBlue-900 disabled:cursor-not-allowed disabled:opacity-50"
         (click)="addRow()"
       >
         <span>Add rows</span>
@@ -37,42 +39,48 @@
         <div class="text-right">Actions</div>
       </div>
 
-      <div class="divide-y divide-brandDarkBlue-50 bg-brandBase-50">
-        @for (row of rows(); track row.id) {
-          <div class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
-            <div>
-              <input
-                title="Enter a percentage value for the objective score (e.g., 85%)"
-                type="text"
-                placeholder="e.g., 85%"
-                [value]="row.objectiveScore"
-                (input)="onScoreInput(row.id, 'objectiveScore', $event)"
-                class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-500 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue-700"
-              />
+      @if (loading()) {
+        <div class="flex items-center justify-center py-12">
+          <auts-spinner size="md" />
+        </div>
+      } @else {
+        <div class="divide-y divide-brandDarkBlue-50 bg-brandBase-50">
+          @for (row of rows(); track row.id) {
+            <div class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
+              <div>
+                <input
+                  title="Enter a percentage value for the objective score (e.g., 85%)"
+                  type="text"
+                  placeholder="e.g., 85%"
+                  [value]="row.objectiveScore"
+                  (input)="onScoreInput(row.id, 'objectiveScore', $event)"
+                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-500 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue-700"
+                />
+              </div>
+              <div>
+                <input
+                  title="Enter the business value for the objective"
+                  type="text"
+                  placeholder="e.g., 30"
+                  [value]="row.businessValue"
+                  (input)="onScoreInput(row.id, 'businessValue', $event)"
+                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-500 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue-700"
+                />
+              </div>
+              <div class="flex justify-end">
+                <button
+                  type="button"
+                  class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-brandDarkBlue-700 transition-colors hover:bg-brandGray-100 hover:text-brandDarkBlue-900"
+                  (click)="requestDeleteRow(row.id)"
+                  aria-label="Delete row"
+                >
+                  <auts-icon name="trash-2" [size]="16" />
+                </button>
+              </div>
             </div>
-            <div>
-              <input
-                title="Enter the business value for the objective"
-                type="text"
-                placeholder="e.g., 30"
-                [value]="row.businessValue"
-                (input)="onScoreInput(row.id, 'businessValue', $event)"
-                class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-500 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue-700"
-              />
-            </div>
-            <div class="flex justify-end">
-              <button
-                type="button"
-                class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-brandDarkBlue-700 transition-colors hover:bg-brandGray-100 hover:text-brandDarkBlue-900"
-                (click)="requestDeleteRow(row.id)"
-                aria-label="Delete row"
-              >
-                <auts-icon name="trash-2" [size]="16" />
-              </button>
-            </div>
-          </div>
-        }
-      </div>
+          }
+        </div>
+      }
     </div>
   </section>
 </div>

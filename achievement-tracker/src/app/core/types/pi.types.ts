@@ -217,6 +217,61 @@ export type SubmitProjectPiObjectiveScoresResponse = {
   }>;
 };
 
+export type ProjectTargetAchievement = {
+  id: string;
+  taScore: number;
+  isFinalized: boolean;
+  computedAt: string;
+  project: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FinalizeProjectScoresResponse = {
+  finalizeProjectScores: ProjectTargetAchievement;
+};
+
+export type FinalizeProjectScoresVars = {
+  projectId: string;
+  piPeriodId: string;
+};
+
+export type FinalizeAllProjectScoresResponse = {
+  finalizeAllProjectScores: ProjectTargetAchievement[];
+};
+
+export type FinalizeAllProjectScoresVars = {
+  piPeriodId: string;
+};
+
+export type ProjectPiObjective = {
+  id: string;
+  businessValue: number;
+  achievementScore: number;
+  project: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GetProjectPiObjectivesResponse = {
+  projectPiObjectives: GqlPage<ProjectPiObjective>;
+};
+
+export type GetProjectPiObjectivesVars = {
+  input: {
+    filter?: { projectId?: string; periodId?: string; metricId?: string };
+    page?: PageInput;
+  };
+};
+
+export type DeletePiObjectiveScoreResponse = {
+  deletePiObjectiveScore: { message: string };
+};
+
+export type DeletePiObjectiveScoreVars = {
+  id: string;
+};
+
 export type MetricScore = {
   metricId: string;
   achievedScore: number;

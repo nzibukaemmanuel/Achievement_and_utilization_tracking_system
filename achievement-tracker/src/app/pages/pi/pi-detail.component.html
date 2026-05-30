@@ -106,7 +106,15 @@
   <!-- Project Scores tab -->
   @if (store.activeTab() === 'project-scores') {
     <div class="relative">
-      <div class="mb-3 flex justify-end">
+      <div class="mb-3 flex justify-end gap-2">
+        <auts-button
+          label="Finalize All"
+          icon="check"
+          variant="outline"
+          iconPosition="left"
+          [iconSize]="16"
+          (clicked)="store.finalizeAll()"
+        />
         <auts-button
           label="Manage Columns"
           icon="columns-2"
