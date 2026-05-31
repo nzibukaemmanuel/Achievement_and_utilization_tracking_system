@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
-import { DEFAULT_COLUMNS, DEFAULT_FRAMEWORKS } from '@core/data/project.data';
+import { DEFAULT_COLUMNS, SEED_FRAMEWORKS } from '@core/data/project.data';
 import { FrameworkColumn, ScoringFramework } from '@core/types/project.types';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
@@ -12,8 +12,8 @@ import { IconComponent } from '@shared/components/icon/icon.component';
 export class ProjectsPageComponent {
   protected readonly isManageColumnsOpen = signal(false);
   protected readonly columnSearch = signal('');
-  protected readonly draftColumns = signal<FrameworkColumn[]>([...DEFAULT_COLUMNS]);
-  protected readonly frameworks = signal<ScoringFramework[]>(DEFAULT_FRAMEWORKS);
+  protected readonly draftColumns = signal<FrameworkColumn[]>(DEFAULT_COLUMNS);
+  protected readonly frameworks = signal<ScoringFramework[]>(SEED_FRAMEWORKS);
 
   protected readonly visibleColumns = computed(() =>
     this.draftColumns().filter((column) => column.visible),

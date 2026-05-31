@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { Project } from '@resources/types/project.types';
+import { Project } from '@core/types/project.types';
 
 @Component({
   selector: 'auts-project-detail-modal',

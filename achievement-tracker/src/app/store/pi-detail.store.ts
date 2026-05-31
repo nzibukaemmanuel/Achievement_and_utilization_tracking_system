@@ -93,14 +93,14 @@ export const PiDetailStore = signalStore(
           projects: projectsService.projects().map((p) => ({
             id: p.id,
             name: p.name,
-            type: p.projectType,
-            bonusEligible: p.bonusEligibility,
+            type: p.type,
+            bonusEligible: p.bonusEligibility ?? 'Unspecified',
           })),
           allAvailableProjects: allProjectsData.map((p) => ({
             id: p.id,
             name: p.name,
-            type: p.projectType,
-            bonusEligible: p.bonusEligibility,
+            type: p.type,
+            bonusEligible: p.bonusEligibility ?? 'Unspecified',
           })),
         });
 

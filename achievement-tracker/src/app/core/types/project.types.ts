@@ -1,3 +1,21 @@
+export type ProjectType = 'Client' | 'Internal';
+
+export type BonusEligibility = 'Client' | 'Internal Approved' | 'Client Non-Billable';
+
+export type ProjectStatus = 'Active' | 'Inactive';
+
+export type Project = {
+  id: string;
+  externalId?: string | null;
+  name: string;
+  clientName?: string | null;
+  type: string;
+  bonusEligibility: string | null;
+  status: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+};
+
 export type PiProject = {
   id: string;
   name: string;
