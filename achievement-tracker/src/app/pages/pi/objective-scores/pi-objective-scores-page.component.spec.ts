@@ -1,11 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
-import { provideRouter } from '@angular/router';
 import { PiObjectiveScoresPageComponent } from './pi-objective-scores-page.component';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PiService } from '@core/services/pi/pi.service';
 import { Apollo } from 'apollo-angular';
 import { of } from 'rxjs';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 
 const mockRoute = {
   snapshot: {
