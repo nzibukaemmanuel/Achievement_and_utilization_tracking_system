@@ -3,15 +3,10 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { PiDetailState, PiDetailTab } from '@core/types/store.types';
-import type { Pi, ProjectScoreResult } from '@core/types/pi.types';
+import type { PiDetailStateExtended, PiDetailTab } from '@core/types/store.types';
+import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
 import { shortMonth } from '@core/data/date.data';
-
-type PiDetailStateExtended = PiDetailState & {
-  detailedPi: Pi | null;
-  pendingDeleteProjectId: string | null;
-};
 
 export const PiDetailStore = signalStore(
   withState<PiDetailStateExtended>({

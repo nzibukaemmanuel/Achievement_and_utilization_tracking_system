@@ -53,41 +53,12 @@ export type CreatePiInput = {
   scoringFrameworkId: string;
 };
 
-export type GqlPiPeriod = {
-  id: string;
-  code: string;
-  startDate: string;
-  endDate: string | null;
-  status: PiStatus;
-  createdAt?: string;
-  totalProjects?: number;
-  createdBy?: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  scoringFramework?: {
-    id: string;
-    name: string;
-    totalWeight: number;
-    metricConfigurations: {
-      id: string;
-      weight: number;
-      metric: {
-        id: string;
-        name: string;
-        isActive: boolean;
-      };
-    }[];
-  };
-};
-
 export type ListPiPeriodsResponse = {
-  piPeriods: GqlPage<GqlPiPeriod>;
+  piPeriods: GqlPage<Pi>;
 };
 
 export type GetPiPeriodResponse = {
-  piPeriod: GqlPiPeriod;
+  piPeriod: Pi;
 };
 
 export type GetPiPeriodVars = {
@@ -95,11 +66,11 @@ export type GetPiPeriodVars = {
 };
 
 export type CreatePiPeriodResponse = {
-  createNewPiPeriod: GqlPiPeriod;
+  createNewPiPeriod: Pi;
 };
 
 export type UpdatePiPeriodResponse = {
-  updatePiPeriod: GqlPiPeriod;
+  updatePiPeriod: Pi;
 };
 
 export type DeletePiPeriodResponse = {

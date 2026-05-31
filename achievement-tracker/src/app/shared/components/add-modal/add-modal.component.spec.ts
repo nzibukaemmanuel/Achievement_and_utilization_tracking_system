@@ -167,4 +167,28 @@ describe('AddModalComponent', () => {
     }
     expect(callCount).toBe(1);
   });
+
+  it('clicking the Confirm button via DOM emits confirmed with trimmed value', () => {
+    const fixture = create();
+    const emitted: string[] = [];
+    fixture.componentInstance.confirmed.subscribe((v: string) => emitted.push(v));
+
+    // set value via the signal and then click the confirm button in the DOM
+    fixture.componentInstance['value'].set('  ConfirmMe  ');
+    fixture.detectChanges();
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const confirmLabel = fixture.componentInstance.confirmLabel();
+    const confirmBtn = Array.from(buttons).find((b) =>
+      b.textContent?.toLowerCase().includes(confirmLabel.toLowerCase()),
+    );
+    if (confirmBtn) {
+      confirmBtn.click();
+      fixture.detectChanges();
+    }
+
+    expect(emitted).toEqual(['ConfirmMe']);
+  });
 });

@@ -27,7 +27,6 @@ import type {
   AssignProjectsToPiPeriodVars,
   AddPiObjectiveScoreVars,
   SubmitProjectMetricScoresVars,
-  GqlPiPeriod,
   PiLoadParams,
   GetPiPeriodResponse,
   GetPiPeriodVars,
@@ -103,7 +102,7 @@ export class PiService {
         }),
       );
       if (data) {
-        this._piPeriods.set(data.piPeriods.content.map(this.mapPiPeriod));
+        this._piPeriods.set(data.piPeriods.content);
         this._meta.set(data.piPeriods.meta);
       }
     } catch {
@@ -122,7 +121,7 @@ export class PiService {
       }),
     );
     if (!data?.piPeriod) throw new Error('PI period not found.');
-    return this.mapPiPeriod(data.piPeriod);
+    return data.piPeriod;
   }
 
   public async getProjectScores(
@@ -161,7 +160,7 @@ export class PiService {
       }),
     );
     if (!result.data?.createNewPiPeriod) throw new Error('Failed to create PI period.');
-    this._piPeriods.update((list) => [this.mapPiPeriod(result.data!.createNewPiPeriod), ...list]);
+    this._piPeriods.update((list) => [result.data!.createNewPiPeriod, ...list]);
   }
 
   public async activate(id: string): Promise<void> {
@@ -312,20 +311,6 @@ export class PiService {
       }),
     );
     this._piPeriods.update((list) => list.map((pi) => (pi.id === id ? { ...pi, status } : pi)));
-  }
-
-  private mapPiPeriod(gql: GqlPiPeriod): Pi {
-    return {
-      id: gql.id,
-      code: gql.code,
-      startDate: gql.startDate,
-      endDate: gql.endDate ?? null,
-      status: gql.status,
-      createdAt: gql.createdAt,
-      totalProjects: gql.totalProjects,
-      createdBy: gql.createdBy,
-      scoringFramework: gql.scoringFramework,
-    };
   }
 
   private toDateString(date: Date): string {

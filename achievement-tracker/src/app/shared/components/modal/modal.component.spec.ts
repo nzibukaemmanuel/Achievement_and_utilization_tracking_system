@@ -76,6 +76,37 @@ describe('ModalComponent', () => {
     expect(emitted).toHaveLength(1);
   });
 
+  it('clicking the Confirm and Cancel buttons via DOM emits respective events', () => {
+    const fixture = createFixture('My Modal');
+    const component = fixture.componentInstance;
+    const confirmed: void[] = [];
+    const cancelled: void[] = [];
+    component.confirmed.subscribe(() => confirmed.push(undefined));
+    component.cancelled.subscribe(() => cancelled.push(undefined));
+
+    const buttons = fixture.nativeElement.querySelectorAll(
+      'button',
+    ) as NodeListOf<HTMLButtonElement>;
+    const confirmBtn = Array.from(buttons).find((b) =>
+      b.textContent?.toLowerCase().includes('save'),
+    );
+    const cancelBtn = Array.from(buttons).find((b) =>
+      b.textContent?.toLowerCase().includes('cancel'),
+    );
+
+    if (confirmBtn) {
+      confirmBtn.click();
+      fixture.detectChanges();
+    }
+    if (cancelBtn) {
+      cancelBtn.click();
+      fixture.detectChanges();
+    }
+
+    expect(confirmed).toHaveLength(1);
+    expect(cancelled).toHaveLength(1);
+  });
+
   it('uses default confirm label "Save"', () => {
     const fixture = createFixture('My Modal');
     expect(fixture.componentInstance.confirmLabel()).toBe('Save');

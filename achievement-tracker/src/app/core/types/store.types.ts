@@ -1,5 +1,6 @@
 import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
+import { Pi } from './pi.types';
 
 export type PiDetailTab = 'overview' | 'projects' | 'project-scores';
 
@@ -45,4 +46,9 @@ export type ConfigurationsPageState = {
   pendingDeleteId: string | null;
   viewingFrameworkId: string | null;
   currentPage: number;
+};
+
+export type PiDetailStateExtended = PiDetailState & {
+  detailedPi: Pi | null;
+  pendingDeleteProjectId: string | null;
 };

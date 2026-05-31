@@ -25,13 +25,17 @@ export type IconName =
   | 'calendar-days'
   | 'arrow-right'
   | 'upload'
-  | 'theme';
+  | 'theme'
+  | 'pencil';
 
 @Component({
   selector: 'auts-icon',
   template: `
     <span
-      [style.display]="'inline-block'"
+      [style.display]="'inline-flex'"
+      [style.align-items]="'center'"
+      [style.justify-content]="'center'"
+      [style.line-height]="'0'"
       [style.width.px]="size()"
       [style.height.px]="size()"
       [style.-webkit-mask-image]="maskUrl()"
