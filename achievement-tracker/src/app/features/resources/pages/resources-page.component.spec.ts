@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
+import { provideRouter } from '@angular/router';
 import { ToastService } from '@core/services/toast/toast.service';
 import { ResourcesPageComponent } from './resources-page.component';
 
@@ -53,6 +54,7 @@ describe('ResourcesPageComponent', () => {
     TestBed.configureTestingModule({
       imports: [ResourcesPageComponent],
       providers: [
+        provideRouter([]),
         { provide: Apollo, useValue: mockApollo },
         { provide: ToastService, useValue: mockToast },
       ],
@@ -275,6 +277,7 @@ describe('ResourcesPageComponent', () => {
       TestBed.configureTestingModule({
         imports: [ResourcesPageComponent],
         providers: [
+          provideRouter([]),
           { provide: Apollo, useValue: mockApollo },
           { provide: ToastService, useValue: mockToast },
         ],

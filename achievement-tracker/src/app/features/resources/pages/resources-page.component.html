@@ -1,6 +1,14 @@
 <div class="flex flex-col">
   <div class="flex items-center px-6 pt-6">
     <h1 class="flex-1 font-poppins text-2xl font-bold text-brandDarkBlue">Resources</h1>
+    @if (store.activeTab() === 'projects') {
+      <auts-button
+        label="Sync Resources"
+        icon="refresh-cw"
+        variant="primary"
+        (clicked)="store.syncResources()"
+      />
+    }
     @if (store.activeTab() === 'clock-it') {
       <auts-button
         label="Sync Clock-IT"

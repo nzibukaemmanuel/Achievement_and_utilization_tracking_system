@@ -137,3 +137,12 @@ export type UpdateProjectBonusEligibilityVars = {
 export type SyncClockItEntriesVars = {
   piPeriodId: string;
 };
+
+export type SyncResourcesResponse = {
+  syncResources: {
+    employeesSynced: number;
+    projectsSynced: number;
+    assignmentsSynced: number;
+    errors: string[];
+  };
+};

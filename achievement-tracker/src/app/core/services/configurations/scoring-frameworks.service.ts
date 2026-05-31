@@ -12,7 +12,6 @@ import {
 } from '@graphql/queries/configuration.queries';
 import {
   CREATE_SCORING_FRAMEWORK,
-  UPDATE_SCORING_FRAMEWORK,
   DELETE_SCORING_FRAMEWORK,
   ACTIVATE_SCORING_FRAMEWORK,
 } from '@graphql/mutations/configuration.mutations';
@@ -20,11 +19,9 @@ import {
   type GetScoringFrameworksResponse,
   type GetScoringFrameworkResponse,
   type CreateScoringFrameworkResponse,
-  type UpdateScoringFrameworkResponse,
   type DeleteScoringFrameworkResponse,
   type ActivateScoringFrameworkResponse,
   type CreateScoringFrameworkVars,
-  type UpdateScoringFrameworkVars,
   type GqlScoringFramework,
 } from '@core/types/configuration.types';
 import { GqlWithId } from '@core/types/gql-page.types';
@@ -127,10 +124,6 @@ export class ScoringFrameworksService {
     }
   }
 
-  public async deactivate(id: string): Promise<void> {
-    await this.updateStatus(id, false);
-  }
-
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<DeleteScoringFrameworkResponse, GqlWithId>({
@@ -139,20 +132,6 @@ export class ScoringFrameworksService {
       }),
     );
     this._frameworks.update((list) => list.filter((f) => f.id !== id));
-  }
-
-  private async updateStatus(id: string, isActive: boolean): Promise<void> {
-    const result = await firstValueFrom(
-      this.apollo.mutate<UpdateScoringFrameworkResponse, UpdateScoringFrameworkVars>({
-        mutation: UPDATE_SCORING_FRAMEWORK,
-        variables: { id, input: { isActive } },
-      }),
-    );
-
-    if (result.data?.updateScoringFramework) {
-      const updated = this.mapFramework(result.data.updateScoringFramework);
-      this._frameworks.update((list) => list.map((f) => (f.id === id ? updated : f)));
-    }
   }
 
   private mapFramework(gql: GqlScoringFramework): ScoringFramework {
