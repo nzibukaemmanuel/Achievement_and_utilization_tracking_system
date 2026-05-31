@@ -5,6 +5,12 @@ export type PiProject = {
   bonusEligible: string;
 };
 
+export type ObjectiveScoreRow = {
+  id: string;
+  existingId?: string;
+  objectiveScore: string;
+  businessValue: string;
+};
 export type ProjectScore = {
   id: string;
   projectName: string;

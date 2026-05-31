@@ -122,23 +122,6 @@ export type AssignProjectsToPiPeriodVars = {
   projectIds: string[];
 };
 
-export type AddPiObjectiveScoreResponse = {
-  addPiObjectiveScore: {
-    id: string;
-    businessValue: number;
-    achievementScore: number;
-    project: {
-      id: string;
-    };
-  };
-};
-
-export type AddPiObjectiveScoreVars = {
-  projectId: string;
-  businessValue: number;
-  achievementScore: number;
-};
-
 export type ProjectMetricScoreInput = {
   metricId: string;
   achievedScore: number;

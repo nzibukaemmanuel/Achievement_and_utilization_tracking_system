@@ -10,8 +10,6 @@ import {
   UnassignProjectsFromPiPeriodVars,
   AssignProjectsToPiPeriodResponse,
   AssignProjectsToPiPeriodVars,
-  AddPiObjectiveScoreResponse,
-  AddPiObjectiveScoreVars,
   SubmitProjectMetricScoresResponse,
   SubmitProjectMetricScoresVars,
   SubmitProjectPiObjectiveScoresResponse,
@@ -76,22 +74,6 @@ export const ASSIGN_PROJECTS_TO_PI_PERIOD = gql<
     assignProjectsToPiPeriod(input: { piPeriodId: $piPeriodId, projectIds: $projectIds }) {
       id
       code
-    }
-  }
-`;
-
-export const ADD_PI_OBJECTIVE_SCORE = gql<AddPiObjectiveScoreResponse, AddPiObjectiveScoreVars>`
-  mutation AddPiObjectiveScore($projectId: ID!, $businessValue: Float!, $achievementScore: Float!) {
-    addPiObjectiveScore(
-      projectId: $projectId
-      input: { businessValue: $businessValue, achievementScore: $achievementScore }
-    ) {
-      id
-      businessValue
-      achievementScore
-      project {
-        id
-      }
     }
   }
 `;
