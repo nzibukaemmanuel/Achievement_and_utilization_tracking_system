@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -6,6 +7,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import type { PiDetailStateExtended, PiDetailTab } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
+import type { TableColumn } from '@shared/types/table.types';
 import { shortMonth } from '@core/data/date.data';
 
 export const PiDetailStore = signalStore(
@@ -19,6 +21,19 @@ export const PiDetailStore = signalStore(
     metricColumns: [],
     visibleMetricColumns: [],
     pendingDeleteProjectId: null,
+    showUploadModal: false,
+    showAddScoresModal: false,
+    showAddProjectModal: false,
+    showManageColumns: false,
+    draftMetricColumns: [],
+    metricScoresMap: {},
+    piObjectivesScore: null,
+    selectedProjectIds: [],
+    selectedProjectId: null,
+    addProjectDropdownOpen: false,
+    openBonusDropdownId: null,
+    bonusDropdownPos: { top: 0, left: 0 },
+    projectOpenMenuId: null,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -46,18 +61,86 @@ export const PiDetailStore = signalStore(
 
     const totalWeight = computed(() => metricsWithWeights().reduce((sum, m) => sum + m.weight, 0));
 
+    const allMetricColumnNames = computed(() => [...store.metricColumns(), 'Target Achievement']);
+
+    const isAllMetricColumnsSelected = computed(
+      () =>
+        store.draftMetricColumns().length > 0 &&
+        store.draftMetricColumns().length === allMetricColumnNames().length,
+    );
+
+    const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
+      const visible = store.visibleMetricColumns();
+      const allColumns = allMetricColumnNames();
+      const metricNames =
+        visible.length > 0 ? allColumns.filter((m) => visible.includes(m)) : allColumns;
+      return [
+        { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
+        ...metricNames.map((m) => ({
+          kind: 'score' as const,
+          header: m,
+          splitHeader: m.includes(' '),
+          cell: (row: ProjectScore) => {
+            const val = row.scores[m];
+            return val === null || val === undefined ? '-' : String(val);
+          },
+          colWidth: 'w-36',
+        })),
+      ];
+    });
+
     return {
       pi,
       piPeriod,
       loading: computed(() => piService.loading() || projectsService.loading()),
       metricsWithWeights,
       totalWeight,
+      allMetricColumnNames,
+      isAllMetricColumnsSelected,
+      selectedMetricCount: computed(() => store.draftMetricColumns().length),
+      selectedProjectCount: computed(() => store.selectedProjectIds().length),
+      addProjectTriggerLabel: computed(() => {
+        const count = store.selectedProjectIds().length;
+        if (count === 0) return 'Select projects';
+        return `${count} project${count > 1 ? 's' : ''} selected`;
+      }),
+      selectedProjects: computed(() =>
+        store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
+      ),
+      projectScoreColumns,
     };
   }),
   withMethods((store) => {
     const piService = inject(PiService);
     const projectsService = inject(ProjectsService);
     const toast = inject(ToastService);
+    const router = inject(Router);
+
+    const parseScore = (raw: string): number => {
+      const value = Number(raw.replace('%', '').trim());
+      return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
+    };
+
+    const resetProjectScoresForm = (): void => {
+      patchState(store, { metricScoresMap: {}, piObjectivesScore: null });
+    };
+
+    const preFillScores = (projectId: string): void => {
+      const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
+      const metrics = store.metricsWithWeights();
+      if (scoreRow) {
+        const newScores: Record<string, number> = {};
+        metrics.forEach((m) => {
+          newScores[m.id] = (scoreRow.scores[m.name] ?? 0) as number;
+        });
+        patchState(store, {
+          metricScoresMap: newScores,
+          piObjectivesScore: (scoreRow.scores['PI Objectives'] ?? null) as number | null,
+        });
+      } else {
+        resetProjectScoresForm();
+      }
+    };
 
     const loadData = async (id: string): Promise<void> => {
       try {
@@ -87,6 +170,9 @@ export const PiDetailStore = signalStore(
           },
         );
 
+        const allColumnNames = [...scoresData.metricColumns, 'Target Achievement'];
+        const currentVisible = store.visibleMetricColumns();
+
         patchState(store, {
           metricColumns: scoresData.metricColumns,
           projectScores: mappedScores,
@@ -102,16 +188,18 @@ export const PiDetailStore = signalStore(
             type: p.type,
             bonusEligible: p.bonusEligibility ?? 'Unspecified',
           })),
+          visibleMetricColumns: currentVisible.length === 0 ? allColumnNames : currentVisible,
+          draftMetricColumns: currentVisible.length === 0 ? allColumnNames : [...currentVisible],
         });
-
-        if (store.visibleMetricColumns().length === 0) {
-          patchState(store, {
-            visibleMetricColumns: [...scoresData.metricColumns, 'Target Achievement'],
-          });
-        }
       } catch {
         toast.error('Failed to load PI details.');
       }
+    };
+
+    const assignProjectsToPI = async (piId: string, projectIds: string[]): Promise<void> => {
+      await piService.assignProjects(piId, projectIds);
+      toast.success('Projects assigned to PI successfully.');
+      await loadData(piId);
     };
 
     return {
@@ -119,25 +207,36 @@ export const PiDetailStore = signalStore(
         patchState(store, { piId: id });
         await loadData(id);
       },
+
       setTab(tab: PiDetailTab): void {
         patchState(store, { activeTab: tab });
       },
+
       updateProjectBonusEligible(id: string, bonusEligible: string): void {
         patchState(store, (state) => ({
           projects: state.projects.map((p) => (p.id === id ? { ...p, bonusEligible } : p)),
         }));
       },
+
+      selectBonusOption(projectId: string, option: string): void {
+        patchState(store, (s) => ({
+          projects: s.projects.map((p) => (p.id === projectId ? { ...p, bonusEligible: option } : p)),
+          openBonusDropdownId: null,
+        }));
+      },
+
       openDeleteConfirm(id: string): void {
         patchState(store, { pendingDeleteProjectId: id });
       },
+
       cancelDelete(): void {
         patchState(store, { pendingDeleteProjectId: null });
       },
+
       async removeProject(): Promise<void> {
         const piId = store.piId();
         const projectId = store.pendingDeleteProjectId();
         if (!piId || !projectId) return;
-
         try {
           await piService.unassignProjects(piId, [projectId]);
           patchState(store, (state) => ({
@@ -151,19 +250,17 @@ export const PiDetailStore = signalStore(
           toast.error('Failed to remove project from PI.');
         }
       },
+
       async assignProjects(projectIds: string[]): Promise<void> {
         const piId = store.piId();
         if (!piId) return;
-
         try {
-          await piService.assignProjects(piId, projectIds);
-          toast.success('Projects assigned to PI successfully.');
-          // Reload to get updated projects and scores
-          await loadData(piId);
+          await assignProjectsToPI(piId, projectIds);
         } catch {
           toast.error('Failed to assign projects to PI.');
         }
       },
+
       async finalizeProject(projectId: string): Promise<void> {
         const piId = store.piId();
         if (!piId) return;
@@ -175,6 +272,7 @@ export const PiDetailStore = signalStore(
           toast.error('Failed to finalize project scores.');
         }
       },
+
       async finalizeAll(): Promise<void> {
         const piId = store.piId();
         if (!piId) return;
@@ -189,6 +287,154 @@ export const PiDetailStore = signalStore(
 
       setVisibleColumns(columns: string[]): void {
         patchState(store, { visibleMetricColumns: columns });
+      },
+
+      // --- UI state methods ---
+
+      openUploadModal(): void {
+        patchState(store, { showUploadModal: true });
+      },
+
+      closeUploadModal(): void {
+        patchState(store, { showUploadModal: false });
+      },
+
+      openAddScoresModal(projectId: string): void {
+        patchState(store, { selectedProjectId: projectId, showAddScoresModal: true });
+        preFillScores(projectId);
+      },
+
+      closeAddScoresModal(): void {
+        patchState(store, { showAddScoresModal: false, selectedProjectId: null });
+        resetProjectScoresForm();
+      },
+
+      openAddProjectModal(): void {
+        patchState(store, { showAddProjectModal: true });
+      },
+
+      closeAddProjectModal(): void {
+        patchState(store, { showAddProjectModal: false, selectedProjectIds: [], addProjectDropdownOpen: false });
+      },
+
+      toggleManageColumns(): void {
+        patchState(store, (s) => ({ showManageColumns: !s.showManageColumns }));
+      },
+
+      setProjectOpenMenuId(id: string | null): void {
+        patchState(store, { projectOpenMenuId: id });
+      },
+
+      openBonusDropdown(projectId: string, pos: { top: number; left: number }): void {
+        patchState(store, (s) => ({
+          bonusDropdownPos: pos,
+          openBonusDropdownId: s.openBonusDropdownId === projectId ? null : projectId,
+        }));
+      },
+
+      closeAllDropdowns(): void {
+        patchState(store, {
+          openBonusDropdownId: null,
+          projectOpenMenuId: null,
+          showManageColumns: false,
+          addProjectDropdownOpen: false,
+        });
+      },
+
+      toggleProjectSelection(id: string): void {
+        patchState(store, (s) => ({
+          selectedProjectIds: s.selectedProjectIds.includes(id)
+            ? s.selectedProjectIds.filter((pid) => pid !== id)
+            : [...s.selectedProjectIds, id],
+        }));
+      },
+
+      removeSelectedProject(id: string): void {
+        patchState(store, (s) => ({
+          selectedProjectIds: s.selectedProjectIds.filter((pid) => pid !== id),
+        }));
+      },
+
+      async confirmAddProjects(): Promise<void> {
+        const ids = store.selectedProjectIds();
+        const piId = store.piId();
+        if (ids.length > 0 && piId) {
+          try {
+            await assignProjectsToPI(piId, ids);
+          } catch {
+            toast.error('Failed to assign projects to PI.');
+          }
+        }
+        patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
+      },
+
+      toggleAddProjectDropdown(): void {
+        patchState(store, (s) => ({ addProjectDropdownOpen: !s.addProjectDropdownOpen }));
+      },
+
+      onScoreInput(metricId: string, raw: string): void {
+        const value = parseScore(raw);
+        patchState(store, (s) => ({ metricScoresMap: { ...s.metricScoresMap, [metricId]: value } }));
+      },
+
+      parseScore(raw: string): number {
+        return parseScore(raw);
+      },
+
+      async confirmAddScores(): Promise<void> {
+        const projectId = store.selectedProjectId();
+        const piId = store.piId();
+
+        if (projectId && piId) {
+          const scoresMap = store.metricScoresMap();
+          const scores = store
+            .metricsWithWeights()
+            .filter((m) => m.name !== 'PI Objectives')
+            .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 }));
+
+          try {
+            await piService.submitProjectMetricScores(piId, projectId, scores);
+            await loadData(piId);
+            toast.success('Project scores saved successfully.');
+          } catch {
+            toast.error('Failed to save project scores.');
+          }
+        }
+        patchState(store, { showAddScoresModal: false, selectedProjectId: null });
+        resetProjectScoresForm();
+      },
+
+      applyColumns(columns: string[]): void {
+        patchState(store, {
+          visibleMetricColumns: columns,
+          draftMetricColumns: [...columns],
+          showManageColumns: false,
+        });
+      },
+
+      toggleAllMetrics(): void {
+        const all = [...store.metricColumns(), 'Target Achievement'];
+        const isAll =
+          store.draftMetricColumns().length > 0 &&
+          store.draftMetricColumns().length === all.length;
+        patchState(store, { draftMetricColumns: isAll ? [] : all });
+      },
+
+      toggleMetricColumn(column: string): void {
+        patchState(store, (s) => ({
+          draftMetricColumns: s.draftMetricColumns.includes(column)
+            ? s.draftMetricColumns.filter((c) => c !== column)
+            : [...s.draftMetricColumns, column],
+        }));
+      },
+
+      clearMetricColumns(): void {
+        patchState(store, { draftMetricColumns: [] });
+      },
+
+      navigateToObjectiveScores(projectId: string): void {
+        const piId = store.piId();
+        void router.navigate(['/pi', piId, 'objective-scores'], { queryParams: { projectId } });
       },
     };
   }),

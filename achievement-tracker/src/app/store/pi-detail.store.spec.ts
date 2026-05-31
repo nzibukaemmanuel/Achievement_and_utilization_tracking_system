@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { PiDetailStore } from './pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -73,6 +74,7 @@ describe('PiDetailStore', () => {
     TestBed.configureTestingModule({
       providers: [
         PiDetailStore,
+        provideRouter([]),
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: ToastService, useValue: mockToast },

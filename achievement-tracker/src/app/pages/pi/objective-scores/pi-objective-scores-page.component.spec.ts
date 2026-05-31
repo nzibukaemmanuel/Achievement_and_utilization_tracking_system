@@ -15,7 +15,12 @@ const mockRoute = {
 };
 
 describe('PiObjectiveScoresPageComponent', () => {
-  let mockPiService: { submitProjectPiObjectiveScores: ReturnType<typeof vi.fn> };
+  let mockPiService: {
+    getById: ReturnType<typeof vi.fn>;
+    getProjectPiObjectives: ReturnType<typeof vi.fn>;
+    deletePiObjectiveScore: ReturnType<typeof vi.fn>;
+    submitProjectPiObjectiveScores: ReturnType<typeof vi.fn>;
+  };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   const mockApollo = {
     query: vi.fn().mockReturnValue(of({ data: null })),
@@ -24,6 +29,9 @@ describe('PiObjectiveScoresPageComponent', () => {
 
   beforeEach(() => {
     mockPiService = {
+      getById: vi.fn().mockResolvedValue({ id: 'pi-123', code: 'PI-25.1' }),
+      getProjectPiObjectives: vi.fn().mockResolvedValue([]),
+      deletePiObjectiveScore: vi.fn().mockResolvedValue(undefined),
       submitProjectPiObjectiveScores: vi.fn().mockResolvedValue(undefined),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
@@ -42,98 +50,103 @@ describe('PiObjectiveScoresPageComponent', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  const create = () => {
+  const create = async () => {
     const fixture = TestBed.createComponent(PiObjectiveScoresPageComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
     fixture.detectChanges();
     return fixture;
   };
 
-  it('renders without error', () => {
-    expect(() => create()).not.toThrow();
+  const getStore = (comp: PiObjectiveScoresPageComponent) => comp['store'];
+
+  it('renders without error', async () => {
+    await expect(create()).resolves.not.toThrow();
   });
 
-  it('initialises with a single empty row', () => {
-    const fixture = create();
-    expect(fixture.componentInstance['rows']().length).toBe(1);
+  it('initialises with a single empty row', async () => {
+    const fixture = await create();
+    expect(getStore(fixture.componentInstance).rows().length).toBe(1);
   });
 
-  it('addRow appends a new row', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['addRow']();
-    expect(comp['rows']().length).toBe(2);
+  it('addRow appends a new row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.addRow();
+    expect(store.rows().length).toBe(2);
   });
 
-  it('addRow generates unique ids', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['addRow']();
-    comp['addRow']();
-    const ids = comp['rows']().map((r) => r.id);
+  it('addRow generates unique ids', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.addRow();
+    store.addRow();
+    const ids = store.rows().map((r) => r.id);
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('requestDeleteRow sets pendingDeleteRowId', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    const rowId = comp['rows']()[0].id;
-    comp['requestDeleteRow'](rowId);
-    expect(comp['pendingDeleteRowId']()).toBe(rowId);
+  it('requestDeleteRow sets pendingDeleteRowId', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.requestDeleteRow(rowId);
+    expect(store.pendingDeleteRowId()).toBe(rowId);
   });
 
-  it('cancelDeleteRow clears pendingDeleteRowId', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['pendingDeleteRowId'].set('row-1');
-    comp['cancelDeleteRow']();
-    expect(comp['pendingDeleteRowId']()).toBeNull();
+  it('cancelDeleteRow clears pendingDeleteRowId', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.requestDeleteRow(rowId);
+    store.cancelDeleteRow();
+    expect(store.pendingDeleteRowId()).toBeNull();
   });
 
-  it('confirmDeleteRow removes the pending row and shows a success toast', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    const rowId = comp['rows']()[0].id;
-    comp['requestDeleteRow'](rowId);
-    comp['confirmDeleteRow']();
-    expect(comp['rows']().some((r) => r.id === rowId)).toBe(false);
+  it('confirmDeleteRow removes the pending row and shows a success toast', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.requestDeleteRow(rowId);
+    await store.confirmDeleteRow();
+    expect(store.rows().some((r) => r.id === rowId)).toBe(false);
     expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully.');
-    expect(comp['pendingDeleteRowId']()).toBeNull();
+    expect(store.pendingDeleteRowId()).toBeNull();
   });
 
-  it('confirmDeleteRow does nothing when no pending row', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['confirmDeleteRow']();
-    expect(comp['rows']().length).toBe(1);
+  it('confirmDeleteRow does nothing when no pending row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    await store.confirmDeleteRow();
+    expect(store.rows().length).toBe(1);
   });
 
-  it('updateRow updates the objectiveScore field with normalised percent', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    const rowId = comp['rows']()[0].id;
-    comp['updateRow'](rowId, 'objectiveScore', '85');
-    expect(comp['rows']()[0].objectiveScore).toBe('85%');
+  it('updateRow updates the objectiveScore field with normalised percent', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objectiveScore', '85');
+    expect(store.rows()[0].objectiveScore).toBe('85%');
   });
 
-  it('updateRow updates the businessValue field as-is', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    const rowId = comp['rows']()[0].id;
-    comp['updateRow'](rowId, 'businessValue', '10');
-    expect(comp['rows']()[0].businessValue).toBe('10');
+  it('updateRow updates the businessValue field as-is', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'businessValue', '10');
+    expect(store.rows()[0].businessValue).toBe('10');
   });
 
   it('save calls piService.submitProjectPiObjectiveScores and navigates', async () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
-    const rowId = comp['rows']()[0].id;
-    comp['updateRow'](rowId, 'objectiveScore', '80');
-    comp['updateRow'](rowId, 'businessValue', '5');
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objectiveScore', '80');
+    store.updateRow(rowId, 'businessValue', '5');
 
-    await comp['save']();
+    await store.save();
 
     expect(mockPiService.submitProjectPiObjectiveScores).toHaveBeenCalledWith(
       'proj-456',
@@ -163,24 +176,26 @@ describe('PiObjectiveScoresPageComponent', () => {
     });
     const fixture = TestBed.createComponent(PiObjectiveScoresPageComponent);
     fixture.detectChanges();
-    await fixture.componentInstance['save']();
+    await fixture.whenStable();
+    await getStore(fixture.componentInstance).save();
     expect(mockToast.error).toHaveBeenCalledWith('No project selected.');
   });
 
   it('save shows error toast on service failure', async () => {
     mockPiService.submitProjectPiObjectiveScores.mockRejectedValue(new Error('fail'));
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    await comp['save']();
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    await store.save();
     expect(mockToast.error).toHaveBeenCalledWith('Failed to save objective scores.');
   });
 
-  it('onScoreInput calls updateRow', () => {
-    const fixture = create();
+  it('onScoreInput calls updateRow via the component method', async () => {
+    const fixture = await create();
     const comp = fixture.componentInstance;
-    const rowId = comp['rows']()[0].id;
+    const store = getStore(comp);
+    const rowId = store.rows()[0].id;
     const event = { target: { value: '70' } } as unknown as Event;
     comp['onScoreInput'](rowId, 'objectiveScore', event);
-    expect(comp['rows']()[0].objectiveScore).toBe('70%');
+    expect(store.rows()[0].objectiveScore).toBe('70%');
   });
 });
