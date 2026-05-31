@@ -1,11 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ProjectDetailModalComponent } from './project-detail-modal.component';
-import type { Project } from '@resources/types/project.types';
+import { Project } from '@core/types/project.types';
 
 const MOCK_PROJECT: Project = {
   id: 'proj-001',
   name: 'Zebrabox',
-  projectType: 'Client',
+  type: 'Client',
   bonusEligibility: 'Client',
   clientName: 'Zebrabox AG',
   status: 'Active',

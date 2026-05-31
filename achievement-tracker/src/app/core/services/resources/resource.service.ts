@@ -2,11 +2,6 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import {
-  BONUS_ELIGIBILITY_FROM_BACKEND,
-  BONUS_ELIGIBILITY_TO_BACKEND,
-} from '@resources/data/resource-filter-options.data';
-import type { BonusEligibility, Project } from '@resources/types/project.types';
 import type { Employee, EmployeePosition } from '@resources/types/employee.types';
 import type { ClockItEntry } from '@resources/types/clock-it.types';
 import {
@@ -31,12 +26,16 @@ import type {
   SyncClockItEntriesVars,
   Assignment as GqlAssignment,
   Employee as GqlEmployee,
-  Project as GqlProject,
   ClockItEntry as GqlClockItEntry,
   PiPeriod as GqlPiPeriod,
 } from '@core/types/resource.types';
 import { ClockItFilters } from '@core/interfaces/resource.interfaces';
 import { MONTH_NAMES } from '@core/data/date.data';
+import {
+  BONUS_ELIGIBILITY_TO_BACKEND,
+  BONUS_ELIGIBILITY_FROM_BACKEND,
+} from '@core/data/resource.data';
+import { Project, BonusEligibility } from '@core/types/project.types';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
@@ -86,9 +85,7 @@ export class ResourceService {
         }),
       );
       if (!result.data) return;
-      this._allProjects.set(
-        result.data.projects.content.map((p: GqlProject) => this.mapProject(p)),
-      );
+      this._allProjects.set(result.data.projects.content.map((p: Project) => this.mapProject(p)));
     } catch {
       this.toast.error('Failed to load projects.');
     }
@@ -260,12 +257,12 @@ export class ResourceService {
     return active?.id ?? null;
   }
 
-  private mapProject(p: GqlProject): Project {
+  private mapProject(p: Project): Project {
     return {
       id: p.id,
       name: p.name,
       clientName: p.clientName ?? undefined,
-      projectType: p.type === 'Client' ? 'Client' : 'Internal',
+      type: p.type === 'Client' ? 'Client' : 'Internal',
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };

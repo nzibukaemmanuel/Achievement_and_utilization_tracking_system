@@ -5,7 +5,7 @@ import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Pi } from '@core/types/pi.types';
-import type { Project } from '@resources/types/project.types';
+import { Project } from '@core/types/project.types';
 
 const makeDetailedPi = (): Pi => ({
   id: 'pi-1',
@@ -27,7 +27,7 @@ const makeDetailedPi = (): Pi => ({
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-1',
   name: 'Project Alpha',
-  projectType: 'Client',
+  type: 'Client',
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,
