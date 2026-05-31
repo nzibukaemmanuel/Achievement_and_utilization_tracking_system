@@ -220,7 +220,9 @@ export const PiDetailStore = signalStore(
 
       selectBonusOption(projectId: string, option: string): void {
         patchState(store, (s) => ({
-          projects: s.projects.map((p) => (p.id === projectId ? { ...p, bonusEligible: option } : p)),
+          projects: s.projects.map((p) =>
+            p.id === projectId ? { ...p, bonusEligible: option } : p,
+          ),
           openBonusDropdownId: null,
         }));
       },
@@ -314,7 +316,11 @@ export const PiDetailStore = signalStore(
       },
 
       closeAddProjectModal(): void {
-        patchState(store, { showAddProjectModal: false, selectedProjectIds: [], addProjectDropdownOpen: false });
+        patchState(store, {
+          showAddProjectModal: false,
+          selectedProjectIds: [],
+          addProjectDropdownOpen: false,
+        });
       },
 
       toggleManageColumns(): void {
@@ -374,7 +380,9 @@ export const PiDetailStore = signalStore(
 
       onScoreInput(metricId: string, raw: string): void {
         const value = parseScore(raw);
-        patchState(store, (s) => ({ metricScoresMap: { ...s.metricScoresMap, [metricId]: value } }));
+        patchState(store, (s) => ({
+          metricScoresMap: { ...s.metricScoresMap, [metricId]: value },
+        }));
       },
 
       parseScore(raw: string): number {
@@ -415,8 +423,7 @@ export const PiDetailStore = signalStore(
       toggleAllMetrics(): void {
         const all = [...store.metricColumns(), 'Target Achievement'];
         const isAll =
-          store.draftMetricColumns().length > 0 &&
-          store.draftMetricColumns().length === all.length;
+          store.draftMetricColumns().length > 0 && store.draftMetricColumns().length === all.length;
         patchState(store, { draftMetricColumns: isAll ? [] : all });
       },
 

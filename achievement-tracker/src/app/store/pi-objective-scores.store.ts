@@ -62,7 +62,10 @@ export const PiObjectiveScoresStore = signalStore(
         });
       } catch {
         toast.error('Failed to load objective scores.');
-        patchState(store, { loading: false, rows: [createObjectiveScoreRow(`row-${nextRowId++}`)] });
+        patchState(store, {
+          loading: false,
+          rows: [createObjectiveScoreRow(`row-${nextRowId++}`)],
+        });
       }
     };
 
