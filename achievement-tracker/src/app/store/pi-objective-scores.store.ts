@@ -73,7 +73,7 @@ export const PiObjectiveScoresStore = signalStore(
       async init(piId: string, projectId: string | null): Promise<void> {
         patchState(store, { piId, projectId });
         if (piId) {
-          void piService
+          piService
             .getById(piId)
             .then((pi) => patchState(store, { piCode: pi.code }))
             .catch(() => {});
