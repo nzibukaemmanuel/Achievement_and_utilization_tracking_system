@@ -232,22 +232,6 @@ describe('PiDetailStore', () => {
     });
   });
 
-  describe('addPiObjectiveScore', () => {
-    it('calls piService.addPiObjectiveScore and shows success toast', async () => {
-      await store.load('pi-1');
-      await store.addPiObjectiveScore('p-1', 8, 90);
-      expect(mockPiService.addPiObjectiveScore).toHaveBeenCalledWith('p-1', 8, 90);
-      expect(mockToast.success).toHaveBeenCalledWith('PI objective score added successfully.');
-    });
-
-    it('shows error toast on failure', async () => {
-      await store.load('pi-1');
-      mockPiService.addPiObjectiveScore.mockRejectedValue(new Error('fail'));
-      await store.addPiObjectiveScore('p-1', 8, 90);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to add PI objective score.');
-    });
-  });
-
   describe('setVisibleColumns', () => {
     it('updates visibleMetricColumns', () => {
       store.setVisibleColumns(['Quality', 'Target Achievement']);

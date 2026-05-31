@@ -111,7 +111,10 @@ export const DELETE_PI_OBJECTIVE_SCORE = gql<
   }
 `;
 
-export const FINALIZE_PROJECT_SCORES = gql<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>`
+export const FINALIZE_PROJECT_SCORES = gql<
+  FinalizeProjectScoresResponse,
+  FinalizeProjectScoresVars
+>`
   mutation FinalizeProjectScores($projectId: ID!, $piPeriodId: ID!) {
     finalizeProjectScores(projectId: $projectId, piPeriodId: $piPeriodId) {
       id

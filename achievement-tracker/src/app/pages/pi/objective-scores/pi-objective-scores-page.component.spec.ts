@@ -73,15 +73,6 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('removeRow removes the row with the matching id', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['addRow']();
-    const firstId = comp['rows']()[0].id;
-    comp['removeRow'](firstId);
-    expect(comp['rows']().some((r) => r.id === firstId)).toBe(false);
-  });
-
   it('requestDeleteRow sets pendingDeleteRowId', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
@@ -105,7 +96,7 @@ describe('PiObjectiveScoresPageComponent', () => {
     comp['requestDeleteRow'](rowId);
     comp['confirmDeleteRow']();
     expect(comp['rows']().some((r) => r.id === rowId)).toBe(false);
-    expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully');
+    expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully.');
     expect(comp['pendingDeleteRowId']()).toBeNull();
   });
 

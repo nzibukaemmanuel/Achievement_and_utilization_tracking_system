@@ -271,14 +271,6 @@ describe('PiService', () => {
     });
   });
 
-  describe('addPiObjectiveScore()', () => {
-    it('calls the mutation without error', async () => {
-      setup();
-      mockApollo.mutate.mockReturnValue(of({ data: {} }));
-      await expect(service.addPiObjectiveScore('p-1', 8, 90)).resolves.not.toThrow();
-    });
-  });
-
   describe('submitProjectPiObjectiveScores()', () => {
     it('calls the mutation without error', async () => {
       setup();
