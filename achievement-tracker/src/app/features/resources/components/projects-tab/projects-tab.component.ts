@@ -7,6 +7,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ProjectDetailModalComponent } from '@resources/components/project-detail-modal/project-detail-modal.component';
 import { ProjectsToolbarComponent } from '@resources/components/projects-toolbar/projects-toolbar.component';
@@ -31,6 +32,7 @@ import { Project } from '@core/types/project.types';
 })
 export class ProjectsTabComponent {
   protected readonly svc = inject(ProjectsService);
+  protected readonly auditLogSvc = inject(AuditLogService);
   protected readonly bonusEligibilityOptions = BONUS_ELIGIBILITY_OPTIONS;
   protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS;
 

@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { usePagination } from '@shared/utils/pagination.utils';
 import { Project } from '@core/types/project.types';
@@ -73,7 +74,14 @@ describe('ProjectsTabComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [ProjectsTabComponent],
-      providers: [provideRouter([]), { provide: ProjectsService, useValue: mockSvc }],
+      providers: [
+        provideRouter([]),
+        { provide: ProjectsService, useValue: mockSvc },
+        {
+          provide: AuditLogService,
+          useValue: { lastResourceSyncDate: signal(null), lastClockItSyncDate: signal(null) },
+        },
+      ],
     });
   });
 

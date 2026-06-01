@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { ClockItTabComponent } from './clock-it-tab.component';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import type { ClockItEntry } from '@resources/types/clock-it.types';
@@ -82,6 +83,10 @@ describe('ClockItTabComponent', () => {
       providers: [
         { provide: ClockItService, useValue: mockClockItSvc },
         { provide: ProjectsService, useValue: mockProjectsSvc },
+        {
+          provide: AuditLogService,
+          useValue: { lastClockItSyncDate: signal(null), lastResourceSyncDate: signal(null) },
+        },
       ],
     });
   });
