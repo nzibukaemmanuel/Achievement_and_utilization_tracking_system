@@ -344,7 +344,8 @@ describe('PiPageComponent', () => {
       const comp = fixture.componentInstance;
 
       const action = comp['rowActions'].find((a) => a.label === 'Delete')!;
-      await action.handler(pi);
+      action.handler(pi);
+      await getStore(fixture).confirmDelete();
       expect(mockPiService.delete).toHaveBeenCalledWith('1');
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deleted successfully.');
     });

@@ -23,7 +23,7 @@ import { PiStore } from '@store/pi.store';
 import { Pi } from '@core/types/pi.types';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 
-@Component( {
+@Component({
   selector: 'auts-pi-page',
   imports: [
     ButtonComponent,
@@ -40,73 +40,73 @@ import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
   providers: [PiStore],
   templateUrl: './pi-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-} )
+})
 export class PiPageComponent {
-  private readonly router = inject( Router );
-  protected readonly store = inject( PiStore );
+  private readonly router = inject(Router);
+  protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly startDate = signal<Date | null>( null );
-  protected readonly endDate = signal<Date | null>( null );
-  protected readonly selectedFramework = signal( '' );
+  protected readonly startDate = signal<Date | null>(null);
+  protected readonly endDate = signal<Date | null>(null);
+  protected readonly selectedFramework = signal('');
 
   protected readonly isCreatePiValid = computed(
     () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
-    { header: 'Name', cell: ( pi ) => pi.code },
-    { header: 'Start Date', cell: ( pi ) => pi.startDate },
+    { header: 'Name', cell: (pi) => pi.code },
+    { header: 'Start Date', cell: (pi) => pi.startDate },
   ];
 
   protected readonly rowActions: readonly TableRowAction<Pi>[] = [
     {
       label: 'View',
-      handler: ( pi ) => void this.router.navigate( ['/pi', pi.id] ),
+      handler: (pi) => void this.router.navigate(['/pi', pi.id]),
     },
     {
       label: 'Activate',
-      handler: ( pi ) => void this.store.activate( pi ),
-      show: ( pi ) => pi.status === 'UPCOMING',
+      handler: (pi) => void this.store.activate(pi),
+      show: (pi) => pi.status === 'UPCOMING',
     },
     {
       label: 'Deactivate',
-      handler: ( pi ) => void this.store.deactivate( pi ),
-      show: ( pi ) => pi.status === 'ACTIVE',
+      handler: (pi) => void this.store.deactivate(pi),
+      show: (pi) => pi.status === 'ACTIVE',
     },
-    { label: 'Delete', handler: ( pi ) => this.store.openDeleteConfirm( pi ) },
+    { label: 'Delete', handler: (pi) => this.store.openDeleteConfirm(pi) },
   ];
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
-    value: ( pi ) => PI_STATUS_LABELS[pi.status] ?? pi.status,
+    value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
     activeValue: 'Active',
     activeClasses: 'border-green-200 bg-green-50 text-green-800',
     inactiveClasses: 'border-gray-300 bg-gray-100 text-gray-800',
   };
 
-  @HostListener( 'document:click', ['$event'] )
-  protected onDocumentClick( event: Event ): void {
-    if ( !( event.target as HTMLElement ).closest( '[data-dropdown]' ) ) {
+  @HostListener('document:click', ['$event'])
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
       this.store.closeMenu();
     }
   }
 
   protected onCreatePiConfirmed(): void {
-    void this.store.createPi( {
+    void this.store.createPi({
       startDate: this.startDate(),
       endDate: this.endDate(),
       scoringFrameworkId: this.selectedFramework(),
-    } );
-    this.startDate.set( null );
-    this.endDate.set( null );
-    this.selectedFramework.set( '' );
+    });
+    this.startDate.set(null);
+    this.endDate.set(null);
+    this.selectedFramework.set('');
   }
 
-  protected onStartDateChange( date: Date | null ): void {
-    this.startDate.set( date );
+  protected onStartDateChange(date: Date | null): void {
+    this.startDate.set(date);
   }
 
-  protected onEndDateChange( date: Date | null ): void {
-    this.endDate.set( date );
+  protected onEndDateChange(date: Date | null): void {
+    this.endDate.set(date);
   }
 }

@@ -296,7 +296,7 @@ describe('ConfigurationsPageComponent', () => {
     expect(action.show?.(makeFw({ status: 'Active' }))).toBe(false);
   });
 
-  it('rowActions Activate handler calls frameworksService.activate', () => {
+  it('rowActions Activate handler calls frameworksService.activate', async () => {
     TestBed.resetTestingModule();
     const mockService: { activate: ReturnType<typeof vi.fn> } = {
       activate: vi.fn().mockResolvedValue(undefined),
@@ -316,6 +316,7 @@ describe('ConfigurationsPageComponent', () => {
     const comp2 = fixture2.componentInstance;
     const action = comp2['rowActions'].find((a) => a.label === 'Activate')!;
     action.handler(makeFw({ status: 'Deactivated' }));
+    await comp2['store'].confirmActivate();
     expect(mockService.activate).toHaveBeenCalledWith('fw-1');
   });
 });
