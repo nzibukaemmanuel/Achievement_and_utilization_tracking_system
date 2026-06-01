@@ -105,12 +105,12 @@ export class AuditLogService {
     ]);
 
     if (resourceResult.status === 'fulfilled') {
-      const date = resourceResult.value.data?.auditLog.content[0]?.performedAt ?? null;
+      const date = resourceResult.value.data?.auditLog?.content[0]?.performedAt ?? null;
       this._lastResourceSyncDate.set(date ? this.formatDate(date) : null);
     }
 
     if (clockItResult.status === 'fulfilled') {
-      const date = clockItResult.value.data?.auditLog.content[0]?.performedAt ?? null;
+      const date = clockItResult.value.data?.auditLog?.content[0]?.performedAt ?? null;
       this._lastClockItSyncDate.set(date ? this.formatDate(date) : null);
     }
   }
