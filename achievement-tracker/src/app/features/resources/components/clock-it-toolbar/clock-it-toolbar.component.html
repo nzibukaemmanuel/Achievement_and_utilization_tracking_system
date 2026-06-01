@@ -9,6 +9,7 @@
   <auts-dropdown-filter
     [options]="projectFilterOptions()"
     placeholder="All projects"
+    width="w-fit"
     [selectedValue]="selectedProjectFilter()"
     (selectedValueChange)="projectFilterChange.emit($event)"
   />
