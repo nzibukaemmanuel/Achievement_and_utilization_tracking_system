@@ -48,6 +48,22 @@
   }
 </section>
 
+@if (editingRoleItem()) {
+  <auts-add-modal
+    variant="role-assignment"
+    title="Add Role"
+    roleConfirmLabel="Add role"
+    [roleOptions]="roleOptions"
+    [userInitials]="editingRoleItem()!.userInitials"
+    [userName]="editingRoleItem()!.userName"
+    [userEmail]="editingRoleItem()!.userEmail"
+    [currentRole]="formatRoleLabel(editingRoleItem()!.role)"
+    [(selectedRole)]="roleAssignmentSelectedRole"
+    (cancelled)="onCloseRoleModal()"
+    (confirmed)="onConfirmRoleChange($event)"
+  />
+}
+
 <!-- Template definitions for table columns -->
 <ng-template #userCell let-item>
   <div class="flex items-center gap-3">

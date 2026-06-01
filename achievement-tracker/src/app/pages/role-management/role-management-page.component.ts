@@ -6,6 +6,8 @@ import {
   signal,
   TemplateRef,
   viewChild,
+  inject,
+  OnInit,
 } from '@angular/core';
 import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -13,12 +15,16 @@ import { SearchBarComponent } from '@shared/components/search-bar/search-bar.com
 import { TableComponent, type TableColumn } from '@shared/components/table/table.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { type RoleAssignment } from '@core/types/role-management.types';
+import type { UserRole } from '@core/types/user.types';
 import {
+  formatRoleLabel,
   ROLE_MANAGEMENT_PAGE_SIZE,
   ROLE_OPTIONS,
   createRoleManagementColumns,
 } from '@core/data/role-management.data';
+import { RoleManagementStore } from '@store/role-management.store';
 
 @Component({
   selector: 'auts-role-management-page',
@@ -29,30 +35,33 @@ import {
     TableComponent,
     PaginationComponent,
     IconComponent,
+    AddModalComponent,
   ],
+  providers: [RoleManagementStore],
   templateUrl: './role-management-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleManagementPageComponent {
-  protected readonly userCellTemplate = viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('userCell');
-  protected readonly actionCellTemplate = viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('actionCell');
+export class RoleManagementPageComponent implements OnInit {
+  protected readonly userCellTemplate =
+    viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('userCell');
+  protected readonly actionCellTemplate =
+    viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('actionCell');
+
+  private readonly store = inject(RoleManagementStore);
 
   protected readonly searchTerm = signal('');
   protected readonly role = signal('');
   protected readonly roleOptions = ROLE_OPTIONS;
+  protected readonly formatRoleLabel = formatRoleLabel;
   protected readonly currentPage = signal(1);
   protected readonly pageSize = ROLE_MANAGEMENT_PAGE_SIZE;
   protected readonly totalItems = computed(() => this.filteredData().length);
-
-  // Start with no data; populate from API/service in real usage.
-  protected readonly allData = signal<readonly RoleAssignment[]>([]);
-  protected lastEditedItem?: RoleAssignment | null = null;
 
   protected readonly filteredData = computed(() => {
     const search = this.searchTerm().toLowerCase();
     const selectedRole = this.role();
 
-    return this.allData().filter((item) => {
+    return this.store.users().filter((item) => {
       const matchesSearch =
         !search ||
         item.userName.toLowerCase().includes(search) ||
@@ -87,6 +96,13 @@ export class RoleManagementPageComponent {
   protected readonly hasData = computed(() => this.paginatedData().length > 0);
 
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
+  protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
+  protected readonly roleAssignmentSelectedRole = signal('');
+  protected lastEditedItem: RoleAssignment | null = null;
+
+  public ngOnInit(): void {
+    void this.store.load();
+  }
 
   constructor() {
     effect(() => {
@@ -120,6 +136,20 @@ export class RoleManagementPageComponent {
   }
 
   protected onEditRole(item: RoleAssignment): void {
+    this.roleAssignmentSelectedRole.set(item.role);
+    this.editingRoleItem.set(item);
     this.lastEditedItem = item;
+  }
+
+  protected onCloseRoleModal(): void {
+    this.editingRoleItem.set(null);
+    this.roleAssignmentSelectedRole.set('');
+  }
+
+  protected async onConfirmRoleChange(newRole: string): Promise<void> {
+    const currentItem = this.editingRoleItem();
+    if (!currentItem || !newRole) return;
+    await this.store.updateRole(currentItem.id, newRole as UserRole);
+    this.onCloseRoleModal();
   }
 }

@@ -60,11 +60,6 @@ export class ConfigurationsPageComponent implements OnInit {
       handler: (f) => void this.store.activate(f.id),
       show: (f) => f.status === 'Deactivated',
     },
-    {
-      label: 'Deactivate',
-      handler: (f) => void this.store.deactivate(f.id),
-      show: (f) => f.status === 'Active',
-    },
     { label: 'Delete', handler: (f) => this.store.openDeleteConfirm(f.id) },
   ];
 

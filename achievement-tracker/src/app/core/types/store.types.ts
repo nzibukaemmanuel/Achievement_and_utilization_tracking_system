@@ -1,5 +1,5 @@
 import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
-import type { PiProject, ProjectScore } from '@core/types/project.types';
+import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
 
 export type PiDetailTab = 'overview' | 'projects' | 'project-scores';
@@ -51,4 +51,27 @@ export type ConfigurationsPageState = {
 export type PiDetailStateExtended = PiDetailState & {
   detailedPi: Pi | null;
   pendingDeleteProjectId: string | null;
+  showUploadModal: boolean;
+  showAddScoresModal: boolean;
+  showAddProjectModal: boolean;
+  showManageColumns: boolean;
+  draftMetricColumns: string[];
+  metricScoresMap: Record<string, number | undefined>;
+  piObjectivesScore: number | null;
+  selectedProjectIds: string[];
+  selectedProjectId: string | null;
+  addProjectDropdownOpen: boolean;
+  openBonusDropdownId: string | null;
+  bonusDropdownPos: { top: number; left: number };
+  projectOpenMenuId: string | null;
+};
+
+export type PiObjectiveScoresState = {
+  piId: string;
+  projectId: string | null;
+  piCode: string;
+  rows: ObjectiveScoreRow[];
+  loading: boolean;
+  saving: boolean;
+  pendingDeleteRowId: string | null;
 };

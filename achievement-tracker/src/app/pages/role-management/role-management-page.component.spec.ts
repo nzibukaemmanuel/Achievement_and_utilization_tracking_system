@@ -1,13 +1,22 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
-import type { RoleAssignment } from '@core/types/role-management.types';
 import { RoleManagementPageComponent } from './role-management-page.component';
+import { UserRoleService } from '@core/services/user/user-role.service';
+
+const mockUserRoleService = {
+  getUsers: () => Promise.resolve([]),
+  updateUserRole: () => Promise.resolve({}),
+  removeUserRole: () => Promise.resolve({}),
+};
 
 describe('RoleManagementPageComponent', () => {
   const create = () => {
     const fixture = TestBed.configureTestingModule({
       imports: [RoleManagementPageComponent],
-      providers: [{ provide: ActivatedRoute, useValue: {} }],
+      providers: [
+        { provide: ActivatedRoute, useValue: {} },
+        { provide: UserRoleService, useValue: mockUserRoleService },
+      ],
     }).createComponent(RoleManagementPageComponent);
 
     fixture.detectChanges();
@@ -51,27 +60,6 @@ describe('RoleManagementPageComponent', () => {
 
     comp['onPageClick'](1);
     expect(comp['currentPage']()).toBe(1);
-
-    // simulate larger dataset by seeding allData
-    comp['allData'].set(
-      Array.from({ length: 25 }, (_, i) => ({
-        id: String(i + 1),
-        userName: `User ${i + 1}`,
-        userEmail: `user${i + 1}@example.com`,
-        userInitials: `U${i + 1}`,
-        role: 'HR',
-        assignedAt: '1 Jan',
-        assignedBy: 'Admin',
-      })),
-    );
-    fixture.detectChanges();
-
-    // go to page 2
-    comp['onPageClick'](2);
-    expect(comp['currentPage']()).toBe(2);
-
-    comp['onPrevPage']();
-    expect(comp['currentPage']()).toBe(1);
   });
 
   it('sets lastEditedItem when edit action invoked', () => {
@@ -85,7 +73,7 @@ describe('RoleManagementPageComponent', () => {
       role: 'Admin',
       assignedAt: 'Now',
       assignedBy: 'Tester',
-    } satisfies RoleAssignment;
+    };
 
     comp['onEditRole'](item);
     expect(comp['lastEditedItem']).toEqual(item);
@@ -96,5 +84,96 @@ describe('RoleManagementPageComponent', () => {
     const comp = fixture.componentInstance;
     // ngAfterViewInit should have set the tableColumns
     expect(comp['tableColumns']().length).toBeGreaterThan(0);
+  });
+
+  it('onPrevPage does not go below page 1', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['currentPage'].set(1);
+    comp['onPrevPage']();
+    expect(comp['currentPage']()).toBe(1);
+  });
+
+  it('onPrevPage decrements page when above 1', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['currentPage'].set(3);
+    comp['onPrevPage']();
+    expect(comp['currentPage']()).toBe(2);
+  });
+
+  it('onPageClick does nothing for "..."', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['currentPage'].set(2);
+    comp['onPageClick']('...');
+    expect(comp['currentPage']()).toBe(2);
+  });
+
+  it('onCloseRoleModal clears the editingRoleItem', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    const item = {
+      id: '1',
+      userName: 'Test',
+      userEmail: 'test@test.com',
+      userInitials: 'TT',
+      role: 'ADMIN',
+      assignedAt: '',
+      assignedBy: '',
+    };
+    comp['onEditRole'](item);
+    comp['onCloseRoleModal']();
+    expect(comp['editingRoleItem']()).toBeNull();
+    expect(comp['roleAssignmentSelectedRole']()).toBe('');
+  });
+
+  it('onConfirmRoleChange does nothing when no editing item', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onConfirmRoleChange']('ADMIN');
+    expect(comp['editingRoleItem']()).toBeNull();
+  });
+
+  it('onConfirmRoleChange does nothing when newRole is empty', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    const item = {
+      id: '1',
+      userName: 'Test',
+      userEmail: 'test@test.com',
+      userInitials: 'TT',
+      role: 'ADMIN',
+      assignedAt: '',
+      assignedBy: '',
+    };
+    comp['editingRoleItem'].set(item);
+    await comp['onConfirmRoleChange']('');
+    expect(comp['editingRoleItem']()).toEqual(item);
+  });
+
+  it('filteredData filters by searchTerm', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['onSearchChange']('nonexistent');
+    expect(comp['filteredData']().length).toBe(0);
+  });
+
+  it('paginatedData slices filteredData based on currentPage', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    expect(comp['paginatedData']().length).toBe(0);
+  });
+
+  it('totalPages returns 0 for empty data', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    expect(comp['totalPages']()).toBe(0);
+  });
+
+  it('hasData returns false for empty data', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    expect(comp['hasData']()).toBe(false);
   });
 });

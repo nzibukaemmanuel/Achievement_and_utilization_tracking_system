@@ -108,14 +108,6 @@ export const ConfigurationsPageStore = signalStore(
           toast.error('Failed to activate framework.');
         }
       },
-      async deactivate(id: string): Promise<void> {
-        try {
-          await service.deactivate(id);
-          toast.success('Framework deactivated');
-        } catch {
-          toast.error('Failed to deactivate framework.');
-        }
-      },
     };
   }),
 );

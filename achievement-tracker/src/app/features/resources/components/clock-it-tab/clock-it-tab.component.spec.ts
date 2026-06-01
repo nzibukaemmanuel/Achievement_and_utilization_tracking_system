@@ -4,9 +4,9 @@ import { ClockItTabComponent } from './clock-it-tab.component';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import type { ClockItEntry } from '@resources/types/clock-it.types';
-import type { Project } from '@resources/types/project.types';
 import type { FilterOption } from '@shared/types/filter-option';
 import { usePagination } from '@shared/utils/pagination.utils';
+import { Project } from '@core/types/project.types';
 
 const makeEntry = (overrides: Partial<ClockItEntry> = {}): ClockItEntry => ({
   id: 'c-1',

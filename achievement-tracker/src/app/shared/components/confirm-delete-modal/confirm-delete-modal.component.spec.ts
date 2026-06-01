@@ -62,4 +62,14 @@ describe('ConfirmDeleteModalComponent', () => {
     }
     expect(callCount).toBe(1);
   });
+
+  it('pressing Escape emits cancelled', () => {
+    const fixture = create();
+    let callCount = 0;
+    fixture.componentInstance.cancelled.subscribe(() => callCount++);
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+
+    expect(callCount).toBe(1);
+  });
 });
