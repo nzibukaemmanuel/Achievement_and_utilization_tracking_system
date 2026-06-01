@@ -3,14 +3,15 @@ import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
 import { ProjectsService } from '@core/services/resources/projects.service';
-import type { Project } from '@resources/types/project.types';
 import { usePagination } from '@shared/utils/pagination.utils';
+import { Project } from '@core/types/project.types';
 
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-1',
   name: 'Acme App',
+  externalId: null,
   clientName: 'Acme Corp',
-  projectType: 'Client',
+  type: 'Client',
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,

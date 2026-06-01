@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { PiDetailStore } from './pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Pi } from '@core/types/pi.types';
-import type { Project } from '@resources/types/project.types';
+import { Project } from '@core/types/project.types';
 
 const makeDetailedPi = (): Pi => ({
   id: 'pi-1',
@@ -27,7 +28,7 @@ const makeDetailedPi = (): Pi => ({
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-1',
   name: 'Project Alpha',
-  projectType: 'Client',
+  type: 'Client',
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,
@@ -73,6 +74,7 @@ describe('PiDetailStore', () => {
     TestBed.configureTestingModule({
       providers: [
         PiDetailStore,
+        provideRouter([]),
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: ToastService, useValue: mockToast },
@@ -229,22 +231,6 @@ describe('PiDetailStore', () => {
       mockPiService.assignProjects.mockRejectedValue(new Error('fail'));
       await store.assignProjects(['p-2']);
       expect(mockToast.error).toHaveBeenCalledWith('Failed to assign projects to PI.');
-    });
-  });
-
-  describe('addPiObjectiveScore', () => {
-    it('calls piService.addPiObjectiveScore and shows success toast', async () => {
-      await store.load('pi-1');
-      await store.addPiObjectiveScore('p-1', 8, 90);
-      expect(mockPiService.addPiObjectiveScore).toHaveBeenCalledWith('p-1', 8, 90);
-      expect(mockToast.success).toHaveBeenCalledWith('PI objective score added successfully.');
-    });
-
-    it('shows error toast on failure', async () => {
-      await store.load('pi-1');
-      mockPiService.addPiObjectiveScore.mockRejectedValue(new Error('fail'));
-      await store.addPiObjectiveScore('p-1', 8, 90);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to add PI objective score.');
     });
   });
 

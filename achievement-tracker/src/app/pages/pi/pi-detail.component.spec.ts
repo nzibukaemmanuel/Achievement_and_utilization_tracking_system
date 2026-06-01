@@ -1,6 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap } from '@angular/router';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
@@ -35,6 +34,8 @@ describe('PiDetailComponent', () => {
     unassignProjects: ReturnType<typeof vi.fn>;
     assignProjects: ReturnType<typeof vi.fn>;
     addPiObjectiveScore: ReturnType<typeof vi.fn>;
+    finalizeProjectScores: ReturnType<typeof vi.fn>;
+    finalizeAllProjectScores: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   const mockApollo = {
@@ -57,6 +58,8 @@ describe('PiDetailComponent', () => {
       unassignProjects: vi.fn().mockResolvedValue(undefined),
       assignProjects: vi.fn().mockResolvedValue(undefined),
       addPiObjectiveScore: vi.fn().mockResolvedValue(undefined),
+      finalizeProjectScores: vi.fn().mockResolvedValue(undefined),
+      finalizeAllProjectScores: vi.fn().mockResolvedValue(undefined),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
 
@@ -88,131 +91,119 @@ describe('PiDetailComponent', () => {
 
   it('initialises showUploadModal as false', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['showUploadModal']()).toBe(false);
+    expect(fixture.componentInstance['store'].showUploadModal()).toBe(false);
   });
 
   it('initialises showAddScoresModal as false', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['showAddScoresModal']()).toBe(false);
+    expect(fixture.componentInstance['store'].showAddScoresModal()).toBe(false);
   });
 
   it('initialises showAddProjectModal as false', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['showAddProjectModal']()).toBe(false);
+    expect(fixture.componentInstance['store'].showAddProjectModal()).toBe(false);
   });
 
-  it('initialises selectedProjectIds as empty set', async () => {
+  it('initialises selectedProjectIds as empty', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['selectedProjectIds']().size).toBe(0);
+    expect(fixture.componentInstance['store'].selectedProjectIds().length).toBe(0);
   });
 
-  it('requestAddScoresModal sets showAddScoresModal to true', async () => {
+  it('openAddScoresModal sets showAddScoresModal to true', async () => {
     const fixture = await create();
-    fixture.componentInstance['requestAddScoresModal']();
-    expect(fixture.componentInstance['showAddScoresModal']()).toBe(true);
+    fixture.componentInstance['store'].openAddScoresModal('p-1');
+    expect(fixture.componentInstance['store'].showAddScoresModal()).toBe(true);
   });
 
   it('closeAddScoresModal resets state', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['showAddScoresModal'].set(true);
-    comp['selectedProjectId'].set('p-1');
-    comp['closeAddScoresModal']();
-    expect(comp['showAddScoresModal']()).toBe(false);
-    expect(comp['selectedProjectId']()).toBeNull();
+    comp['store'].openAddScoresModal('p-1');
+    comp['store'].closeAddScoresModal();
+    expect(comp['store'].showAddScoresModal()).toBe(false);
+    expect(comp['store'].selectedProjectId()).toBeNull();
   });
 
   it('parseScore parses a plain number', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['parseScore']('75')).toBe(75);
+    expect(fixture.componentInstance['store'].parseScore('75')).toBe(75);
   });
 
   it('parseScore strips percent sign', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['parseScore']('85%')).toBe(85);
+    expect(fixture.componentInstance['store'].parseScore('85%')).toBe(85);
   });
 
   it('parseScore clamps to 100', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['parseScore']('150')).toBe(100);
+    expect(fixture.componentInstance['store'].parseScore('150')).toBe(100);
   });
 
   it('parseScore clamps to 0', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['parseScore']('-10')).toBe(0);
+    expect(fixture.componentInstance['store'].parseScore('-10')).toBe(0);
   });
 
   it('parseScore returns 0 for NaN', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['parseScore']('abc')).toBe(0);
+    expect(fixture.componentInstance['store'].parseScore('abc')).toBe(0);
   });
 
   it('onScoreInput updates metricScoresMap', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['onScoreInput']('m-1', '60');
-    expect(comp['metricScoresMap']()['m-1']).toBe(60);
+    comp['store'].onScoreInput('m-1', '60');
+    expect(comp['store'].metricScoresMap()['m-1']).toBe(60);
   });
 
   it('toggleProjectSelection adds and then removes a project id', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['toggleProjectSelection']('p-1');
-    expect(comp['selectedProjectIds']().has('p-1')).toBe(true);
-    comp['toggleProjectSelection']('p-1');
-    expect(comp['selectedProjectIds']().has('p-1')).toBe(false);
+    comp['store'].toggleProjectSelection('p-1');
+    expect(comp['store'].selectedProjectIds().includes('p-1')).toBe(true);
+    comp['store'].toggleProjectSelection('p-1');
+    expect(comp['store'].selectedProjectIds().includes('p-1')).toBe(false);
   });
 
-  it('removeSelectedProject removes from the set', async () => {
+  it('removeSelectedProject removes from the list', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['toggleProjectSelection']('p-2');
-    comp['removeSelectedProject']('p-2');
-    expect(comp['selectedProjectIds']().has('p-2')).toBe(false);
+    comp['store'].toggleProjectSelection('p-2');
+    comp['store'].removeSelectedProject('p-2');
+    expect(comp['store'].selectedProjectIds().includes('p-2')).toBe(false);
   });
 
   it('addProjectTriggerLabel says "Select projects" when none selected', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['addProjectTriggerLabel']).toBe('Select projects');
+    expect(fixture.componentInstance['store'].addProjectTriggerLabel()).toBe('Select projects');
   });
 
   it('addProjectTriggerLabel shows count when projects are selected', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['toggleProjectSelection']('p-1');
-    expect(comp['addProjectTriggerLabel']).toBe('1 project selected');
-    comp['toggleProjectSelection']('p-2');
-    expect(comp['addProjectTriggerLabel']).toBe('2 projects selected');
+    comp['store'].toggleProjectSelection('p-1');
+    expect(comp['store'].addProjectTriggerLabel()).toBe('1 project selected');
+    comp['store'].toggleProjectSelection('p-2');
+    expect(comp['store'].addProjectTriggerLabel()).toBe('2 projects selected');
   });
 
-  it('selectedProjectCount returns the set size', async () => {
+  it('selectedProjectCount returns the list length', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['toggleProjectSelection']('p-1');
-    comp['toggleProjectSelection']('p-2');
-    expect(comp['selectedProjectCount']).toBe(2);
-  });
-
-  it('onProjectsAdded closes modal and clears selections', async () => {
-    const fixture = await create();
-    const comp = fixture.componentInstance;
-    comp['showAddProjectModal'].set(true);
-    comp['toggleProjectSelection']('p-1');
-    comp['onProjectsAdded']();
-    expect(comp['showAddProjectModal']()).toBe(false);
-    expect(comp['selectedProjectIds']().size).toBe(0);
+    comp['store'].toggleProjectSelection('p-1');
+    comp['store'].toggleProjectSelection('p-2');
+    expect(comp['store'].selectedProjectCount()).toBe(2);
   });
 
   it('closeAddProjectModal closes modal and clears selections', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['showAddProjectModal'].set(true);
-    comp['toggleProjectSelection']('p-1');
-    comp['addProjectDropdownOpen'].set(true);
-    comp['closeAddProjectModal']();
-    expect(comp['showAddProjectModal']()).toBe(false);
-    expect(comp['selectedProjectIds']().size).toBe(0);
-    expect(comp['addProjectDropdownOpen']()).toBe(false);
+    comp['store'].openAddProjectModal();
+    comp['store'].toggleProjectSelection('p-1');
+    comp['store'].closeAddProjectModal();
+    expect(comp['store'].showAddProjectModal()).toBe(false);
+    expect(comp['store'].selectedProjectIds().length).toBe(0);
+    expect(comp['store'].addProjectDropdownOpen()).toBe(false);
   });
 
   it('toggleAddProjectDropdown toggles the dropdown state', async () => {
@@ -220,63 +211,63 @@ describe('PiDetailComponent', () => {
     const comp = fixture.componentInstance;
     const event = { stopPropagation: vi.fn() } as unknown as Event;
     comp['toggleAddProjectDropdown'](event);
-    expect(comp['addProjectDropdownOpen']()).toBe(true);
+    expect(comp['store'].addProjectDropdownOpen()).toBe(true);
     comp['toggleAddProjectDropdown'](event);
-    expect(comp['addProjectDropdownOpen']()).toBe(false);
+    expect(comp['store'].addProjectDropdownOpen()).toBe(false);
   });
 
   it('closeDropdowns closes all dropdowns', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['openBonusDropdownId'].set('x');
-    comp['projectOpenMenuId'].set('y');
-    comp['showManageColumns'].set(true);
-    comp['addProjectDropdownOpen'].set(true);
+    comp['store'].openBonusDropdown('x', { top: 0, left: 0 });
+    comp['store'].setProjectOpenMenuId('y');
+    comp['store'].toggleManageColumns();
+    comp['store'].toggleAddProjectDropdown();
     comp['closeDropdowns']();
-    expect(comp['openBonusDropdownId']()).toBeNull();
-    expect(comp['projectOpenMenuId']()).toBeNull();
-    expect(comp['showManageColumns']()).toBe(false);
-    expect(comp['addProjectDropdownOpen']()).toBe(false);
+    expect(comp['store'].openBonusDropdownId()).toBeNull();
+    expect(comp['store'].projectOpenMenuId()).toBeNull();
+    expect(comp['store'].showManageColumns()).toBe(false);
+    expect(comp['store'].addProjectDropdownOpen()).toBe(false);
   });
 
   it('applyColumns sets visible columns and closes manage panel', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['showManageColumns'].set(true);
-    comp['applyColumns'](['Quality', 'Target Achievement']);
-    expect(comp['draftMetricColumns']()).toEqual(['Quality', 'Target Achievement']);
-    expect(comp['showManageColumns']()).toBe(false);
+    comp['store'].toggleManageColumns();
+    comp['store'].applyColumns(['Quality', 'Target Achievement']);
+    expect(comp['store'].draftMetricColumns()).toEqual(['Quality', 'Target Achievement']);
+    expect(comp['store'].showManageColumns()).toBe(false);
   });
 
   it('toggleMetricColumn adds a column when not present', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['toggleMetricColumn']('Quality');
-    expect(comp['draftMetricColumns']()).toContain('Quality');
+    comp['store'].toggleMetricColumn('Quality');
+    expect(comp['store'].draftMetricColumns()).toContain('Quality');
   });
 
   it('toggleMetricColumn removes a column when already present', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['draftMetricColumns'].set(['Quality']);
-    comp['toggleMetricColumn']('Quality');
-    expect(comp['draftMetricColumns']()).not.toContain('Quality');
+    comp['store'].applyColumns(['Quality']);
+    comp['store'].toggleMetricColumn('Quality');
+    expect(comp['store'].draftMetricColumns()).not.toContain('Quality');
   });
 
   it('clearMetricColumns empties the draft columns', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['draftMetricColumns'].set(['Quality', 'Target Achievement']);
-    comp['clearMetricColumns']();
-    expect(comp['draftMetricColumns']()).toEqual([]);
+    comp['store'].applyColumns(['Quality', 'Target Achievement']);
+    comp['store'].clearMetricColumns();
+    expect(comp['store'].draftMetricColumns()).toEqual([]);
   });
 
   it('selectBonusOption updates the project bonus and closes the dropdown', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['openBonusDropdownId'].set('p-1');
-    comp['selectBonusOption']('p-1', 'Client');
-    expect(comp['openBonusDropdownId']()).toBeNull();
+    comp['store'].openBonusDropdown('p-1', { top: 0, left: 0 });
+    comp['store'].selectBonusOption('p-1', 'Client');
+    expect(comp['store'].openBonusDropdownId()).toBeNull();
   });
 
   it('tabClass returns base class when tab is not active', async () => {
@@ -294,84 +285,80 @@ describe('PiDetailComponent', () => {
     expect(cls).toContain('border-b-2');
   });
 
-  it('confirmAddProjects calls store.assignProjects and cleans up', async () => {
+  it('confirmAddProjects assigns projects and cleans up', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['toggleProjectSelection']('p-1');
-
-    vi.spyOn(comp['store'], 'assignProjects').mockResolvedValue(undefined);
-    await comp['confirmAddProjects']();
-
-    expect(comp['store'].assignProjects).toHaveBeenCalledWith(['p-1']);
-    expect(comp['selectedProjectIds']().size).toBe(0);
+    comp['store'].toggleProjectSelection('p-1');
+    await comp['store'].confirmAddProjects();
+    expect(mockPiService.assignProjects).toHaveBeenCalledWith('pi-1', ['p-1']);
+    expect(comp['store'].selectedProjectIds().length).toBe(0);
+    expect(comp['store'].showAddProjectModal()).toBe(false);
   });
 
   it('confirmAddProjects does nothing when no projects selected', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    vi.spyOn(comp['store'], 'assignProjects').mockResolvedValue(undefined);
-    await comp['confirmAddProjects']();
-    expect(comp['store'].assignProjects).not.toHaveBeenCalled();
+    await comp['store'].confirmAddProjects();
+    expect(mockPiService.assignProjects).not.toHaveBeenCalled();
   });
 
   it('toggleAllMetrics selects all when none are selected', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['draftMetricColumns'].set([]);
-    comp['toggleAllMetrics']();
-    expect(comp['draftMetricColumns']().length).toBeGreaterThanOrEqual(0);
+    comp['store'].clearMetricColumns();
+    comp['store'].toggleAllMetrics();
+    expect(comp['store'].draftMetricColumns().length).toBeGreaterThanOrEqual(0);
   });
 
   it('toggleAllMetrics deselects all when all are selected', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const allCols = comp['allMetricColumnNames']();
-    comp['draftMetricColumns'].set([...allCols]);
-    comp['toggleAllMetrics']();
-    expect(comp['draftMetricColumns']()).toEqual([]);
+    const allCols = comp['store'].allMetricColumnNames();
+    comp['store'].applyColumns([...allCols]);
+    comp['store'].toggleAllMetrics();
+    expect(comp['store'].draftMetricColumns()).toEqual([]);
   });
 
   it('isAllMetricColumnsSelected is false when no columns are selected', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['draftMetricColumns'].set([]);
-    expect(comp['isAllMetricColumnsSelected']()).toBe(false);
+    comp['store'].clearMetricColumns();
+    expect(comp['store'].isAllMetricColumnsSelected()).toBe(false);
   });
 
   it('selectedMetricCount matches draftMetricColumns length', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['draftMetricColumns'].set(['Quality', 'Target Achievement']);
-    expect(comp['selectedMetricCount']()).toBe(2);
+    comp['store'].applyColumns(['Quality', 'Target Achievement']);
+    expect(comp['store'].selectedMetricCount()).toBe(2);
   });
 
   it('allMetricColumnNames includes Target Achievement', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    expect(comp['allMetricColumnNames']()).toContain('Target Achievement');
+    expect(comp['store'].allMetricColumnNames()).toContain('Target Achievement');
   });
 
   it('projectScoreColumns computed returns columns based on visible metrics', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const cols = comp['projectScoreColumns']();
+    const cols = comp['store'].projectScoreColumns();
     expect(cols[0].header).toBe('Projects');
   });
 
   it('confirmAddScores does nothing when projectId is null', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['selectedProjectId'].set(null);
-    await comp['confirmAddScores']();
+    await comp['store'].confirmAddScores();
     expect(mockPiService.submitProjectMetricScores).not.toHaveBeenCalled();
   });
 
   it('confirmAddScores calls submitProjectMetricScores when ids are present', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['selectedProjectId'].set('p-1');
-    await comp['confirmAddScores']();
-    expect(comp['showAddScoresModal']()).toBe(false);
+    comp['store'].openAddScoresModal('p-1');
+    await comp['store'].confirmAddScores();
+    expect(comp['store'].showAddScoresModal()).toBe(false);
   });
 
   it('frameWorkColumns has correct headers', async () => {
@@ -394,8 +381,8 @@ describe('PiDetailComponent', () => {
     const comp = fixture.componentInstance;
     const action = comp['projectRowActions'].find((a) => a.label === 'Add Project Scores');
     action?.handler({ id: 'p-99', name: 'Test', type: 'Client', bonusEligible: 'Client' });
-    expect(comp['selectedProjectId']()).toBe('p-99');
-    expect(comp['showAddScoresModal']()).toBe(true);
+    expect(comp['store'].selectedProjectId()).toBe('p-99');
+    expect(comp['store'].showAddScoresModal()).toBe(true);
   });
 
   it('rowAction "Remove Project" calls store.openDeleteConfirm', async () => {

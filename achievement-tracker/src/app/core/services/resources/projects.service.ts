@@ -2,20 +2,23 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import {
-  BONUS_ELIGIBILITY_FROM_BACKEND,
-  BONUS_ELIGIBILITY_TO_BACKEND,
-} from '@resources/data/resource-filter-options.data';
-import type { BonusEligibility, Project } from '@resources/types/project.types';
 import { GET_PROJECTS } from '@graphql/queries/resource.queries';
-import { UPDATE_PROJECT_BONUS_ELIGIBILITY } from '@graphql/mutations/resource.mutations';
+import {
+  UPDATE_PROJECT_BONUS_ELIGIBILITY,
+  SYNC_RESOURCES,
+} from '@graphql/mutations/resource.mutations';
 import type {
   GetProjectsResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
-  Project as GqlProject,
+  SyncResourcesResponse,
 } from '@core/types/resource.types';
 import { usePagination } from '@shared/utils/pagination.utils';
+import { BonusEligibility, Project } from '@core/types/project.types';
+import {
+  BONUS_ELIGIBILITY_FROM_BACKEND,
+  BONUS_ELIGIBILITY_TO_BACKEND,
+} from '@core/data/resource.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
@@ -83,6 +86,7 @@ export class ProjectsService {
               filter: { periodId: piPeriodId },
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return;
@@ -104,6 +108,7 @@ export class ProjectsService {
               page: LARGE_PAGE,
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return [];
@@ -144,6 +149,23 @@ export class ProjectsService {
     }
   }
 
+  public async syncResources(): Promise<void> {
+    this._loading.set(true);
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<SyncResourcesResponse>({
+          mutation: SYNC_RESOURCES,
+        }),
+      );
+      await this.load();
+      this.toast.success('Resources synced successfully.');
+    } catch {
+      this.toast.error('Failed to sync resources.');
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
   public onSearch(value: string): void {
     this.searchQuery.set(value);
     this.pagination.reset();
@@ -178,13 +200,13 @@ export class ProjectsService {
     }
   }
 
-  private mapProject(p: GqlProject): Project {
+  private mapProject(p: Project): Project {
     const mappedType = p.type?.toUpperCase() === 'CLIENT' ? 'Client' : 'Internal';
     return {
       id: p.id,
       name: p.name,
       clientName: p.clientName ?? undefined,
-      projectType: mappedType,
+      type: mappedType,
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
