@@ -28,7 +28,7 @@ RUN set -eux; \
     apk update && apk upgrade --no-cache; \
     # Fix for CVE-2026-6732: libxml2 vulnerability (v2.13.9-r1 is the fixed version).
     # We pull from edge as the fix may not have reached the stable v3.21 yet.
-    apk add --no-cache libxml2>=2.13.9-r1 --repository=http://dl-cdn.alpinelinux.org/alpine/edge/main; \
+    apk add --no-cache 'libxml2>=2.13.9-r1' --repository=http://dl-cdn.alpinelinux.org/alpine/edge/main; \
     OUTPUT_DIR=$(find /tmp/dist -name "index.html" -type f | head -1 | xargs dirname); \
     echo "Angular output located at: $OUTPUT_DIR"; \
     mkdir -p /usr/share/nginx/html; \
