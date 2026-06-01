@@ -47,14 +47,6 @@
           <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
           <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
         </div>
-
-        <auts-icon
-          name="chevron-down"
-          [size]="16"
-          aria-hidden="true"
-          class="text-brandDarkBlue-300 transition-transform duration-200"
-          [class.rotate-180]="dropdownOpen()"
-        />
       </button>
 
       @if (dropdownOpen()) {

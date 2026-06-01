@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
@@ -50,6 +51,7 @@ export const ConfigurationsEditorStore = signalStore(
     const frameworksService = inject(ScoringFrameworksService);
     const globalMetricsService = inject(GlobalMetricsService);
     const toast = inject(ToastService);
+    const router = inject(Router);
 
     return {
       onMetricsApplied(ids: Set<string>): void {
@@ -137,6 +139,8 @@ export const ConfigurationsEditorStore = signalStore(
             offendingMetricId: null,
           });
           toast.success('Framework saved successfully');
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          await router.navigate(['/configurations']).catch(() => {});
         } catch {
           toast.error('Failed to save framework.');
         }
