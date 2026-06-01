@@ -3,6 +3,7 @@
     <auts-breadcrumb [items]="store.breadcrumbItems()" />
 
     <auts-button
+      *autsHasRole="deliveryCoachOnly"
       label="Save"
       icon="download"
       variant="filled"
@@ -20,6 +21,7 @@
   <section class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm">
     <div class="flex items-center justify-end px-6 py-5">
       <button
+        *autsHasRole="deliveryCoachOnly"
         type="button"
         [disabled]="store.loading()"
         class="inline-flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:text-brandDarkBlue-900 disabled:cursor-not-allowed disabled:opacity-50"
@@ -69,6 +71,7 @@
               </div>
               <div class="flex justify-end">
                 <button
+                  *autsHasRole="deliveryCoachOnly"
                   type="button"
                   class="inline-flex h-8 w-8 items-center justify-center rounded-lg text-brandDarkBlue-700 transition-colors hover:bg-brandGray-100 hover:text-brandDarkBlue-900"
                   (click)="store.requestDeleteRow(row.id)"

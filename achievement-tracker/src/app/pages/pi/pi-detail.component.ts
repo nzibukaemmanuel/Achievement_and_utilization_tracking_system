@@ -1,6 +1,16 @@
-import { ChangeDetectionStrategy, Component, HostListener, OnInit, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  OnInit,
+  computed,
+  inject,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_DELIVERY_COACH, DELIVERY_COACH_ONLY, hasRole } from '@core/utils/permissions';
+import { HasRoleDirective } from '@shared/directives/has-role.directive';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/components/button/button.component';
@@ -31,6 +41,7 @@ import { Metric } from '@core/types/pi.types';
     UploadProjectScoresModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
+    HasRoleDirective,
   ],
   providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',
@@ -38,9 +49,19 @@ import { Metric } from '@core/types/pi.types';
 })
 export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
   protected readonly bonusOptions = ['Client', 'Internal Approved', 'Internal Unapproved'] as const;
+  protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
+  protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
+
+  private readonly isDeliveryCoach = computed(() =>
+    hasRole(this.userService.role(), DELIVERY_COACH_ONLY),
+  );
+  private readonly canManagePi = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
 
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
     { header: 'Performance Metrics', cell: (m) => m.name },
@@ -64,21 +85,28 @@ export class PiDetailComponent implements OnInit {
     },
   ];
 
-  protected readonly projectRowActions: readonly TableRowAction<PiProject>[] = [
+  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => [
     {
       label: 'Add Project Scores',
       handler: (p) => this.store.openAddScoresModal(p.id),
+      show: () => this.isDeliveryCoach(),
     },
     {
       label: 'Add PI Objectives scores',
       handler: (p) => this.store.navigateToObjectiveScores(p.id),
+      show: () => this.isDeliveryCoach(),
     },
     {
-      label: 'Finalize Score',
+      label: 'Compute Score',
       handler: (p) => void this.store.finalizeProject(p.id),
+      show: () => this.isDeliveryCoach(),
     },
-    { label: 'Remove Project', handler: (p) => this.store.openDeleteConfirm(p.id) },
-  ];
+    {
+      label: 'Remove Project',
+      handler: (p) => this.store.openDeleteConfirm(p.id),
+      show: () => this.canManagePi(),
+    },
+  ]);
 
   @HostListener('document:click', ['$event'])
   protected closeDropdowns(event: Event): void {

@@ -202,18 +202,18 @@ describe('AuthService', () => {
       expect(globalThis.location.href).toBe('');
     });
 
-    it('redirects to SSO login when /login-token errors', async () => {
+    it('completes without redirect when /login-token errors', async () => {
       const promise = service.initializeAuth();
       http.expectOne(`${SSO_BASE}/login-token`).error(new ProgressEvent('error'));
       await promise;
-      expect(globalThis.location.href).toBe(`${SSO_BASE}/v2/login`);
+      expect(globalThis.location.href).toBe('');
     });
 
-    it('redirects to SSO login when /login-token returns no app_token', async () => {
+    it('completes without redirect when /login-token returns no app_token', async () => {
       const promise = service.initializeAuth();
       http.expectOne(`${SSO_BASE}/login-token`).flush({});
       await promise;
-      expect(globalThis.location.href).toBe(`${SSO_BASE}/v2/login`);
+      expect(globalThis.location.href).toBe('');
     });
 
     it('returns immediately when the post-logout marker is present', async () => {

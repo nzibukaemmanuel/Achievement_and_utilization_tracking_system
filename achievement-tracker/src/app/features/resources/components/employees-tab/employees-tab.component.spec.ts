@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { EmployeesTabComponent } from './employees-tab.component';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import type { Employee } from '@resources/types/employee.types';
 import { usePagination } from '@shared/utils/pagination.utils';
@@ -65,7 +66,13 @@ describe('EmployeesTabComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [EmployeesTabComponent],
-      providers: [{ provide: EmployeesService, useValue: mockSvc }],
+      providers: [
+        { provide: EmployeesService, useValue: mockSvc },
+        {
+          provide: AuditLogService,
+          useValue: { lastResourceSyncDate: signal(null), lastClockItSyncDate: signal(null) },
+        },
+      ],
     });
   });
 

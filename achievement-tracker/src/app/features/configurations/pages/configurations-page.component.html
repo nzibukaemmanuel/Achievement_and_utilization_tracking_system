@@ -12,12 +12,14 @@
         variant="secondary"
         link="/configurations/global-metrics"
       />
-      <auts-button
-        label="New scoring framework"
-        icon="plus"
-        variant="primary"
-        link="/configurations/new"
-      />
+      @if (isAdmin()) {
+        <auts-button
+          label="New scoring framework"
+          icon="plus"
+          variant="primary"
+          link="/configurations/new"
+        />
+      }
     </div>
   </div>
 
@@ -51,7 +53,7 @@
         [items]="store.paginatedFrameworks()"
         [columns]="columns"
         [statusConfig]="statusConfig"
-        [rowActions]="rowActions"
+        [rowActions]="rowActions()"
         [openMenuId]="store.openMenuId()"
         (menuToggle)="store.toggleMenu($event)"
         (menuClose)="store.closeMenu()"
@@ -82,7 +84,7 @@
   }
 </section>
 
-@if (store.pendingDeleteId()) {
+@if (store.pendingDeleteId() && isAdmin()) {
   <auts-confirm-delete-modal
     message="scoring framework?"
     (confirmed)="store.confirmDelete()"
@@ -90,7 +92,7 @@
   />
 }
 
-@if (store.pendingActivateId()) {
+@if (store.pendingActivateId() && isAdmin()) {
   <auts-modal
     title="Activate Scoring Framework"
     confirmLabel="Activate"

@@ -74,8 +74,7 @@ export class AuthService {
 
     const response = await firstValueFrom(this.fetchToken().pipe(catchError(() => of(null))));
     if (response && this.tryStoreTokens(response)) return;
-
-    this.login();
+    // No token — let the authGuard redirect to /login
   }
 
   public logout(options?: { account?: string; redirectUrl?: string }): void {

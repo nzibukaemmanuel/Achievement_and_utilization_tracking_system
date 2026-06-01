@@ -3,6 +3,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import type { FilterOption } from '@shared/types/filter-option';
 import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
@@ -46,10 +47,17 @@ export const ResourcesStore = signalStore(
     const projectsSvc = inject(ProjectsService);
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
+    const auditLogSvc = inject(AuditLogService);
 
     return {
       async activateTab(tab: ResourcePageTab): Promise<void> {
         patchState(store, { activeTab: tab });
+
+        const isFirstActivation = Object.values(store.tabsLoaded()).every((loaded) => !loaded);
+        if (isFirstActivation) {
+          void auditLogSvc.loadSyncDates();
+        }
+
         if (store.tabsLoaded()[tab]) return;
         patchState(store, { tabsLoaded: { ...store.tabsLoaded(), [tab]: true } });
         switch (tab) {
@@ -97,9 +105,11 @@ export const ResourcesStore = signalStore(
       },
       async syncClockItData(): Promise<void> {
         await clockItSvc.syncClockEntries();
+        void auditLogSvc.loadSyncDates();
       },
       async syncResources(): Promise<void> {
         await projectsSvc.syncResources();
+        void auditLogSvc.loadSyncDates();
       },
     };
   }),

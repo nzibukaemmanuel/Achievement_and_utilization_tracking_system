@@ -7,6 +7,8 @@ import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { PiObjectiveScoresStore } from '@store/pi-objective-scores.store';
 import type { ObjectiveScoreRow } from '@core/types/project.types';
+import { HasRoleDirective } from '@shared/directives/has-role.directive';
+import { DELIVERY_COACH_ONLY } from '@core/utils/permissions';
 
 @Component({
   selector: 'auts-pi-objective-scores-page',
@@ -16,6 +18,7 @@ import type { ObjectiveScoreRow } from '@core/types/project.types';
     IconComponent,
     SpinnerComponent,
     ConfirmDeleteModalComponent,
+    HasRoleDirective,
   ],
   providers: [PiObjectiveScoresStore],
   templateUrl: './pi-objective-scores-page.component.html',
@@ -24,6 +27,7 @@ import type { ObjectiveScoreRow } from '@core/types/project.types';
 export class PiObjectiveScoresPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(PiObjectiveScoresStore);
+  protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
 
   private readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly projectId = this.route.snapshot.queryParamMap.get('projectId');
