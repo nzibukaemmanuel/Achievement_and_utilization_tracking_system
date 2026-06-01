@@ -63,6 +63,19 @@
   }
 </div>
 
+<!-- Delete PI confirmation modal -->
+@if (store.pendingDeletePi()) {
+  <auts-confirm-delete-modal
+    [message]="
+      'PI ' +
+      store.pendingDeletePi()!.code +
+      '? All associated objectives and scores will be permanently removed.'
+    "
+    (confirmed)="store.confirmDelete()"
+    (cancelled)="store.cancelDelete()"
+  />
+}
+
 <!-- Create PI modal -->
 @if (store.showCreateModal()) {
   <auts-add-modal

@@ -15,6 +15,7 @@ import {
   SCORING_FRAMEWORK_STATUS_CONFIG,
 } from '@configurations/data/scoring-framework-table.data';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { ModalComponent } from '@shared/components/modal/modal.component';
 import { ViewFrameworkModalComponent } from '@configurations/components/view-framework-modal/view-framework-modal.component';
 import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
@@ -33,6 +34,7 @@ import { ConfigurationsPageStore } from '@store/configurations-page.store';
     TableComponent,
     GlobalMetricsFilterComponent,
     ConfirmDeleteModalComponent,
+    ModalComponent,
     ViewFrameworkModalComponent,
     PaginationComponent,
   ],
@@ -57,7 +59,7 @@ export class ConfigurationsPageComponent implements OnInit {
     { label: 'View', handler: (f) => this.store.openViewModal(f.id) },
     {
       label: 'Activate',
-      handler: (f) => void this.store.activate(f.id),
+      handler: (f) => this.store.openActivateConfirm(f.id),
       show: (f) => f.status === 'Deactivated',
     },
     { label: 'Delete', handler: (f) => this.store.openDeleteConfirm(f.id) },

@@ -20,6 +20,7 @@ export type PiState = {
   showCreateModal: boolean;
   openMenuId: string | null;
   currentPage: number;
+  pendingDeletePi: Pi | null;
 };
 export type GlobalMetricsState = {
   searchQuery: string;
@@ -44,6 +45,7 @@ export type ConfigurationsPageState = {
   selectedStatus: string;
   openMenuId: string | null;
   pendingDeleteId: string | null;
+  pendingActivateId: string | null;
   viewingFrameworkId: string | null;
   currentPage: number;
 };

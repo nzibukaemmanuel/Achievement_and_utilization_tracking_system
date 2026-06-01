@@ -90,6 +90,21 @@
   />
 }
 
+@if (store.pendingActivateId()) {
+  <auts-modal
+    title="Activate Scoring Framework"
+    confirmLabel="Activate"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmActivate()"
+    (cancelled)="store.cancelActivate()"
+  >
+    <p class="font-inter text-base text-brandDarkBlue-600">
+      This will make the selected framework the active one for new Program Increments. Any currently
+      active framework will be deactivated.
+    </p>
+  </auts-modal>
+}
+
 @if (store.viewingFrameworkId()) {
   <auts-view-framework-modal
     [frameworkId]="store.viewingFrameworkId()!"

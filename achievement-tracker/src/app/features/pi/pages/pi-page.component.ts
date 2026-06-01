@@ -14,6 +14,7 @@ import { TableComponent } from '@shared/components/table/table.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { DatePickerComponent } from '@shared/components/date-picker/date-picker.component';
 import { IconComponent } from '@shared/components/icon/icon.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
@@ -34,6 +35,7 @@ import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
     AddModalComponent,
     DatePickerComponent,
     IconComponent,
+    ConfirmDeleteModalComponent,
   ],
   providers: [PiStore],
   templateUrl: './pi-page.component.html',
@@ -72,7 +74,7 @@ export class PiPageComponent {
       handler: (pi) => void this.store.deactivate(pi),
       show: (pi) => pi.status === 'ACTIVE',
     },
-    { label: 'Delete', handler: (pi) => void this.store.deletePi(pi) },
+    { label: 'Delete', handler: (pi) => this.store.openDeleteConfirm(pi) },
   ];
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
