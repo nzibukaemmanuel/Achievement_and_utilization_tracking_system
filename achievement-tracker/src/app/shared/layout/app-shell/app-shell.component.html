@@ -9,7 +9,7 @@
 <auts-toast />
 
 <div class="flex h-screen w-full bg-brandBase-50">
-  <auts-sidebar />
+  <auts-sidebar [items]="navItems()" />
 
   <!-- Mobile backdrop — only renders when drawer is open. -->
   @if (ui.mobileOpen()) {

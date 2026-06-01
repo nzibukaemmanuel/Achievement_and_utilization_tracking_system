@@ -14,6 +14,7 @@
     </h1>
     <div class="flex items-center gap-2">
       <auts-button
+        *autsHasRole="deliveryCoachOnly"
         label="Upload scores"
         icon="upload"
         variant="outline"
@@ -25,6 +26,7 @@
         (keydown.space)="store.openUploadModal()"
       />
       <auts-button
+        *autsHasRole="adminAndDc"
         label="Add Project"
         icon="plus"
         variant="filled"
@@ -97,7 +99,7 @@
     <auts-table
       [items]="store.projects()"
       [columns]="projectColumns"
-      [rowActions]="projectRowActions"
+      [rowActions]="projectRowActions()"
       [openMenuId]="store.projectOpenMenuId()"
       (menuToggle)="store.setProjectOpenMenuId($event)"
       (menuClose)="store.setProjectOpenMenuId(null)"
@@ -109,7 +111,8 @@
     <div class="relative">
       <div class="mb-3 flex justify-end gap-2">
         <auts-button
-          label="Finalize All"
+          *autsHasRole="deliveryCoachOnly"
+          label="Compute All"
           icon="check"
           variant="outline"
           iconPosition="left"

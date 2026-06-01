@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, HostListener, inject, OnInit } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  OnInit,
+} from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -22,6 +29,8 @@ import { PaginationComponent } from '@shared/components/pagination/pagination.co
 import { ScoringFramework } from '@configurations/types/scoring-framework.types';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ConfigurationsPageStore } from '@store/configurations-page.store';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_ONLY, hasRole } from '@core/utils/permissions';
 
 @Component({
   selector: 'auts-configurations-page',
@@ -45,6 +54,10 @@ import { ConfigurationsPageStore } from '@store/configurations-page.store';
 export class ConfigurationsPageComponent implements OnInit {
   protected readonly store = inject(ConfigurationsPageStore);
   private readonly frameworksService = inject(ScoringFrameworksService);
+  private readonly userService = inject(UserService);
+
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  protected readonly adminOnly = ADMIN_ONLY;
 
   public ngOnInit(): void {
     this.frameworksService.load();
@@ -55,15 +68,19 @@ export class ConfigurationsPageComponent implements OnInit {
   protected readonly columns = SCORING_FRAMEWORK_COLUMNS;
   protected readonly statusConfig = SCORING_FRAMEWORK_STATUS_CONFIG;
 
-  protected readonly rowActions: TableRowAction<ScoringFramework>[] = [
+  protected readonly rowActions = computed((): TableRowAction<ScoringFramework>[] => [
     { label: 'View', handler: (f) => this.store.openViewModal(f.id) },
     {
       label: 'Activate',
       handler: (f) => this.store.openActivateConfirm(f.id),
-      show: (f) => f.status === 'Deactivated',
+      show: (f) => f.status === 'Deactivated' && this.isAdmin(),
     },
-    { label: 'Delete', handler: (f) => this.store.openDeleteConfirm(f.id) },
-  ];
+    {
+      label: 'Delete',
+      handler: (f) => this.store.openDeleteConfirm(f.id),
+      show: () => this.isAdmin(),
+    },
+  ]);
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {

@@ -3,6 +3,7 @@
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">Program Increments</h1>
     <auts-button
+      *autsHasRole="adminAndDc"
       label="Create PI"
       icon="plus"
       iconPosition="left"
@@ -42,7 +43,7 @@
     <auts-table
       [items]="store.paginatedPis()"
       [columns]="columns"
-      [rowActions]="rowActions"
+      [rowActions]="rowActions()"
       [statusConfig]="statusConfig"
       [openMenuId]="store.openMenuId()"
       (menuToggle)="store.toggleMenu($event)"
@@ -76,7 +77,7 @@
   />
 }
 
-<!-- Create PI modal -->
+<!-- Create PI modal (AdminAndDeliveryCoach only) -->
 @if (store.showCreateModal()) {
   <auts-add-modal
     custom
