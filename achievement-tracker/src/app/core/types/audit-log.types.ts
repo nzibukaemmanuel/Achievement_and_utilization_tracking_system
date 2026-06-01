@@ -1,6 +1,13 @@
 import { GqlPage } from './gql-page.types';
 
-export type AuditAction = 'COMPUTE' | 'UPDATE' | 'APPROVE' | 'CREATE' | 'DELETE' | 'INGEST' | 'REVERT';
+export type AuditAction =
+  | 'COMPUTE'
+  | 'UPDATE'
+  | 'APPROVE'
+  | 'CREATE'
+  | 'DELETE'
+  | 'INGEST'
+  | 'REVERT';
 
 export type AuditEntityType =
   | 'RESOURCE_SYNC'
@@ -39,7 +46,10 @@ export type StateDiffField = {
 
 export type ParsedStateDiff = Record<string, StateDiffField>;
 
-export type ParsedAuditLogEntry = Omit<AuditLogEntry, 'beforeState' | 'afterState' | 'stateDiff'> & {
+export type ParsedAuditLogEntry = Omit<
+  AuditLogEntry,
+  'beforeState' | 'afterState' | 'stateDiff'
+> & {
   beforeState: Record<string, unknown> | null;
   afterState: Record<string, unknown> | null;
   stateDiff: ParsedStateDiff | null;
@@ -73,4 +83,3 @@ export type GetAuditLogByEntityVars = {
     sortDirection?: string;
   };
 };
-
