@@ -9,7 +9,10 @@ import { ConfigurationsPageComponent } from './configurations-page.component';
 import { GlobalMetricsFilterComponent } from '@configurations/components/global-metrics-filter/global-metrics-filter.component';
 import { FilterInternals } from '@configurations/types/configurations-page.test-types';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
+import { UserService } from '@core/services/user/user.service';
 import type { ScoringFramework } from '@configurations/types/scoring-framework.types';
+
+const mockUserService = { fullName: signal('Test User'), role: signal('ADMIN') };
 
 const makeFw = (overrides: Partial<ScoringFramework> = {}): ScoringFramework => ({
   id: 'fw-1',
@@ -27,6 +30,7 @@ describe('ConfigurationsPageComponent', () => {
       imports: [ConfigurationsPageComponent],
       providers: [
         provideRouter([]),
+        { provide: UserService, useValue: mockUserService },
         {
           provide: ScoringFrameworksService,
           useValue: {
@@ -214,6 +218,7 @@ describe('ConfigurationsPageComponent', () => {
       imports: [ConfigurationsPageComponent],
       providers: [
         provideRouter([]),
+        { provide: UserService, useValue: mockUserService },
         {
           provide: ScoringFrameworksService,
           useValue: {
@@ -244,6 +249,7 @@ describe('ConfigurationsPageComponent', () => {
       imports: [ConfigurationsPageComponent],
       providers: [
         provideRouter([]),
+        { provide: UserService, useValue: mockUserService },
         {
           provide: ScoringFrameworksService,
           useValue: {
@@ -273,7 +279,7 @@ describe('ConfigurationsPageComponent', () => {
     const s = getStore(fixture);
     const comp = fixture.componentInstance;
     const fw = makeFw();
-    const viewAction = comp['rowActions'].find((a) => a.label === 'View')!;
+    const viewAction = comp['rowActions']().find((a) => a.label === 'View')!;
     viewAction.handler(fw);
     expect(s.viewingFrameworkId()).toBe(fw.id);
   });
@@ -283,7 +289,7 @@ describe('ConfigurationsPageComponent', () => {
     const s = getStore(fixture);
     const comp = fixture.componentInstance;
     const fw = makeFw();
-    const deleteAction = comp['rowActions'].find((a) => a.label === 'Delete')!;
+    const deleteAction = comp['rowActions']().find((a) => a.label === 'Delete')!;
     deleteAction.handler(fw);
     expect(s.pendingDeleteId()).toBe('fw-1');
   });
@@ -291,7 +297,7 @@ describe('ConfigurationsPageComponent', () => {
   it('rowActions Activate show() returns true only for Deactivated', () => {
     const { fixture } = create();
     const comp = fixture.componentInstance;
-    const action = comp['rowActions'].find((a) => a.label === 'Activate')!;
+    const action = comp['rowActions']().find((a) => a.label === 'Activate')!;
     expect(action.show?.(makeFw({ status: 'Deactivated' }))).toBe(true);
     expect(action.show?.(makeFw({ status: 'Active' }))).toBe(false);
   });
@@ -309,12 +315,16 @@ describe('ConfigurationsPageComponent', () => {
     } as never;
     TestBed.configureTestingModule({
       imports: [ConfigurationsPageComponent],
-      providers: [provideRouter([]), { provide: ScoringFrameworksService, useValue: mockService }],
+      providers: [
+        provideRouter([]),
+        { provide: UserService, useValue: mockUserService },
+        { provide: ScoringFrameworksService, useValue: mockService },
+      ],
     });
     const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
     fixture2.detectChanges();
     const comp2 = fixture2.componentInstance;
-    const action = comp2['rowActions'].find((a) => a.label === 'Activate')!;
+    const action = comp2['rowActions']().find((a) => a.label === 'Activate')!;
     action.handler(makeFw({ status: 'Deactivated' }));
     await comp2['store'].confirmActivate();
     expect(mockService.activate).toHaveBeenCalledWith('fw-1');

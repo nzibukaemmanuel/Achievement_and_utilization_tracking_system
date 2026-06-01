@@ -6,7 +6,10 @@ import { Apollo } from 'apollo-angular';
 import { PiDetailComponent } from './pi-detail.component';
 import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { UserService } from '@core/services/user/user.service';
 import type { Pi } from '@core/types/pi.types';
+
+const mockUserService = { fullName: signal('Test User'), role: signal('ADMIN') };
 
 const makeDetailedPi = (): Pi => ({
   id: 'pi-1',
@@ -71,6 +74,7 @@ describe('PiDetailComponent', () => {
         { provide: PiService, useValue: mockPiService },
         { provide: ToastService, useValue: mockToast },
         { provide: Apollo, useValue: mockApollo },
+        { provide: UserService, useValue: mockUserService },
       ],
     });
   });
@@ -371,7 +375,7 @@ describe('PiDetailComponent', () => {
   it('projectRowActions has correct labels', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const labels = comp['projectRowActions'].map((a) => a.label);
+    const labels = comp['projectRowActions']().map((a) => a.label);
     expect(labels).toContain('Add Project Scores');
     expect(labels).toContain('Remove Project');
   });
@@ -379,7 +383,7 @@ describe('PiDetailComponent', () => {
   it('rowAction "Add Project Scores" sets selectedProjectId and shows modal', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const action = comp['projectRowActions'].find((a) => a.label === 'Add Project Scores');
+    const action = comp['projectRowActions']().find((a) => a.label === 'Add Project Scores');
     action?.handler({ id: 'p-99', name: 'Test', type: 'Client', bonusEligible: 'Client' });
     expect(comp['store'].selectedProjectId()).toBe('p-99');
     expect(comp['store'].showAddScoresModal()).toBe(true);
@@ -389,7 +393,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     vi.spyOn(comp['store'], 'openDeleteConfirm');
-    const action = comp['projectRowActions'].find((a) => a.label === 'Remove Project');
+    const action = comp['projectRowActions']().find((a) => a.label === 'Remove Project');
     action?.handler({ id: 'p-1', name: 'Test', type: 'Client', bonusEligible: 'Client' });
     expect(comp['store'].openDeleteConfirm).toHaveBeenCalledWith('p-1');
   });

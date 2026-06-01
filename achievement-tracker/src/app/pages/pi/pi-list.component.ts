@@ -7,6 +7,9 @@ import {
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@core/utils/permissions';
+import { HasRoleDirective } from '@shared/directives/has-role.directive';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
@@ -37,6 +40,7 @@ import { formatStartDate } from '@core/data/date.data';
     DatePickerComponent,
     IconComponent,
     ConfirmDeleteModalComponent,
+    HasRoleDirective,
   ],
   providers: [PiStore],
   templateUrl: './pi-list.component.html',
@@ -44,12 +48,18 @@ import { formatStartDate } from '@core/data/date.data';
 })
 export class PiListComponent {
   private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
   protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
   protected readonly startDate = signal<Date | null>(null);
   protected readonly endDate = signal<Date | null>(null);
   protected readonly selectedFramework = signal('');
+  protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
+
+  private readonly canManagePi = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
 
   protected readonly isCreatePiValid = computed(
     () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework(),
@@ -60,7 +70,7 @@ export class PiListComponent {
     { header: 'Start Date', cell: (pi) => formatStartDate(pi.startDate) },
   ];
 
-  protected readonly rowActions: readonly TableRowAction<Pi>[] = [
+  protected readonly rowActions = computed((): readonly TableRowAction<Pi>[] => [
     {
       label: 'View',
       handler: (pi) => void this.router.navigate(['/pi', pi.id]),
@@ -68,15 +78,19 @@ export class PiListComponent {
     {
       label: 'Activate',
       handler: (pi) => void this.store.activate(pi),
-      show: (pi) => pi.status === 'UPCOMING',
+      show: (pi) => pi.status === 'UPCOMING' && this.canManagePi(),
     },
     {
       label: 'Deactivate',
       handler: (pi) => void this.store.deactivate(pi),
-      show: (pi) => pi.status === 'ACTIVE',
+      show: (pi) => pi.status === 'ACTIVE' && this.canManagePi(),
     },
-    { label: 'Delete', handler: (pi) => this.store.openDeleteConfirm(pi) },
-  ];
+    {
+      label: 'Delete',
+      handler: (pi) => this.store.openDeleteConfirm(pi),
+      show: () => this.canManagePi(),
+    },
+  ]);
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
     value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
