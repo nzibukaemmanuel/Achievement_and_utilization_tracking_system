@@ -18,6 +18,7 @@
     [searchQuery]="svc.searchQuery()"
     [positionFilterOptions]="positionFilterOptions"
     [selectedPositionFilter]="svc.positionFilter()"
+    [lastSyncedDate]="auditLogSvc.lastResourceSyncDate() ?? ''"
     (searchChange)="svc.onSearch($event)"
     (positionFilterChange)="svc.onPositionFilter($event)"
   />

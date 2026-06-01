@@ -6,6 +6,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { EmployeeDetailModalComponent } from '@resources/components/employee-detail-modal/employee-detail-modal.component';
 import { EmployeesToolbarComponent } from '@resources/components/employees-toolbar/employees-toolbar.component';
@@ -28,6 +29,7 @@ import { TableColumn } from '@shared/types/table.types';
 })
 export class EmployeesTabComponent {
   protected readonly svc = inject(EmployeesService);
+  protected readonly auditLogSvc = inject(AuditLogService);
   protected readonly positionFilterOptions = POSITION_FILTER_OPTIONS;
 
   private readonly nameCell = viewChild.required<TemplateRef<{ $implicit: Employee }>>('nameCell');

@@ -13,6 +13,7 @@ export class ProjectsToolbarComponent {
   public readonly projectSearchQuery = input('');
   public readonly typeFilterOptions = input.required<FilterOption[]>();
   public readonly selectedTypeFilter = input('');
+  public readonly lastSyncedDate = input('');
 
   public readonly projectSearchChange = output<string>();
   public readonly typeFilterChange = output<string>();
