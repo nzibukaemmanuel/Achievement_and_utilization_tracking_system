@@ -21,6 +21,7 @@ export const PiStore = signalStore(
     showCreateModal: false,
     openMenuId: null,
     currentPage: 1,
+    pendingDeletePi: null,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -123,7 +124,16 @@ export const PiStore = signalStore(
           toast.error(`Failed to deactivate ${pi.code}.`);
         }
       },
-      async deletePi(pi: Pi): Promise<void> {
+      openDeleteConfirm(pi: Pi): void {
+        patchState(store, { pendingDeletePi: pi });
+      },
+      cancelDelete(): void {
+        patchState(store, { pendingDeletePi: null });
+      },
+      async confirmDelete(): Promise<void> {
+        const pi = store.pendingDeletePi();
+        patchState(store, { pendingDeletePi: null });
+        if (!pi) return;
         try {
           await piService.delete(pi.id);
           toast.success(`${pi.code} deleted successfully.`);

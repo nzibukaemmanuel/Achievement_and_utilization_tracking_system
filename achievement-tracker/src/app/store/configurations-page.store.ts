@@ -13,6 +13,7 @@ export const ConfigurationsPageStore = signalStore(
     selectedStatus: '',
     openMenuId: null,
     pendingDeleteId: null,
+    pendingActivateId: null,
     viewingFrameworkId: null,
     currentPage: 1,
   }),
@@ -100,7 +101,16 @@ export const ConfigurationsPageStore = signalStore(
       closeViewModal(): void {
         patchState(store, { viewingFrameworkId: null });
       },
-      async activate(id: string): Promise<void> {
+      openActivateConfirm(id: string): void {
+        patchState(store, { pendingActivateId: id });
+      },
+      cancelActivate(): void {
+        patchState(store, { pendingActivateId: null });
+      },
+      async confirmActivate(): Promise<void> {
+        const id = store.pendingActivateId();
+        patchState(store, { pendingActivateId: null });
+        if (!id) return;
         try {
           await service.activate(id);
           toast.success('Framework activated');
