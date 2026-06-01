@@ -70,21 +70,12 @@ export type CreateScoringFrameworkResponse = {
   createScoringFramework: GqlScoringFramework;
 };
 
-export type UpdateScoringFrameworkResponse = {
-  updateScoringFramework: GqlScoringFramework;
-};
-
 export type DeleteScoringFrameworkResponse = {
   deleteScoringFramework: { message: string };
 };
 
 export type CreateScoringFrameworkVars = {
   input: { name: string; metrics: MetricWeightInput[] };
-};
-
-export type UpdateScoringFrameworkVars = {
-  id: string;
-  input: { name?: string; isActive?: boolean };
 };
 // Single scoring framework query
 export type GetScoringFrameworkResponse = {

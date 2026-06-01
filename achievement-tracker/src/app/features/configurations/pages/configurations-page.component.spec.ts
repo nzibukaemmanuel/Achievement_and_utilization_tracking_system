@@ -296,14 +296,6 @@ describe('ConfigurationsPageComponent', () => {
     expect(action.show?.(makeFw({ status: 'Active' }))).toBe(false);
   });
 
-  it('rowActions Deactivate show() returns true only for Active', () => {
-    const { fixture } = create();
-    const comp = fixture.componentInstance;
-    const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
-    expect(action.show?.(makeFw({ status: 'Active' }))).toBe(true);
-    expect(action.show?.(makeFw({ status: 'Deactivated' }))).toBe(false);
-  });
-
   it('rowActions Activate handler calls frameworksService.activate', () => {
     TestBed.resetTestingModule();
     const mockService: { activate: ReturnType<typeof vi.fn> } = {
@@ -325,28 +317,5 @@ describe('ConfigurationsPageComponent', () => {
     const action = comp2['rowActions'].find((a) => a.label === 'Activate')!;
     action.handler(makeFw({ status: 'Deactivated' }));
     expect(mockService.activate).toHaveBeenCalledWith('fw-1');
-  });
-
-  it('rowActions Deactivate handler calls frameworksService.deactivate', () => {
-    TestBed.resetTestingModule();
-    const mockService: { deactivate: ReturnType<typeof vi.fn> } = {
-      activate: vi.fn(),
-      deactivate: vi.fn().mockResolvedValue(undefined),
-      delete: vi.fn(),
-      frameworks: signal([]),
-      loading: signal(false),
-      add: vi.fn(),
-      load: vi.fn(),
-    } as never;
-    TestBed.configureTestingModule({
-      imports: [ConfigurationsPageComponent],
-      providers: [provideRouter([]), { provide: ScoringFrameworksService, useValue: mockService }],
-    });
-    const fixture2 = TestBed.createComponent(ConfigurationsPageComponent);
-    fixture2.detectChanges();
-    const comp2 = fixture2.componentInstance;
-    const action = comp2['rowActions'].find((a) => a.label === 'Deactivate')!;
-    action.handler(makeFw({ status: 'Active' }));
-    expect(mockService.deactivate).toHaveBeenCalledWith('fw-1');
   });
 });

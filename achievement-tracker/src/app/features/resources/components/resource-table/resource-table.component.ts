@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
+import { Resource } from '@core/types/resource.types';
 import { IconComponent } from '@shared/components/icon/icon.component';
-import { Resource } from '@resources/types/resource.types';
 
 @Component({
   selector: 'auts-resource-table',
