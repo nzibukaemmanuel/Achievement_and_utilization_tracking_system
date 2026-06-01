@@ -80,8 +80,9 @@ export class PiDetailComponent implements OnInit {
     { label: 'Remove Project', handler: (p) => this.store.openDeleteConfirm(p.id) },
   ];
 
-  @HostListener('document:click')
-  protected closeDropdowns(): void {
+  @HostListener('document:click', ['$event'])
+  protected closeDropdowns(event: Event): void {
+    if ((event.target as HTMLElement | null)?.closest?.('[data-manage-columns]')) return;
     this.store.closeAllDropdowns();
   }
 

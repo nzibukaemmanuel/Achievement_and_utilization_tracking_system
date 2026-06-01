@@ -19,7 +19,7 @@ describe('ResourceFilterComponent', () => {
   const create = () => {
     const fixture = TestBed.createComponent(ResourceFilterComponent);
     fixture.componentRef.setInput('options', statusOptions);
-    fixture.componentRef.setInput('placeholder', 'Filter by Status');
+    fixture.componentRef.setInput('placeholder', 'Filter');
     fixture.detectChanges();
     const component = fixture.componentInstance as unknown as FilterInternals;
     return { fixture, component };

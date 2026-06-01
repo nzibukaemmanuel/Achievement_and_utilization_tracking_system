@@ -1,5 +1,5 @@
 const getGraphqlUrl = (): string => {
-  const host = window.location.hostname;
+  const host = globalThis.location.hostname;
   if (host === 'localhost' || host === '127.0.0.1') {
     return 'http://localhost:8080/graphql';
   }

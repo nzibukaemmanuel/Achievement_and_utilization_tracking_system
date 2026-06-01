@@ -19,6 +19,7 @@
         variant="outline"
         iconPosition="left"
         [iconSize]="14"
+        [disabled]="store.projects().length === 0"
         (click)="store.openUploadModal()"
         (keydown.enter)="store.openUploadModal()"
         (keydown.space)="store.openUploadModal()"
@@ -128,7 +129,10 @@
       </div>
 
       @if (store.showManageColumns()) {
-        <div class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown">
+        <div
+          class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+          data-manage-columns
+        >
           <div class="border-b border-brandDarkBlue-50 px-4 py-3">
             <label class="flex cursor-pointer items-center gap-2">
               <input
@@ -166,13 +170,15 @@
             >
               Clear all
             </button>
-            <auts-button
-              label="Apply Changes"
-              variant="filled"
+            <button
+              type="button"
+              class="font-inter text-sm text-brandDarkBlue hover:underline"
               (click)="store.applyColumns(store.draftMetricColumns())"
               (keydown.enter)="store.applyColumns(store.draftMetricColumns())"
               (keydown.space)="store.applyColumns(store.draftMetricColumns())"
-            />
+            >
+              Apply Changes
+            </button>
           </div>
         </div>
       }
@@ -286,7 +292,9 @@
         </button>
 
         @if (store.addProjectDropdownOpen()) {
-          <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
+          <div
+            class="scrollbar-visible max-h-60 overflow-y-auto rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
+          >
             @for (project of store.allAvailableProjects(); track project.id) {
               <button
                 type="button"

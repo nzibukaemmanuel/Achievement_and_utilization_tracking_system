@@ -7,6 +7,7 @@
       placeholder="Search by user name"
       [value]="searchTerm()"
       (searchChange)="onSearchChange($event)"
+      (searchSubmit)="onSearchChange($event)"
       class="w-full sm:w-91"
     />
 

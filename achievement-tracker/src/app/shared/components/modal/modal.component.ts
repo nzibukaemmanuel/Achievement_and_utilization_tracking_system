@@ -7,6 +7,9 @@ import type { IconName } from '@shared/components/icon/icon.component';
   imports: [ButtonComponent],
   templateUrl: './modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.escape)': 'onCancel()',
+  },
 })
 export class ModalComponent {
   public readonly title = input.required<string>();

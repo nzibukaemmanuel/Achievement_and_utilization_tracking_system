@@ -140,12 +140,12 @@ describe('GlobalMetricsPageComponent', () => {
     expect(statuses).toEqual(['Active', 'Active', 'Active', 'Active', 'Deactivated', 'Active']);
   });
 
-  it('shows the filter dropdown button with default label "Filter by Status"', async () => {
+  it('shows the filter dropdown button with default label "Filter"', async () => {
     const fixture = await create();
     const button = fixture.nativeElement.querySelector(
       '[aria-haspopup="listbox"]',
     ) as HTMLButtonElement;
-    expect(button.querySelector('span')?.textContent?.trim()).toBe('Filter by Status');
+    expect(button.querySelector('span')?.textContent?.trim()).toBe('Filter');
   });
 
   it('opens the status filter dropdown when its button is clicked', async () => {

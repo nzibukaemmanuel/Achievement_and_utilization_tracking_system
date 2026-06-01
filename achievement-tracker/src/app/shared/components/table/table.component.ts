@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   TemplateRef,
+  inject,
   input,
   output,
   signal,
@@ -49,6 +51,16 @@ export class TableComponent<T extends { id: string }> {
   public readonly rowClick = output<T>();
 
   protected readonly menuPosition = signal<{ top: number; left: number }>({ top: 0, left: 0 });
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor() {
+    const onScroll = (): void => {
+      if (this.openMenuId() !== null) this.menuClose.emit();
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
 
   protected columnHeaderFirst(header: string): string {
     const parts = header.split(' ');

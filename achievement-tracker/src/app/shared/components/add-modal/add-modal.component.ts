@@ -23,6 +23,7 @@ export type AddModalVariant = 'default' | 'role-assignment';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocumentClick($event.target)',
+    '(document:keydown.escape)': 'onCancel()',
   },
 })
 export class AddModalComponent {

@@ -110,6 +110,11 @@ export class RoleManagementPageComponent implements OnInit {
         createRoleManagementColumns(this.userCellTemplate(), this.actionCellTemplate()),
       );
     });
+
+    effect(() => {
+      this.role();
+      this.currentPage.set(1);
+    });
   }
 
   protected onSearchChange(value: string): void {

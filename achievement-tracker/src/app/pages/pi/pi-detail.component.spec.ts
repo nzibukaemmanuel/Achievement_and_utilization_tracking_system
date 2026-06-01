@@ -223,7 +223,7 @@ describe('PiDetailComponent', () => {
     comp['store'].setProjectOpenMenuId('y');
     comp['store'].toggleManageColumns();
     comp['store'].toggleAddProjectDropdown();
-    comp['closeDropdowns']();
+    comp['closeDropdowns'](new MouseEvent('click'));
     expect(comp['store'].openBonusDropdownId()).toBeNull();
     expect(comp['store'].projectOpenMenuId()).toBeNull();
     expect(comp['store'].showManageColumns()).toBe(false);
