@@ -215,6 +215,18 @@ describe('AuthService', () => {
       await promise;
       expect(globalThis.location.href).toBe(`${SSO_BASE}/v2/login`);
     });
+
+    it('returns immediately when the post-logout marker is present', async () => {
+      localStorage.setItem('post-logout', '1');
+
+      const fetchSpy = vi.spyOn(service, 'fetchToken');
+
+      await service.initializeAuth();
+
+      expect(fetchSpy).not.toHaveBeenCalled();
+      expect(localStorage.getItem('post-logout')).toBeNull();
+      expect(globalThis.location.href).toBe('');
+    });
   });
 
   describe('logout', () => {
@@ -238,6 +250,15 @@ describe('AuthService', () => {
       expect(url.searchParams.get('account')).toBe('alt@x');
       expect(url.searchParams.get('redirect-url')).toBe('https://app/post');
       expect(url.searchParams.has('login-hint')).toBe(false);
+    });
+
+    it('omits the account query param when no login hint or override is available', () => {
+      service.logout({ redirectUrl: 'https://app/post' });
+      const url = new URL(globalThis.location.href);
+
+      expect(url.searchParams.has('login-hint')).toBe(false);
+      expect(url.searchParams.has('account')).toBe(false);
+      expect(url.searchParams.get('redirect-url')).toBe('https://app/post');
     });
   });
 });

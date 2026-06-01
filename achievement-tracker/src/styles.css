@@ -255,3 +255,29 @@
   transition-timing-function: var(--tw-ease, ease);
   transition-duration: var(--tw-duration, 0s);
 }
+
+/* Dropdown filter global styles (moved from component) */
+.chev-down-nudge {
+  transform: translateY(2px);
+}
+
+.dropdown-label {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.dropdown-button {
+  padding: 12px 16px;
+  gap: 10px;
+}
+
+.pill {
+  display: inline-block;
+}
+
+.pill .dropdown-button {
+  min-width: 87px;
+  width: auto;
+  height: 45px;
+}

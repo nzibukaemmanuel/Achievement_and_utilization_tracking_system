@@ -3,9 +3,9 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
-import type { BonusEligibility } from '@resources/types/project.types';
-import type { ResourcePageTab } from '@resources/types/resource.types';
 import type { FilterOption } from '@shared/types/filter-option';
+import { BonusEligibility } from '@core/types/project.types';
+import { ResourcePageTab } from '@core/types/resource.types';
 
 type ResourcesState = {
   activeTab: ResourcePageTab;
@@ -97,6 +97,9 @@ export const ResourcesStore = signalStore(
       },
       async syncClockItData(): Promise<void> {
         await clockItSvc.syncClockEntries();
+      },
+      async syncResources(): Promise<void> {
+        await projectsSvc.syncResources();
       },
     };
   }),

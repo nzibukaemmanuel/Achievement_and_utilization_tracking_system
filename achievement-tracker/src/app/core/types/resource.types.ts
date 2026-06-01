@@ -1,5 +1,37 @@
 import { PiStatus } from '@core/types/pi.types';
 import { PageInput, FilterById, GqlPage } from './gql-page.types';
+import { Project } from './project.types';
+export type ResourcePageTab = 'projects' | 'clock-it' | 'employees';
+
+export type ResourceStatus = 'Active' | 'On Leave' | 'Inactive';
+
+export type ResourceRole =
+  | 'Software Engineer'
+  | 'Senior Software Engineer'
+  | 'Tech Lead'
+  | 'Product Manager'
+  | 'UX Designer'
+  | 'QA Engineer'
+  | 'DevOps Engineer'
+  | 'Data Analyst';
+
+export type Resource = {
+  readonly id: string;
+  readonly name: string;
+  readonly email: string;
+  readonly role: ResourceRole;
+  readonly department: string;
+  readonly utilizationRate: number;
+  readonly status: ResourceStatus;
+  readonly joinedAt: string;
+};
+
+export type ResourceStats = {
+  readonly totalResources: number;
+  readonly activeResources: number;
+  readonly onLeaveResources: number;
+  readonly averageUtilization: number;
+};
 
 export type Employee = {
   id: string;
@@ -17,18 +49,6 @@ export type Assignment = {
   capacity: number;
   status: string;
   billabilityStatus: string | null;
-};
-
-export type Project = {
-  id: string;
-  externalId: string | null;
-  name: string;
-  clientName: string | null;
-  type: string | null;
-  bonusEligibility: string | null;
-  status: string | null;
-  createdAt: string | null;
-  updatedAt: string | null;
 };
 
 export type ClockItEntry = {
@@ -116,4 +136,13 @@ export type UpdateProjectBonusEligibilityVars = {
 
 export type SyncClockItEntriesVars = {
   piPeriodId: string;
+};
+
+export type SyncResourcesResponse = {
+  syncResources: {
+    employeesSynced: number;
+    projectsSynced: number;
+    assignmentsSynced: number;
+    errors: string[];
+  };
 };

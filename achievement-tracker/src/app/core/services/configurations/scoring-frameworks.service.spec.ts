@@ -139,20 +139,6 @@ describe('ScoringFrameworksService', () => {
     });
   });
 
-  describe('deactivate()', () => {
-    it('updates the framework status to Deactivated in the list', async () => {
-      const fw = makeGqlFramework({ id: 'fw-1', isActive: true });
-      await setup({ scoringFrameworks: { content: [fw] } });
-
-      const updated = makeGqlFramework({ id: 'fw-1', isActive: false });
-      mockApollo.mutate.mockReturnValue(of({ data: { updateScoringFramework: updated } }));
-
-      await service.deactivate('fw-1');
-
-      expect(service.frameworks()[0]?.status).toBe('Deactivated');
-    });
-  });
-
   describe('delete()', () => {
     it('removes the framework from the list', async () => {
       const fw1 = makeGqlFramework({ id: 'fw-1' });

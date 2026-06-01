@@ -215,4 +215,71 @@ describe('PiService', () => {
       expect(service.piPeriods()[0]?.id).toBe('2');
     });
   });
+
+  describe('getById()', () => {
+    it('returns a mapped PI when data is present', async () => {
+      const gqlPi = makeGqlPi({ id: '5', code: 'PI-26.1' });
+      setup();
+      mockApollo.query.mockReturnValue(of({ data: { piPeriod: gqlPi } }));
+      const result = await service.getById('5');
+      expect(result.id).toBe('5');
+      expect(result.code).toBe('PI-26.1');
+    });
+
+    it('throws when piPeriod data is null', async () => {
+      setup();
+      mockApollo.query.mockReturnValue(of({ data: { piPeriod: null } }));
+      await expect(service.getById('5')).rejects.toThrow('PI period not found.');
+    });
+  });
+
+  describe('getProjectScores()', () => {
+    it('returns scores data when available', async () => {
+      setup();
+      const scores = { projectScores: [], metricColumns: ['Quality'] };
+      mockApollo.query.mockReturnValue(
+        of({ data: { getProjectScoresWithTargetAchievement: scores } }),
+      );
+      const result = await service.getProjectScores('pi-1');
+      expect(result.metricColumns).toContain('Quality');
+    });
+
+    it('throws when data is null', async () => {
+      setup();
+      mockApollo.query.mockReturnValue(
+        of({ data: { getProjectScoresWithTargetAchievement: null } }),
+      );
+      await expect(service.getProjectScores('pi-1')).rejects.toThrow('Project scores not found.');
+    });
+  });
+
+  describe('unassignProjects()', () => {
+    it('calls the unassign mutation without error', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await expect(service.unassignProjects('pi-1', ['p-1'])).resolves.not.toThrow();
+      expect(mockApollo.mutate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('assignProjects()', () => {
+    it('calls the assign mutation without error', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await expect(service.assignProjects('pi-1', ['p-1'])).resolves.not.toThrow();
+      expect(mockApollo.mutate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('submitProjectPiObjectiveScores()', () => {
+    it('calls the mutation without error', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await expect(
+        service.submitProjectPiObjectiveScores('p-1', 'pi-1', [
+          { businessValue: 5, achievementScore: 80 },
+        ]),
+      ).resolves.not.toThrow();
+    });
+  });
 });

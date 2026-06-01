@@ -53,41 +53,12 @@ export type CreatePiInput = {
   scoringFrameworkId: string;
 };
 
-export type GqlPiPeriod = {
-  id: string;
-  code: string;
-  startDate: string;
-  endDate: string | null;
-  status: PiStatus;
-  createdAt?: string;
-  totalProjects?: number;
-  createdBy?: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  scoringFramework?: {
-    id: string;
-    name: string;
-    totalWeight: number;
-    metricConfigurations: {
-      id: string;
-      weight: number;
-      metric: {
-        id: string;
-        name: string;
-        isActive: boolean;
-      };
-    }[];
-  };
-};
-
 export type ListPiPeriodsResponse = {
-  piPeriods: GqlPage<GqlPiPeriod>;
+  piPeriods: GqlPage<Pi>;
 };
 
 export type GetPiPeriodResponse = {
-  piPeriod: GqlPiPeriod;
+  piPeriod: Pi;
 };
 
 export type GetPiPeriodVars = {
@@ -95,11 +66,11 @@ export type GetPiPeriodVars = {
 };
 
 export type CreatePiPeriodResponse = {
-  createNewPiPeriod: GqlPiPeriod;
+  createNewPiPeriod: Pi;
 };
 
 export type UpdatePiPeriodResponse = {
-  updatePiPeriod: GqlPiPeriod;
+  updatePiPeriod: Pi;
 };
 
 export type DeletePiPeriodResponse = {
@@ -151,23 +122,6 @@ export type AssignProjectsToPiPeriodVars = {
   projectIds: string[];
 };
 
-export type AddPiObjectiveScoreResponse = {
-  addPiObjectiveScore: {
-    id: string;
-    businessValue: number;
-    achievementScore: number;
-    project: {
-      id: string;
-    };
-  };
-};
-
-export type AddPiObjectiveScoreVars = {
-  projectId: string;
-  businessValue: number;
-  achievementScore: number;
-};
-
 export type ProjectMetricScoreInput = {
   metricId: string;
   achievedScore: number;
@@ -215,6 +169,61 @@ export type SubmitProjectPiObjectiveScoresResponse = {
     createdAt: string;
     updatedAt: string;
   }>;
+};
+
+export type ProjectTargetAchievement = {
+  id: string;
+  taScore: number;
+  isFinalized: boolean;
+  computedAt: string;
+  project: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type FinalizeProjectScoresResponse = {
+  finalizeProjectScores: ProjectTargetAchievement;
+};
+
+export type FinalizeProjectScoresVars = {
+  projectId: string;
+  piPeriodId: string;
+};
+
+export type FinalizeAllProjectScoresResponse = {
+  finalizeAllProjectScores: ProjectTargetAchievement[];
+};
+
+export type FinalizeAllProjectScoresVars = {
+  piPeriodId: string;
+};
+
+export type ProjectPiObjective = {
+  id: string;
+  businessValue: number;
+  achievementScore: number;
+  project: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type GetProjectPiObjectivesResponse = {
+  projectPiObjectives: GqlPage<ProjectPiObjective>;
+};
+
+export type GetProjectPiObjectivesVars = {
+  input: {
+    filter?: { projectId?: string; periodId?: string; metricId?: string };
+    page?: PageInput;
+  };
+};
+
+export type DeletePiObjectiveScoreResponse = {
+  deletePiObjectiveScore: { message: string };
+};
+
+export type DeletePiObjectiveScoreVars = {
+  id: string;
 };
 
 export type MetricScore = {

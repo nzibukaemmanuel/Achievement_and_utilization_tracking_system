@@ -1,17 +1,26 @@
-<div class="relative" [class]="width()" [class.z-30]="dropdownOpen()">
+<div
+  class="relative"
+  [class]="width()"
+  [class.z-30]="dropdownOpen()"
+  [class.pill]="width().includes('w-fit')"
+>
   <button
     type="button"
     aria-haspopup="listbox"
     [attr.aria-expanded]="dropdownOpen()"
     (click)="toggleDropdown()"
-    class="flex h-11 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
+    class="flex h-11 items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none dropdown-button"
+    [class.w-full]="!width().includes('w-fit')"
+    [class.rounded-full]="width().includes('w-fit')"
   >
-    <span [class.text-brandDarkBlue-300]="!selectedValue()">{{ selectedLabel() }}</span>
+    <span class="dropdown-label" [class.text-brandDarkBlue-300]="!selectedValue()">{{
+      selectedLabel()
+    }}</span>
     <auts-icon
       name="chevron-down"
       [size]="16"
       aria-hidden="true"
-      class="shrink-0 text-brandDarkBlue-300 transition-transform"
+      class="shrink-0 text-brandDarkBlue-300 transition-transform chev-down-nudge"
       [class.rotate-180]="dropdownOpen()"
     />
   </button>
