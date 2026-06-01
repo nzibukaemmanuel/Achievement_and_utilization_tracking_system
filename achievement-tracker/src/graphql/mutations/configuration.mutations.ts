@@ -6,8 +6,6 @@ import type {
   UpdatePerformanceMetricVars,
   CreateScoringFrameworkResponse,
   CreateScoringFrameworkVars,
-  UpdateScoringFrameworkResponse,
-  UpdateScoringFrameworkVars,
   DeleteScoringFrameworkResponse,
   ActivateScoringFrameworkResponse,
 } from '@core/types/configuration.types';
@@ -45,32 +43,6 @@ export const CREATE_SCORING_FRAMEWORK = gql<
 >`
   mutation CreateScoringFramework($input: CreateScoringFrameworkInput!) {
     createScoringFramework(input: $input) {
-      id
-      name
-      isActive
-      createdAt
-      createdBy {
-        id
-        fullName
-      }
-      metricConfigurations {
-        id
-        metric {
-          id
-          name
-        }
-        weight
-      }
-    }
-  }
-`;
-
-export const UPDATE_SCORING_FRAMEWORK = gql<
-  UpdateScoringFrameworkResponse,
-  UpdateScoringFrameworkVars
->`
-  mutation UpdateScoringFramework($id: ID!, $input: UpdateScoringFrameworkInput!) {
-    updateScoringFramework(id: $id, input: $input) {
       id
       name
       isActive

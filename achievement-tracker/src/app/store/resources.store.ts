@@ -98,6 +98,9 @@ export const ResourcesStore = signalStore(
       async syncClockItData(): Promise<void> {
         await clockItSvc.syncClockEntries();
       },
+      async syncResources(): Promise<void> {
+        await projectsSvc.syncResources();
+      },
     };
   }),
 );
