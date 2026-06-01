@@ -229,10 +229,14 @@ describe('ConfigurationsEditorComponent', () => {
   });
 
   it('onSaveConfirmed() resets hasAttemptedSave and offendingMetricId', async () => {
+    vi.useFakeTimers();
     const fixture = create();
     const s = getStore(fixture);
     patchState(unprotected(s), { hasAttemptedSave: true, offendingMetricId: 'pi-objectives' });
-    await s.onSaveConfirmed('Test Framework');
+    const promise = s.onSaveConfirmed('Test Framework');
+    await vi.runAllTimersAsync();
+    await promise;
+    vi.useRealTimers();
     expect(s.hasAttemptedSave()).toBe(false);
     expect(s.offendingMetricId()).toBeNull();
   });

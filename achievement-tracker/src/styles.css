@@ -52,6 +52,24 @@
     display: none;
   }
 
+  .scrollbar-visible {
+    scrollbar-width: thin;
+    scrollbar-color: #c3c3c2 transparent;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-thumb {
+    background-color: #c3c3c2;
+    border-radius: 9999px;
+  }
+
   .sign-in-overlay {
     background: linear-gradient(180deg, rgba(21, 96, 144, 0) -113.3%, rgba(6, 28, 42, 0.9) 95.52%);
   }

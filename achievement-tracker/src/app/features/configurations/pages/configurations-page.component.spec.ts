@@ -121,9 +121,9 @@ describe('ConfigurationsPageComponent', () => {
     expect(filter.selectedLabel()).toBe('Deactivated');
   });
 
-  it('selectedLabel() returns "Filter by Status" when nothing is selected', () => {
+  it('selectedLabel() returns "Filter" when nothing is selected', () => {
     const { filter } = create();
-    expect(filter.selectedLabel()).toBe('Filter by Status');
+    expect(filter.selectedLabel()).toBe('Filter');
   });
 
   // ─── Delete flow ──────────────────────────────────────────────────────────

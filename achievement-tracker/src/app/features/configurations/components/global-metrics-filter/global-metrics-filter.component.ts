@@ -25,7 +25,7 @@ export class GlobalMetricsFilterComponent {
   protected readonly dropdownOpen = signal(false);
 
   protected readonly selectedLabel = computed(
-    () => this.options().find((o) => o.value === this.selectedValue())?.label ?? 'Filter by Status',
+    () => this.options().find((o) => o.value === this.selectedValue())?.label ?? 'Filter',
   );
 
   @HostListener('document:click', ['$event'])
