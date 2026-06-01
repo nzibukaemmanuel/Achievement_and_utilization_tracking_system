@@ -29,7 +29,7 @@ export class HasRoleDirective {
     });
   }
 
-  @Input() set autsHasRole(roles: readonly string[]) {
+  @Input() public set autsHasRole(roles: readonly string[]) {
     this.allowedRoles = roles;
   }
 }

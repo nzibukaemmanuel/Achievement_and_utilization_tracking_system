@@ -28,7 +28,7 @@ import type { TableColumn, TableRowAction } from '@shared/types/table.types';
 import { TABS } from '@core/data/pi.data';
 import { Metric } from '@core/types/pi.types';
 
-@Component( {
+@Component({
   selector: 'auts-pi-detail',
   imports: [
     CommonModule,
@@ -46,80 +46,80 @@ import { Metric } from '@core/types/pi.types';
   providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-} )
+})
 export class PiDetailComponent implements OnInit {
-  private readonly route = inject( ActivatedRoute );
-  private readonly userService = inject( UserService );
-  protected readonly store = inject( PiDetailStore );
+  private readonly route = inject(ActivatedRoute);
+  private readonly userService = inject(UserService);
+  protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
   protected readonly bonusOptions = ['Client', 'Internal Approved', 'Internal Unapproved'] as const;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
-  private readonly isDeliveryCoach = computed( () =>
-    hasRole( this.userService.role(), DELIVERY_COACH_ONLY ),
+  private readonly isDeliveryCoach = computed(() =>
+    hasRole(this.userService.role(), DELIVERY_COACH_ONLY),
   );
-  private readonly canManagePi = computed( () =>
-    hasRole( this.userService.role(), ADMIN_AND_DELIVERY_COACH ),
+  private readonly canManagePi = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
-    { header: 'Performance Metrics', cell: ( m ) => m.name },
-    { kind: 'boxed', header: 'Weight', cell: ( m ) => String( m.weight ) },
+    { header: 'Performance Metrics', cell: (m) => m.name },
+    { kind: 'boxed', header: 'Weight', cell: (m) => String(m.weight) },
   ];
 
   protected readonly projectColumns: readonly TableColumn<PiProject>[] = [
-    { header: 'Project Name', cell: ( p ) => p.name },
-    { header: 'Project Type', cell: ( p ) => p.type },
+    { header: 'Project Name', cell: (p) => p.name },
+    { header: 'Project Type', cell: (p) => p.type },
     {
       kind: 'icon-text',
       header: 'Bonus Eligible',
-      cell: ( p ) => p.bonusEligible,
+      cell: (p) => p.bonusEligible,
       icon: 'chevron-down',
-      onIconClick: ( p, event ) => {
+      onIconClick: (p, event) => {
         event.stopPropagation();
         const btn = event.currentTarget as HTMLElement;
         const rect = btn.getBoundingClientRect();
-        this.store.openBonusDropdown( p.id, { top: rect.bottom + 4, left: rect.left } );
+        this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.left });
       },
     },
   ];
 
-  protected readonly projectRowActions = computed( (): readonly TableRowAction<PiProject>[] => [
+  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => [
     {
       label: 'Add Project Scores',
-      handler: ( p ) => this.store.openAddScoresModal( p.id ),
+      handler: (p) => this.store.openAddScoresModal(p.id),
       show: () => this.isDeliveryCoach(),
     },
     {
       label: 'Add PI Objectives scores',
-      handler: ( p ) => this.store.navigateToObjectiveScores( p.id ),
+      handler: (p) => this.store.navigateToObjectiveScores(p.id),
       show: () => this.isDeliveryCoach(),
     },
     {
       label: 'Compute Score',
-      handler: ( p ) => void this.store.finalizeProject( p.id ),
+      handler: (p) => void this.store.finalizeProject(p.id),
       show: () => this.isDeliveryCoach(),
     },
     {
       label: 'Remove Project',
-      handler: ( p ) => this.store.openDeleteConfirm( p.id ),
+      handler: (p) => this.store.openDeleteConfirm(p.id),
       show: () => this.canManagePi(),
     },
-  ] );
+  ]);
 
-  @HostListener( 'document:click', ['$event'] )
-  protected closeDropdowns( event: Event ): void {
-    if ( ( event.target as HTMLElement | null )?.closest?.( '[data-manage-columns]' ) ) return;
+  @HostListener('document:click', ['$event'])
+  protected closeDropdowns(event: Event): void {
+    if ((event.target as HTMLElement | null)?.closest?.('[data-manage-columns]')) return;
     this.store.closeAllDropdowns();
   }
 
   public ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get( 'id' ) ?? '';
-    void this.store.load( id );
+    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    void this.store.load(id);
   }
 
-  protected tabClass( tab: PiDetailTab ): string {
+  protected tabClass(tab: PiDetailTab): string {
     const base =
       'flex flex-1 flex-col items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors';
     return this.store.activeTab() === tab
@@ -127,7 +127,7 @@ export class PiDetailComponent implements OnInit {
       : base;
   }
 
-  protected toggleAddProjectDropdown( event: Event ): void {
+  protected toggleAddProjectDropdown(event: Event): void {
     event.stopPropagation();
     this.store.toggleAddProjectDropdown();
   }
