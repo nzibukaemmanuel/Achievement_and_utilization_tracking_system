@@ -3,11 +3,15 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import { GET_PROJECTS } from '@graphql/queries/resource.queries';
-import { UPDATE_PROJECT_BONUS_ELIGIBILITY } from '@graphql/mutations/resource.mutations';
+import {
+  UPDATE_PROJECT_BONUS_ELIGIBILITY,
+  SYNC_RESOURCES,
+} from '@graphql/mutations/resource.mutations';
 import type {
   GetProjectsResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
+  SyncResourcesResponse,
 } from '@core/types/resource.types';
 import { usePagination } from '@shared/utils/pagination.utils';
 import { BonusEligibility, Project } from '@core/types/project.types';
@@ -82,6 +86,7 @@ export class ProjectsService {
               filter: { periodId: piPeriodId },
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return;
@@ -103,6 +108,7 @@ export class ProjectsService {
               page: LARGE_PAGE,
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return [];
@@ -140,6 +146,23 @@ export class ProjectsService {
       }
     } catch {
       this.toast.error('Failed to update bonus eligibility.');
+    }
+  }
+
+  public async syncResources(): Promise<void> {
+    this._loading.set(true);
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<SyncResourcesResponse>({
+          mutation: SYNC_RESOURCES,
+        }),
+      );
+      await this.load();
+      this.toast.success('Resources synced successfully.');
+    } catch {
+      this.toast.error('Failed to sync resources.');
+    } finally {
+      this._loading.set(false);
     }
   }
 

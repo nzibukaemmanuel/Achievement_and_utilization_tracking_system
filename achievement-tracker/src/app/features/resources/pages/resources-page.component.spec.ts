@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
+import { provideRouter } from '@angular/router';
 import { ToastService } from '@core/services/toast/toast.service';
 import { ResourcesPageComponent } from './resources-page.component';
 
@@ -42,10 +43,13 @@ describe('ResourcesPageComponent', () => {
     piPeriods: { content: [] },
   };
 
-  const setup = async (queryData = defaultQueryData) => {
+  const setup = async (
+    queryData = defaultQueryData,
+    overrides?: { apolloQuery?: ReturnType<typeof vi.fn>; flushTimeout?: number },
+  ) => {
     TestBed.resetTestingModule();
     mockApollo = {
-      query: vi.fn().mockImplementation(() => of({ data: queryData })),
+      query: overrides?.apolloQuery ?? vi.fn().mockImplementation(() => of({ data: queryData })),
       mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
     mockToast = { error: vi.fn(), success: vi.fn() };
@@ -53,6 +57,7 @@ describe('ResourcesPageComponent', () => {
     TestBed.configureTestingModule({
       imports: [ResourcesPageComponent],
       providers: [
+        provideRouter([]),
         { provide: Apollo, useValue: mockApollo },
         { provide: ToastService, useValue: mockToast },
       ],
@@ -60,10 +65,14 @@ describe('ResourcesPageComponent', () => {
 
     const fixture = TestBed.createComponent(ResourcesPageComponent);
     fixture.detectChanges();
-    // Flush all async work
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+
+    if (overrides?.flushTimeout !== undefined) {
+      await new Promise<void>((resolve) => setTimeout(resolve, overrides.flushTimeout));
+    } else {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    }
     return fixture;
   };
 
@@ -265,25 +274,10 @@ describe('ResourcesPageComponent', () => {
 
   describe('load error handling', () => {
     it('shows error toast when projects query fails', async () => {
-      TestBed.resetTestingModule();
-      mockApollo = {
-        query: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
-        mutate: vi.fn(),
-      };
-      mockToast = { error: vi.fn(), success: vi.fn() };
-
-      TestBed.configureTestingModule({
-        imports: [ResourcesPageComponent],
-        providers: [
-          { provide: Apollo, useValue: mockApollo },
-          { provide: ToastService, useValue: mockToast },
-        ],
+      await setup(defaultQueryData, {
+        apolloQuery: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
+        flushTimeout: 10,
       });
-
-      const fixture = TestBed.createComponent(ResourcesPageComponent);
-      fixture.detectChanges();
-      await new Promise<void>((resolve) => setTimeout(resolve, 10));
-
       expect(mockToast.error).toHaveBeenCalled();
     });
   });

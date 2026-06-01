@@ -13,7 +13,6 @@ import type {
   DeletePiPeriodResponse,
   UnassignProjectsFromPiPeriodResponse,
   AssignProjectsToPiPeriodResponse,
-  AddPiObjectiveScoreResponse,
   ProjectMetricScoreInput,
   SubmitProjectMetricScoresResponse,
   SubmitProjectPiObjectiveScoresResponse,
@@ -25,18 +24,27 @@ import type {
   DeletePiPeriodVars,
   UnassignProjectsFromPiPeriodVars,
   AssignProjectsToPiPeriodVars,
-  AddPiObjectiveScoreVars,
   SubmitProjectMetricScoresVars,
   PiLoadParams,
   GetPiPeriodResponse,
   GetPiPeriodVars,
   GetProjectScoresWithTargetAchievementResponse,
   GetProjectScoresWithTargetAchievementVars,
+  ProjectPiObjective,
+  GetProjectPiObjectivesResponse,
+  GetProjectPiObjectivesVars,
+  DeletePiObjectiveScoreResponse,
+  DeletePiObjectiveScoreVars,
+  FinalizeProjectScoresResponse,
+  FinalizeProjectScoresVars,
+  FinalizeAllProjectScoresResponse,
+  FinalizeAllProjectScoresVars,
 } from '@core/types/pi.types';
 import {
   LIST_PI_PERIODS,
   GET_PI_PERIOD,
   GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
+  GET_PROJECT_PI_OBJECTIVES,
 } from '@graphql/queries/pi.queries';
 import {
   CREATE_PI_PERIOD,
@@ -44,9 +52,11 @@ import {
   DELETE_PI_PERIOD,
   UNASSIGN_PROJECTS_FROM_PI_PERIOD,
   ASSIGN_PROJECTS_TO_PI_PERIOD,
-  ADD_PI_OBJECTIVE_SCORE,
   SUBMIT_PROJECT_METRIC_SCORES,
   SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+  DELETE_PI_OBJECTIVE_SCORE,
+  FINALIZE_PROJECT_SCORES,
+  FINALIZE_ALL_PROJECT_SCORES,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -104,6 +114,7 @@ export class PiService {
       this.apollo.query<GetPiPeriodResponse, GetPiPeriodVars>({
         query: GET_PI_PERIOD,
         variables: { id },
+        fetchPolicy: 'network-only',
       }),
     );
     if (!data?.piPeriod) throw new Error('PI period not found.');
@@ -122,6 +133,7 @@ export class PiService {
       >({
         query: GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
         variables: { piPeriodId },
+        fetchPolicy: 'network-only',
       }),
     );
     if (!data?.getProjectScoresWithTargetAchievement) {
@@ -191,24 +203,6 @@ export class PiService {
       throw new Error('Failed to assign projects to PI.');
     }
   }
-
-  public async addPiObjectiveScore(
-    projectId: string,
-    businessValue: number,
-    achievementScore: number,
-  ): Promise<void> {
-    try {
-      await firstValueFrom(
-        this.apollo.mutate<AddPiObjectiveScoreResponse, AddPiObjectiveScoreVars>({
-          mutation: ADD_PI_OBJECTIVE_SCORE,
-          variables: { projectId, businessValue, achievementScore },
-        }),
-      );
-    } catch {
-      throw new Error('Failed to add PI objective score.');
-    }
-  }
-
   public async submitProjectPiObjectiveScores(
     projectId: string,
     piPeriodId: string,
@@ -227,6 +221,52 @@ export class PiService {
     } catch {
       throw new Error('Failed to submit PI objective scores.');
     }
+  }
+
+  public async getProjectPiObjectives(
+    projectId: string,
+    periodId: string,
+  ): Promise<ProjectPiObjective[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetProjectPiObjectivesResponse, GetProjectPiObjectivesVars>({
+        query: GET_PROJECT_PI_OBJECTIVES,
+        variables: {
+          input: {
+            filter: { projectId, periodId },
+            page: { page: 0, pageSize: 100, sortBy: 'createdAt', sortDirection: 'DESC' },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.projectPiObjectives?.content ?? [];
+  }
+
+  public async deletePiObjectiveScore(id: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<DeletePiObjectiveScoreResponse, DeletePiObjectiveScoreVars>({
+        mutation: DELETE_PI_OBJECTIVE_SCORE,
+        variables: { id },
+      }),
+    );
+  }
+
+  public async finalizeProjectScores(projectId: string, piPeriodId: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>({
+        mutation: FINALIZE_PROJECT_SCORES,
+        variables: { projectId, piPeriodId },
+      }),
+    );
+  }
+
+  public async finalizeAllProjectScores(piPeriodId: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<FinalizeAllProjectScoresResponse, FinalizeAllProjectScoresVars>({
+        mutation: FINALIZE_ALL_PROJECT_SCORES,
+        variables: { piPeriodId },
+      }),
+    );
   }
 
   public async submitProjectMetricScores(

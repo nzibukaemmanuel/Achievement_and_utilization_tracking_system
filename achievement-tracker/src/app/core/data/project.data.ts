@@ -1,4 +1,4 @@
-import { FrameworkColumn, ScoringFramework } from '@core/types/project.types';
+import { FrameworkColumn, ObjectiveScoreRow, ScoringFramework } from '@core/types/project.types';
 
 export const DEFAULT_COLUMNS: FrameworkColumn[] = [
   { id: 'delivery', name: 'Delivery', visible: true },
@@ -20,3 +20,9 @@ export const SEED_FRAMEWORKS: ScoringFramework[] = [
     weights: { delivery: '40%', quality: '25%', governance: '20%', risk: '10%', customer: '5%' },
   },
 ];
+
+export const createObjectiveScoreRow = (id: string): ObjectiveScoreRow => ({
+  id,
+  objectiveScore: '',
+  businessValue: '',
+});
