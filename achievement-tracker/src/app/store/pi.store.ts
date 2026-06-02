@@ -104,8 +104,12 @@ export const PiStore = signalStore(
         try {
           await piService.create(input);
           toast.success('PI created successfully');
-        } catch {
-          toast.error('PI creation failed');
+        } catch (error) {
+          const message =
+            error instanceof Error && error.message
+              ? error.message
+              : 'PI creation failed. Please try again.';
+          toast.error(message);
         }
       },
       async activate(pi: Pi): Promise<void> {

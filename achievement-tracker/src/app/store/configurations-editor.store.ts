@@ -9,7 +9,7 @@ import { roundWeight } from '@shared/utils/math.utils';
 import type { PerformanceMetric } from '@configurations/configurations.interfaces';
 import { ConfigurationsEditorState } from '@core/types/store.types';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
 const DEFAULT_METRIC_WEIGHT = 0;
 
 export const ConfigurationsEditorStore = signalStore(

@@ -193,7 +193,7 @@ describe('PiPageComponent', () => {
       scoringFrameworkId: '',
     });
 
-    expect(mockToast.error).toHaveBeenCalledWith('PI creation failed');
+    expect(mockToast.error).toHaveBeenCalledWith('API error');
   });
 
   it('filters PIs by search query (case insensitive)', async () => {

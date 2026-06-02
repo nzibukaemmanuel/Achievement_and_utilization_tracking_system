@@ -30,6 +30,7 @@ export type IconName =
 
 @Component({
   selector: 'auts-icon',
+  styles: [':host { display: inline-flex; vertical-align: middle; }'],
   template: `
     <span
       [style.display]="'inline-flex'"

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { ButtonComponent } from '@shared/components/button/button.component';
 import { CheckboxDropdownComponent } from '@shared/components/checkbox-dropdown/checkbox-dropdown.component';
+import { IconComponent } from '@shared/components/icon/icon.component';
 import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { TooltipComponent } from '@shared/components/tooltip/tooltip.component';
 import {
   BreadcrumbComponent,
   BreadcrumbItem,
@@ -17,7 +19,9 @@ import { validateFrameworkName } from '@core/validators/string.validators';
   imports: [
     ButtonComponent,
     CheckboxDropdownComponent,
+    IconComponent,
     PaginationComponent,
+    TooltipComponent,
     BreadcrumbComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,

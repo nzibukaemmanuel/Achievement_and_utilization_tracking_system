@@ -6,7 +6,7 @@
   @for (t of toast.toasts(); track t.id) {
     <div
       role="alert"
-      class="pointer-events-auto flex h-14 w-80 items-center gap-2.5 rounded-md px-4 shadow"
+      class="pointer-events-auto flex min-h-14 w-80 items-center gap-2.5 rounded-md px-4 shadow"
       [class]="t.variant === 'success' ? 'bg-brandSuccess-100' : 'bg-brandError-100'"
     >
       <span
