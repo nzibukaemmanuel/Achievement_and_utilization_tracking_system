@@ -5,7 +5,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@shared/utils/pagination.utils';
 import { GlobalMetricsState } from '@core/types/store.types';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
 
 export const GlobalMetricsStore = signalStore(
   withState<GlobalMetricsState>({

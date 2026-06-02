@@ -275,10 +275,6 @@
 }
 
 /* Dropdown filter global styles (moved from component) */
-.chev-down-nudge {
-  transform: translateY(2px);
-}
-
 .dropdown-label {
   font-weight: 500;
   font-size: 14px;

@@ -11,3 +11,4 @@ export * from './icon/icon.component';
 export * from './search-bar/search-bar.component';
 export * from './table/table.component';
 export * from './toast/toast.component';
+export * from './tooltip/tooltip.component';
