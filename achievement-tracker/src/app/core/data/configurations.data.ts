@@ -1,6 +1,16 @@
 import { FilterOption } from '@core/types/filter-option.types';
 import { ColumnDef, ScoringFramework } from '@core/types/configuration.types';
 import { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import { TabItem } from '@core/types/tab-nav.types';
+
+// ── Configuration tabs ────────────────────────────────────────────────────────
+
+export const CONFIGURATION_TABS: TabItem[] = [
+  { label: 'Scoring Frameworks', route: 'scoring-frameworks' },
+  { label: 'Global Metrics', route: 'global-metrics' },
+  { label: 'Role Management', route: 'role-management' },
+  { label: 'Audit Log', route: 'audit-log' },
+];
 
 // ── Filter options ────────────────────────────────────────────────────────────
 
