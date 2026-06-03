@@ -6,7 +6,6 @@ import {
   inject,
   OnInit,
 } from '@angular/core';
-import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
@@ -31,7 +30,6 @@ import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
 @Component({
   selector: 'auts-configurations-page',
   imports: [
-    ButtonComponent,
     SearchBarComponent,
     EmptyStateComponent,
     SpinnerComponent,

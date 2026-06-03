@@ -16,6 +16,7 @@ import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.com
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
+import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
 import { type RoleAssignment } from '@core/types/role-management.types';
 import type { UserRole } from '@core/types/user.types';
 import {
@@ -50,10 +51,12 @@ export class RoleManagementPageComponent implements OnInit {
     viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('actionCell');
 
   protected readonly store = inject(RoleManagementStore);
+  protected readonly roleManagementActions = inject(RoleManagementActionsService);
 
   protected readonly searchTerm = signal('');
   protected readonly role = signal('');
   protected readonly roleOptions = ROLE_OPTIONS;
+  protected readonly addUserRoleOptions = ROLE_OPTIONS.filter((o) => o.value !== '');
   protected readonly formatRoleLabel = formatRoleLabel;
   protected readonly currentPage = signal(1);
   protected readonly pageSize = ROLE_MANAGEMENT_PAGE_SIZE;
@@ -158,5 +161,14 @@ export class RoleManagementPageComponent implements OnInit {
     if (!currentItem || !newRole) return;
     await this.store.updateRole(currentItem.id, newRole as UserRole);
     this.onCloseRoleModal();
+  }
+
+  protected onCloseAddUserModal(): void {
+    this.roleAssignmentSelectedRole.set('');
+    this.roleManagementActions.close();
+  }
+
+  protected onConfirmAddUser(): void {
+    this.onCloseAddUserModal();
   }
 }

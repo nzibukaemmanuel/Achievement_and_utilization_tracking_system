@@ -1,31 +1,19 @@
 <div class="flex flex-col gap-6">
-  <!-- Toolbar: search + filter + create -->
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-    <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
-      <label for="search-configurations" class="sr-only">Search by framework name</label>
-      <auts-search-bar
-        inputId="search-configurations"
-        placeholder="Search by framework name"
-        [value]="store.searchQuery()"
-        (searchChange)="store.search($event)"
-        class="w-full sm:w-91"
-      />
+  <!-- Toolbar: search + filter -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <label for="search-configurations" class="sr-only">Search by framework name</label>
+    <auts-search-bar
+      inputId="search-configurations"
+      placeholder="Search by framework name"
+      [value]="store.searchQuery()"
+      (searchChange)="store.search($event)"
+      class="w-full sm:w-91"
+    />
 
-      <auts-global-metrics-filter
-        [options]="statusOptions"
-        (statusChange)="store.filterByStatus($event)"
-      />
-    </div>
-
-    @if (isAdmin()) {
-      <auts-button
-        label="New scoring framework"
-        icon="plus"
-        variant="primary"
-        link="/configurations/new"
-        class="shrink-0"
-      />
-    }
+    <auts-global-metrics-filter
+      [options]="statusOptions"
+      (statusChange)="store.filterByStatus($event)"
+    />
   </div>
 
   @if (store.loading()) {

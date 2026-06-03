@@ -54,6 +54,19 @@
   }
 </div>
 
+@if (roleManagementActions.showAddUserModal()) {
+  <auts-add-modal
+    title="Add User"
+    confirmLabel="Create User"
+    variant="add-user"
+    dialogClass="w-117"
+    [roleOptions]="addUserRoleOptions"
+    [(selectedRole)]="roleAssignmentSelectedRole"
+    (confirmed)="onConfirmAddUser()"
+    (cancelled)="onCloseAddUserModal()"
+  />
+}
+
 @if (editingRoleItem()) {
   <auts-add-modal
     variant="role-assignment"

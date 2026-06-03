@@ -7,7 +7,6 @@ import { TabItem } from '@core/types/tab-nav.types';
 
 export const CONFIGURATION_TABS: TabItem[] = [
   { label: 'Scoring Frameworks', route: 'scoring-frameworks' },
-  { label: 'Global Metrics', route: 'global-metrics' },
   { label: 'Role Management', route: 'role-management' },
   { label: 'Audit Log', route: 'audit-log' },
 ];

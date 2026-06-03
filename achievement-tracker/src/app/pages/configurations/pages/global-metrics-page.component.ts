@@ -11,10 +11,15 @@ import { GlobalMetric } from '@core/types/configuration.types';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { GlobalMetricsStore } from '@store/global-metrics.store';
 import { validateMetricName } from '@helpers/string.validators';
+import {
+  BreadcrumbComponent,
+  BreadcrumbItem,
+} from '@shared/components/breadcrumb/breadcrumb.component';
 
 @Component({
   selector: 'auts-global-metrics-page',
   imports: [
+    BreadcrumbComponent,
     ButtonComponent,
     PaginationComponent,
     SearchBarComponent,
@@ -31,6 +36,11 @@ import { validateMetricName } from '@helpers/string.validators';
 export class GlobalMetricsPageComponent {
   protected readonly store = inject(GlobalMetricsStore);
   protected readonly validateMetricName = validateMetricName;
+
+  public readonly breadcrumbs: BreadcrumbItem[] = [
+    { label: 'Scoring Framework', routerLink: '/configurations' },
+    { label: 'Global Metric' },
+  ];
 
   protected readonly statusOptions = [
     { value: '', label: 'All' },
