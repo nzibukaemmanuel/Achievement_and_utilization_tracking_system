@@ -1,4 +1,4 @@
-import { ADMIN_AND_DELIVERY_COACH, ADMIN_ONLY, MANAGEMENT_ONLY } from '@helpers/permissions';
+import { ADMIN_AND_DELIVERY_COACH, MANAGEMENT_ONLY } from '@helpers/permissions';
 import type { NavItem } from '../app-shell.interfaces';
 
 export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
@@ -21,11 +21,5 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     route: '/configurations',
     iconName: 'settings-2',
     allowedRoles: ADMIN_AND_DELIVERY_COACH,
-  },
-  {
-    label: 'Role Management',
-    route: '/role-management',
-    iconSrc: 'icons/role-managements.svg',
-    allowedRoles: ADMIN_ONLY,
   },
 ];
