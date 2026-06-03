@@ -11,7 +11,7 @@ import type {
 } from '@core/types/pi.types';
 
 export const LIST_PI_PERIODS = gql<ListPiPeriodsResponse, ListPiPeriodsVars>`
-  query ListPiPeriods($input: PiPageInput) {
+  query ListPiPeriods($input: PiPageInput!) {
     piPeriods(input: $input) {
       content {
         id
@@ -67,7 +67,7 @@ export const GET_PROJECT_PI_OBJECTIVES = gql<
   GetProjectPiObjectivesResponse,
   GetProjectPiObjectivesVars
 >`
-  query GetProjectPiObjectives($input: PIObjectivesPageInput) {
+  query GetProjectPiObjectives($input: PIObjectivesPageInput!) {
     projectPiObjectives(input: $input) {
       content {
         id
