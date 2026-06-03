@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 
 export type BreadcrumbItem = {
   readonly label: string;

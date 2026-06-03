@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 
 @Component({
   selector: 'auts-search-bar',

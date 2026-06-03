@@ -6,14 +6,13 @@
     class="relative flex w-96 flex-col items-center gap-4 rounded-xl bg-brandBase-50 p-6 shadow-xl"
   >
     <!-- Close button -->
-    <button
-      type="button"
-      aria-label="Close"
-      class="absolute right-4 top-4 text-brandDarkBlue-400 hover:text-brandDarkBlue-800"
-      (click)="cancel()"
-    >
-      <auts-icon name="x" [size]="20" />
-    </button>
+    <auts-button
+      variant="icon-sm"
+      icon="x"
+      [attr.aria-label]="'Close'"
+      class="absolute right-4 top-4"
+      (clicked)="cancel()"
+    />
 
     <!-- Info icon -->
     <auts-icon name="info" [size]="40" class="text-brandDarkBlue-600" />

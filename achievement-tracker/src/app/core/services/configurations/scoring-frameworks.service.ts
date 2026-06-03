@@ -1,20 +1,17 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import {
-  ScoringFramework,
-  ScoringFrameworkDetail,
-} from '@configurations/types/scoring-framework.types';
+import { ScoringFramework, ScoringFrameworkDetail } from '@core/types/configuration.types';
 import { ToastService } from '@core/services/toast/toast.service';
 import {
   GET_SCORING_FRAMEWORKS,
   GET_SCORING_FRAMEWORK,
-} from '@graphql/queries/configuration.queries';
+} from '@graphql/configurations/configuration.queries';
 import {
   CREATE_SCORING_FRAMEWORK,
   DELETE_SCORING_FRAMEWORK,
   ACTIVATE_SCORING_FRAMEWORK,
-} from '@graphql/mutations/configuration.mutations';
+} from '@graphql/configurations/configuration.mutations';
 import {
   type GetScoringFrameworksResponse,
   type GetScoringFrameworkResponse,

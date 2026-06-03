@@ -4,7 +4,7 @@ import Cookies from 'js-cookie';
 import { jwtDecode } from 'jwt-decode';
 import { catchError, finalize, firstValueFrom, map, Observable, of, shareReplay, tap } from 'rxjs';
 import { environment } from '@environments/environment';
-import type { LoginTokenResponse } from '@core/interfaces/auth.interfaces';
+import type { LoginTokenResponse } from '@core/types/auth.types';
 
 const SSO_LOGIN_PATH = '/v2/login';
 const SSO_LOGIN_TOKEN_PATH = '/login-token';

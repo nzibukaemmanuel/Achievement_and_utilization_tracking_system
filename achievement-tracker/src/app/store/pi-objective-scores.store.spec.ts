@@ -1,0 +1,430 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { PiObjectiveScoresStore } from './pi-objective-scores.store';
+import { PiService } from '@core/services/pi/pi.service';
+import { ToastService } from '@core/services/toast/toast.service';
+
+const makePi = (overrides: Partial<{ id: string; code: string }> = {}) => ({
+  id: 'pi-1',
+  code: 'PI-25.1',
+  startDate: '2025-01-01',
+  endDate: '2025-03-31',
+  status: 'ACTIVE',
+  scoringFramework: null,
+  ...overrides,
+});
+
+const makeObjective = (
+  overrides: Partial<{ id: string; achievementScore: number; businessValue: number }> = {},
+) => ({
+  id: 'obj-1',
+  achievementScore: 80,
+  businessValue: 5,
+  ...overrides,
+});
+
+describe('PiObjectiveScoresStore', () => {
+  let store: InstanceType<typeof PiObjectiveScoresStore>;
+  let mockPiService: {
+    getById: ReturnType<typeof vi.fn>;
+    getProjectPiObjectives: ReturnType<typeof vi.fn>;
+    deletePiObjectiveScore: ReturnType<typeof vi.fn>;
+    submitProjectPiObjectiveScores: ReturnType<typeof vi.fn>;
+  };
+  let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let router: Router;
+
+  beforeEach(() => {
+    mockPiService = {
+      getById: vi.fn().mockResolvedValue(makePi()),
+      getProjectPiObjectives: vi.fn().mockResolvedValue([]),
+      deletePiObjectiveScore: vi.fn().mockResolvedValue(undefined),
+      submitProjectPiObjectiveScores: vi.fn().mockResolvedValue(undefined),
+    };
+    mockToast = { success: vi.fn(), error: vi.fn() };
+
+    TestBed.configureTestingModule({
+      providers: [
+        PiObjectiveScoresStore,
+        provideRouter([]),
+        { provide: PiService, useValue: mockPiService },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    store = TestBed.inject(PiObjectiveScoresStore);
+    router = TestBed.inject(Router);
+  });
+
+  afterEach(() => vi.clearAllMocks());
+
+  // ── Initial state ─────────────────────────────────────────────────────────
+
+  it('initialises piId as empty string', () => {
+    expect(store.piId()).toBe('');
+  });
+
+  it('initialises projectId as null', () => {
+    expect(store.projectId()).toBeNull();
+  });
+
+  it('initialises piCode as empty string', () => {
+    expect(store.piCode()).toBe('');
+  });
+
+  it('initialises rows as empty array', () => {
+    expect(store.rows()).toEqual([]);
+  });
+
+  it('initialises loading as false', () => {
+    expect(store.loading()).toBe(false);
+  });
+
+  it('initialises saving as false', () => {
+    expect(store.saving()).toBe(false);
+  });
+
+  it('initialises pendingDeleteRowId as null', () => {
+    expect(store.pendingDeleteRowId()).toBeNull();
+  });
+
+  // ── computed: breadcrumbItems ─────────────────────────────────────────────
+
+  describe('breadcrumbItems', () => {
+    it('uses piId in the breadcrumb when piCode is empty', () => {
+      const items = store.breadcrumbItems();
+      expect(items[1].label).toBe('');
+    });
+
+    it('uses piCode in the breadcrumb after init resolves piCode', async () => {
+      await store.init('pi-1', null);
+      // give getById a tick to resolve
+      await Promise.resolve();
+      expect(store.breadcrumbItems()[1].label).toBe('PI-25.1');
+    });
+
+    it('breadcrumb has 3 items', async () => {
+      await store.init('pi-1', null);
+      expect(store.breadcrumbItems().length).toBe(3);
+    });
+
+    it('first breadcrumb links to /pi', () => {
+      expect(store.breadcrumbItems()[0].routerLink).toBe('/pi');
+    });
+
+    it('second breadcrumb links to /pi/:piId', async () => {
+      await store.init('pi-1', null);
+      expect(store.breadcrumbItems()[1].routerLink).toBe('/pi/pi-1');
+    });
+
+    it('third breadcrumb has no routerLink', () => {
+      expect('routerLink' in store.breadcrumbItems()[2]).toBe(false);
+    });
+  });
+
+  // ── init / loadObjectives ─────────────────────────────────────────────────
+
+  describe('init', () => {
+    it('sets piId from the argument', async () => {
+      await store.init('pi-1', null);
+      expect(store.piId()).toBe('pi-1');
+    });
+
+    it('sets projectId from the argument', async () => {
+      await store.init('pi-1', 'proj-1');
+      expect(store.projectId()).toBe('proj-1');
+    });
+
+    it('sets one empty row when projectId is null', async () => {
+      await store.init('pi-1', null);
+      expect(store.rows().length).toBe(1);
+      expect(store.rows()[0].objectiveScore).toBe('');
+      expect(store.rows()[0].businessValue).toBe('');
+    });
+
+    it('maps fetched objectives to rows', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([
+        makeObjective({ id: 'obj-1', achievementScore: 75, businessValue: 3 }),
+      ]);
+      await store.init('pi-1', 'proj-1');
+      expect(store.rows().length).toBe(1);
+      expect(store.rows()[0].existingId).toBe('obj-1');
+      expect(store.rows()[0].objectiveScore).toBe('75%');
+      expect(store.rows()[0].businessValue).toBe('3');
+    });
+
+    it('provides one empty row when getProjectPiObjectives returns empty array', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([]);
+      await store.init('pi-1', 'proj-1');
+      expect(store.rows().length).toBe(1);
+    });
+
+    it('shows error toast and one empty row when getProjectPiObjectives throws', async () => {
+      mockPiService.getProjectPiObjectives.mockRejectedValue(new Error('network error'));
+      await store.init('pi-1', 'proj-1');
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to load objective scores.');
+      expect(store.rows().length).toBe(1);
+    });
+
+    it('calls getById to resolve piCode', async () => {
+      await store.init('pi-1', null);
+      expect(mockPiService.getById).toHaveBeenCalledWith('pi-1');
+    });
+  });
+
+  // ── addRow ────────────────────────────────────────────────────────────────
+
+  describe('addRow', () => {
+    it('appends a new empty row', async () => {
+      await store.init('pi-1', null);
+      const before = store.rows().length;
+      store.addRow();
+      expect(store.rows().length).toBe(before + 1);
+    });
+
+    it('new row has empty objectiveScore and businessValue', async () => {
+      await store.init('pi-1', null);
+      store.addRow();
+      const last = store.rows()[store.rows().length - 1];
+      expect(last.objectiveScore).toBe('');
+      expect(last.businessValue).toBe('');
+    });
+
+    it('each new row gets a unique id', async () => {
+      await store.init('pi-1', null);
+      store.addRow();
+      const ids = store.rows().map((r) => r.id);
+      const unique = new Set(ids);
+      expect(unique.size).toBe(ids.length);
+    });
+  });
+
+  // ── requestDeleteRow / cancelDeleteRow ────────────────────────────────────
+
+  describe('requestDeleteRow / cancelDeleteRow', () => {
+    it('requestDeleteRow sets pendingDeleteRowId', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      expect(store.pendingDeleteRowId()).toBe(rowId);
+    });
+
+    it('cancelDeleteRow clears pendingDeleteRowId', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      store.cancelDeleteRow();
+      expect(store.pendingDeleteRowId()).toBeNull();
+    });
+  });
+
+  // ── confirmDeleteRow ──────────────────────────────────────────────────────
+
+  describe('confirmDeleteRow', () => {
+    it('does nothing when pendingDeleteRowId is null', async () => {
+      await store.confirmDeleteRow();
+      expect(mockPiService.deletePiObjectiveScore).not.toHaveBeenCalled();
+    });
+
+    it('removes the row from the list', async () => {
+      await store.init('pi-1', null);
+      store.addRow();
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      await store.confirmDeleteRow();
+      expect(store.rows().find((r) => r.id === rowId)).toBeUndefined();
+    });
+
+    it('clears pendingDeleteRowId after removal', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      await store.confirmDeleteRow();
+      expect(store.pendingDeleteRowId()).toBeNull();
+    });
+
+    it('shows success toast after removal', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      await store.confirmDeleteRow();
+      expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully.');
+    });
+
+    it('calls deletePiObjectiveScore when row has existingId', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      await store.init('pi-1', 'proj-1');
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      await store.confirmDeleteRow();
+      expect(mockPiService.deletePiObjectiveScore).toHaveBeenCalledWith('obj-1');
+    });
+
+    it('shows error toast and keeps row when deletePiObjectiveScore fails', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      mockPiService.deletePiObjectiveScore.mockRejectedValue(new Error('fail'));
+      await store.init('pi-1', 'proj-1');
+      const countBefore = store.rows().length;
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      await store.confirmDeleteRow();
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to delete objective score.');
+      expect(store.rows().length).toBe(countBefore);
+      expect(store.pendingDeleteRowId()).toBeNull();
+    });
+
+    it('does not call deletePiObjectiveScore for a local-only row', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.requestDeleteRow(rowId);
+      await store.confirmDeleteRow();
+      expect(mockPiService.deletePiObjectiveScore).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── updateRow ─────────────────────────────────────────────────────────────
+
+  describe('updateRow', () => {
+    let rowId: string;
+
+    beforeEach(async () => {
+      await store.init('pi-1', null);
+      rowId = store.rows()[0].id;
+    });
+
+    it('sets businessValue directly', () => {
+      store.updateRow(rowId, 'businessValue', '7');
+      expect(store.rows()[0].businessValue).toBe('7');
+    });
+
+    it('normalises a plain number to a percentage string', () => {
+      store.updateRow(rowId, 'objectiveScore', '85');
+      expect(store.rows()[0].objectiveScore).toBe('85%');
+    });
+
+    it('strips and re-appends the % sign', () => {
+      store.updateRow(rowId, 'objectiveScore', '90%');
+      expect(store.rows()[0].objectiveScore).toBe('90%');
+    });
+
+    it('clamps values above 100 to 100%', () => {
+      store.updateRow(rowId, 'objectiveScore', '150');
+      expect(store.rows()[0].objectiveScore).toBe('100%');
+    });
+
+    it('clamps values below 0 to 0%', () => {
+      store.updateRow(rowId, 'objectiveScore', '-5');
+      expect(store.rows()[0].objectiveScore).toBe('0%');
+    });
+
+    it('keeps empty string as empty string', () => {
+      store.updateRow(rowId, 'objectiveScore', '');
+      expect(store.rows()[0].objectiveScore).toBe('');
+    });
+
+    it('keeps NaN string as-is', () => {
+      store.updateRow(rowId, 'objectiveScore', 'abc');
+      expect(store.rows()[0].objectiveScore).toBe('abc');
+    });
+
+    it('only updates the targeted row', async () => {
+      store.addRow();
+      const secondId = store.rows()[1].id;
+      store.updateRow(rowId, 'objectiveScore', '50');
+      expect(store.rows()[1].objectiveScore).toBe('');
+      expect(secondId).not.toBe(rowId);
+    });
+  });
+
+  // ── save ──────────────────────────────────────────────────────────────────
+
+  describe('save', () => {
+    beforeEach(() => {
+      vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    });
+    it('shows error toast and returns early when projectId is null', async () => {
+      await store.init('pi-1', null);
+      await store.save();
+      expect(mockToast.error).toHaveBeenCalledWith('No project selected.');
+      expect(mockPiService.submitProjectPiObjectiveScores).not.toHaveBeenCalled();
+    });
+
+    it('calls submitProjectPiObjectiveScores with correct arguments', async () => {
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      expect(mockPiService.submitProjectPiObjectiveScores).toHaveBeenCalledWith(
+        'proj-1',
+        'pi-1',
+        expect.any(Array),
+      );
+    });
+
+    it('maps row data to objectives correctly', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([
+        makeObjective({ id: 'obj-1', achievementScore: 80, businessValue: 5 }),
+      ]);
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      const objectives = mockPiService.submitProjectPiObjectiveScores.mock.calls[0][2] as {
+        achievementScore: number;
+        businessValue: number;
+      }[];
+      expect(objectives[0].achievementScore).toBe(80);
+      expect(objectives[0].businessValue).toBe(5);
+    });
+
+    it('shows success toast on success', async () => {
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      expect(mockToast.success).toHaveBeenCalledWith('Objective scores saved successfully.');
+    });
+
+    it('navigates to /pi/:piId on success', async () => {
+      const navigateSpy = vi.spyOn(router, 'navigate');
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1']);
+    });
+
+    it('shows error toast on failure', async () => {
+      mockPiService.submitProjectPiObjectiveScores.mockRejectedValue(new Error('fail'));
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to save objective scores.');
+    });
+
+    it('sets saving to false after success', async () => {
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      expect(store.saving()).toBe(false);
+    });
+
+    it('sets saving to false after failure', async () => {
+      mockPiService.submitProjectPiObjectiveScores.mockRejectedValue(new Error('fail'));
+      await store.init('pi-1', 'proj-1');
+      await store.save();
+      expect(store.saving()).toBe(false);
+    });
+
+    it('treats NaN objectiveScore as 0', async () => {
+      await store.init('pi-1', 'proj-1');
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'objectiveScore', 'abc');
+      await store.save();
+      const objectives = mockPiService.submitProjectPiObjectiveScores.mock.calls[0][2] as {
+        achievementScore: number;
+      }[];
+      expect(objectives[0].achievementScore).toBe(0);
+    });
+
+    it('treats NaN businessValue as 0', async () => {
+      await store.init('pi-1', 'proj-1');
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'businessValue', 'xyz');
+      await store.save();
+      const objectives = mockPiService.submitProjectPiObjectiveScores.mock.calls[0][2] as {
+        businessValue: number;
+      }[];
+      expect(objectives[0].businessValue).toBe(0);
+    });
+  });
+});

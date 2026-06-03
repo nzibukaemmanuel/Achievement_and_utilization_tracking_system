@@ -1,5 +1,44 @@
 import { GqlPage, PageInput } from './gql-page.types';
 
+// ── UI / display layer ────────────────────────────────────────────────────────
+
+export type GlobalMetricStatus = 'Active' | 'Deactivated';
+
+export type GlobalMetric = {
+  readonly id: string;
+  readonly name: string;
+  readonly status: GlobalMetricStatus;
+};
+
+export interface PerformanceMetric {
+  id: string;
+  name: string;
+  weight: number;
+}
+
+export interface ScoringFramework {
+  id: string;
+  name: string;
+  weights: Record<string, number>;
+  createdAt: string;
+  createdBy: string;
+  status: 'Active' | 'Deactivated';
+}
+
+export interface ScoringFrameworkDetail {
+  id: string;
+  name: string;
+  status: 'Active' | 'Deactivated';
+  metrics: { name: string; weight: number }[];
+  piCodes: string[];
+}
+
+export interface ColumnDef {
+  id: string;
+  name: string;
+  visible: boolean;
+}
+
 export type GqlPerformanceMetric = {
   id: string;
   name: string;

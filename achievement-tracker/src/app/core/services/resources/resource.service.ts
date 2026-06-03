@@ -2,19 +2,19 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { Employee, EmployeePosition } from '@resources/types/employee.types';
-import type { ClockItEntry } from '@resources/types/clock-it.types';
+import type { Employee, EmployeePosition } from '@core/types/employee.types';
+import type { ClockItEntry } from '@core/types/clock-it.types';
 import {
   GET_EMPLOYEES,
   GET_ASSIGNMENTS,
   GET_PROJECTS,
   GET_CLOCK_IT_ENTRIES,
   GET_PI_PERIODS,
-} from '@graphql/queries/resource.queries';
+} from '@graphql/resources/resource.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_CLOCK_IT_ENTRIES,
-} from '@graphql/mutations/resource.mutations';
+} from '@graphql/resources/resource.mutations';
 import type {
   GetEmployeesResponse,
   GetAssignmentsResponse,
@@ -29,7 +29,7 @@ import type {
   ClockItEntry as GqlClockItEntry,
   PiPeriod as GqlPiPeriod,
 } from '@core/types/resource.types';
-import { ClockItFilters } from '@core/interfaces/resource.interfaces';
+import { ClockItFilters } from '@core/types/resource.types';
 import { MONTH_NAMES } from '@core/data/date.data';
 import {
   BONUS_ELIGIBILITY_TO_BACKEND,

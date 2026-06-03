@@ -23,8 +23,10 @@ describe('RoleManagementPageComponent', () => {
     return fixture;
   };
 
-  it('renders the role management empty state', () => {
+  it('renders the role management empty state', async () => {
     const fixture = create();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
 
     expect(text).toContain('Nothing Here Yet');

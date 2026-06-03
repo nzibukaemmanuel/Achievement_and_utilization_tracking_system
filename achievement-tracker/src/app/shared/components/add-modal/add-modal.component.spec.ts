@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { AddModalComponent } from './add-modal.component';
 
 describe('AddModalComponent', () => {
@@ -24,7 +25,10 @@ describe('AddModalComponent', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [AddModalComponent] });
+    TestBed.configureTestingModule({
+      imports: [AddModalComponent],
+      providers: [provideRouter([])],
+    });
   });
 
   afterEach(() => vi.clearAllMocks());

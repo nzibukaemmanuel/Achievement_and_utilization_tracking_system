@@ -1,24 +1,24 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
-import { ButtonComponent } from '@shared/components/button/button.component';
-import { IconComponent } from '@shared/components/icon/icon.component';
-import { SpinnerComponent } from '@shared/components/spinner/spinner.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { PiObjectiveScoresStore } from '@store/pi-objective-scores.store';
 import type { ObjectiveScoreRow } from '@core/types/project.types';
-import { HasRoleDirective } from '@shared/directives/has-role.directive';
-import { DELIVERY_COACH_ONLY } from '@core/utils/permissions';
+import { HasRoleDirective } from '@core/directives/has-role.directive';
+import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
+import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
 
 @Component({
   selector: 'auts-pi-objective-scores-page',
   imports: [
     BreadcrumbComponent,
     ButtonComponent,
-    IconComponent,
     SpinnerComponent,
     ConfirmDeleteModalComponent,
     HasRoleDirective,
+    NumericOnlyDirective,
   ],
   providers: [PiObjectiveScoresStore],
   templateUrl: './pi-objective-scores-page.component.html',

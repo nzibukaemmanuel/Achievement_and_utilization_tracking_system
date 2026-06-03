@@ -2,18 +2,18 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import { GET_PROJECTS } from '@graphql/queries/resource.queries';
+import { GET_PROJECTS } from '@graphql/resources/resource.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_RESOURCES,
-} from '@graphql/mutations/resource.mutations';
+} from '@graphql/resources/resource.mutations';
 import type {
   GetProjectsResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
   SyncResourcesResponse,
 } from '@core/types/resource.types';
-import { usePagination } from '@shared/utils/pagination.utils';
+import { usePagination } from '@helpers/pagination.utils';
 import { BonusEligibility, Project } from '@core/types/project.types';
 import {
   BONUS_ELIGIBILITY_FROM_BACKEND,

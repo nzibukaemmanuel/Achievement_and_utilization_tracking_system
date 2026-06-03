@@ -21,9 +21,7 @@
         iconPosition="left"
         [iconSize]="14"
         [disabled]="store.projects().length === 0"
-        (click)="store.openUploadModal()"
-        (keydown.enter)="store.openUploadModal()"
-        (keydown.space)="store.openUploadModal()"
+        (clicked)="store.openUploadModal()"
       />
       <auts-button
         *autsHasRole="adminAndDc"
@@ -32,168 +30,208 @@
         variant="filled"
         iconPosition="left"
         [iconSize]="14"
-        (click)="store.openAddProjectModal()"
-        (keydown.enter)="store.openAddProjectModal()"
-        (keydown.space)="store.openAddProjectModal()"
+        (clicked)="store.openAddProjectModal()"
       />
     </div>
   </div>
 
-  <!-- Tabs -->
-  <div class="flex border-b border-brandDarkBlue-100">
-    @for (tab of tabs; track tab.value) {
-      <button type="button" [class]="tabClass(tab.value)" (click)="store.setTab(tab.value)">
-        {{ tab.label }}
-      </button>
-    }
-  </div>
-
-  <!-- Overview tab -->
-  @if (store.activeTab() === 'overview') {
-    <!-- Summary cards -->
-    <div class="flex items-stretch gap-3">
-      <auts-card title="PI Name: {{ store.pi()?.code ?? '—' }}">
-        <div class="font-inter text-sm text-brandDarkBlue-400">
-          <p>PI Period: {{ store.piPeriod() }}</p>
-          <p>Created At: {{ store.pi()?.createdAt | date: 'dd MMM yyyy' }}</p>
-          <p>Created By: {{ store.pi()?.createdBy?.fullName ?? '—' }}</p>
-        </div>
-      </auts-card>
-
-      <auts-card title="Total Projects under the PI">
-        <p class="font-inter text-sm text-brandDarkBlue-400">{{ store.projects().length }}</p>
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <!-- Tabs -->
+    <div
+      role="tablist"
+      aria-label="PI details navigation"
+      class="flex border-b border-brandDarkBlue-100"
+    >
+      @for (tab of tabs; track tab.value) {
         <button
           type="button"
-          class="flex items-center gap-2 font-inter text-sm text-brandDarkBlue hover:underline"
-          (click)="store.setTab('projects')"
+          role="tab"
+          [attr.aria-selected]="store.activeTab() === tab.value"
+          [attr.aria-controls]="'tab-panel-' + tab.value"
+          [id]="'tab-' + tab.value"
+          [class]="tabClass(tab.value)"
+          (click)="store.setTab(tab.value)"
         >
-          View all
-          <auts-icon name="arrow-right" [size]="16" />
+          {{ tab.label }}
         </button>
-      </auts-card>
-
-      <auts-card title="Scoring Framework">
-        @if (store.pi()?.scoringFramework; as fw) {
-          <div class="font-inter text-sm text-brandDarkBlue-400">
-            <p>{{ fw.name }}</p>
-            <p>{{ store.metricsWithWeights().length }} metrics</p>
-          </div>
-        } @else {
-          <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
-        }
-      </auts-card>
+      }
     </div>
 
-    <!-- Scoring framework table -->
-    <auts-table
-      title="Scoring Framework"
-      [items]="store.metricsWithWeights()"
-      [columns]="frameworkColumns"
-      [emptyMessage]="'No scoring framework associated with this PI.'"
-      [footerCells]="['', 'Total weight: ' + store.totalWeight() + '%']"
-    />
-  }
+    <!-- Overview tab -->
+    @if (store.activeTab() === 'overview') {
+      <!-- Summary cards -->
+      <div class="flex items-stretch gap-3">
+        <auts-card title="PI Name: {{ store.pi()?.code ?? '—' }}">
+          <div class="font-inter text-sm text-brandDarkBlue-400">
+            <p>PI Period: {{ store.piPeriod() }}</p>
+            <p>Created At: {{ store.pi()?.createdAt | date: 'dd MMM yyyy' }}</p>
+            <p>Created By: {{ store.pi()?.createdBy?.fullName ?? '—' }}</p>
+          </div>
+        </auts-card>
 
-  <!-- Projects tab -->
-  @if (store.activeTab() === 'projects') {
-    <auts-table
-      [items]="store.projects()"
-      [columns]="projectColumns"
-      [rowActions]="projectRowActions()"
-      [openMenuId]="store.projectOpenMenuId()"
-      (menuToggle)="store.setProjectOpenMenuId($event)"
-      (menuClose)="store.setProjectOpenMenuId(null)"
-    />
-  }
+        <auts-card title="Total Projects under the PI">
+          <p class="font-inter text-sm text-brandDarkBlue-400">{{ store.projects().length }}</p>
+          <auts-button
+            variant="link"
+            label="View all"
+            icon="arrow-right"
+            iconPosition="right"
+            (clicked)="store.setTab('projects')"
+          />
+        </auts-card>
 
-  <!-- Project Scores tab -->
-  @if (store.activeTab() === 'project-scores') {
-    <div class="relative">
-      <div class="mb-3 flex justify-end gap-2">
-        <auts-button
-          *autsHasRole="deliveryCoachOnly"
-          label="Compute All"
-          icon="check"
-          variant="outline"
-          iconPosition="left"
-          [iconSize]="16"
-          (clicked)="store.finalizeAll()"
-        />
-        <auts-button
-          label="Manage Columns"
-          icon="columns-2"
-          variant="outline"
-          iconPosition="left"
-          [iconSize]="16"
-          (click)="$event.stopPropagation(); store.toggleManageColumns()"
-          (keydown.enter)="$event.stopPropagation(); store.toggleManageColumns()"
-          (keydown.space)="$event.stopPropagation(); store.toggleManageColumns()"
-        />
+        <auts-card title="Scoring Framework">
+          @if (store.pi()?.scoringFramework; as fw) {
+            <div class="font-inter text-sm text-brandDarkBlue-400">
+              <p>{{ fw.name }}</p>
+              <p>{{ store.metricsWithWeights().length }} metrics</p>
+            </div>
+          } @else {
+            <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
+          }
+        </auts-card>
       </div>
 
-      @if (store.showManageColumns()) {
-        <div
-          class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
-          data-manage-columns
-        >
-          <div class="border-b border-brandDarkBlue-50 px-4 py-3">
-            <label class="flex cursor-pointer items-center gap-2">
-              <input
-                type="checkbox"
-                class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
-                [checked]="store.isAllMetricColumnsSelected()"
-                (change)="store.toggleAllMetrics()"
-              />
-              <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
-            </label>
-            <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
-              Selected Options ({{ store.selectedMetricCount() }})
-            </p>
-          </div>
+      <!-- Scoring framework table -->
+      <auts-table
+        title="Scoring Framework"
+        [items]="store.metricsWithWeights()"
+        [columns]="frameworkColumns"
+        [emptyMessage]="'No scoring framework associated with this PI.'"
+        [footerCells]="frameworkFooterCells()"
+      />
+    }
 
-          <div class="max-h-60 overflow-y-auto px-4 py-2">
-            @for (col of store.allMetricColumnNames(); track col) {
-              <label class="flex cursor-pointer items-center gap-2 py-1.5">
+    <!-- Projects tab -->
+    @if (store.activeTab() === 'projects') {
+      <auts-table
+        [items]="store.projects()"
+        [columns]="projectColumns"
+        [rowActions]="projectRowActions()"
+        [openMenuId]="store.projectOpenMenuId()"
+        (menuToggle)="store.setProjectOpenMenuId($event)"
+        (menuClose)="store.setProjectOpenMenuId(null)"
+      />
+    }
+
+    <!-- Project Scores tab -->
+    @if (store.activeTab() === 'project-scores') {
+      <!-- inside @else loading block -->
+      <div class="relative">
+        <div class="mb-3 flex justify-end gap-2">
+          <auts-button
+            *autsHasRole="deliveryCoachOnly"
+            label="Compute All"
+            icon="check"
+            variant="outline"
+            iconPosition="left"
+            [iconSize]="16"
+            (clicked)="store.finalizeAll()"
+          />
+          <auts-button
+            label="Manage Columns"
+            icon="columns-2"
+            variant="outline"
+            iconPosition="left"
+            [iconSize]="16"
+            (click)="toggleManageColumns($event)"
+          />
+        </div>
+
+        @if (store.showManageColumns()) {
+          <div
+            class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+            data-manage-columns
+          >
+            <!-- Header: Select All + Selected count — no border below, flows into items -->
+            <div class="px-4 pt-3 pb-1">
+              <label class="flex cursor-pointer items-center gap-2">
                 <input
                   type="checkbox"
                   class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
-                  [checked]="store.draftMetricColumns().includes(col)"
-                  (change)="store.toggleMetricColumn(col)"
+                  [checked]="store.isAllMetricColumnsSelected()"
+                  (change)="store.toggleAllMetrics()"
                 />
-                <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
               </label>
-            }
-          </div>
+              @if (store.selectedMetricCount() > 0) {
+                <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+                  Selected Options({{ store.selectedMetricCount() }})
+                </p>
+              }
+            </div>
 
-          <div class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3">
-            <button
-              type="button"
-              class="font-inter text-sm text-brandError hover:underline"
-              (click)="store.clearMetricColumns()"
-            >
-              Clear all
-            </button>
-            <button
-              type="button"
-              class="font-inter text-sm text-brandDarkBlue hover:underline"
-              (click)="store.applyColumns(store.draftMetricColumns())"
-              (keydown.enter)="store.applyColumns(store.draftMetricColumns())"
-              (keydown.space)="store.applyColumns(store.draftMetricColumns())"
-            >
-              Apply Changes
-            </button>
-          </div>
-        </div>
-      }
+            <div class="max-h-60 overflow-y-auto">
+              <!-- Selected items -->
+              @for (col of store.allMetricColumnNames(); track col) {
+                @if (store.draftMetricColumns().includes(col)) {
+                  <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                      [checked]="true"
+                      (change)="store.toggleMetricColumn(col)"
+                    />
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                  </label>
+                }
+              }
 
-      <auts-table
-        [title]="'Projects in ' + (store.pi()?.code ?? '—')"
-        [items]="store.projectScores()"
-        [columns]="store.projectScoreColumns()"
-        [emptyMessage]="'No project scores available for this PI.'"
-        [scrollable]="true"
-      />
-    </div>
+              <!-- Unselected group — only separator + label here, no border on Select All -->
+              @if (store.selectedMetricCount() < store.allMetricColumnNames().length) {
+                <div class="border-t border-brandDarkBlue-50 px-4 pt-2 pb-1">
+                  <p class="font-inter text-xs text-brandDarkBlue-400">
+                    Select multiple options({{
+                      store.allMetricColumnNames().length - store.selectedMetricCount()
+                    }})
+                  </p>
+                </div>
+                @for (col of store.allMetricColumnNames(); track col) {
+                  @if (!store.draftMetricColumns().includes(col)) {
+                    <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                        [checked]="false"
+                        (change)="store.toggleMetricColumn(col)"
+                      />
+                      <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                    </label>
+                  }
+                }
+              }
+            </div>
+
+            <div
+              class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3"
+            >
+              <auts-button
+                variant="text-danger"
+                label="Clear all"
+                (clicked)="store.clearMetricColumns()"
+              />
+              <auts-button
+                variant="text"
+                label="Apply Changes"
+                (clicked)="store.applyColumns(store.draftMetricColumns())"
+              />
+            </div>
+          </div>
+        }
+
+        <auts-table
+          [title]="'Projects in ' + (store.pi()?.code ?? '—')"
+          [items]="store.projectScores()"
+          [columns]="store.projectScoreColumns()"
+          [emptyMessage]="'No project scores available for this PI.'"
+          [scrollable]="true"
+        />
+      </div>
+    }
   }
 </div>
 
@@ -245,10 +283,22 @@
         @for (metric of store.metricsWithWeights(); track metric.id) {
           @if (metric.name !== 'PI Objectives') {
             <div class="flex items-center justify-between">
-              <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">{{
-                metric.name
-              }}</label>
+              <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
+                @if (metric.name.toLowerCase().includes('sonarqube')) {
+                  <button
+                    type="button"
+                    class="underline"
+                    [title]="'Open SonarQube report for ' + metric.name"
+                  >
+                    {{ metric.name }}
+                  </button>
+                } @else {
+                  {{ metric.name }}
+                }
+              </label>
               <input
+                autsNumericOnly
+                [allowPercent]="true"
                 [id]="metric.id"
                 [title]="'Enter a percentage value for ' + metric.name"
                 placeholder="e.g., 85%"
@@ -280,7 +330,7 @@
     (cancelled)="store.closeAddProjectModal()"
   >
     <div class="flex flex-col gap-3">
-      <div class="flex flex-col gap-2" data-dropdown>
+      <div class="flex flex-col gap-2" data-dropdown data-add-project-dropdown>
         <span class="font-inter text-sm font-medium text-brandDarkBlue">Select Project</span>
 
         <button
@@ -335,14 +385,12 @@
               <span class="font-inter text-xs font-medium text-brandGray-800">{{
                 project.name
               }}</span>
-              <button
-                title=" Remove {{ project.name }} from selection"
-                type="button"
-                class="flex items-center text-brandGray-800"
-                (click)="store.removeSelectedProject(project.id)"
-              >
-                <auts-icon name="x" [size]="16" />
-              </button>
+              <auts-button
+                variant="icon-sm"
+                icon="x"
+                [title]="'Remove ' + project.name + ' from selection'"
+                (clicked)="store.removeSelectedProject(project.id)"
+              />
             </span>
           }
         </div>

@@ -3,7 +3,7 @@
     [label]="triggerLabel()"
     [icon]="triggerIcon()"
     [iconSize]="triggerIconSize()"
-    variant="secondary"
+    [variant]="triggerVariant()"
     (clicked)="toggle()"
   />
 
@@ -26,7 +26,7 @@
           aria-hidden="true"
         >
           @if (allSelected()) {
-            <img src="icons/checkmark.svg" class="absolute h-3.5 w-3.5" aria-hidden="true" alt="" />
+            <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
           }
         </span>
         Select All
@@ -59,12 +59,7 @@
               aria-hidden="true"
             >
               @if (draft().has(item.id)) {
-                <img
-                  src="icons/checkmark.svg"
-                  class="absolute h-3.5 w-3.5"
-                  aria-hidden="true"
-                  alt=""
-                />
+                <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
               }
             </span>
             {{ item.name }}
@@ -74,20 +69,8 @@
 
       <!-- Footer -->
       <div class="flex h-9 w-full items-center justify-between">
-        <button
-          type="button"
-          (click)="clearSelection()"
-          class="flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandError-700 transition-colors hover:bg-brandBase-200"
-        >
-          Clear selected
-        </button>
-        <button
-          type="button"
-          (click)="applyChanges()"
-          class="flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200"
-        >
-          Apply Changes
-        </button>
+        <auts-button variant="text-danger" label="Clear selected" (clicked)="clearSelection()" />
+        <auts-button variant="text" label="Apply Changes" (clicked)="applyChanges()" />
       </div>
     </div>
   }

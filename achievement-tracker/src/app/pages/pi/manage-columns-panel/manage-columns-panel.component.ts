@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, input, output, signal } from '@angular/core';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 
 @Component({
   selector: 'auts-manage-columns-panel',
-  imports: [],
+  imports: [ButtonComponent],
   templateUrl: './manage-columns-panel.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

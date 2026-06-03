@@ -9,12 +9,12 @@ import {
   inject,
   OnInit,
 } from '@angular/core';
-import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
-import { TableComponent, type TableColumn } from '@shared/components/table/table.component';
-import { PaginationComponent } from '@shared/components/pagination/pagination.component';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { type RoleAssignment } from '@core/types/role-management.types';
 import type { UserRole } from '@core/types/user.types';
@@ -24,6 +24,7 @@ import {
   ROLE_OPTIONS,
   createRoleManagementColumns,
 } from '@core/data/role-management.data';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { RoleManagementStore } from '@store/role-management.store';
 
 @Component({
@@ -34,8 +35,9 @@ import { RoleManagementStore } from '@store/role-management.store';
     EmptyStateComponent,
     TableComponent,
     PaginationComponent,
-    IconComponent,
+    ButtonComponent,
     AddModalComponent,
+    SpinnerComponent,
   ],
   providers: [RoleManagementStore],
   templateUrl: './role-management-page.component.html',
@@ -47,7 +49,7 @@ export class RoleManagementPageComponent implements OnInit {
   protected readonly actionCellTemplate =
     viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('actionCell');
 
-  private readonly store = inject(RoleManagementStore);
+  protected readonly store = inject(RoleManagementStore);
 
   protected readonly searchTerm = signal('');
   protected readonly role = signal('');

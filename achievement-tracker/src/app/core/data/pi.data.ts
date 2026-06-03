@@ -1,6 +1,6 @@
 import { ProjectScoreMetric } from '@core/types/pi.types';
 import { PiDetailTab } from '@core/types/store.types';
-import { FilterOption } from '@shared/types/filter-option';
+import { FilterOption } from '@core/types/filter-option.types';
 
 export const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',

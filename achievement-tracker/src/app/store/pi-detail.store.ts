@@ -7,7 +7,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import type { PiDetailStateExtended, PiDetailTab } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
-import type { TableColumn } from '@shared/types/table.types';
+import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@core/data/date.data';
 
 export const PiDetailStore = signalStore(
@@ -81,7 +81,7 @@ export const PiDetailStore = signalStore(
           header: m,
           splitHeader: m.includes(' '),
           cell: (row: ProjectScore) => {
-            const val = row.scores[m];
+            const val = row.scores?.[m];
             return val === null || val === undefined ? '-' : String(val);
           },
           colWidth: 'w-36',

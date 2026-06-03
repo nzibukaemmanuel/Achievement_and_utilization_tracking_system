@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, output, signal } from '@angular/core';
-import { IconComponent } from '@shared/components/icon/icon.component';
-import { ModalComponent } from '@shared/components/modal/modal.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 
 @Component({
   selector: 'auts-upload-project-scores-modal',

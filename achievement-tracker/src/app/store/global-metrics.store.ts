@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers } from '@shared/utils/pagination.utils';
+import { buildPageNumbers } from '@helpers/pagination.utils';
 import { GlobalMetricsState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;

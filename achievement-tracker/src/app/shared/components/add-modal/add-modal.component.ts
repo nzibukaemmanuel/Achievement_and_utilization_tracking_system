@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  HostListener,
   booleanAttribute,
   computed,
   ElementRef,
@@ -10,20 +11,23 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { IconComponent } from '@shared/components/icon/icon.component';
-import type { IconName } from '@shared/components/icon/icon.component';
-import type { FilterOption } from '@shared/types/filter-option';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import type { FilterOption } from '@core/types/filter-option.types';
 
 export type AddModalVariant = 'default' | 'role-assignment';
 
 @Component({
   selector: 'auts-add-modal',
-  imports: [IconComponent],
+  imports: [ButtonComponent, IconComponent],
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(document:click)': 'onDocumentClick($event.target)',
     '(document:keydown.escape)': 'onCancel()',
+    role: 'dialog',
+    'aria-modal': 'true',
   },
 })
 export class AddModalComponent {
@@ -123,6 +127,35 @@ export class AddModalComponent {
     if (!(target instanceof Node)) return;
     if (!this.elementRef.nativeElement.contains(target)) {
       this.roleMenuOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.tab', ['$event'])
+  protected trapFocus(event: Event): void {
+    const ke = event as KeyboardEvent;
+    const focusable = (
+      Array.from(
+        this.elementRef.nativeElement.querySelectorAll(
+          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ) as HTMLElement[]
+    ).filter((el) => el.offsetParent !== null);
+
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+
+    if (ke.shiftKey) {
+      if (document.activeElement === first) {
+        ke.preventDefault();
+        last.focus();
+      }
+    } else {
+      if (document.activeElement === last) {
+        ke.preventDefault();
+        first.focus();
+      }
     }
   }
 }
