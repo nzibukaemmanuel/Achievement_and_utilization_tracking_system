@@ -1,4 +1,5 @@
 export * from './button/button.component';
+export * from './tab-nav/tab-nav.component';
 export * from './card/card.component';
 export * from './date-picker/date-picker.component';
 export * from './dropdown-filter/dropdown-filter.component';
