@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { NgClass } from '@angular/common';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { TabItem } from '@core/types/tab-nav.types';
-export type { TabItem } from '@core/types/tab-nav.types';
 
 @Component({
   selector: 'auts-tab-nav',
