@@ -7,7 +7,7 @@ import type {
 } from '@core/types/audit-log.types';
 
 export const GET_AUDIT_LOGS = gql<GetAuditLogsResponse, GetAuditLogsVars>`
-  query GetAuditLogs($input: PageInput) {
+  query GetAuditLogs($input: PageInput!) {
     auditLogs(input: $input) {
       content {
         id
@@ -34,7 +34,7 @@ export const GET_AUDIT_LOGS = gql<GetAuditLogsResponse, GetAuditLogsVars>`
 `;
 
 export const GET_AUDIT_LOG_BY_ENTITY = gql<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>`
-  query GetAuditLogByEntity($entityType: String!, $entityId: ID, $input: PageInput) {
+  query GetAuditLogByEntity($entityType: String!, $entityId: ID, $input: PageInput!) {
     auditLog(entityType: $entityType, entityId: $entityId, input: $input) {
       content {
         id

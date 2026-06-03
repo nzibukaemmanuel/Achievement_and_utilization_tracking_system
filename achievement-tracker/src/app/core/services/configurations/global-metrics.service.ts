@@ -3,11 +3,11 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { GlobalMetric } from '@core/types/configuration.types';
 import { ToastService } from '@core/services/toast/toast.service';
-import { GET_ALL_PERFORMANCE_METRICS } from '@graphql/configurations/configuration.queries';
+import { GET_ALL_PERFORMANCE_METRICS } from '@graphql/queries/configuration.queries';
 import {
   CREATE_PERFORMANCE_METRIC,
   UPDATE_PERFORMANCE_METRIC,
-} from '@graphql/configurations/configuration.mutations';
+} from '@graphql/mutations/configuration.mutations';
 import {
   type GetAllPerformanceMetricsResponse,
   type CreatePerformanceMetricResponse,

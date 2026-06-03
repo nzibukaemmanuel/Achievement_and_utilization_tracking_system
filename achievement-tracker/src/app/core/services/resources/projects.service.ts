@@ -2,11 +2,11 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import { GET_PROJECTS } from '@graphql/resources/resource.queries';
+import { GET_PROJECTS } from '@graphql/queries/resource.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_RESOURCES,
-} from '@graphql/resources/resource.mutations';
+} from '@graphql/mutations/resource.mutations';
 import type {
   GetProjectsResponse,
   UpdateProjectBonusEligibilityResponse,

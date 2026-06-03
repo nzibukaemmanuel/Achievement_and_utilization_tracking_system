@@ -6,12 +6,12 @@ import { ToastService } from '@core/services/toast/toast.service';
 import {
   GET_SCORING_FRAMEWORKS,
   GET_SCORING_FRAMEWORK,
-} from '@graphql/configurations/configuration.queries';
+} from '@graphql/queries/configuration.queries';
 import {
   CREATE_SCORING_FRAMEWORK,
   DELETE_SCORING_FRAMEWORK,
   ACTIVATE_SCORING_FRAMEWORK,
-} from '@graphql/configurations/configuration.mutations';
+} from '@graphql/mutations/configuration.mutations';
 import {
   type GetScoringFrameworksResponse,
   type GetScoringFrameworkResponse,

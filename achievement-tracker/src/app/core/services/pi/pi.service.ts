@@ -45,7 +45,7 @@ import {
   GET_PI_PERIOD,
   GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
   GET_PROJECT_PI_OBJECTIVES,
-} from '@graphql/pi-management/pi.queries';
+} from '@graphql/queries/pi.queries';
 import {
   CREATE_PI_PERIOD,
   UPDATE_PI_PERIOD,
@@ -57,7 +57,7 @@ import {
   DELETE_PI_OBJECTIVE_SCORE,
   FINALIZE_PROJECT_SCORES,
   FINALIZE_ALL_PROJECT_SCORES,
-} from '@graphql/pi-management/pi.mutations';
+} from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class PiService {

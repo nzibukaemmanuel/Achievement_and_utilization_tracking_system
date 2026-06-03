@@ -11,7 +11,7 @@ import { GqlWithId } from '@core/types/gql-page.types';
 
 export const GET_ALL_PERFORMANCE_METRICS = gql<GetAllPerformanceMetricsResponse, undefined>`
   query GetAllPerformanceMetrics {
-    allPerformanceMetrics {
+    allPerformanceMetrics(input: { page: 0 }) {
       content {
         id
         name
@@ -30,7 +30,7 @@ export const GET_PERFORMANCE_METRICS = gql<
   GetPerformanceMetricsResponse,
   GetPerformanceMetricsVars
 >`
-  query GetPerformanceMetrics($page: PageInput) {
+  query GetPerformanceMetrics($page: PageInput!) {
     performanceMetrics(input: $page) {
       content {
         id
@@ -47,7 +47,7 @@ export const GET_PERFORMANCE_METRICS = gql<
 `;
 
 export const GET_SCORING_FRAMEWORKS = gql<GetScoringFrameworksResponse, GetScoringFrameworksVars>`
-  query GetScoringFrameworks($page: PageInput) {
+  query GetScoringFrameworks($page: PageInput!) {
     scoringFrameworks(input: $page) {
       content {
         id
