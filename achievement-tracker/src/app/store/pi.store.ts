@@ -10,7 +10,7 @@ import {
 import { PiService } from '@core/services/pi/pi.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers, PAGE_SIZE } from '@shared/utils/pagination.utils';
+import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi, CreatePiInput } from '@core/types/pi.types';
 import { PiState } from '@core/types/store.types';
 

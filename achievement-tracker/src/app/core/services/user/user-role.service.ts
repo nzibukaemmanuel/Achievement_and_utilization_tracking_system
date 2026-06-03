@@ -11,8 +11,8 @@ import type {
   RemoveUserRoleResponse,
   RemoveUserRoleVars,
 } from '@core/types/user.types';
-import { GET_USERS } from '@graphql/queries/user.query';
-import { UPDATE_USER_ROLE, REMOVE_USER_ROLE } from '@graphql/mutations/user.mutations';
+import { GET_USERS } from '@graphql/users/user.query';
+import { UPDATE_USER_ROLE, REMOVE_USER_ROLE } from '@graphql/users/user.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class UserRoleService {

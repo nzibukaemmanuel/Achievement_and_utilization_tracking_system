@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers } from '@shared/utils/pagination.utils';
+import { buildPageNumbers } from '@helpers/pagination.utils';
 import { ConfigurationsPageState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;

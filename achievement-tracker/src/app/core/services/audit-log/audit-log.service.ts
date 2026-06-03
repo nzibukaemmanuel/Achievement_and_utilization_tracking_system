@@ -12,7 +12,7 @@ import type {
   GetAuditLogsVars,
   ParsedAuditLogEntry,
 } from '@core/types/audit-log.types';
-import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
+import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/audit-log/audit-log.queries';
 
 @Injectable({ providedIn: 'root' })
 export class AuditLogService {

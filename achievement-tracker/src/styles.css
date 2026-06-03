@@ -1,6 +1,137 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;700&display=swap');
 @import 'tailwindcss';
 
+/* ============================================================
+   DARK MODE — brand token remaps
+   Strategy: override the existing CSS custom properties that
+   Tailwind generated from @theme inside a .dark selector on
+   <html>. Every component using these utilities flips
+   automatically — zero component HTML changes needed.
+   ============================================================ */
+
+.dark {
+  color-scheme: dark;
+
+  /* ── Backgrounds ─────────────────────────────────────────── */
+  --color-brandBase-50: #222220; /* #fdfdfd → dark card / panel  */
+  --color-brandBase-200: #1a1a18; /* #f7f7f7 → dark page bg       */
+  --color-brandGray-50: #2c2b29; /* #ececeb → dark input surface  */
+  --color-brandGray-100: #383835; /* #c3c3c2 → darker surface      */
+
+  /* ── Borders ─────────────────────────────────────────────── */
+  --color-brandDarkBlue-50: #383835; /* #e6eaeb → dark border         */
+  --color-brandDarkBlue-100: #656461; /* #b2bcc2 → dark input border   */
+  --color-brandGray-300: #4a4947; /* #7e7d7b → dark avatar border  */
+
+  /* ── Text ───────────────────────────────────────────────── */
+  --color-brandDarkBlue-300: #a6a6a4; /* #5a6f7c → muted / placeholder */
+  --color-brandDarkBlue-400: #a6a6a4; /* #395362 → secondary text      */
+  --color-brandDarkBlue-700: #c3c3c2; /* #061c2a → medium text         */
+  --color-brandDarkBlue-800: #fdfdfd; /* #041620 → heading text        */
+
+  /* ── Interactive ─────────────────────────────────────────── */
+  --color-brandDarkBlue: #fdfdfd; /* #08283b → white (text uses)   */
+  --color-brandDarkBlue-600: #e85200; /* #072436 → primary hover       */
+  --color-lightBlue-100: #656461; /* #cde6fc → nav active bg       */
+
+  /* ── Scrollbar ───────────────────────────────────────────── */
+  scrollbar-color: #383835 transparent;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background-color: #383835;
+}
+
+/* ── Edge-case overrides ─────────────────────────────────────
+   brandDarkBlue-50 is used for BOTH borders (#383835 above)
+   AND table-header backgrounds (needs #1a1a18). The bg class
+   needs a different value, so we override it directly.        */
+.dark .bg-brandDarkBlue-50 {
+  background-color: var(--color-brandGray-900);
+}
+
+/* brandBase-50 remapped to #222220 for bg uses (bg-brandBase-50 → dark card).
+   But text-brandBase-50 must stay white — icons and labels on dark buttons
+   use it and inherit it via currentColor.                                  */
+.dark .text-brandBase-50 {
+  color: #fdfdfd;
+}
+
+/* brandDarkBlue remapped to white for text uses (sidebar brand, nav item
+   labels, navbar user text etc). Background uses (sidebar collapse toggle,
+   sign-in button) must stay orange — override them specifically.          */
+.dark .bg-brandDarkBlue {
+  background-color: var(--color-brandOrange-700);
+  color: #fdfdfd;
+}
+.dark .hover\:bg-brandDarkBlue:hover {
+  background-color: var(--color-brandOrange-600);
+}
+
+/* brandDarkBlue-800 remapped to white for text (20 files).
+   Background uses (modal header, button hover) need different
+   values — override them specifically.                        */
+.dark .bg-brandDarkBlue-800 {
+  background-color: var(--color-brandGray-700);
+}
+
+/* Tailwind v4 escapes the colon: hover\:bg-brandDarkBlue-800 */
+.dark .hover\:bg-brandDarkBlue-800:hover {
+  background-color: var(--color-brandOrange-800);
+}
+
+/* routerLinkActive applies bg-lightBlue-100 as a plain class
+   string — the token remap above handles it, but the !important
+   ensures it beats any inline specificity from Angular binding. */
+.dark nav a[aria-current='page'] {
+  background-color: var(--color-brandGray-400) !important;
+}
+
+/* ── Smooth theme transition ─────────────────────────────────
+   Only animate during an explicit user toggle (ThemeService
+   adds .theme-transitioning for 300 ms). Respects
+   prefers-reduced-motion automatically via the @media guard.  */
+@media (prefers-reduced-motion: no-preference) {
+  .theme-transitioning,
+  .theme-transitioning * {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease !important;
+  }
+}
+
+/* ── Outline button border ───────────────────────────────────
+   border-brandDarkBlue-700 (#061c2a) is the outline variant
+   border in light mode → white in dark mode.                  */
+.dark .border-brandDarkBlue-700 {
+  border-color: #fdfdfd;
+}
+
+/* ── Icon images loaded via <img src="/icons/..."> ───────────
+   SVGs in /icons/ have hardcoded dark strokes. CSS variables
+   cannot reach inside <img>-loaded SVGs, so we use a filter:
+   brightness(0) turns every colour black, invert(1) flips
+   black → white. Scoped to /icons/ path so illustration images
+   in /images/ are never affected.                             */
+.dark img[src*='icons/'] {
+  filter: brightness(0) invert(1);
+}
+
+/* ── Sign-in logo swap helpers ───────────────────────────────
+   The SVG logo uses hard-coded fill values so CSS variable
+   remapping cannot invert the text color. We show a
+   pre-built white-text variant instead.                       */
+.logo-dark-mode {
+  display: none;
+}
+.dark .logo-light-mode {
+  display: none;
+}
+.dark .logo-dark-mode {
+  display: block;
+}
+
 @layer base {
   :root {
     scrollbar-color: #ffffff transparent;

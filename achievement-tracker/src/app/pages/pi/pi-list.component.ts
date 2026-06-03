@@ -8,20 +8,21 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@core/utils/permissions';
-import { HasRoleDirective } from '@shared/directives/has-role.directive';
-import { ButtonComponent } from '@shared/components/button/button.component';
+import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
+import { HasRoleDirective } from '@core/directives/has-role.directive';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
-import { DropdownFilterComponent } from '@shared/components/dropdown-filter/dropdown-filter.component';
-import { TableComponent } from '@shared/components/table/table.component';
-import { PaginationComponent } from '@shared/components/pagination/pagination.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import { DatePickerComponent } from '@shared/components/date-picker/date-picker.component';
-import { IconComponent } from '@shared/components/icon/icon.component';
-import { TableColumn, TableRowAction, TableStatusConfig } from '@shared/types/table.types';
-import { PAGE_SIZE } from '@shared/utils/pagination.utils';
+import { DatePickerComponent } from '@shared/ui-kit/date-picker/date-picker.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
+import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
@@ -41,6 +42,7 @@ import { formatStartDate } from '@core/data/date.data';
     IconComponent,
     ConfirmDeleteModalComponent,
     HasRoleDirective,
+    SpinnerComponent,
   ],
   providers: [PiStore],
   templateUrl: './pi-list.component.html',

@@ -1,0 +1,67 @@
+<table class="w-full table-fixed border-collapse">
+  <thead class="bg-brandDarkBlue-50">
+    <tr class="h-14">
+      <th
+        scope="col"
+        class="w-6/12 px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+      >
+        Performance Metrics
+      </th>
+      <th
+        scope="col"
+        class="w-5/12 px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+      >
+        Weight
+      </th>
+      <th
+        scope="col"
+        class="w-1/12 px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+      >
+        Actions
+      </th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (metric of metrics(); track metric.id) {
+      <tr class="h-20 border-t border-brandDarkBlue-50">
+        <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+          {{ metric.name }}
+        </td>
+        <td class="px-4 py-4">
+          <label [for]="'weight-' + metric.id" class="sr-only">
+            Weight for {{ metric.name }}
+          </label>
+          <input
+            autsNumericOnly
+            [id]="'weight-' + metric.id"
+            type="number"
+            min="0"
+            step="0.01"
+            placeholder="0.00"
+            [value]="metric.weight === 0 ? null : metric.weight"
+            [title]="'Weight for ' + metric.name"
+            (input)="onWeightChange(metric.id, $event)"
+            class="no-spin-buttons w-full appearance-none rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none focus:border-brandDarkBlue"
+            [class.border-brandError-700]="offendingMetricId() === metric.id"
+            [class.border-brandDarkBlue-100]="offendingMetricId() !== metric.id"
+          />
+        </td>
+        <td class="px-4 py-4">
+          <auts-button
+            variant="icon"
+            icon="trash-2"
+            [iconSize]="16"
+            [attr.aria-label]="'Delete ' + metric.name"
+            (clicked)="deleteRequest.emit(metric.id)"
+          />
+        </td>
+      </tr>
+    } @empty {
+      <tr>
+        <td colspan="3" class="px-4 py-6 text-center font-inter text-sm text-brandDarkBlue-300">
+          No metrics yet — use "Add metrics" to add one.
+        </td>
+      </tr>
+    }
+  </tbody>
+</table>

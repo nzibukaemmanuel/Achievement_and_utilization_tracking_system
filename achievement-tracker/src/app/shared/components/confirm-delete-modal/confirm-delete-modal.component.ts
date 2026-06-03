@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { ButtonComponent } from '@shared/components/button/button.component';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 
 @Component({
   selector: 'auts-confirm-delete-modal',

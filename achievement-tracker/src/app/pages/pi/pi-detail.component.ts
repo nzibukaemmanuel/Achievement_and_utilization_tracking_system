@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   OnInit,
   computed,
@@ -9,22 +10,24 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_AND_DELIVERY_COACH, DELIVERY_COACH_ONLY, hasRole } from '@core/utils/permissions';
-import { HasRoleDirective } from '@shared/directives/has-role.directive';
+import { ADMIN_AND_DELIVERY_COACH, DELIVERY_COACH_ONLY, hasRole } from '@helpers/permissions';
+import { HasRoleDirective } from '@core/directives/has-role.directive';
+import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
-import { ButtonComponent } from '@shared/components/button/button.component';
-import { DropdownMenuComponent } from '@shared/components/dropdown-menu/dropdown-menu.component';
-import { CardComponent } from '@shared/components/card/card.component';
-import { IconComponent } from '@shared/components/icon/icon.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { DropdownMenuComponent } from '@shared/ui-kit/dropdown-menu/dropdown-menu.component';
+import { CardComponent } from '@shared/ui-kit/card/card.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
-import { TableComponent } from '@shared/components/table/table.component';
+import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject } from '@core/types/project.types';
-import type { TableColumn, TableRowAction } from '@shared/types/table.types';
+import type { TableColumn, TableRowAction } from '@core/types/table.types';
 import { TABS } from '@core/data/pi.data';
 import { Metric } from '@core/types/pi.types';
 
@@ -32,6 +35,7 @@ import { Metric } from '@core/types/pi.types';
   selector: 'auts-pi-detail',
   imports: [
     CommonModule,
+    SpinnerComponent,
     BreadcrumbComponent,
     ButtonComponent,
     CardComponent,
@@ -42,6 +46,7 @@ import { Metric } from '@core/types/pi.types';
     AddModalComponent,
     ConfirmDeleteModalComponent,
     HasRoleDirective,
+    NumericOnlyDirective,
   ],
   providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',
@@ -64,8 +69,8 @@ export class PiDetailComponent implements OnInit {
   );
 
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
-    { header: 'Performance Metrics', cell: (m) => m.name },
-    { kind: 'boxed', header: 'Weight', cell: (m) => String(m.weight) },
+    { header: 'Performance Metrics', cell: (m) => m.name, colWidth: 'w-1/2' },
+    { kind: 'score', header: 'Weight', cell: (m) => String(m.weight), colWidth: 'w-1/2' },
   ];
 
   protected readonly projectColumns: readonly TableColumn<PiProject>[] = [
@@ -108,9 +113,22 @@ export class PiDetailComponent implements OnInit {
     },
   ]);
 
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    const onScroll = (event: Event): void => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-add-project-dropdown]')) return;
+      this.store.closeAllDropdowns();
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
+
   @HostListener('document:click', ['$event'])
   protected closeDropdowns(event: Event): void {
-    if ((event.target as HTMLElement | null)?.closest?.('[data-manage-columns]')) return;
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.('[data-manage-columns]')) return;
+    if (target?.closest?.('[data-add-project-dropdown]')) return;
     this.store.closeAllDropdowns();
   }
 
@@ -131,4 +149,13 @@ export class PiDetailComponent implements OnInit {
     event.stopPropagation();
     this.store.toggleAddProjectDropdown();
   }
+
+  protected toggleManageColumns(event: Event): void {
+    event.stopPropagation();
+    this.store.toggleManageColumns();
+  }
+
+  protected readonly frameworkFooterCells = computed(
+    () => ['', 'Total weight:' + this.store.totalWeight()] as const,
+  );
 }

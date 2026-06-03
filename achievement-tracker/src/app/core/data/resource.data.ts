@@ -1,6 +1,6 @@
 import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
-import { FilterOption } from '@shared/types/filter-option';
+import { FilterOption } from '@core/types/filter-option.types';
 
 export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
@@ -33,3 +33,21 @@ export const BONUS_ELIGIBILITY_TO_BACKEND: Record<BonusEligibility, string> = {
   'Internal Approved': 'INTERNAL_APPROVED',
   'Client Non-Billable': 'CLIENT_NON_BILLABLE',
 };
+
+// ── Clock-IT data ─────────────────────────────────────────────────────────────
+
+export const CLOCK_IT_LAST_SYNCED_DATE = '';
+
+export const CLOCK_IT_PROJECT_FILTER_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All projects' },
+];
+
+// ── Employee data ─────────────────────────────────────────────────────────────
+
+export const POSITION_FILTER_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All positions' },
+  { value: 'Expert', label: 'Expert' },
+  { value: 'Senior Associate', label: 'Senior Associate' },
+  { value: 'Principal', label: 'Principal' },
+  { value: 'Junior Associate', label: 'Junior Associate' },
+];

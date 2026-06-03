@@ -1,7 +1,7 @@
 import { type TemplateRef } from '@angular/core';
-import type { FilterOption } from '@shared/components/dropdown-filter/dropdown-filter.component';
+import type { FilterOption } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import type { RoleAssignment } from '@core/types/role-management.types';
-import type { TableColumn } from '@shared/components/table/table.component';
+import type { TableColumn } from '@shared/ui-kit/table/table.component';
 
 export const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Admin',

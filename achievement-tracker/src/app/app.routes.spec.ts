@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { routes } from './app.routes';
+import { routes } from './routes/app.routes';
 
 const collectLoaders = (entries: Routes): (() => Promise<unknown>)[] =>
   entries.flatMap((route) => [

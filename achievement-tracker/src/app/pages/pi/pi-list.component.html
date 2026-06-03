@@ -1,7 +1,7 @@
 <div class="flex flex-col gap-6 p-6">
   <!-- Page header -->
   <div class="flex items-center justify-between">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">Program Increments</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Program Increments</h1>
     <auts-button
       *autsHasRole="adminAndDc"
       label="Create PI"
@@ -12,55 +12,61 @@
     />
   </div>
 
-  <!-- Toolbar -->
-  <div class="flex items-center gap-4">
-    <auts-search-bar
-      placeholder="Search by PI name"
-      [value]="store.searchQuery()"
-      (searchChange)="store.search($event)"
-      class="w-91"
-    />
-    <auts-dropdown-filter
-      [options]="statusOptions"
-      placeholder="Filter"
-      [selectedValue]="store.statusFilter()"
-      (selectedValueChange)="store.filterByStatus($event)"
-    />
-  </div>
-
-  <!-- Table or empty state -->
-  @if (store.filteredPis().length === 0) {
-    <div
-      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
-    >
-      <auts-empty-state
-        title="Nothing Here Yet"
-        description="You haven't added any PIs. Get started by creating your first entry."
-        illustrationSrc="no-data-illustration.png"
-      />
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
     </div>
   } @else {
-    <auts-table
-      [items]="store.paginatedPis()"
-      [columns]="columns"
-      [rowActions]="rowActions()"
-      [statusConfig]="statusConfig"
-      [openMenuId]="store.openMenuId()"
-      (menuToggle)="store.toggleMenu($event)"
-      (menuClose)="store.closeMenu()"
-    >
-      <auts-pagination
-        [currentPage]="store.currentPage()"
-        [totalPages]="store.totalPages()"
-        [pageRangeEnd]="store.pageRangeEnd()"
-        [totalItems]="store.filteredPis().length"
-        [pageSize]="pageSize"
-        [pageNumbers]="store.pageNumbers()"
-        (prevClicked)="store.prevPage()"
-        (nextClicked)="store.nextPage()"
-        (pageClicked)="store.goToPage($event)"
+    <!-- Toolbar -->
+    <div class="flex items-center gap-4">
+      <auts-search-bar
+        placeholder="Search by PI name"
+        [value]="store.searchQuery()"
+        (searchChange)="store.search($event)"
+        class="w-91"
       />
-    </auts-table>
+      <auts-dropdown-filter
+        [options]="statusOptions"
+        placeholder="Filter"
+        [selectedValue]="store.statusFilter()"
+        (selectedValueChange)="store.filterByStatus($event)"
+      />
+    </div>
+
+    <!-- Table or empty state -->
+    @if (store.filteredPis().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          title="Nothing Here Yet"
+          description="You haven't added any PIs. Get started by creating your first entry."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [items]="store.paginatedPis()"
+        [columns]="columns"
+        [rowActions]="rowActions()"
+        [statusConfig]="statusConfig"
+        [openMenuId]="store.openMenuId()"
+        (menuToggle)="store.toggleMenu($event)"
+        (menuClose)="store.closeMenu()"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.filteredPis().length"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    }
   }
 </div>
 

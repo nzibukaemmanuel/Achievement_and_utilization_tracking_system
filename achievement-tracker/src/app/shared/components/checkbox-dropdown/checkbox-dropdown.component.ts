@@ -9,8 +9,9 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { ButtonComponent } from '@shared/components/button/button.component';
-import type { IconName } from '@shared/components/icon/icon.component';
+import { ButtonComponent, ButtonVariant } from '@shared/ui-kit/button/button.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 export interface CheckboxDropdownItem {
   id: string;
@@ -19,7 +20,7 @@ export interface CheckboxDropdownItem {
 
 @Component({
   selector: 'auts-checkbox-dropdown',
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, IconComponent],
   templateUrl: './checkbox-dropdown.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -27,6 +28,7 @@ export class CheckboxDropdownComponent {
   public readonly triggerLabel = input.required<string>();
   public readonly triggerIcon = input<IconName | ''>('');
   public readonly triggerIconSize = input<number>(14);
+  public readonly triggerVariant = input<ButtonVariant>('secondary');
   public readonly items = input.required<readonly CheckboxDropdownItem[]>();
   /** Selected IDs to pre-populate the draft when the dropdown opens. */
   public readonly selected = input<Set<string>>(new Set());

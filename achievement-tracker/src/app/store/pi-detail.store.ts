@@ -7,7 +7,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import type { PiDetailStateExtended, PiDetailTab } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
-import type { TableColumn } from '@shared/types/table.types';
+import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@core/data/date.data';
 
 export const PiDetailStore = signalStore(
@@ -81,7 +81,7 @@ export const PiDetailStore = signalStore(
           header: m,
           splitHeader: m.includes(' '),
           cell: (row: ProjectScore) => {
-            const val = row.scores[m];
+            const val = row.scores?.[m];
             return val === null || val === undefined ? '-' : String(val);
           },
           colWidth: 'w-36',
@@ -131,11 +131,11 @@ export const PiDetailStore = signalStore(
       if (scoreRow) {
         const newScores: Record<string, number> = {};
         metrics.forEach((m) => {
-          newScores[m.id] = (scoreRow.scores[m.name] ?? 0) as number;
+          newScores[m.id] = scoreRow.scores[m.name] ?? 0;
         });
         patchState(store, {
           metricScoresMap: newScores,
-          piObjectivesScore: (scoreRow.scores['PI Objectives'] ?? null) as number | null,
+          piObjectivesScore: scoreRow.scores['PI Objectives'] ?? null,
         });
       } else {
         resetProjectScoresForm();

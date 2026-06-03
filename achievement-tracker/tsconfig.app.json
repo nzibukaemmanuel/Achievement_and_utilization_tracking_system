@@ -6,15 +6,14 @@
     "types": [],
     "paths": {
       "@core/*": ["./src/app/core/*"],
-      "@features/*": ["./src/app/features/*"],
       "@shared/*": ["./src/app/shared/*"],
       "@environments/*": ["./src/environments/*"],
-      "@configurations/*": ["./src/app/features/configurations/*"],
-      "@resources/*": ["./src/app/features/resources/*"],
-      "@pi/*": ["./src/app/features/pi/*"],
       "@store/*": ["./src/app/store/*"],
+      "@routes/*": ["./src/app/routes/*"],
       "@pages/*": ["./src/app/pages/*"],
-      "@graphql/*": ["./src/graphql/*"]
+      "@graphql/*": ["./src/graphql/*"],
+      "@helpers/*": ["./src/helpers/*"],
+      "@config/*": ["./src/app/config/*"]
     }
   },
   "include": ["src/**/*.ts", "src/**/*.d.ts"],

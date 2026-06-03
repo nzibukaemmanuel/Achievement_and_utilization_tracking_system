@@ -1,0 +1,148 @@
+import { TestBed } from '@angular/core/testing';
+import { DropdownFilterComponent } from './dropdown-filter.component';
+
+const OPTIONS = [
+  { value: 'client', label: 'Client' },
+  { value: 'internal', label: 'Internal' },
+];
+
+describe('DropdownFilterComponent', () => {
+  const create = (selectedValue = '') => {
+    const fixture = TestBed.createComponent(DropdownFilterComponent);
+    fixture.componentRef.setInput('options', OPTIONS);
+    fixture.componentRef.setInput('selectedValue', selectedValue);
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({ imports: [DropdownFilterComponent] });
+  });
+
+  afterEach(() => vi.clearAllMocks());
+
+  describe('selectedLabel computed', () => {
+    it('returns the placeholder when nothing is selected', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['selectedLabel']()).toBe('Filter');
+    });
+
+    it('returns the custom placeholder when set', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('placeholder', 'Project type');
+      fixture.componentRef.setInput('selectedValue', '');
+      fixture.detectChanges();
+      expect(fixture.componentInstance['selectedLabel']()).toBe('Project type');
+    });
+
+    it('returns the label of the selected option', () => {
+      const fixture = create('client');
+      expect(fixture.componentInstance['selectedLabel']()).toBe('Client');
+    });
+
+    it('returns placeholder when selected value does not match any option', () => {
+      const fixture = create('unknown');
+      expect(fixture.componentInstance['selectedLabel']()).toBe('Filter');
+    });
+  });
+
+  describe('toggleDropdown()', () => {
+    it('opens the dropdown when it was closed', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+      fixture.componentInstance['toggleDropdown']();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+    });
+
+    it('closes the dropdown when it was open', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.componentInstance['toggleDropdown']();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+  });
+
+  describe('closeDropdown()', () => {
+    it('closes the dropdown', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.componentInstance['closeDropdown']();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+  });
+
+  describe('selectOption()', () => {
+    it('sets the selected value and closes the dropdown', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.componentInstance['selectOption']('internal');
+      expect(fixture.componentInstance.selectedValue()).toBe('internal');
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+  });
+
+  describe('onDocumentClick()', () => {
+    it('closes the dropdown when clicking outside the component', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+
+      const outside = document.createElement('div');
+      document.body.appendChild(outside);
+      fixture.componentInstance['onDocumentClick'](outside);
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+      outside.remove();
+    });
+
+    it('keeps the dropdown open when clicking inside the component', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+
+      const inside = fixture.nativeElement as HTMLElement;
+      fixture.componentInstance['onDocumentClick'](inside);
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+    });
+
+    it('keeps dropdown open when target is null', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.componentInstance['onDocumentClick'](null);
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+    });
+
+    it('closes dropdown via DOM event dispatch (covers host binding handler)', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      const outside = document.createElement('div');
+      document.body.appendChild(outside);
+      outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+      outside.remove();
+    });
+
+    it('clicking the toggle button via DOM opens the dropdown', () => {
+      const fixture = create();
+      const btn = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
+      if (btn) {
+        btn.click();
+        fixture.detectChanges();
+      }
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+    });
+
+    it('clicking an option button via DOM selects it', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.detectChanges();
+      const optBtn = fixture.nativeElement.querySelector(
+        'button[role="menuitem"]',
+      ) as HTMLButtonElement;
+      if (optBtn) {
+        optBtn.click();
+        fixture.detectChanges();
+      }
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+  });
+});

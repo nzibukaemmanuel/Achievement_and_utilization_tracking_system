@@ -2,14 +2,14 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { Employee, EmployeePosition } from '@resources/types/employee.types';
-import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
+import type { Employee, EmployeePosition } from '@core/types/employee.types';
+import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/resources/resource.queries';
 import type {
   GetEmployeesResponse,
   GetAssignmentsResponse,
   Assignment,
 } from '@core/types/resource.types';
-import { getPageButtonClasses, usePagination } from '@shared/utils/pagination.utils';
+import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 

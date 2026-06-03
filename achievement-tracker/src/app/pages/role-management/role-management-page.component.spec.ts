@@ -23,8 +23,10 @@ describe('RoleManagementPageComponent', () => {
     return fixture;
   };
 
-  it('renders the role management empty state', () => {
+  it('renders the role management empty state', async () => {
     const fixture = create();
+    await fixture.whenStable();
+    fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
 
     expect(text).toContain('Nothing Here Yet');
@@ -36,7 +38,7 @@ describe('RoleManagementPageComponent', () => {
   it('renders the search input and role filter', () => {
     const fixture = create();
     const input = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
-    const filterButton = fixture.nativeElement.querySelector('button[aria-haspopup="listbox"]');
+    const filterButton = fixture.nativeElement.querySelector('button[aria-haspopup="menu"]');
 
     expect(input?.placeholder).toBe('Search by user name');
     expect(filterButton?.textContent?.trim()).toBe('Role');

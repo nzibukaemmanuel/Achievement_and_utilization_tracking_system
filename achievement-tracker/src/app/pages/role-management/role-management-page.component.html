@@ -21,7 +21,11 @@
   </div>
 
   <!-- Table or Empty State -->
-  @if (hasData()) {
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (hasData()) {
     <!-- Data Table -->
     <auts-table [items]="paginatedData()" [columns]="tableColumns()">
       <auts-pagination
@@ -82,13 +86,11 @@
 </ng-template>
 
 <ng-template #actionCell let-item>
-  <button
-    type="button"
-    (click)="onEditRole(item)"
-    class="inline-flex h-8 w-8 flex-none items-center justify-center rounded border border-transparent bg-transparent p-0 leading-none transition-colors hover:bg-brandGray-50"
-    title="Edit role"
-    aria-label="Edit role for {{ item.userName }}"
-  >
-    <auts-icon name="pencil" [size]="16" class="block shrink-0 text-brandDarkBlue-800" />
-  </button>
+  <auts-button
+    variant="icon"
+    icon="pencil"
+    [title]="'Edit role'"
+    [attr.aria-label]="'Edit role for ' + item.userName"
+    (clicked)="onEditRole(item)"
+  />
 </ng-template>

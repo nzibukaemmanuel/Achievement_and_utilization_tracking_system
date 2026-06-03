@@ -9,7 +9,7 @@ function mapUser(u: GqlUser): RoleAssignment {
   const names = u.fullName.trim().split(/\s+/);
   const initials =
     names.length >= 2
-      ? `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase()
+      ? `${names[0][0]}${names.at(-1)![0]}`.toUpperCase()
       : u.fullName.slice(0, 2).toUpperCase();
 
   return {
@@ -30,18 +30,20 @@ function mapUser(u: GqlUser): RoleAssignment {
 }
 
 export const RoleManagementStore = signalStore(
-  withState({ users: [] as RoleAssignment[] }),
+  withState({ users: [] as RoleAssignment[], loading: false }),
   withMethods((store) => {
     const service = inject(UserRoleService);
     const toast = inject(ToastService);
 
     return {
       async load(): Promise<void> {
+        patchState(store, { loading: true });
         try {
           const raw = await service.getUsers();
-          patchState(store, { users: raw.map(mapUser) });
+          patchState(store, { users: raw.map(mapUser), loading: false });
         } catch {
           toast.error('Failed to load users.');
+          patchState(store, { loading: false });
         }
       },
 

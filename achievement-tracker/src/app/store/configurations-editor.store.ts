@@ -4,9 +4,9 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers } from '@shared/utils/pagination.utils';
-import { roundWeight } from '@shared/utils/math.utils';
-import type { PerformanceMetric } from '@configurations/configurations.interfaces';
+import { buildPageNumbers } from '@helpers/pagination.utils';
+import { roundWeight } from '@helpers/math.utils';
+import type { PerformanceMetric } from '@core/types/configuration.types';
 import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;

@@ -3,8 +3,7 @@
     open
     aria-modal="true"
     aria-labelledby="add-modal-title"
-    class="relative flex flex-col rounded-lg bg-brandBase-50 shadow-xl"
-    [style.width.px]="isRoleAssignment() ? 468 : 402"
+    class="relative flex w-145 flex-col rounded-lg bg-brandBase-50 shadow-xl"
   >
     <div
       class="rounded-tl-lg rounded-tr-lg border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 py-4"
@@ -44,29 +43,27 @@
             <p class="font-inter text-sm font-medium text-brandDarkBlue">{{ newRoleLabel() }}</p>
 
             <div class="relative">
-              <button
-                type="button"
-                class="flex h-11.25 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors hover:border-brandDarkBlue focus:border-brandDarkBlue"
-                (click)="toggleRoleMenu()"
+              <auts-button
+                variant="select-trigger"
+                (clicked)="toggleRoleMenu()"
                 [attr.aria-expanded]="roleMenuOpen()"
                 aria-haspopup="true"
               >
                 <span class="truncate">{{ selectedRoleLabel() }}</span>
                 <auts-icon name="chevron-down" [size]="16" aria-hidden="true" />
-              </button>
+              </auts-button>
 
               @if (roleMenuOpen()) {
                 <div
                   class="absolute left-0 top-full z-50 mt-2 flex w-109 flex-col gap-3 rounded-lg bg-brandBase-50 p-4 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
                 >
                   @for (option of selectRoleOptions(); track option.value) {
-                    <button
-                      type="button"
-                      class="flex h-3.5 w-full items-center text-left font-inter text-sm font-medium leading-none text-brandDarkBlue-800"
-                      (click)="selectRole(option.value)"
-                    >
-                      {{ option.label }}
-                    </button>
+                    <auts-button
+                      variant="menu-item"
+                      [label]="option.label"
+                      [attr.role]="'menuitem'"
+                      (clicked)="selectRole(option.value)"
+                    />
                   }
                 </div>
               }
@@ -74,7 +71,7 @@
 
             <p class="font-inter text-sm text-brandDarkBlue-400">{{ roleHint() }}</p>
             @if (touched() && error()) {
-              <p class="font-inter text-xs text-red-500">{{ error() }}</p>
+              <p class="font-inter text-xs text-brandError">{{ error() }}</p>
             }
           </div>
         </div>
@@ -96,34 +93,35 @@
             class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
             [class.border-brandDarkBlue-100]="!(touched() && error())"
             [class.focus:border-brandDarkBlue]="!(touched() && error())"
-            [class.border-red-400]="touched() && error()"
-            [class.focus:border-red-400]="touched() && error()"
+            [class.border-brandError-700]="touched() && error()"
+            [class.focus:border-brandError-700]="touched() && error()"
           />
           @if (touched() && error()) {
-            <p id="add-modal-error" class="font-inter text-xs text-red-500">{{ error() }}</p>
+            <p id="add-modal-error" class="font-inter text-xs text-brandError">{{ error() }}</p>
           }
         </div>
       }
 
       <div class="flex w-full gap-5">
-        <button
-          type="button"
-          (click)="onCancel()"
-          class="flex-1 rounded-lg border border-brandDarkBlue-700 px-5 py-2.5 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          (click)="onConfirm()"
+        <auts-button
+          class="flex-1"
+          variant="outline"
+          label="Cancel"
+          [fullWidth]="true"
+          (clicked)="onCancel()"
+        />
+        <auts-button
+          class="flex-1"
+          variant="filled"
+          [label]="resolvedConfirmLabel()"
           [disabled]="!canConfirm()"
-          class="flex flex-1 items-center justify-center gap-2 rounded-lg bg-brandDarkBlue px-5 py-2.5 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50"
+          [fullWidth]="true"
+          (clicked)="onConfirm()"
         >
           @if (confirmIcon()) {
             <auts-icon [name]="confirmIconName()" [size]="16" aria-hidden="true" />
           }
-          {{ resolvedConfirmLabel() }}
-        </button>
+        </auts-button>
       </div>
     </div>
   </dialog>

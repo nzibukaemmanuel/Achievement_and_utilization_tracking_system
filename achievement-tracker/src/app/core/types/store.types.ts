@@ -1,4 +1,4 @@
-import { PerformanceMetric } from '@features/configurations/configurations.interfaces';
+import { PerformanceMetric } from '@core/types/configuration.types';
 import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
 
