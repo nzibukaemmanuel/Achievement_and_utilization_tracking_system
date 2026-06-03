@@ -3,7 +3,7 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Employee, EmployeePosition } from '@core/types/employee.types';
-import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/resources/resource.queries';
+import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
 import type {
   GetEmployeesResponse,
   GetAssignmentsResponse,

@@ -18,7 +18,7 @@ export const GET_CURRENT_USER = gql<GetCurrentUserResponse, void>`
 `;
 
 export const GET_USERS = gql<GetUsersResponse, GetUsersVars>`
-  query GetUsers($input: PageInput) {
+  query GetUsers($input: PageInput!) {
     users(input: $input) {
       content {
         id

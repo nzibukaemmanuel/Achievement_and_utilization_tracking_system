@@ -10,11 +10,11 @@ import {
   GET_PROJECTS,
   GET_CLOCK_IT_ENTRIES,
   GET_PI_PERIODS,
-} from '@graphql/resources/resource.queries';
+} from '@graphql/queries/resource.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_CLOCK_IT_ENTRIES,
-} from '@graphql/resources/resource.mutations';
+} from '@graphql/mutations/resource.mutations';
 import type {
   GetEmployeesResponse,
   GetAssignmentsResponse,
