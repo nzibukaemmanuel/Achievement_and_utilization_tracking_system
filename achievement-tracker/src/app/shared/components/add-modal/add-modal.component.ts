@@ -133,12 +133,11 @@ export class AddModalComponent {
   @HostListener('document:keydown.tab', ['$event'])
   protected trapFocus(event: Event): void {
     const ke = event as KeyboardEvent;
-    const focusable = (
-      Array.from(
-        this.elementRef.nativeElement.querySelectorAll(
-          'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-        ),
-      ) as HTMLElement[]
+    const hostEl = this.elementRef.nativeElement as HTMLElement;
+    const focusable = Array.from(
+      hostEl.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
     ).filter((el) => el.offsetParent !== null);
 
     if (focusable.length === 0) return;
