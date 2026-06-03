@@ -60,12 +60,6 @@ describe('ConfigurationsPageComponent', () => {
 
   // ─── Rendering ────────────────────────────────────────────────────────────
 
-  it('renders the page heading "Configuration"', () => {
-    const { fixture } = create();
-    const heading = fixture.nativeElement.querySelector('h1') as HTMLHeadingElement;
-    expect(heading.textContent?.trim()).toBe('Configuration');
-  });
-
   it('exposes an accessible label for the search input', () => {
     const { fixture } = create();
     const input = fixture.nativeElement.querySelector('#search-configurations') as HTMLInputElement;

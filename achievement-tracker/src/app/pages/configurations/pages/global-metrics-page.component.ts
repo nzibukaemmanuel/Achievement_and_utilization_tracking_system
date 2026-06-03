@@ -1,10 +1,6 @@
 import { ChangeDetectionStrategy, Component, HostListener, inject } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
-import {
-  BreadcrumbComponent,
-  BreadcrumbItem,
-} from '@shared/components/breadcrumb/breadcrumb.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
@@ -22,7 +18,6 @@ import { validateMetricName } from '@helpers/string.validators';
     ButtonComponent,
     PaginationComponent,
     SearchBarComponent,
-    BreadcrumbComponent,
     TableComponent,
     EmptyStateComponent,
     SpinnerComponent,
@@ -36,11 +31,6 @@ import { validateMetricName } from '@helpers/string.validators';
 export class GlobalMetricsPageComponent {
   protected readonly store = inject(GlobalMetricsStore);
   protected readonly validateMetricName = validateMetricName;
-
-  protected readonly breadcrumbs: BreadcrumbItem[] = [
-    { label: 'Configurations', routerLink: '/configurations' },
-    { label: 'Global Metrics' },
-  ];
 
   protected readonly statusOptions = [
     { value: '', label: 'All' },

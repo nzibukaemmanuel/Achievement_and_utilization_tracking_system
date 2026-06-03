@@ -1,0 +1,67 @@
+<section class="flex flex-col gap-6 p-4 sm:p-6">
+  <!-- Tab navigation -->
+  <div class="border-b border-brandDarkBlue-50">
+    <nav class="-mb-px flex" aria-label="Configuration tabs">
+      <a
+        routerLink="scoring-frameworks"
+        routerLinkActive
+        #sfTab="routerLinkActive"
+        class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+        [ngClass]="
+          sfTab.isActive
+            ? 'border-brandBlue-600 text-brandBlue-600'
+            : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600'
+        "
+      >
+        Scoring Frameworks
+      </a>
+
+      <a
+        routerLink="global-metrics"
+        routerLinkActive
+        #gmTab="routerLinkActive"
+        class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+        [ngClass]="
+          gmTab.isActive
+            ? 'border-brandBlue-600 text-brandBlue-600'
+            : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600'
+        "
+      >
+        Global Metrics
+      </a>
+
+      @if (isAdmin()) {
+        <a
+          routerLink="role-management"
+          routerLinkActive
+          #rmTab="routerLinkActive"
+          class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+          [ngClass]="
+            rmTab.isActive
+              ? 'border-brandBlue-600 text-brandBlue-600'
+              : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600'
+          "
+        >
+          Role Management
+        </a>
+      }
+
+      <a
+        routerLink="audit-log"
+        routerLinkActive
+        #alTab="routerLinkActive"
+        class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+        [ngClass]="
+          alTab.isActive
+            ? 'border-brandBlue-600 text-brandBlue-600'
+            : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600'
+        "
+      >
+        Audit Log
+      </a>
+    </nav>
+  </div>
+
+  <!-- Active tab content -->
+  <router-outlet />
+</section>

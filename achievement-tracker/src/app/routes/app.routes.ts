@@ -66,14 +66,6 @@ export const routes: Routes = [
         path: 'configurations',
         children: [
           {
-            path: '',
-            title: 'Configurations – AUTS',
-            loadComponent: () =>
-              import('@pages/configurations/pages/configurations-page.component').then(
-                (m) => m.ConfigurationsPageComponent,
-              ),
-          },
-          {
             path: 'new',
             title: 'New Configuration – AUTS',
             loadComponent: () =>
@@ -81,23 +73,54 @@ export const routes: Routes = [
                 (m) => m.ConfigurationsEditorComponent,
               ),
           },
+          {
+            path: '',
+            title: 'Configurations – AUTS',
+            loadComponent: () =>
+              import('@pages/configurations/pages/configurations-shell.component').then(
+                (m) => m.ConfigurationsShellComponent,
+              ),
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                redirectTo: 'scoring-frameworks',
+              },
+              {
+                path: 'scoring-frameworks',
+                title: 'Scoring Frameworks – AUTS',
+                loadComponent: () =>
+                  import('@pages/configurations/pages/configurations-page.component').then(
+                    (m) => m.ConfigurationsPageComponent,
+                  ),
+              },
+              {
+                path: 'global-metrics',
+                title: 'Global Metrics – AUTS',
+                loadComponent: () =>
+                  import('@pages/configurations/pages/global-metrics-page.component').then(
+                    (m) => m.GlobalMetricsPageComponent,
+                  ),
+              },
+              {
+                path: 'role-management',
+                title: 'Role Management – AUTS',
+                loadComponent: () =>
+                  import('@pages/configurations/pages/role-management/role-management-page.component').then(
+                    (m) => m.RoleManagementPageComponent,
+                  ),
+              },
+              {
+                path: 'audit-log',
+                title: 'Audit Log – AUTS',
+                loadComponent: () =>
+                  import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
+                    (m) => m.AuditLogPageComponent,
+                  ),
+              },
+            ],
+          },
         ],
-      },
-      {
-        path: 'configurations/global-metrics',
-        title: 'Global Metrics – AUTS',
-        loadComponent: () =>
-          import('@pages/configurations/pages/global-metrics-page.component').then(
-            (m) => m.GlobalMetricsPageComponent,
-          ),
-      },
-      {
-        path: 'role-management',
-        title: 'Role Management – AUTS',
-        loadComponent: () =>
-          import('@pages/role-management/role-management-page.component').then(
-            (m) => m.RoleManagementPageComponent,
-          ),
       },
     ],
   },

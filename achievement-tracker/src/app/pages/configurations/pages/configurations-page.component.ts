@@ -9,10 +9,6 @@ import {
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
-import {
-  BreadcrumbComponent,
-  BreadcrumbItem,
-} from '@shared/components/breadcrumb/breadcrumb.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { TableRowAction } from '@core/types/table.types';
 import { GlobalMetricsFilterComponent } from '@pages/configurations/components/global-metrics-filter/global-metrics-filter.component';
@@ -39,7 +35,6 @@ import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
     SearchBarComponent,
     EmptyStateComponent,
     SpinnerComponent,
-    BreadcrumbComponent,
     TableComponent,
     GlobalMetricsFilterComponent,
     ConfirmDeleteModalComponent,
@@ -57,13 +52,11 @@ export class ConfigurationsPageComponent implements OnInit {
   private readonly userService = inject(UserService);
 
   protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
-  protected readonly adminOnly = ADMIN_ONLY;
 
   public ngOnInit(): void {
     this.frameworksService.load();
   }
 
-  protected readonly breadcrumbs: BreadcrumbItem[] = [{ label: 'Scoring Framework' }];
   protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
   protected readonly columns = SCORING_FRAMEWORK_COLUMNS;
   protected readonly statusConfig = SCORING_FRAMEWORK_STATUS_CONFIG;

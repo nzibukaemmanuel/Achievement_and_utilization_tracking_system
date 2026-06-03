@@ -80,12 +80,6 @@ describe('GlobalMetricsPageComponent', () => {
   const getStore = (fixture: Awaited<ReturnType<typeof create>>) =>
     fixture.componentInstance['store'];
 
-  it('renders the page heading "Global Metrics"', async () => {
-    const fixture = await create();
-    const heading = fixture.nativeElement.querySelector('h1') as HTMLHeadingElement;
-    expect(heading.textContent?.trim()).toBe('Global Metrics');
-  });
-
   it('exposes an accessible label for the search input', async () => {
     const fixture = await create();
     const input = fixture.nativeElement.querySelector('#search-global-metrics') as HTMLInputElement;
@@ -200,14 +194,6 @@ describe('GlobalMetricsPageComponent', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('[role="menu"]')).toBeNull();
-  });
-
-  it('renders the breadcrumb with a link back to /configurations', async () => {
-    const fixture = await create();
-    const link = fixture.nativeElement.querySelector(
-      'nav[aria-label="Breadcrumb"] a',
-    ) as HTMLAnchorElement;
-    expect(link.textContent?.trim()).toBe('Configurations');
   });
 
   // ─── onSearch ─────────────────────────────────────────────────────────────
