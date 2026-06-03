@@ -9,7 +9,7 @@ function mapUser(u: GqlUser): RoleAssignment {
   const names = u.fullName.trim().split(/\s+/);
   const initials =
     names.length >= 2
-      ? `${names[0][0]}${names[names.length - 1][0]}`.toUpperCase()
+      ? `${names[0][0]}${names.at(-1)![0]}`.toUpperCase()
       : u.fullName.slice(0, 2).toUpperCase();
 
   return {

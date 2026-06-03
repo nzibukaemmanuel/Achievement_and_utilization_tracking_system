@@ -16,8 +16,8 @@ import {
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { TableRowAction } from '@core/types/table.types';
 import { GlobalMetricsFilterComponent } from '@pages/configurations/components/global-metrics-filter/global-metrics-filter.component';
-import { CONFIGURATIONS_FILTER_OPTIONS } from '@core/data/configurations.data';
 import {
+  CONFIGURATIONS_FILTER_OPTIONS,
   SCORING_FRAMEWORK_COLUMNS,
   SCORING_FRAMEWORK_STATUS_CONFIG,
 } from '@core/data/configurations.data';

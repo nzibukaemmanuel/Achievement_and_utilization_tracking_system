@@ -92,7 +92,7 @@ describe('pi.data', () => {
     });
 
     it('contains Target Achievement as the last metric', () => {
-      const last = PROJECT_SCORE_METRICS[PROJECT_SCORE_METRICS.length - 1];
+      const last = PROJECT_SCORE_METRICS.at(-1);
       expect(last).toEqual({ id: 'target-achievement', name: 'Target Achievement' });
     });
 

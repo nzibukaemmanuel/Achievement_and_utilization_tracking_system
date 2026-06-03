@@ -21,7 +21,9 @@ describe('GlobalMetricsService', () => {
   let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
   let mockToast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
-  const create = (queryData: unknown = { allPerformanceMetrics: { content: [] } }) => {
+  const DEFAULT_QUERY_DATA = { allPerformanceMetrics: { content: [] } };
+
+  const create = (queryData: unknown = DEFAULT_QUERY_DATA) => {
     TestBed.resetTestingModule();
     mockApollo = {
       query: vi.fn().mockReturnValue(of({ data: queryData })),

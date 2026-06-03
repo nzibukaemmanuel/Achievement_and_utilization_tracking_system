@@ -98,16 +98,16 @@ describe('ThemeService', () => {
     it('applies "dark" class to documentElement', () => {
       create();
       service.setPreference('dark');
-      TestBed.flushEffects();
+      TestBed.tick();
       expect(htmlEl.classList.contains('dark')).toBe(true);
     });
 
     it('removes "dark" class when switching to light', () => {
       create();
       service.setPreference('dark');
-      TestBed.flushEffects();
+      TestBed.tick();
       service.setPreference('light');
-      TestBed.flushEffects();
+      TestBed.tick();
       expect(htmlEl.classList.contains('dark')).toBe(false);
     });
   });

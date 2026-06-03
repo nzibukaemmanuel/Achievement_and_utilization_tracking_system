@@ -54,7 +54,7 @@ export class NumericOnlyDirective {
     event.preventDefault();
     const raw = event.clipboardData?.getData('text/plain') ?? '';
     const pattern = new RegExp(
-      `[^\\d${this.allowDecimal ? '.' : ''}${this.allowPercent ? '%' : ''}]`,
+      String.raw`[^\d${this.allowDecimal ? '.' : ''}${this.allowPercent ? '%' : ''}]`,
       'g',
     );
     const cleaned = raw.replace(pattern, '');

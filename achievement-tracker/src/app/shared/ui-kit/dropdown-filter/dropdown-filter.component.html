@@ -1,7 +1,7 @@
 <div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
   <button
     type="button"
-    aria-haspopup="listbox"
+    aria-haspopup="menu"
     [attr.aria-expanded]="dropdownOpen()"
     (click)="toggleDropdown()"
     class="flex h-11 items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none dropdown-button"
@@ -24,8 +24,9 @@
 
   @if (dropdownOpen()) {
     <div
-      role="listbox"
+      role="menu"
       [attr.aria-label]="placeholder() || 'Filter options'"
+      [attr.title]="placeholder() || 'Filter options'"
       class="absolute z-30 mt-1 flex w-full flex-col gap-2 rounded-lg bg-brandBase-50 p-4 shadow-lg"
       [class.max-h-52]="isScrollable()"
       [class.overflow-y-auto]="isScrollable()"
@@ -34,8 +35,8 @@
       @for (option of options(); track option.value) {
         <button
           type="button"
-          role="option"
-          [attr.aria-selected]="selectedValue() === option.value"
+          role="menuitem"
+          [attr.aria-checked]="selectedValue() === option.value"
           (click)="selectOption(option.value)"
           class="w-full cursor-pointer text-left font-inter text-sm text-brandDarkBlue hover:text-brandDarkBlue-300"
         >

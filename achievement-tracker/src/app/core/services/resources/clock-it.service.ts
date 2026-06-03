@@ -62,8 +62,8 @@ export class ClockItService {
             input: {
               page: LARGE_PAGE,
               ...(projectId ? { projectId } : {}),
-              ...(month != null ? { month } : {}),
-              ...(year != null ? { year } : {}),
+              ...(month === null ? {} : { month }),
+              ...(year === null ? {} : { year }),
             },
           },
         }),
@@ -122,13 +122,13 @@ export class ClockItService {
   public onPeriodFilter(period: string): void {
     this.periodFilter.set(period);
     this.pagination.reset();
-    if (!period) {
-      this.month = null;
-      this.year = null;
-    } else {
+    if (period) {
       const [monthName, yearStr] = period.split('-');
       this.month = MONTH_NAMES.indexOf(monthName) + 1;
       this.year = Number(yearStr);
+    } else {
+      this.month = null;
+      this.year = null;
     }
     void this.load({ projectId: this.projectFilter(), month: this.month, year: this.year });
   }

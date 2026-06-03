@@ -22,10 +22,10 @@ const makeEntry = (overrides: Partial<Record<string, unknown>> = {}) => ({
   ...overrides,
 });
 
-const makeQueryResult = (
-  content: unknown[] = [],
-  meta = { totalElements: 0, totalPages: 1, currentPage: 0 },
-) => of({ data: { auditLogs: { content, meta } } });
+const DEFAULT_META = { totalElements: 0, totalPages: 1, currentPage: 0 };
+
+const makeQueryResult = (content: unknown[] = [], meta = DEFAULT_META) =>
+  of({ data: { auditLogs: { content, meta } } });
 
 const makeEntityQueryResult = (content: unknown[] = []) =>
   of({

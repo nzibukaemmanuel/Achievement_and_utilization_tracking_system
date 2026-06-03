@@ -249,7 +249,7 @@ describe('DatePickerComponent', () => {
       Object.defineProperty(event, 'target', { value: outside, writable: false });
       fixture.componentInstance['onDocumentClick'](event);
       expect(fixture.componentInstance['isOpen']()).toBe(false);
-      document.body.removeChild(outside);
+      outside.remove();
     });
 
     it('closes picker via DOM event dispatch (covers host listener handler)', () => {
@@ -260,7 +260,7 @@ describe('DatePickerComponent', () => {
       outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       fixture.detectChanges();
       expect(fixture.componentInstance['isOpen']()).toBe(false);
-      document.body.removeChild(outside);
+      outside.remove();
     });
   });
 });

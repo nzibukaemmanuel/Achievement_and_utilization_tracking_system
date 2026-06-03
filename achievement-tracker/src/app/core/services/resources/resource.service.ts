@@ -175,8 +175,8 @@ export class ResourceService {
             input: {
               page: LARGE_PAGE,
               ...(projectId ? { projectId } : {}),
-              ...(month != null ? { month } : {}),
-              ...(year != null ? { year } : {}),
+              ...(month === null ? {} : { month }),
+              ...(year === null ? {} : { year }),
             },
           },
         }),

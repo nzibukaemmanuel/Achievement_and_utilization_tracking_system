@@ -286,7 +286,7 @@ describe('PiStore', () => {
     });
 
     it('shows fallback toast when Error has empty message', async () => {
-      mockPiService.create.mockRejectedValue(new Error(''));
+      mockPiService.create.mockRejectedValue(new Error('')); // NOSONAR - empty message is intentional to test fallback branch
       await store.createPi(makeCreateInput());
       expect(mockToast.error).toHaveBeenCalledWith('PI creation failed. Please try again.');
     });

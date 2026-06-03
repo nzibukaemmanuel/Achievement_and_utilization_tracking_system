@@ -91,7 +91,7 @@ describe('DropdownFilterComponent', () => {
       document.body.appendChild(outside);
       fixture.componentInstance['onDocumentClick'](outside);
       expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      document.body.removeChild(outside);
+      outside.remove();
     });
 
     it('keeps the dropdown open when clicking inside the component', () => {
@@ -118,7 +118,7 @@ describe('DropdownFilterComponent', () => {
       outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
       fixture.detectChanges();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      document.body.removeChild(outside);
+      outside.remove();
     });
 
     it('clicking the toggle button via DOM opens the dropdown', () => {
@@ -136,7 +136,7 @@ describe('DropdownFilterComponent', () => {
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
       const optBtn = fixture.nativeElement.querySelector(
-        'button[role="option"]',
+        'button[role="menuitem"]',
       ) as HTMLButtonElement;
       if (optBtn) {
         optBtn.click();

@@ -94,21 +94,21 @@ describe('ResourceFilterComponent', () => {
     outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(component.dropdownOpen()).toBe(false);
-    document.body.removeChild(outside);
+    outside.remove();
   });
 
   it('onDocumentClick() keeps the dropdown open when clicking inside [data-dropdown="resource-filter"]', () => {
     const { fixture, component } = create();
     component.dropdownOpen.set(true);
     const inside = document.createElement('div');
-    inside.setAttribute('data-dropdown', 'resource-filter');
+    inside.dataset['dropdown'] = 'resource-filter';
     document.body.appendChild(inside);
     const child = document.createElement('span');
     inside.appendChild(child);
     child.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     fixture.detectChanges();
     expect(component.dropdownOpen()).toBe(true);
-    document.body.removeChild(inside);
+    inside.remove();
   });
 
   it('clicking the toggle button via DOM opens the dropdown', () => {

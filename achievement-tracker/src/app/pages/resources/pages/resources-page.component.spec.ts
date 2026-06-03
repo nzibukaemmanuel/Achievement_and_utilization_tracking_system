@@ -66,12 +66,12 @@ describe('ResourcesPageComponent', () => {
     const fixture = TestBed.createComponent(ResourcesPageComponent);
     fixture.detectChanges();
 
-    if (overrides?.flushTimeout !== undefined) {
-      await new Promise<void>((resolve) => setTimeout(resolve, overrides.flushTimeout));
+    if (overrides?.flushTimeout === undefined) {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
     } else {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+      await new Promise<void>((resolve) => setTimeout(resolve, overrides.flushTimeout));
     }
     return fixture;
   };

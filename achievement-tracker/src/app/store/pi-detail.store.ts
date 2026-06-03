@@ -131,11 +131,11 @@ export const PiDetailStore = signalStore(
       if (scoreRow) {
         const newScores: Record<string, number> = {};
         metrics.forEach((m) => {
-          newScores[m.id] = (scoreRow.scores[m.name] ?? 0) as number;
+          newScores[m.id] = scoreRow.scores[m.name] ?? 0;
         });
         patchState(store, {
           metricScoresMap: newScores,
-          piObjectivesScore: (scoreRow.scores['PI Objectives'] ?? null) as number | null,
+          piObjectivesScore: scoreRow.scores['PI Objectives'] ?? null,
         });
       } else {
         resetProjectScoresForm();

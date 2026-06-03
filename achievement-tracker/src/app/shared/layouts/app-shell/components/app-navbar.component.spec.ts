@@ -146,7 +146,7 @@ describe('AppNavbarComponent', () => {
     fixture.detectChanges();
 
     expect(component['dropdownOpen']()).toBe(false);
-    document.body.removeChild(outsideEl);
+    outsideEl.remove();
   });
 
   it('shows correct aria-label on the user info section', () => {

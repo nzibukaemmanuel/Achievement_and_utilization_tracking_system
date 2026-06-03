@@ -39,14 +39,14 @@ describe('buildPageNumbers', () => {
 
   it('includes ellipsis before last when currentPage < totalPages - 2', () => {
     const pages = buildPageNumbers(10, 3);
-    expect(pages[pages.length - 2]).toBe('...');
-    expect(pages[pages.length - 1]).toBe(10);
+    expect(pages.at(-2)).toBe('...');
+    expect(pages.at(-1)).toBe(10);
   });
 
   it('always includes first and last page', () => {
     const pages = buildPageNumbers(20, 10);
     expect(pages[0]).toBe(1);
-    expect(pages[pages.length - 1]).toBe(20);
+    expect(pages.at(-1)).toBe(20);
   });
 
   it('shows neighbours of currentPage in the middle', () => {

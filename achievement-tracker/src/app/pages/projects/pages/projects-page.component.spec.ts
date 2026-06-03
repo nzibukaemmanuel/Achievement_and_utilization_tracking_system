@@ -104,7 +104,7 @@ describe('ProjectsPageComponent', () => {
 
   it('weightDisplay returns em-dash when value is undefined', () => {
     const fixture = create();
-    expect(fixture.componentInstance['weightDisplay'](undefined)).toBe('—');
+    expect(fixture.componentInstance['weightDisplay']()).toBe('—');
   });
 
   it('visibleColumns returns only visible columns', () => {
