@@ -9,9 +9,9 @@ export class UserService {
   private readonly _role = signal('');
   private readonly apollo = inject(Apollo);
 
-  public readonly userLoaded: Promise<void>;
+  public userLoaded: Promise<void> = Promise.resolve();
 
-  constructor() {
+  public initialize(): void {
     this.userLoaded = this.loadCurrentUser();
   }
 
