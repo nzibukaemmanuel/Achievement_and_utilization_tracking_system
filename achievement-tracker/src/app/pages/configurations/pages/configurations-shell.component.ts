@@ -8,6 +8,7 @@ import { CONFIGURATION_TABS } from '@core/data/configurations.data';
 import { TabItem } from '@core/types/tab-nav.types';
 import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
 import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 
 @Component({
   selector: 'auts-configurations-shell',
@@ -18,6 +19,7 @@ import { RoleManagementActionsService } from '@core/services/role-management/rol
 export class ConfigurationsShellComponent {
   private readonly router = inject(Router);
   private readonly userService = inject(UserService);
+  private readonly auditLogSvc = inject(AuditLogService);
   protected readonly roleManagementActions = inject(RoleManagementActionsService);
 
   private readonly activeUrl = toSignal(
@@ -38,6 +40,14 @@ export class ConfigurationsShellComponent {
   protected readonly isRoleManagement = computed(() =>
     this.activeUrl().includes('/role-management'),
   );
+
+  protected readonly isAuditLog = computed(() => this.activeUrl().includes('/audit-log'));
+
+  protected readonly auditLogLoading = this.auditLogSvc.loading;
+
+  protected onRefreshAuditLog(): void {
+    void this.auditLogSvc.loadAuditLogs(0, 500);
+  }
 
   protected readonly tabs = computed<TabItem[]>(() =>
     CONFIGURATION_TABS.map((tab) =>
