@@ -21,7 +21,7 @@ import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
+import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -42,7 +42,7 @@ import { Metric } from '@core/types/pi.types';
     IconComponent,
     TableComponent,
     DropdownMenuComponent,
-    UploadProjectScoresModalComponent,
+    UploadScoresPreviewModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
     HasRoleDirective,
@@ -118,6 +118,7 @@ export class PiDetailComponent implements OnInit {
     const onScroll = (event: Event): void => {
       const target = event.target as HTMLElement | null;
       if (target?.closest?.('[data-add-project-dropdown]')) return;
+      if (target?.closest?.('[data-upload-dropdown]')) return;
       this.store.closeAllDropdowns();
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
@@ -129,6 +130,7 @@ export class PiDetailComponent implements OnInit {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('[data-manage-columns]')) return;
     if (target?.closest?.('[data-add-project-dropdown]')) return;
+    if (target?.closest?.('[data-upload-dropdown]')) return;
     this.store.closeAllDropdowns();
   }
 
@@ -153,6 +155,11 @@ export class PiDetailComponent implements OnInit {
   protected toggleManageColumns(event: Event): void {
     event.stopPropagation();
     this.store.toggleManageColumns();
+  }
+
+  protected toggleUploadDropdown(event: Event): void {
+    event.stopPropagation();
+    this.store.toggleUploadDropdown();
   }
 
   protected readonly frameworkFooterCells = computed(

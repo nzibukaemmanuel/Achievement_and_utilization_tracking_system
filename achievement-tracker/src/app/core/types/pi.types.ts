@@ -147,6 +147,7 @@ export type SubmitProjectMetricScoresVars = {
 };
 
 export type PiObjectiveInput = {
+  objective: string;
   businessValue: number;
   achievementScore: number;
 };
@@ -162,6 +163,7 @@ export type SubmitProjectPiObjectiveScoresVars = {
 export type SubmitProjectPiObjectiveScoresResponse = {
   submitProjectPiObjectiveScores: Array<{
     id: string;
+    objective: string;
     businessValue: number;
     achievementScore: number;
     project: { id: string; name: string };
@@ -200,6 +202,7 @@ export type FinalizeAllProjectScoresVars = {
 
 export type ProjectPiObjective = {
   id: string;
+  objective: string;
   businessValue: number;
   achievementScore: number;
   project: { id: string; name: string };
@@ -254,4 +257,44 @@ export type GetProjectScoresWithTargetAchievementResponse = {
 
 export type GetProjectScoresWithTargetAchievementVars = {
   piPeriodId: string;
+};
+
+export type SubmitBatchProjectMetricScoresResponse = {
+  submitBatchProjectMetricScores: Array<{
+    id: string;
+    achievedScore: number;
+    submittedAt: string;
+    metric: { id: string; name: string };
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+  }>;
+};
+
+export type SubmitBatchProjectMetricScoresVars = {
+  periodId: string;
+  inputs: Array<{
+    projectId: string;
+    scores: ProjectMetricScoreInput[];
+  }>;
+};
+
+export type SubmitBatchProjectPiObjectiveScoresResponse = {
+  submitBatchProjectPiObjectiveScores: Array<{
+    id: string;
+    objective: string;
+    businessValue: number;
+    achievementScore: number;
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+    createdAt: string;
+    updatedAt: string;
+  }>;
+};
+
+export type SubmitBatchProjectPiObjectiveScoresVars = {
+  inputs: Array<{
+    projectId: string;
+    piPeriodId: string;
+    objectives: PiObjectiveInput[];
+  }>;
 };

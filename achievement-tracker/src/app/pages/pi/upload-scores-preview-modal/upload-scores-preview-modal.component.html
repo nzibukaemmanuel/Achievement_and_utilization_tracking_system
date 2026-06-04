@@ -1,0 +1,89 @@
+<auts-modal
+  [title]="title()"
+  [confirmLabel]="step() === 'preview' ? 'Submit' : 'Upload'"
+  [confirmDisabled]="step() === 'upload' || parseError() !== null || isSubmitting()"
+  (confirmed)="confirmed.emit()"
+  (cancelled)="cancelled.emit()"
+>
+  @if (step() === 'upload') {
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-sm text-brandDarkBlue-400">
+        Upload an Excel file using the provided template. Drag and drop or click to browse.
+      </p>
+
+      <label
+        class="flex h-dropzone cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brandDarkBlue-100 bg-brandGray-50 transition-colors"
+        [class.border-brandDarkBlue]="isDragOver()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <input type="file" accept=".xlsx,.xls,.csv" class="sr-only" (change)="onFileInput($event)" />
+        <auts-icon name="upload" [size]="40" class="text-brandDarkBlue" />
+        <p class="font-inter text-base text-brandDarkBlue">
+          <span class="font-normal">Click to upload or</span>
+          <span class="font-semibold"> drag and drop</span>
+        </p>
+        <p class="font-inter text-xs text-brandDarkBlue-400">XLSX, XLS, CSV · Max 5MB</p>
+      </label>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <auts-button
+          variant="text"
+          label="Back"
+          icon="chevron-left"
+          iconPosition="left"
+          [iconSize]="14"
+          (clicked)="back.emit()"
+        />
+        @if (!parseError()) {
+          <span class="font-inter text-xs text-brandDarkBlue-400">
+            {{ previewRows().length }} row{{ previewRows().length !== 1 ? 's' : '' }} parsed
+          </span>
+        }
+      </div>
+
+      @if (parseError()) {
+        <div
+          class="flex items-center gap-2 rounded-lg border border-brandError-200 bg-brandError-50 p-3"
+        >
+          <auts-icon name="info" [size]="16" class="shrink-0 text-brandError-700" />
+          <p class="font-inter text-sm text-brandError-700">{{ parseError() }}</p>
+        </div>
+      } @else if (isSubmitting()) {
+        <div class="flex min-h-40 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else {
+        <div class="max-h-80 overflow-auto rounded-lg border border-brandDarkBlue-100">
+          <table class="min-w-full text-left">
+            <thead class="sticky top-0 bg-brandGray-50">
+              <tr>
+                @for (col of previewColumns(); track col) {
+                  <th
+                    class="whitespace-nowrap px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-400"
+                  >
+                    {{ col }}
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of previewRows(); track $index) {
+                <tr class="border-t border-brandDarkBlue-50">
+                  @for (col of previewColumns(); track col) {
+                    <td class="whitespace-nowrap px-3 py-2 font-inter text-sm text-brandDarkBlue">
+                      {{ row[col] || '—' }}
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</auts-modal>

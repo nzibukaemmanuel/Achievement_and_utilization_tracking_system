@@ -13,16 +13,59 @@
       {{ store.pi()?.code }}-Projects
     </h1>
     <div class="flex items-center gap-2">
-      <auts-button
-        *autsHasRole="deliveryCoachOnly"
-        label="Upload scores"
-        icon="upload"
-        variant="outline"
-        iconPosition="left"
-        [iconSize]="14"
-        [disabled]="store.projects().length === 0"
-        (clicked)="store.openUploadModal()"
-      />
+      <!-- Scores dropdown -->
+      <div *autsHasRole="deliveryCoachOnly" class="relative" data-upload-dropdown>
+        <auts-button
+          label="Scores"
+          icon="chevron-down"
+          iconPosition="right"
+          variant="outline"
+          [iconSize]="14"
+          [disabled]="store.projects().length === 0"
+          (click)="toggleUploadDropdown($event)"
+          (keydown.enter)="toggleUploadDropdown($event)"
+        />
+        @if (store.uploadDropdownOpen()) {
+          <div
+            class="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          >
+            <button
+              type="button"
+              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+              (click)="store.downloadProjectScoresTemplate()"
+            >
+              <auts-icon name="download" [size]="14" class="shrink-0" />
+              Download Project Scores Template
+            </button>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+              (click)="store.downloadPiObjectivesTemplate()"
+            >
+              <auts-icon name="download" [size]="14" class="shrink-0" />
+              Download PI Objectives Template
+            </button>
+            <div class="border-t border-brandDarkBlue-50"></div>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+              (click)="store.openUploadScores('project-scores')"
+            >
+              <auts-icon name="upload" [size]="14" class="shrink-0" />
+              Upload Project Scores
+            </button>
+            <button
+              type="button"
+              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+              (click)="store.openUploadScores('pi-objectives')"
+            >
+              <auts-icon name="upload" [size]="14" class="shrink-0" />
+              Upload PI Objectives Scores
+            </button>
+          </div>
+        }
+      </div>
+
       <auts-button
         *autsHasRole="adminAndDc"
         label="Add Project"
@@ -245,10 +288,17 @@
   />
 }
 
-@if (store.showUploadModal()) {
-  <auts-upload-project-scores-modal
-    (confirmed)="store.closeUploadModal()"
-    (cancelled)="store.closeUploadModal()"
+@if (store.uploadScoresType()) {
+  <auts-upload-scores-preview-modal
+    [type]="store.uploadScoresType()!"
+    [previewColumns]="store.uploadPreviewColumns()"
+    [previewRows]="store.uploadPreviewRows()"
+    [parseError]="store.uploadParseError()"
+    [isSubmitting]="store.uploadSubmitting()"
+    (fileSelected)="store.handleUploadFile($event)"
+    (confirmed)="store.submitUploadedScores()"
+    (cancelled)="store.closeUploadScores()"
+    (back)="store.clearUploadPreview()"
   />
 }
 

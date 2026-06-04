@@ -4,7 +4,8 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { PiDetailStateExtended, PiDetailTab } from '@core/types/store.types';
+import { ExcelService } from '@core/services/excel/excel.service';
+import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
@@ -34,6 +35,12 @@ export const PiDetailStore = signalStore(
     openBonusDropdownId: null,
     bonusDropdownPos: { top: 0, left: 0 },
     projectOpenMenuId: null,
+    uploadDropdownOpen: false,
+    uploadScoresType: null,
+    uploadPreviewColumns: [],
+    uploadPreviewRows: [],
+    uploadParseError: null,
+    uploadSubmitting: false,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -115,6 +122,7 @@ export const PiDetailStore = signalStore(
     const projectsService = inject(ProjectsService);
     const toast = inject(ToastService);
     const router = inject(Router);
+    const excelService = inject(ExcelService);
 
     const parseScore = (raw: string): number => {
       const value = Number(raw.replace('%', '').trim());
@@ -344,6 +352,7 @@ export const PiDetailStore = signalStore(
           projectOpenMenuId: null,
           showManageColumns: false,
           addProjectDropdownOpen: false,
+          uploadDropdownOpen: false,
         });
       },
 
@@ -442,6 +451,119 @@ export const PiDetailStore = signalStore(
       navigateToObjectiveScores(projectId: string): void {
         const piId = store.piId();
         void router.navigate(['/pi', piId, 'objective-scores'], { queryParams: { projectId } });
+      },
+
+      toggleUploadDropdown(): void {
+        patchState(store, (s) => ({ uploadDropdownOpen: !s.uploadDropdownOpen }));
+      },
+
+      closeUploadDropdown(): void {
+        patchState(store, { uploadDropdownOpen: false });
+      },
+
+      downloadProjectScoresTemplate(): void {
+        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+        const headers = ['Project ID', 'Project Name', ...metrics.map((m) => m.name)];
+        const rows = store.projects().map((p) => [p.id, p.name, ...metrics.map(() => '')]);
+        excelService.downloadTemplate('project-scores-template.xlsx', headers, rows);
+        patchState(store, { uploadDropdownOpen: false });
+      },
+
+      downloadPiObjectivesTemplate(): void {
+        const headers = ['Project ID', 'Project Name', 'Objective', 'Business Value', 'Achievement Score'];
+        const rows = store.projects().map((p) => [p.id, p.name, '', '', '']);
+        excelService.downloadTemplate('pi-objectives-template.xlsx', headers, rows);
+        patchState(store, { uploadDropdownOpen: false });
+      },
+
+      openUploadScores(type: UploadScoresType): void {
+        patchState(store, {
+          uploadScoresType: type,
+          uploadPreviewColumns: [],
+          uploadPreviewRows: [],
+          uploadParseError: null,
+          uploadDropdownOpen: false,
+        });
+      },
+
+      closeUploadScores(): void {
+        patchState(store, {
+          uploadScoresType: null,
+          uploadPreviewColumns: [],
+          uploadPreviewRows: [],
+          uploadParseError: null,
+          uploadSubmitting: false,
+        });
+      },
+
+      clearUploadPreview(): void {
+        patchState(store, { uploadPreviewRows: [], uploadParseError: null });
+      },
+
+      async handleUploadFile(file: File): Promise<void> {
+        try {
+          const rows = await excelService.parseFile(file);
+          if (rows.length === 0) {
+            patchState(store, { uploadParseError: 'The file is empty or has no data rows.' });
+            return;
+          }
+          const columns = Object.keys(rows[0]);
+          patchState(store, { uploadPreviewColumns: columns, uploadPreviewRows: rows, uploadParseError: null });
+        } catch {
+          patchState(store, { uploadParseError: 'Failed to parse file. Please use the provided template.' });
+        }
+      },
+
+      async submitUploadedScores(): Promise<void> {
+        const piId = store.piId();
+        const type = store.uploadScoresType();
+        const rows = store.uploadPreviewRows();
+        if (!piId || !type || rows.length === 0) return;
+
+        patchState(store, { uploadSubmitting: true });
+        try {
+          if (type === 'project-scores') {
+            const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+            const inputs = rows.map((row) => ({
+              projectId: row['Project ID'],
+              scores: metrics
+                .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
+                .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
+            })).filter((input) => input.projectId);
+            await piService.submitBatchProjectMetricScores(piId, inputs);
+            toast.success('Project scores submitted successfully.');
+          } else {
+            const grouped = new Map<string, Array<{ objective: string; businessValue: number; achievementScore: number }>>();
+            for (const row of rows) {
+              const projectId = row['Project ID'];
+              if (!projectId) continue;
+              if (!grouped.has(projectId)) grouped.set(projectId, []);
+              grouped.get(projectId)!.push({
+                objective: row['Objective'] ?? '',
+                businessValue: Number(row['Business Value']) || 0,
+                achievementScore: Number(row['Achievement Score']) || 0,
+              });
+            }
+            const inputs = Array.from(grouped.entries()).map(([projectId, objectives]) => ({
+              projectId,
+              piPeriodId: piId,
+              objectives,
+            }));
+            await piService.submitBatchProjectPiObjectiveScores(inputs);
+            toast.success('PI objective scores submitted successfully.');
+          }
+          await loadData(piId);
+          patchState(store, {
+            uploadScoresType: null,
+            uploadPreviewColumns: [],
+            uploadPreviewRows: [],
+            uploadParseError: null,
+            uploadSubmitting: false,
+          });
+        } catch {
+          toast.error('Failed to submit scores. Please check the data and try again.');
+          patchState(store, { uploadSubmitting: false });
+        }
       },
     };
   }),

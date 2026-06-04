@@ -39,6 +39,10 @@ import type {
   FinalizeProjectScoresVars,
   FinalizeAllProjectScoresResponse,
   FinalizeAllProjectScoresVars,
+  SubmitBatchProjectMetricScoresResponse,
+  SubmitBatchProjectMetricScoresVars,
+  SubmitBatchProjectPiObjectiveScoresResponse,
+  SubmitBatchProjectPiObjectiveScoresVars,
 } from '@core/types/pi.types';
 import {
   LIST_PI_PERIODS,
@@ -57,6 +61,8 @@ import {
   DELETE_PI_OBJECTIVE_SCORE,
   FINALIZE_PROJECT_SCORES,
   FINALIZE_ALL_PROJECT_SCORES,
+  SUBMIT_BATCH_PROJECT_METRIC_SCORES,
+  SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -278,6 +284,35 @@ export class PiService {
       this.apollo.mutate<SubmitProjectMetricScoresResponse, SubmitProjectMetricScoresVars>({
         mutation: SUBMIT_PROJECT_METRIC_SCORES,
         variables: { periodId, input: { projectId, scores } },
+      }),
+    );
+  }
+
+  public async submitBatchProjectMetricScores(
+    periodId: string,
+    inputs: Array<{ projectId: string; scores: ProjectMetricScoreInput[] }>,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<
+        SubmitBatchProjectMetricScoresResponse,
+        SubmitBatchProjectMetricScoresVars
+      >({
+        mutation: SUBMIT_BATCH_PROJECT_METRIC_SCORES,
+        variables: { periodId, inputs },
+      }),
+    );
+  }
+
+  public async submitBatchProjectPiObjectiveScores(
+    inputs: Array<{ projectId: string; piPeriodId: string; objectives: PiObjectiveInput[] }>,
+  ): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<
+        SubmitBatchProjectPiObjectiveScoresResponse,
+        SubmitBatchProjectPiObjectiveScoresVars
+      >({
+        mutation: SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
+        variables: { inputs },
       }),
     );
   }

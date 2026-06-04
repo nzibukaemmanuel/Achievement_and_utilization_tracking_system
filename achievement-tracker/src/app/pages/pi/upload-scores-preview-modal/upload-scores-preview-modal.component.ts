@@ -1,0 +1,65 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { CommonModule } from '@angular/common';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import type { UploadScoresType } from '@core/types/store.types';
+
+@Component({
+  selector: 'auts-upload-scores-preview-modal',
+  imports: [CommonModule, IconComponent, ModalComponent, SpinnerComponent, ButtonComponent],
+  templateUrl: './upload-scores-preview-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class UploadScoresPreviewModalComponent {
+  public readonly type = input.required<UploadScoresType>();
+  public readonly previewColumns = input<string[]>([]);
+  public readonly previewRows = input<Record<string, string>[]>([]);
+  public readonly parseError = input<string | null>(null);
+  public readonly isSubmitting = input<boolean>(false);
+
+  public readonly fileSelected = output<File>();
+  public readonly confirmed = output<void>();
+  public readonly cancelled = output<void>();
+  public readonly back = output<void>();
+
+  protected readonly isDragOver = signal(false);
+
+  protected readonly step = computed<'upload' | 'preview'>(() =>
+    this.previewRows().length > 0 || this.parseError() !== null ? 'preview' : 'upload',
+  );
+
+  protected readonly title = computed(() =>
+    this.type() === 'project-scores' ? 'Upload Project Scores' : 'Upload PI Objectives Scores',
+  );
+
+  protected onDragOver(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver.set(true);
+  }
+
+  protected onDragLeave(): void {
+    this.isDragOver.set(false);
+  }
+
+  protected onDrop(event: DragEvent): void {
+    event.preventDefault();
+    this.isDragOver.set(false);
+    const file = event.dataTransfer?.files[0] ?? null;
+    if (file) this.fileSelected.emit(file);
+  }
+
+  protected onFileInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0] ?? null;
+    if (file) this.fileSelected.emit(file);
+  }
+}

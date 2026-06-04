@@ -34,7 +34,8 @@
       <div
         class="grid grid-cols-main-layout bg-brandDarkBlue-50 px-4 py-4 font-poppins text-base font-medium text-brandDarkBlue-400"
       >
-        <div>Objective Scores</div>
+        <div>Objective</div>
+        <div>Objective Score</div>
         <div>Business Value</div>
         <div class="text-right">Actions</div>
       </div>
@@ -47,6 +48,16 @@
         <div class="divide-y divide-brandDarkBlue-50 bg-brandBase-50">
           @for (row of store.rows(); track row.id) {
             <div class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
+              <div>
+                <input
+                  title="Enter the PI objective description"
+                  type="text"
+                  placeholder="e.g., Deliver feature X"
+                  [value]="row.objective"
+                  (input)="onScoreInput(row.id, 'objective', $event)"
+                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
+                />
+              </div>
               <div>
                 <input
                   autsNumericOnly

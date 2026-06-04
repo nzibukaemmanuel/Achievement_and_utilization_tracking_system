@@ -38,7 +38,7 @@ export class PiObjectiveScoresPageComponent implements OnInit {
 
   protected onScoreInput(
     rowId: string,
-    field: keyof Pick<ObjectiveScoreRow, 'objectiveScore' | 'businessValue'>,
+    field: keyof Pick<ObjectiveScoreRow, 'objective' | 'objectiveScore' | 'businessValue'>,
     event: Event,
   ): void {
     const value = (event.target as HTMLInputElement | null)?.value ?? '';
