@@ -7,7 +7,7 @@
         variant="outline"
         link="/configurations/global-metrics"
       />
-      @if (isAdmin()) {
+      @if (canCreateFramework()) {
         <auts-button
           label="New scoring framework"
           icon="plus"
