@@ -1,5 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
+import { roleGuard } from '@core/guards/role.guard';
+import { ADMIN_AND_DELIVERY_COACH, ADMIN_ONLY, MANAGEMENT_ONLY } from '@helpers/permissions';
 import { AppShellComponent } from '@shared/layouts/app-shell/app-shell.component';
 
 export const routes: Routes = [
@@ -24,6 +26,8 @@ export const routes: Routes = [
       {
         path: 'resources',
         title: 'Resources – AUTS',
+        canActivate: [roleGuard],
+        data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
           import('@pages/resources/pages/resources-page.component').then(
             (m) => m.ResourcesPageComponent,
@@ -31,6 +35,8 @@ export const routes: Routes = [
       },
       {
         path: 'pi',
+        canActivate: [roleGuard],
+        data: { allowedRoles: MANAGEMENT_ONLY },
         children: [
           {
             path: '',
@@ -57,6 +63,8 @@ export const routes: Routes = [
       {
         path: 'bonus-calculator',
         title: 'Bonus Calculator – AUTS',
+        canActivate: [roleGuard],
+        data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
           import('@pages/bonus-calculator/pages/bonus-calculator-page.component').then(
             (m) => m.BonusCalculatorPageComponent,
@@ -64,6 +72,8 @@ export const routes: Routes = [
       },
       {
         path: 'configurations',
+        canActivate: [roleGuard],
+        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
         children: [
           {
             path: 'new',
@@ -105,6 +115,8 @@ export const routes: Routes = [
               {
                 path: 'role-management',
                 title: 'Role Management – AUTS',
+                canActivate: [roleGuard],
+                data: { allowedRoles: ADMIN_ONLY },
                 loadComponent: () =>
                   import('@pages/configurations/pages/role-management/role-management-page.component').then(
                     (m) => m.RoleManagementPageComponent,
@@ -113,6 +125,8 @@ export const routes: Routes = [
               {
                 path: 'audit-log',
                 title: 'Audit Log – AUTS',
+                canActivate: [roleGuard],
+                data: { allowedRoles: ADMIN_ONLY },
                 loadComponent: () =>
                   import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
                     (m) => m.AuditLogPageComponent,

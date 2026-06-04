@@ -9,8 +9,10 @@ export class UserService {
   private readonly _role = signal('');
   private readonly apollo = inject(Apollo);
 
-  constructor() {
-    this.loadCurrentUser();
+  public userLoaded: Promise<void> = Promise.resolve();
+
+  public initialize(): void {
+    this.userLoaded = this.loadCurrentUser();
   }
 
   public get fullName(): Signal<string> {
@@ -21,15 +23,24 @@ export class UserService {
     return this._role.asReadonly();
   }
 
-  private loadCurrentUser(): void {
-    firstValueFrom(
-      this.apollo.query({
-        query: GET_CURRENT_USER,
-      }),
+  public reload(): Promise<void> {
+    return firstValueFrom(
+      this.apollo.query({ query: GET_CURRENT_USER, fetchPolicy: 'network-only' }),
     ).then(({ data }) => {
       if (!data) return;
       this._fullName.set(data.getCurrentUser.fullName);
       this._role.set(data.getCurrentUser.role);
     });
+  }
+
+  private async loadCurrentUser(): Promise<void> {
+    const { data } = await firstValueFrom(
+      this.apollo.query({
+        query: GET_CURRENT_USER,
+      }),
+    );
+    if (!data) return;
+    this._fullName.set(data.getCurrentUser.fullName);
+    this._role.set(data.getCurrentUser.role);
   }
 }
