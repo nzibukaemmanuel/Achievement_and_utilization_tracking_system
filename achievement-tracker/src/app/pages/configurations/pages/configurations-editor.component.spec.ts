@@ -60,10 +60,10 @@ describe('ConfigurationsEditorComponent', () => {
 
   // ─── Rendering ───────────────────────────────────────────────────────────
 
-  it('renders the page heading "Configurations"', () => {
+  it('renders the card heading "Create Framework"', () => {
     const fixture = create();
-    const h1 = fixture.nativeElement.querySelector('h1') as HTMLHeadingElement;
-    expect(h1.textContent?.trim()).toBe('Configurations');
+    const heading = fixture.nativeElement.querySelector('div.font-poppins') as HTMLElement;
+    expect(heading.textContent?.trim()).toBe('Create Framework');
   });
 
   it('renders no metrics in the table by default', () => {

@@ -3,7 +3,7 @@
     open
     aria-modal="true"
     aria-labelledby="add-modal-title"
-    class="relative flex w-145 flex-col rounded-lg bg-brandBase-50 shadow-xl"
+    [class]="'relative flex flex-col rounded-lg bg-brandBase-50 shadow-xl ' + dialogClass()"
   >
     <div
       class="rounded-tl-lg rounded-tr-lg border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 py-4"
@@ -73,6 +73,32 @@
             @if (touched() && error()) {
               <p class="font-inter text-xs text-brandError">{{ error() }}</p>
             }
+          </div>
+        </div>
+      } @else if (isAddUser()) {
+        <div class="flex flex-col gap-6">
+          <div class="flex flex-col gap-2">
+            <label for="add-modal-email" class="font-inter text-sm font-medium text-brandDarkBlue">
+              Email
+            </label>
+            <input
+              id="add-modal-email"
+              type="email"
+              placeholder="john@amalitech.com"
+              [value]="value()"
+              (input)="value.set($any($event.target).value); touched.set(true)"
+              class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue focus:outline-none"
+            />
+          </div>
+          <div class="flex flex-col gap-2">
+            <p class="font-inter text-sm font-medium text-brandDarkBlue">Role</p>
+            <auts-dropdown-filter
+              aria-label="Role"
+              [options]="selectRoleOptions()"
+              placeholder="Select a role"
+              width="w-full"
+              [(selectedValue)]="selectedRole"
+            />
           </div>
         </div>
       } @else if (custom()) {

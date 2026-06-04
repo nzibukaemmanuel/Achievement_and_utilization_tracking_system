@@ -15,12 +15,13 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import type { FilterOption } from '@core/types/filter-option.types';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 
-export type AddModalVariant = 'default' | 'role-assignment';
+export type AddModalVariant = 'default' | 'role-assignment' | 'add-user';
 
 @Component({
   selector: 'auts-add-modal',
-  imports: [ButtonComponent, IconComponent],
+  imports: [ButtonComponent, IconComponent, DropdownFilterComponent],
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -38,6 +39,7 @@ export class AddModalComponent {
   public readonly confirmIcon = input<IconName | ''>('');
   public readonly custom = input(false, { transform: booleanAttribute });
   public readonly isValid = input<boolean>(true);
+  public readonly dialogClass = input<string>('w-145');
   public readonly label = input<string>('');
   public readonly placeholder = input<string>('');
   public readonly validator = input<(value: string) => string | null>();
@@ -59,6 +61,7 @@ export class AddModalComponent {
   protected readonly touched = signal(false);
   protected readonly roleMenuOpen = signal(false);
   protected readonly isRoleAssignment = computed(() => this.variant() === 'role-assignment');
+  protected readonly isAddUser = computed(() => this.variant() === 'add-user');
   protected readonly resolvedConfirmLabel = computed(() =>
     this.isRoleAssignment() ? this.roleConfirmLabel() : this.confirmLabel(),
   );
@@ -82,6 +85,11 @@ export class AddModalComponent {
     if (this.isRoleAssignment()) {
       return this.selectedRole().trim() ? null : 'Select a role to continue.';
     }
+    if (this.isAddUser()) {
+      if (!this.value().trim()) return 'Email is required.';
+      if (!this.selectedRole().trim()) return 'Role is required.';
+      return null;
+    }
     if (this.custom()) return null;
     const validate = this.validator();
     if (validate) return validate(this.value());
@@ -91,6 +99,8 @@ export class AddModalComponent {
 
   protected readonly canConfirm = computed(() => {
     if (this.isRoleAssignment()) return this.selectedRole().trim().length > 0;
+    if (this.isAddUser())
+      return this.value().trim().length > 0 && this.selectedRole().trim().length > 0;
     if (this.custom()) return this.isValid();
     return this.error() === null;
   });

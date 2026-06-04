@@ -1,20 +1,43 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
 import { CONFIGURATION_TABS } from '@core/data/configurations.data';
 import { TabItem } from '@core/types/tab-nav.types';
-import { TabNavComponent } from '@shared/ui-kit';
+import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
+import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
 
 @Component({
   selector: 'auts-configurations-shell',
-  imports: [RouterOutlet, TabNavComponent],
+  imports: [RouterOutlet, TabNavComponent, ButtonComponent],
   templateUrl: './configurations-shell.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfigurationsShellComponent {
+  private readonly router = inject(Router);
   private readonly userService = inject(UserService);
-  private readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  protected readonly roleManagementActions = inject(RoleManagementActionsService);
+
+  private readonly activeUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+
+  protected readonly isScoringFrameworks = computed(() =>
+    this.activeUrl().includes('/scoring-frameworks'),
+  );
+
+  protected readonly isRoleManagement = computed(() =>
+    this.activeUrl().includes('/role-management'),
+  );
 
   protected readonly tabs = computed<TabItem[]>(() =>
     CONFIGURATION_TABS.map((tab) =>
