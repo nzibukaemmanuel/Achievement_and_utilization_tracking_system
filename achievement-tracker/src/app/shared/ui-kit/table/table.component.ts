@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   TemplateRef,
+  computed,
   inject,
   input,
   output,
@@ -43,12 +44,21 @@ export class TableComponent<T extends { id: string }> {
   public readonly footerCells = input<readonly string[] | null>(null);
   /** When true, wraps the table in overflow-x-auto and sizes columns from their colWidth instead of filling the container. */
   public readonly scrollable = input<boolean>(false);
+  /** When provided, renders a full-width expansion row below the matching item. */
+  public readonly expandRowTemplate = input<TemplateRef<{ $implicit: T }> | null>(null);
+  /** The id of the currently expanded row. Pair with expandRowTemplate. */
+  public readonly expandedRowId = input<string | null>(null);
 
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
   public readonly cellEdit = output<{ id: string; value: string }>();
   public readonly cellEditCommit = output<void>();
   public readonly rowClick = output<T>();
+
+  protected readonly totalColumnCount = computed(
+    () =>
+      this.columns().length + (this.statusConfig() ? 1 : 0) + (this.rowActions().length ? 1 : 0),
+  );
 
   protected readonly menuPosition = signal<{
     top: number | null;
@@ -107,7 +117,7 @@ export class TableComponent<T extends { id: string }> {
   }
 
   protected onRowClick(item: T): void {
-    if (this.clickable()) this.rowClick.emit(item);
+    if (this.clickable() || this.expandRowTemplate()) this.rowClick.emit(item);
   }
 
   /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */

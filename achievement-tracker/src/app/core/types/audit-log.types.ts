@@ -55,6 +55,25 @@ export type ParsedAuditLogEntry = Omit<
   stateDiff: ParsedStateDiff | null;
 };
 
+export type DiffField = {
+  key: string;
+  before: string;
+  after: string;
+};
+
+export type EnrichedAuditEntry = ParsedAuditLogEntry & {
+  badgeClass: string;
+  actionLabel: string;
+  entityTypeLabel: string;
+  initials: string;
+  actorName: string;
+  actorEmail: string;
+  formattedDate: string;
+  diffFields: DiffField[];
+  diffLabel: string;
+  hasDiff: boolean;
+};
+
 // Query response types
 export type GetAuditLogsResponse = {
   auditLogs: GqlPage<AuditLogEntry>;

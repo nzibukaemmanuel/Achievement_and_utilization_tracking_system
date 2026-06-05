@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { formatStartDate, shortMonth } from './date.data';
+import { formatStartDate, shortMonth } from '@helpers/date.utils';
 
-describe('date.data', () => {
+describe('date.utils', () => {
   describe('formatStartDate', () => {
     it('formats an ISO date to long form', () => {
       expect(formatStartDate('2025-01-15')).toBe('15 January 2025');

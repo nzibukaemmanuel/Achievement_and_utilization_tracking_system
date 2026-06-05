@@ -22,9 +22,6 @@
     </div>
   } @else if (store.hasFrameworks()) {
     <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-      <div class="px-6 py-4 font-poppins text-xl font-medium text-brandDarkBlue-800">
-        Scoring Frameworks
-      </div>
       <auts-table
         [items]="store.paginatedFrameworks()"
         [columns]="columns"
