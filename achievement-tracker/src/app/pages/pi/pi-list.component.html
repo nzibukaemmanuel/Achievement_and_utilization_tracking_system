@@ -89,7 +89,6 @@
     custom
     title="Create new PI"
     confirmLabel="Save"
-    confirmIcon="arrow-right"
     [isValid]="isCreatePiValid()"
     (confirmed)="onCreatePiConfirmed()"
     (cancelled)="store.closeCreateModal()"
@@ -118,6 +117,9 @@
               (selectedDateChange)="onEndDateChange($event)"
             />
           </div>
+          @if (dateError()) {
+            <p class="font-inter text-xs text-brandError">{{ dateError() }}</p>
+          }
         </div>
 
         <!-- Scoring framework -->
