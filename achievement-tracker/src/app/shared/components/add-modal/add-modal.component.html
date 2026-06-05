@@ -5,15 +5,17 @@
     aria-labelledby="add-modal-title"
     [class]="'relative flex flex-col rounded-lg bg-brandBase-50 shadow-xl ' + dialogClass()"
   >
-    <div
-      class="rounded-tl-lg rounded-tr-lg border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 py-4"
-    >
-      <h2 id="add-modal-title" class="font-poppins text-2xl font-semibold text-brandDarkBlue-800">
-        {{ title() }}
-      </h2>
-    </div>
+    @if (!isRoleAssignment()) {
+      <div
+        class="rounded-tl-lg rounded-tr-lg border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 py-4"
+      >
+        <h2 id="add-modal-title" class="font-poppins text-2xl font-semibold text-brandDarkBlue-800">
+          {{ title() }}
+        </h2>
+      </div>
+    }
 
-    <div class="flex flex-col gap-6 px-4 pb-4">
+    <div class="flex flex-col gap-6 px-4 pb-4" [class.pt-4]="isRoleAssignment()">
       @if (isRoleAssignment()) {
         <div class="flex flex-col">
           <div class="flex items-center gap-3 border-b border-brandDarkBlue-50 pb-4 pt-2">
@@ -33,7 +35,7 @@
 
         <div class="flex flex-col gap-3">
           <div class="space-y-1">
-            <p class="font-inter text-sm font-medium text-brandDarkBlue">
+            <p class="font-inter text-base text-brandDarkBlue">
               {{ currentRoleLabel() }}
             </p>
             <p class="font-inter text-sm text-brandDarkBlue-400">{{ currentRole() }}</p>
@@ -55,15 +57,18 @@
 
               @if (roleMenuOpen()) {
                 <div
-                  class="absolute left-0 top-full z-50 mt-2 flex w-109 flex-col gap-3 rounded-lg bg-brandBase-50 p-4 shadow-[0px_1px_3px_rgba(0,0,0,0.1),0px_1px_2px_-1px_rgba(0,0,0,0.1)]"
+                  role="menu"
+                  class="absolute left-0 top-full z-50 mt-2 flex w-full flex-col gap-3 rounded-lg bg-brandBase-50 p-4 shadow-dropdown"
                 >
                   @for (option of selectRoleOptions(); track option.value) {
-                    <auts-button
-                      variant="menu-item"
-                      [label]="option.label"
-                      [attr.role]="'menuitem'"
-                      (clicked)="selectRole(option.value)"
-                    />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      (click)="selectRole(option.value)"
+                      class="whitespace-nowrap text-left font-inter text-sm font-medium text-brandDarkBlue"
+                    >
+                      {{ option.label }}
+                    </button>
                   }
                 </div>
               }

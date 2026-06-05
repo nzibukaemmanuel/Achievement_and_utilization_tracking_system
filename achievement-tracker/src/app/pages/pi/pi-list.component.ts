@@ -26,7 +26,7 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
-import { formatStartDate } from '@core/data/date.data';
+import { formatStartDate } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-pi-list',
@@ -63,8 +63,17 @@ export class PiListComponent {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  protected readonly dateError = computed<string | null>(() => {
+    const start = this.startDate();
+    const end = this.endDate();
+    if (!start || !end) return null;
+    if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
+    if (start > end) return 'Start date must be before the end date.';
+    return null;
+  });
+
   protected readonly isCreatePiValid = computed(
-    () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework(),
+    () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework() && !this.dateError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
