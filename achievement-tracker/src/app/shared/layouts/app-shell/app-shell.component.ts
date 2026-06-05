@@ -8,6 +8,7 @@ import { hasRole } from '@helpers/permissions';
 import { AppNavbarComponent } from './components/app-navbar.component';
 import { AppSidebarComponent } from './components/app-sidebar.component';
 import { DEFAULT_NAV_ITEMS } from './components/app-sidebar.data';
+import { formatRoleLabel } from '@core/data/role-management.data';
 import { ToastComponent } from '@shared/ui-kit/toast/toast.component';
 
 @Component({
@@ -20,6 +21,8 @@ export class AppShellComponent {
   protected readonly ui = inject(SidebarUiService);
   protected readonly user = inject(UserService);
   private readonly router = inject(Router);
+
+  protected readonly formattedRole = computed(() => formatRoleLabel(this.user.role()));
 
   protected readonly navItems = computed(() => {
     const role = this.user.role();

@@ -31,6 +31,18 @@
     }
   </div>
 
+  @if (isAuditLog()) {
+    <div class="flex items-center justify-end">
+      <auts-button
+        label="Refresh"
+        icon="refresh-cw"
+        variant="primary"
+        [disabled]="auditLogLoading()"
+        (clicked)="onRefreshAuditLog()"
+      />
+    </div>
+  }
+
   <auts-tab-nav [tabs]="tabs()" />
 
   <!-- Active tab content -->
