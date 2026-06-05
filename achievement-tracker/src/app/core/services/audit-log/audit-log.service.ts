@@ -15,6 +15,8 @@ import type {
   ParsedAuditLogEntry,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
+import { formatDateLong, formatDateShort } from '@core/data/date.data';
+import { toInitials } from '@helpers/string.utils';
 import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
 
 @Injectable({ providedIn: 'root' })
@@ -109,12 +111,12 @@ export class AuditLogService {
 
     if (resourceResult.status === 'fulfilled') {
       const date = resourceResult.value.data?.auditLog?.content[0]?.performedAt ?? null;
-      this._lastResourceSyncDate.set(date ? this.formatDate(date) : null);
+      this._lastResourceSyncDate.set(date ? formatDateShort(date) : null);
     }
 
     if (clockItResult.status === 'fulfilled') {
       const date = clockItResult.value.data?.auditLog?.content[0]?.performedAt ?? null;
-      this._lastClockItSyncDate.set(date ? this.formatDate(date) : null);
+      this._lastClockItSyncDate.set(date ? formatDateShort(date) : null);
     }
   }
 
@@ -170,24 +172,14 @@ export class AuditLogService {
         'rounded-md text-sm bg-brandGray-50 border-brandGray-100 text-brandGray-800',
       actionLabel: ACTION_LABELS[entry.action] ?? entry.action,
       entityTypeLabel: ENTITY_TYPE_LABELS[entry.entityType] ?? entry.entityType,
-      initials: this.toInitials(entry.actor?.fullName),
+      initials: toInitials(entry.actor?.fullName),
       actorName: entry.actor?.fullName ?? '—',
       actorEmail: entry.actor?.email ?? '',
-      formattedDate: this.formatAuditDate(entry.performedAt),
+      formattedDate: formatDateLong(entry.performedAt),
       diffFields,
       hasDiff: count > 0,
       diffLabel,
     };
-  }
-
-  public toInitials(fullName: string | null | undefined): string {
-    if (!fullName) return '?';
-    return fullName
-      .split(' ')
-      .map((w) => w[0])
-      .join('')
-      .slice(0, 2)
-      .toUpperCase();
   }
 
   public formatAuditValue(v: unknown): string {
@@ -195,22 +187,6 @@ export class AuditLogService {
     if (Array.isArray(v)) return v.length === 0 ? '[ ]' : `[${(v as unknown[]).join(', ')}]`;
     if (typeof v === 'object') return JSON.stringify(v);
     return `${v as string | number | boolean | bigint}`;
-  }
-
-  public formatAuditDate(isoDate: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }).format(new Date(isoDate));
-  }
-
-  private formatDate(isoDate: string): string {
-    return new Intl.DateTimeFormat('en-GB', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-    }).format(new Date(isoDate));
   }
 
   private readonly parseEntry = (entry: AuditLogEntry): ParsedAuditLogEntry => ({
