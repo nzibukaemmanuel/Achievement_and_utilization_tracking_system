@@ -1,3 +1,59 @@
+<!-- Cell templates -->
+<ng-template #actionCell let-entry>
+  <span
+    class="inline-flex items-center border px-3 py-0.5 font-inter font-medium"
+    [class]="entry.badgeClass"
+  >
+    {{ entry.actionLabel }}
+  </span>
+</ng-template>
+
+<ng-template #timestampCell let-entry>
+  <div class="flex w-full items-center justify-between">
+    <span>{{ entry.formattedDate }}</span>
+    <auts-icon
+      name="chevron-down"
+      [size]="20"
+      class="shrink-0 text-brandDarkBlue-400 transition-transform duration-200"
+      [class.rotate-180]="expandedId() === entry.id"
+    />
+  </div>
+</ng-template>
+
+<ng-template #diffPanel let-entry>
+  <div class="bg-brandGray-50 px-6 pb-5 pt-3">
+    <div class="rounded-r-lg border-l-4 border-brandDarkBlue bg-brandBase-50 px-5 py-4">
+      @if (entry.hasDiff) {
+        <p
+          class="mb-3 font-inter text-xs font-bold uppercase tracking-wider text-brandDarkBlue-400"
+        >
+          {{ entry.diffLabel }}
+        </p>
+        <div class="flex flex-col gap-2">
+          @for (field of entry.diffFields; track field.key) {
+            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+              <span class="w-44 shrink-0 text-brandDarkBlue-400">{{ field.key }}</span>
+              <span
+                class="max-w-64 break-all rounded border border-red-200 bg-red-50 px-2 py-0.5 text-red-700"
+              >
+                {{ field.before }}
+              </span>
+              <span class="text-brandDarkBlue-300">→</span>
+              <span
+                class="max-w-64 break-all rounded border border-green-200 bg-green-50 px-2 py-0.5 text-green-700"
+              >
+                {{ field.after }}
+              </span>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="font-inter text-sm italic text-brandDarkBlue-400">{{ entry.diffLabel }}</p>
+      }
+    </div>
+  </div>
+</ng-template>
+
 <div class="flex flex-col gap-6">
   <!-- Toolbar -->
   <div class="flex flex-wrap items-center gap-3">
@@ -47,143 +103,14 @@
       <auts-spinner size="md" />
     </div>
   } @else if (hasEntries()) {
-    <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-      <!-- Table header -->
-      <div class="flex items-center justify-between border-b border-brandDarkBlue-50 px-6 py-4">
-        <span class="font-poppins text-xl font-medium text-brandDarkBlue-800">Audit Log</span>
-        <span class="font-inter text-sm text-brandDarkBlue-400"
-          >Click any row to view field changes</span
-        >
-      </div>
-
-      <!-- Table -->
-      <div class="overflow-x-auto">
-        <table class="w-full border-collapse">
-          <thead class="bg-brandDarkBlue-50">
-            <tr>
-              <th
-                class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-              >
-                Action
-              </th>
-              <th
-                class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-              >
-                Entity Type
-              </th>
-              <th
-                class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-              >
-                Performed By
-              </th>
-              <th
-                class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-              >
-                Performed At
-              </th>
-              <th class="w-12"></th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (entry of paginatedEntries(); track entry.id) {
-              <tr
-                class="h-20 cursor-pointer border-t border-brandDarkBlue-50 transition-colors hover:bg-brandGray-50"
-                [class.bg-brandGray-50]="expandedId() === entry.id"
-                (click)="toggleRow(entry.id)"
-              >
-                <td class="px-4 py-4">
-                  <span
-                    class="inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium"
-                    [class]="entry.badgeClass"
-                  >
-                    {{ entry.action }}
-                  </span>
-                </td>
-
-                <td class="px-4 py-4">
-                  <span class="font-inter text-sm text-brandDarkBlue">{{
-                    entry.entityTypeLabel
-                  }}</span>
-                </td>
-
-                <td class="px-4 py-4">
-                  <div class="flex items-center gap-3">
-                    <div
-                      class="flex h-12 w-12 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
-                    >
-                      {{ entry.initials }}
-                    </div>
-                    <div>
-                      <p class="font-inter font-medium text-brandDarkBlue-800">
-                        {{ entry.actorName }}
-                      </p>
-                      <p class="font-inter text-sm text-brandDarkBlue-400">
-                        {{ entry.actorEmail }}
-                      </p>
-                    </div>
-                  </div>
-                </td>
-
-                <td class="px-4 py-4 font-inter text-sm text-brandDarkBlue-400">
-                  {{ entry.formattedDate }}
-                </td>
-
-                <td class="px-4 py-4 text-center">
-                  <auts-icon
-                    name="chevron-down"
-                    [size]="16"
-                    class="inline-block text-brandDarkBlue-400 transition-transform duration-200"
-                    [class.rotate-180]="expandedId() === entry.id"
-                  />
-                </td>
-              </tr>
-
-              @if (expandedId() === entry.id) {
-                <tr class="border-t border-brandDarkBlue-50 bg-brandGray-50">
-                  <td colspan="5" class="px-6 pb-5 pt-3">
-                    <div
-                      class="rounded-r-lg border-l-4 border-brandDarkBlue bg-brandBase-50 px-5 py-4"
-                    >
-                      @if (entry.hasDiff) {
-                        <p
-                          class="mb-3 font-inter text-xs font-bold uppercase tracking-wider text-brandDarkBlue-400"
-                        >
-                          {{ entry.diffLabel }}
-                        </p>
-                        <div class="flex flex-col gap-2">
-                          @for (field of entry.diffFields; track field.key) {
-                            <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-                              <span class="w-44 shrink-0 text-brandDarkBlue-400">{{
-                                field.key
-                              }}</span>
-                              <span
-                                class="max-w-64 break-all rounded border border-red-200 bg-red-50 px-2 py-0.5 text-red-700"
-                              >
-                                {{ field.before }}
-                              </span>
-                              <span class="text-brandDarkBlue-300">→</span>
-                              <span
-                                class="max-w-64 break-all rounded border border-green-200 bg-green-50 px-2 py-0.5 text-green-700"
-                              >
-                                {{ field.after }}
-                              </span>
-                            </div>
-                          }
-                        </div>
-                      } @else {
-                        <p class="font-inter text-sm italic text-brandDarkBlue-400">
-                          {{ entry.diffLabel }}
-                        </p>
-                      }
-                    </div>
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
-
+    <auts-table
+      [items]="paginatedEntries()"
+      [columns]="columns()"
+      [rowHighlightId]="expandedId()"
+      [expandRowTemplate]="diffPanelTpl()"
+      [expandedRowId]="expandedId()"
+      (rowClick)="toggleRow($event.id)"
+    >
       <auts-pagination
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
@@ -195,7 +122,7 @@
         (nextClicked)="onNextPage()"
         (pageClicked)="onPageClick($event)"
       />
-    </div>
+    </auts-table>
   } @else {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
