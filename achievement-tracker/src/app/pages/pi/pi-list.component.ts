@@ -26,7 +26,7 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
-import { formatStartDate } from '@core/data/date.data';
+import { formatStartDate } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-pi-list',

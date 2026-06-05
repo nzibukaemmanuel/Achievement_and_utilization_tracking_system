@@ -15,7 +15,7 @@ import type {
   ParsedAuditLogEntry,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
-import { formatDateLong, formatDateShort } from '@core/data/date.data';
+import { formatDateLong, formatDateShort } from '@helpers/date.utils';
 import { toInitials } from '@helpers/string.utils';
 import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
 
