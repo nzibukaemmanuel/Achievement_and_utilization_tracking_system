@@ -43,6 +43,7 @@ import type {
   SubmitBatchProjectMetricScoresVars,
   SubmitBatchProjectPiObjectiveScoresResponse,
   SubmitBatchProjectPiObjectiveScoresVars,
+  FileUploadMetadataInput,
 } from '@core/types/pi.types';
 import {
   LIST_PI_PERIODS,
@@ -291,6 +292,8 @@ export class PiService {
   public async submitBatchProjectMetricScores(
     periodId: string,
     inputs: Array<{ projectId: string; scores: ProjectMetricScoreInput[] }>,
+    fileUploadMetadata?: FileUploadMetadataInput,
+    force?: boolean,
   ): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<
@@ -298,13 +301,15 @@ export class PiService {
         SubmitBatchProjectMetricScoresVars
       >({
         mutation: SUBMIT_BATCH_PROJECT_METRIC_SCORES,
-        variables: { periodId, inputs },
+        variables: { periodId, inputs, fileUploadMetadata, force },
       }),
     );
   }
 
   public async submitBatchProjectPiObjectiveScores(
     inputs: Array<{ projectId: string; piPeriodId: string; objectives: PiObjectiveInput[] }>,
+    fileUploadMetadata?: FileUploadMetadataInput,
+    force?: boolean,
   ): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<
@@ -312,7 +317,7 @@ export class PiService {
         SubmitBatchProjectPiObjectiveScoresVars
       >({
         mutation: SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
-        variables: { inputs },
+        variables: { inputs, fileUploadMetadata, force },
       }),
     );
   }

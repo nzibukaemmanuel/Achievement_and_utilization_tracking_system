@@ -18,7 +18,12 @@
         (dragleave)="onDragLeave()"
         (drop)="onDrop($event)"
       >
-        <input type="file" accept=".xlsx,.xls,.csv" class="sr-only" (change)="onFileInput($event)" />
+        <input
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          class="sr-only"
+          (change)="onFileInput($event)"
+        />
         <auts-icon name="upload" [size]="40" class="text-brandDarkBlue" />
         <p class="font-inter text-base text-brandDarkBlue">
           <span class="font-normal">Click to upload or</span>

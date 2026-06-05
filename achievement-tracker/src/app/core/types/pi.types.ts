@@ -259,6 +259,26 @@ export type GetProjectScoresWithTargetAchievementVars = {
   piPeriodId: string;
 };
 
+export type FileUploadMetadataInput = {
+  fileName: string;
+};
+
+export type DuplicateFileUploadError = {
+  code: 'DUPLICATE_FILE_UPLOAD';
+  uploadedAt: string;
+  uploadedBy: string;
+  recordCount: number;
+};
+
+export type BatchImportRecord = {
+  id: string;
+  fileName: string;
+  importType: 'METRIC_SCORES' | 'PI_OBJECTIVES';
+  recordCount: number;
+  uploadedAt: string;
+  uploadedBy: { email: string; firstName: string; lastName: string };
+};
+
 export type SubmitBatchProjectMetricScoresResponse = {
   submitBatchProjectMetricScores: Array<{
     id: string;
@@ -267,6 +287,7 @@ export type SubmitBatchProjectMetricScoresResponse = {
     metric: { id: string; name: string };
     project: { id: string; name: string };
     piPeriod: { id: string };
+    batchImportRecord: { id: string; fileName: string; uploadedAt: string } | null;
   }>;
 };
 
@@ -276,6 +297,8 @@ export type SubmitBatchProjectMetricScoresVars = {
     projectId: string;
     scores: ProjectMetricScoreInput[];
   }>;
+  fileUploadMetadata?: FileUploadMetadataInput;
+  force?: boolean;
 };
 
 export type SubmitBatchProjectPiObjectiveScoresResponse = {
@@ -288,6 +311,7 @@ export type SubmitBatchProjectPiObjectiveScoresResponse = {
     piPeriod: { id: string };
     createdAt: string;
     updatedAt: string;
+    batchImportRecord: { id: string; fileName: string; uploadedAt: string } | null;
   }>;
 };
 
@@ -297,4 +321,6 @@ export type SubmitBatchProjectPiObjectiveScoresVars = {
     piPeriodId: string;
     objectives: PiObjectiveInput[];
   }>;
+  fileUploadMetadata?: FileUploadMetadataInput;
+  force?: boolean;
 };
