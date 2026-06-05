@@ -102,7 +102,7 @@ export class PiListComponent {
     classesMap: {
       Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
       Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
-      Completed: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
       Finalized: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
     },
   };

@@ -5,7 +5,7 @@ import { FilterOption } from '@core/types/filter-option.types';
 export const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',
   UPCOMING: 'Upcoming',
-  COMPLETED: 'Completed',
+  COMPUTING: 'Computing',
   FINALIZED: 'Finalized',
 };
 
@@ -13,7 +13,7 @@ export const STATUS_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },
   { value: 'ACTIVE', label: 'Active' },
   { value: 'UPCOMING', label: 'Upcoming' },
-  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'COMPUTING', label: 'Computing' },
   { value: 'FINALIZED', label: 'Finalized' },
 ];
 
