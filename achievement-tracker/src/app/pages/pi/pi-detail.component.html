@@ -1,0 +1,409 @@
+<div class="flex flex-col gap-3 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Program Increments', routerLink: '/pi' },
+      { label: store.pi()?.code ?? '' },
+    ]"
+  />
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+      {{ store.pi()?.code }}-Projects
+    </h1>
+    <div class="flex items-center gap-2">
+      <auts-button
+        *autsHasRole="deliveryCoachOnly"
+        label="Upload scores"
+        icon="upload"
+        variant="outline"
+        iconPosition="left"
+        [iconSize]="14"
+        [disabled]="store.projects().length === 0"
+        (clicked)="store.openUploadModal()"
+      />
+      <auts-button
+        *autsHasRole="adminAndDc"
+        label="Add Project"
+        icon="plus"
+        variant="filled"
+        iconPosition="left"
+        [iconSize]="14"
+        (clicked)="store.openAddProjectModal()"
+      />
+    </div>
+  </div>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <!-- Tabs -->
+    <div
+      role="tablist"
+      aria-label="PI details navigation"
+      class="flex border-b border-brandDarkBlue-100"
+    >
+      @for (tab of tabs; track tab.value) {
+        <button
+          type="button"
+          role="tab"
+          [attr.aria-selected]="store.activeTab() === tab.value"
+          [attr.aria-controls]="'tab-panel-' + tab.value"
+          [id]="'tab-' + tab.value"
+          [class]="tabClass(tab.value)"
+          (click)="store.setTab(tab.value)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </div>
+
+    <!-- Overview tab -->
+    @if (store.activeTab() === 'overview') {
+      <!-- Summary cards -->
+      <div class="flex items-stretch gap-3">
+        <auts-card title="PI Name: {{ store.pi()?.code ?? '—' }}">
+          <div class="font-inter text-sm text-brandDarkBlue-400">
+            <p>PI Period: {{ store.piPeriod() }}</p>
+            <p>Created At: {{ store.pi()?.createdAt | date: 'dd MMM yyyy' }}</p>
+            <p>Created By: {{ store.pi()?.createdBy?.fullName ?? '—' }}</p>
+          </div>
+        </auts-card>
+
+        <auts-card title="Total Projects under the PI">
+          <p class="font-inter text-sm text-brandDarkBlue-400">{{ store.projects().length }}</p>
+          <auts-button
+            variant="link"
+            label="View all"
+            icon="arrow-right"
+            iconPosition="right"
+            (clicked)="store.setTab('projects')"
+          />
+        </auts-card>
+
+        <auts-card title="Scoring Framework">
+          @if (store.pi()?.scoringFramework; as fw) {
+            <div class="font-inter text-sm text-brandDarkBlue-400">
+              <p>{{ fw.name }}</p>
+              <p>{{ store.metricsWithWeights().length }} metrics</p>
+            </div>
+          } @else {
+            <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
+          }
+        </auts-card>
+      </div>
+
+      <!-- Scoring framework table -->
+      <auts-table
+        title="Scoring Framework"
+        [items]="store.metricsWithWeights()"
+        [columns]="frameworkColumns"
+        [emptyMessage]="'No scoring framework associated with this PI.'"
+        [footerCells]="frameworkFooterCells()"
+      />
+    }
+
+    <!-- Projects tab -->
+    @if (store.activeTab() === 'projects') {
+      <auts-table
+        [items]="store.projects()"
+        [columns]="projectColumns"
+        [rowActions]="projectRowActions()"
+        [openMenuId]="store.projectOpenMenuId()"
+        (menuToggle)="store.setProjectOpenMenuId($event)"
+        (menuClose)="store.setProjectOpenMenuId(null)"
+      />
+    }
+
+    <!-- Project Scores tab -->
+    @if (store.activeTab() === 'project-scores') {
+      <!-- inside @else loading block -->
+      <div class="relative">
+        <div class="mb-3 flex justify-end gap-2">
+          <auts-button
+            *autsHasRole="deliveryCoachOnly"
+            label="Compute All"
+            icon="check"
+            variant="outline"
+            iconPosition="left"
+            [iconSize]="16"
+            (clicked)="store.finalizeAll()"
+          />
+          <auts-button
+            label="Manage Columns"
+            icon="columns-2"
+            variant="outline"
+            iconPosition="left"
+            [iconSize]="16"
+            (click)="toggleManageColumns($event)"
+            (keydown.enter)="toggleManageColumns($event)"
+          />
+        </div>
+
+        @if (store.showManageColumns()) {
+          <div
+            class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+            data-manage-columns
+          >
+            <!-- Header: Select All + Selected count — no border below, flows into items -->
+            <div class="px-4 pt-3 pb-1">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                  [checked]="store.isAllMetricColumnsSelected()"
+                  (change)="store.toggleAllMetrics()"
+                />
+                <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
+              </label>
+              @if (store.selectedMetricCount() > 0) {
+                <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+                  Selected Options({{ store.selectedMetricCount() }})
+                </p>
+              }
+            </div>
+
+            <div class="max-h-60 overflow-y-auto">
+              <!-- Selected items -->
+              @for (col of store.allMetricColumnNames(); track col) {
+                @if (store.draftMetricColumns().includes(col)) {
+                  <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                      [checked]="true"
+                      (change)="store.toggleMetricColumn(col)"
+                    />
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                  </label>
+                }
+              }
+
+              <!-- Unselected group — only separator + label here, no border on Select All -->
+              @if (store.selectedMetricCount() < store.allMetricColumnNames().length) {
+                <div class="border-t border-brandDarkBlue-50 px-4 pt-2 pb-1">
+                  <p class="font-inter text-xs text-brandDarkBlue-400">
+                    Select multiple options({{
+                      store.allMetricColumnNames().length - store.selectedMetricCount()
+                    }})
+                  </p>
+                </div>
+                @for (col of store.allMetricColumnNames(); track col) {
+                  @if (!store.draftMetricColumns().includes(col)) {
+                    <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                        [checked]="false"
+                        (change)="store.toggleMetricColumn(col)"
+                      />
+                      <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                    </label>
+                  }
+                }
+              }
+            </div>
+
+            <div
+              class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3"
+            >
+              <auts-button
+                variant="text-danger"
+                label="Clear all"
+                (clicked)="store.clearMetricColumns()"
+              />
+              <auts-button
+                variant="text"
+                label="Apply Changes"
+                (clicked)="store.applyColumns(store.draftMetricColumns())"
+              />
+            </div>
+          </div>
+        }
+
+        <auts-table
+          [title]="'Projects in ' + (store.pi()?.code ?? '—')"
+          [items]="store.projectScores()"
+          [columns]="store.projectScoreColumns()"
+          [emptyMessage]="'No project scores available for this PI.'"
+          [scrollable]="true"
+        />
+      </div>
+    }
+  }
+</div>
+
+@if (store.openBonusDropdownId(); as projectId) {
+  <auts-dropdown-menu
+    [options]="bonusOptions"
+    [top]="store.bonusDropdownPos().top"
+    [left]="store.bonusDropdownPos().left"
+    (selected)="store.selectBonusOption(projectId, $event)"
+  />
+}
+
+@if (store.showUploadModal()) {
+  <auts-upload-project-scores-modal
+    (confirmed)="store.closeUploadModal()"
+    (cancelled)="store.closeUploadModal()"
+  />
+}
+
+@if (store.showAddScoresModal()) {
+  <auts-add-modal
+    custom
+    title="Add AUTS project scores"
+    confirmLabel="Save"
+    [isValid]="true"
+    (confirmed)="store.confirmAddScores()"
+    (cancelled)="store.closeAddScoresModal()"
+  >
+    <div class="flex flex-col gap-5">
+      <div class="flex justify-end">
+        <span class="font-inter text-lg text-brandDarkBlue">Scores</span>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <label for="pi-objectives-readonly" class="font-inter text-base text-brandDarkBlue"
+            >PI Objectives</label
+          >
+          <input
+            id="pi-objectives-readonly"
+            title="PI Objectives score (read-only)"
+            type="text"
+            readonly
+            [value]="store.piObjectivesScore() !== null ? store.piObjectivesScore() + '%' : '—'"
+            class="h-10 w-score-input cursor-not-allowed rounded-lg border border-brandDarkBlue-100 bg-brandGray-100 px-4 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+          />
+        </div>
+
+        @for (metric of store.metricsWithWeights(); track metric.id) {
+          @if (metric.name !== 'PI Objectives') {
+            <div class="flex items-center justify-between">
+              <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
+                @if (metric.name.toLowerCase().includes('sonarqube')) {
+                  <button
+                    type="button"
+                    class="underline"
+                    [title]="'Open SonarQube report for ' + metric.name"
+                  >
+                    {{ metric.name }}
+                  </button>
+                } @else {
+                  {{ metric.name }}
+                }
+              </label>
+              <input
+                autsNumericOnly
+                [allowPercent]="true"
+                [id]="metric.id"
+                [title]="'Enter a percentage value for ' + metric.name"
+                placeholder="e.g., 85%"
+                type="text"
+                [value]="
+                  store.metricScoresMap()[metric.id] !== undefined
+                    ? store.metricScoresMap()[metric.id] + '%'
+                    : ''
+                "
+                (input)="store.onScoreInput(metric.id, $any($event.target).value)"
+                class="h-10 w-score-input rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 focus:border-brandDarkBlue focus:outline-none"
+              />
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (store.showAddProjectModal()) {
+  <auts-add-modal
+    custom
+    title="Add project to PI"
+    confirmLabel="Next"
+    confirmIcon="arrow-right"
+    [isValid]="store.selectedProjectCount() > 0"
+    (confirmed)="store.confirmAddProjects()"
+    (cancelled)="store.closeAddProjectModal()"
+  >
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-2" data-dropdown data-add-project-dropdown>
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Select Project</span>
+
+        <button
+          type="button"
+          class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3"
+          (click)="toggleAddProjectDropdown($event)"
+        >
+          <span class="font-inter text-sm text-brandDarkBlue-400">{{
+            store.addProjectTriggerLabel()
+          }}</span>
+          <auts-icon name="chevron-down" [size]="16" class="text-brandDarkBlue" />
+        </button>
+
+        @if (store.addProjectDropdownOpen()) {
+          <div
+            class="scrollbar-visible max-h-60 overflow-y-auto rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
+          >
+            @for (project of store.allAvailableProjects(); track project.id) {
+              <button
+                type="button"
+                class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                (click)="store.toggleProjectSelection(project.id)"
+              >
+                <span
+                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                  [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                  [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                  [class.border-brandDarkBlue-100]="
+                    !store.selectedProjectIds().includes(project.id)
+                  "
+                >
+                  @if (store.selectedProjectIds().includes(project.id)) {
+                    <auts-icon name="check" [size]="10" class="text-white" />
+                  }
+                </span>
+                <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Selected Projects</span>
+        <div
+          class="flex min-h-11 flex-wrap gap-1 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+        >
+          @for (project of store.selectedProjects(); track project.id) {
+            <span
+              class="flex items-center gap-1 rounded-md border border-brandGray-100 bg-brandGray-50 px-2.5 py-0.5"
+            >
+              <span class="font-inter text-xs font-medium text-brandGray-800">{{
+                project.name
+              }}</span>
+              <auts-button
+                variant="icon-sm"
+                icon="x"
+                [title]="'Remove ' + project.name + ' from selection'"
+                (clicked)="store.removeSelectedProject(project.id)"
+              />
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (store.pendingDeleteProjectId()) {
+  <auts-confirm-delete-modal
+    message="project from the PI?"
+    (confirmed)="store.removeProject()"
+    (cancelled)="store.cancelDelete()"
+  />
+}

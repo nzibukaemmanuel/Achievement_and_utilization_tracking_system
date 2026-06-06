@@ -1,0 +1,118 @@
+import { gql } from 'apollo-angular';
+import type {
+  ListPiPeriodsResponse,
+  ListPiPeriodsVars,
+  GetPiPeriodResponse,
+  GetPiPeriodVars,
+  GetProjectScoresWithTargetAchievementResponse,
+  GetProjectScoresWithTargetAchievementVars,
+  GetProjectPiObjectivesResponse,
+  GetProjectPiObjectivesVars,
+} from '@core/types/pi.types';
+
+export const LIST_PI_PERIODS = gql<ListPiPeriodsResponse, ListPiPeriodsVars>`
+  query ListPiPeriods($input: PiPageInput!) {
+    piPeriods(input: $input) {
+      content {
+        id
+        code
+        startDate
+        endDate
+        status
+      }
+      meta {
+        currentPage
+        pageSize
+        totalElements
+        totalPages
+      }
+    }
+  }
+`;
+
+export const GET_PI_PERIOD = gql<GetPiPeriodResponse, GetPiPeriodVars>`
+  query GetPiPeriod($id: ID!) {
+    piPeriod(id: $id) {
+      id
+      code
+      startDate
+      endDate
+      status
+      createdAt
+      totalProjects
+      createdBy {
+        id
+        fullName
+        email
+      }
+      scoringFramework {
+        id
+        name
+        totalWeight
+        metricConfigurations {
+          id
+          weight
+          metric {
+            id
+            name
+            isActive
+          }
+        }
+      }
+    }
+  }
+`;
+
+export const GET_PROJECT_PI_OBJECTIVES = gql<
+  GetProjectPiObjectivesResponse,
+  GetProjectPiObjectivesVars
+>`
+  query GetProjectPiObjectives($input: PIObjectivesPageInput!) {
+    projectPiObjectives(input: $input) {
+      content {
+        id
+        businessValue
+        achievementScore
+        project {
+          id
+          name
+        }
+        createdAt
+        updatedAt
+      }
+      meta {
+        totalElements
+        currentPage
+        totalPages
+        isLast
+      }
+    }
+  }
+`;
+
+export const GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT = gql<
+  GetProjectScoresWithTargetAchievementResponse,
+  GetProjectScoresWithTargetAchievementVars
+>`
+  query GetProjectScoresWithTargetAchievement($piPeriodId: ID!) {
+    getProjectScoresWithTargetAchievement(piPeriodId: $piPeriodId) {
+      piPeriod {
+        id
+        code
+      }
+      metricColumns
+      projectScores {
+        project {
+          id
+          name
+          status
+        }
+        metricScores {
+          metricId
+          achievedScore
+        }
+        targetAchievement
+      }
+    }
+  }
+`;

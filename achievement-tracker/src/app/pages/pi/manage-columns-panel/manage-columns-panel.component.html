@@ -1,0 +1,38 @@
+<div class="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg bg-brandBase-50 shadow-dropdown">
+  <!-- Select All -->
+  <div class="border-b border-brandDarkBlue-50 px-4 py-3">
+    <label class="flex cursor-pointer items-center gap-2">
+      <input
+        type="checkbox"
+        class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+        [checked]="isAllSelected()"
+        (change)="toggleAll()"
+      />
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
+    </label>
+    <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+      Selected Options({{ draft().length }})
+    </p>
+  </div>
+
+  <!-- Column list -->
+  <div class="max-h-60 overflow-y-auto px-4 py-2">
+    @for (col of columns(); track col) {
+      <label class="flex cursor-pointer items-center gap-2 py-1.5">
+        <input
+          type="checkbox"
+          class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+          [checked]="isChecked(col)"
+          (change)="toggle(col)"
+        />
+        <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+      </label>
+    }
+  </div>
+
+  <!-- Footer -->
+  <div class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3">
+    <auts-button variant="text-danger" label="Clear all" (clicked)="clearAll()" />
+    <auts-button variant="text" label="Apply Changes" (clicked)="apply()" />
+  </div>
+</div>

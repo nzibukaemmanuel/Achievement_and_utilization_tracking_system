@@ -1,0 +1,428 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;700&display=swap');
+@import 'tailwindcss';
+
+/* ============================================================
+   DARK MODE — brand token remaps
+   Strategy: override the existing CSS custom properties that
+   Tailwind generated from @theme inside a .dark selector on
+   <html>. Every component using these utilities flips
+   automatically — zero component HTML changes needed.
+   ============================================================ */
+
+.dark {
+  color-scheme: dark;
+
+  /* ── Backgrounds ─────────────────────────────────────────── */
+  --color-brandBase-50: #222220; /* #fdfdfd → dark card / panel  */
+  --color-brandBase-200: #1a1a18; /* #f7f7f7 → dark page bg       */
+  --color-brandGray-50: #2c2b29; /* #ececeb → dark input surface  */
+  --color-brandGray-100: #383835; /* #c3c3c2 → darker surface      */
+
+  /* ── Borders ─────────────────────────────────────────────── */
+  --color-brandDarkBlue-50: #383835; /* #e6eaeb → dark border         */
+  --color-brandDarkBlue-100: #656461; /* #b2bcc2 → dark input border   */
+  --color-brandGray-300: #4a4947; /* #7e7d7b → dark avatar border  */
+
+  /* ── Text ───────────────────────────────────────────────── */
+  --color-brandDarkBlue-300: #a6a6a4; /* #5a6f7c → muted / placeholder */
+  --color-brandDarkBlue-400: #a6a6a4; /* #395362 → secondary text      */
+  --color-brandDarkBlue-700: #c3c3c2; /* #061c2a → medium text         */
+  --color-brandDarkBlue-800: #fdfdfd; /* #041620 → heading text        */
+
+  /* ── Interactive ─────────────────────────────────────────── */
+  --color-brandDarkBlue: #fdfdfd; /* #08283b → white (text uses)   */
+  --color-brandDarkBlue-600: #e85200; /* #072436 → primary hover       */
+  --color-lightBlue-100: #656461; /* #cde6fc → nav active bg       */
+
+  /* ── Scrollbar ───────────────────────────────────────────── */
+  scrollbar-color: #383835 transparent;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background-color: #383835;
+}
+
+/* ── Edge-case overrides ─────────────────────────────────────
+   brandDarkBlue-50 is used for BOTH borders (#383835 above)
+   AND table-header backgrounds (needs #1a1a18). The bg class
+   needs a different value, so we override it directly.        */
+.dark .bg-brandDarkBlue-50 {
+  background-color: var(--color-brandGray-900);
+}
+
+/* brandBase-50 remapped to #222220 for bg uses (bg-brandBase-50 → dark card).
+   But text-brandBase-50 must stay white — icons and labels on dark buttons
+   use it and inherit it via currentColor.                                  */
+.dark .text-brandBase-50 {
+  color: #fdfdfd;
+}
+
+/* brandDarkBlue remapped to white for text uses (sidebar brand, nav item
+   labels, navbar user text etc). Background uses (sidebar collapse toggle,
+   sign-in button) must stay orange — override them specifically.          */
+.dark .bg-brandDarkBlue {
+  background-color: var(--color-brandOrange-700);
+  color: #fdfdfd;
+}
+.dark .hover\:bg-brandDarkBlue:hover {
+  background-color: var(--color-brandOrange-600);
+}
+
+/* brandDarkBlue-800 remapped to white for text (20 files).
+   Background uses (modal header, button hover) need different
+   values — override them specifically.                        */
+.dark .bg-brandDarkBlue-800 {
+  background-color: var(--color-brandGray-700);
+}
+
+/* Tailwind v4 escapes the colon: hover\:bg-brandDarkBlue-800 */
+.dark .hover\:bg-brandDarkBlue-800:hover {
+  background-color: var(--color-brandOrange-800);
+}
+
+/* routerLinkActive applies bg-lightBlue-100 as a plain class
+   string — the token remap above handles it, but the !important
+   ensures it beats any inline specificity from Angular binding. */
+.dark nav a[aria-current='page'] {
+  background-color: var(--color-brandGray-400) !important;
+}
+
+/* ── Smooth theme transition ─────────────────────────────────
+   Only animate during an explicit user toggle (ThemeService
+   adds .theme-transitioning for 300 ms). Respects
+   prefers-reduced-motion automatically via the @media guard.  */
+@media (prefers-reduced-motion: no-preference) {
+  .theme-transitioning,
+  .theme-transitioning * {
+    transition:
+      background-color 200ms ease,
+      border-color 200ms ease,
+      color 200ms ease !important;
+  }
+}
+
+/* ── Outline button border ───────────────────────────────────
+   border-brandDarkBlue-700 (#061c2a) is the outline variant
+   border in light mode → white in dark mode.                  */
+.dark .border-brandDarkBlue-700 {
+  border-color: #fdfdfd;
+}
+
+/* ── Icon images loaded via <img src="/icons/..."> ───────────
+   SVGs in /icons/ have hardcoded dark strokes. CSS variables
+   cannot reach inside <img>-loaded SVGs, so we use a filter:
+   brightness(0) turns every colour black, invert(1) flips
+   black → white. Scoped to /icons/ path so illustration images
+   in /images/ are never affected.                             */
+.dark img[src*='icons/'] {
+  filter: brightness(0) invert(1);
+}
+
+/* ── Sign-in logo swap helpers ───────────────────────────────
+   The SVG logo uses hard-coded fill values so CSS variable
+   remapping cannot invert the text color. We show a
+   pre-built white-text variant instead.                       */
+.logo-dark-mode {
+  display: none;
+}
+.dark .logo-light-mode {
+  display: none;
+}
+.dark .logo-dark-mode {
+  display: block;
+}
+
+@layer base {
+  :root {
+    scrollbar-color: #ffffff transparent;
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: #ffffff;
+    border-radius: 9999px;
+  }
+
+  button:not(:disabled),
+  [role='button']:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer utilities {
+  .scrollbar-hidden {
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hidden::-webkit-scrollbar {
+    display: none;
+  }
+
+  .scrollbar-visible {
+    scrollbar-width: thin;
+    scrollbar-color: #c3c3c2 transparent;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-visible::-webkit-scrollbar-thumb {
+    background-color: #c3c3c2;
+    border-radius: 9999px;
+  }
+
+  .sign-in-overlay {
+    background: linear-gradient(180deg, rgba(21, 96, 144, 0) -113.3%, rgba(6, 28, 42, 0.9) 95.52%);
+  }
+}
+
+@theme {
+  --font-inter: 'Inter', sans-serif;
+  --font-poppins: 'Poppins', sans-serif;
+
+  --text-2xs: 0.625rem;
+  --text-2xs--line-height: 1rem;
+
+  --color-signInOverlay: #156090;
+
+  --grid-template-columns-main-layout: minmax(0, 1fr) minmax(0, 1fr) 93px;
+
+  --color-brandOrange-50: #ffefe6;
+  --color-brandOrange-100: #ffccb0;
+  --color-brandOrange-200: #ffb38a;
+  --color-brandOrange-300: #ff9054;
+  --color-brandOrange-400: #ff7b33;
+  --color-brandOrange: #ff5a00;
+  --color-brandOrange-600: #e85200;
+  --color-brandOrange-700: #b54000;
+  --color-brandOrange-800: #8c3200;
+  --color-brandOrange-900: #6b2600;
+
+  --color-brandDarkBlue-50: #e6eaeb;
+  --color-brandDarkBlue-100: #b2bcc2;
+  --color-brandDarkBlue-200: #8d9ca5;
+  --color-brandDarkBlue-300: #5a6f7c;
+  --color-brandDarkBlue-400: #395362;
+  --color-brandDarkBlue: #08283b;
+  --color-brandDarkBlue-600: #072436;
+  --color-brandDarkBlue-700: #061c2a;
+  --color-brandDarkBlue-800: #041620;
+  --color-brandDarkBlue-900: #031119;
+
+  --color-brandError-50: #fdf2f2;
+  --color-brandError-100: #fde8e8;
+  --color-brandError-200: #fbd5d5;
+  --color-brandError-300: #f8b4b4;
+  --color-brandError-400: #f98080;
+  --color-brandError: #f05252;
+  --color-brandError-600: #e02424;
+  --color-brandError-700: #c81e1e;
+  --color-brandError-800: #9b1c1c;
+  --color-brandError-900: #771d1d;
+
+  --color-brandWarning-50: #fff9e6;
+  --color-brandWarning-100: #ffebb0;
+  --color-brandWarning-200: #ffe18a;
+  --color-brandWarning-300: #fed354;
+  --color-brandWarning-400: #fecb33;
+  --color-brandWarning: #febe00;
+  --color-brandWarning-600: #e7ad00;
+  --color-brandWarning-700: #b48700;
+  --color-brandWarning-800: #8c6900;
+  --color-brandWarning-900: #6b5000;
+
+  --color-brandSuccess-50: #f3faf7;
+  --color-brandSuccess-100: #def7ec;
+  --color-brandSuccess-200: #bcf0da;
+  --color-brandSuccess-300: #84e1bc;
+  --color-brandSuccess-400: #31c48d;
+  --color-brandSuccess: #0e9f6e;
+  --color-brandSuccess-600: #057a55;
+  --color-brandSuccess-700: #046c4e;
+  --color-brandSuccess-800: #03543f;
+  --color-brandSuccess-900: #014737;
+
+  --color-lightBlue-50: #eff7fe;
+  --color-lightBlue-100: #cde6fc;
+  --color-lightBlue-200: #b4dafb;
+  --color-lightBlue-300: #92c9f9;
+  --color-lightBlue-400: #7dbff8;
+  --color-lightBlue: #5daff6;
+  --color-lightBlue-600: #559fe0;
+  --color-lightBlue-700: #427caf;
+  --color-lightBlue-800: #336087;
+  --color-lightBlue-900: #274a67;
+
+  --color-ultramarine-50: #e6e7f9;
+  --color-ultramarine-100: #b1b4eb;
+  --color-ultramarine-200: #8c90e2;
+  --color-ultramarine-300: #575dd4;
+  --color-ultramarine-400: #363dcc;
+  --color-ultramarine: #040dbf;
+  --color-ultramarine-600: #040cae;
+  --color-ultramarine-700: #030988;
+  --color-ultramarine-800: #020769;
+  --color-ultramarine-900: #020550;
+
+  --color-teal-50: #edfafa;
+  --color-teal-100: #d5f5f6;
+  --color-teal-200: #afecef;
+  --color-teal-300: #7edce2;
+  --color-teal-400: #16bdca;
+  --color-teal: #0694a2;
+  --color-teal-600: #047481;
+  --color-teal-700: #036672;
+  --color-teal-800: #05505c;
+  --color-teal-900: #014451;
+
+  --color-indigo-50: #f0f5ff;
+  --color-indigo-100: #e5edff;
+  --color-indigo-200: #cddbfe;
+  --color-indigo-300: #b4c6fc;
+  --color-indigo-400: #8da2fb;
+  --color-indigo: #6875f5;
+  --color-indigo-600: #5850ec;
+  --color-indigo-700: #5145cd;
+  --color-indigo-800: #42389d;
+  --color-indigo-900: #362f78;
+
+  --color-purple-50: #f6f5ff;
+  --color-purple-100: #edebfe;
+  --color-purple-200: #dcd7fe;
+  --color-purple-300: #cabffd;
+  --color-purple-400: #ac94fa;
+  --color-purple: #9061f9;
+  --color-purple-600: #7e3af2;
+  --color-purple-700: #6c2bd9;
+  --color-purple-800: #5521b5;
+  --color-purple-900: #4a1d96;
+
+  --color-pink-50: #fdf2f8;
+  --color-pink-100: #fce8f3;
+  --color-pink-200: #fad1e8;
+  --color-pink-300: #f8b4d9;
+  --color-pink-400: #f17eb8;
+  --color-pink: #e74694;
+  --color-pink-600: #d61f69;
+  --color-pink-700: #bf125d;
+  --color-pink-800: #99154b;
+  --color-pink-900: #751a3d;
+
+  --color-brandGray-50: #ececeb;
+  --color-brandGray-100: #c3c3c2;
+  --color-brandGray-200: #a6a6a4;
+  --color-brandGray-300: #7e7d7b;
+  --color-brandGray-400: #656461;
+  --color-brandGray: #3e3d3a;
+  --color-brandGray-600: #383835;
+  --color-brandGray-700: #2c2b29;
+  --color-brandGray-800: #222220;
+  --color-brandGray-900: #1a1a18;
+  --color-brandGray-90080: #1a1a1880;
+
+  --color-brandBase-50: #fdfdfd;
+  --color-brandBase-100: #fbfbfb;
+  --color-brandBase-200: #f7f7f7;
+  --color-brandBase-300: #e6e6e6;
+  --color-brandBase-400: #cfcfcf;
+  --color-brandBase: #b8b8b8;
+  --color-brandBase-600: #adadad;
+  --color-brandBase-700: #8a8a8a;
+  --color-brandBase-800: #676767;
+  --color-brandBase-900: #515151;
+
+  --border-width-3: 3px;
+
+  --shadow-card: 0px 4px 6px -1px rgba(0, 0, 0, 0.1), 0px 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --shadow-dropdown: 0px 1px 3px 0px rgba(0, 0, 0, 0.1), 0px 1px 2px -1px rgba(0, 0, 0, 0.1);
+
+  --spacing-score-input: 214px;
+  --spacing-dropzone: 228px;
+
+  /* Clock-IT illustration layer tokens — pixel-perfect Figma coordinates,not 4px multiples */
+  --spacing-ci-3-5: 3.5px;
+  --spacing-ci-11: 11px;
+  --spacing-ci-18: 18px;
+  --spacing-ci-31: 31px;
+  --spacing-ci-34: 34px;
+  --spacing-ci-41: 41px;
+  --spacing-ci-43: 43px;
+  --spacing-ci-62: 62px;
+  --spacing-ci-66: 66px;
+  --spacing-ci-90: 90px;
+  --spacing-ci-107: 107px;
+  --spacing-ci-111: 111px;
+  --spacing-ci-125: 125px;
+  --spacing-ci-165: 165px;
+  --spacing-ci-166: 166px;
+  --spacing-ci-170: 170px;
+}
+
+.no-spin-buttons::-webkit-outer-spin-button,
+.no-spin-buttons::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.no-spin-buttons {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.transition-sidebar {
+  transition-property: transform, width;
+  transition-timing-function: var(--tw-ease, ease);
+  transition-duration: var(--tw-duration, 0s);
+}
+
+/* Dropdown filter global styles (moved from component) */
+.dropdown-label {
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 21px;
+}
+
+.dropdown-button {
+  padding: 12px 16px;
+  gap: 10px;
+}
+
+.pill {
+  display: inline-block;
+}
+
+.pill .dropdown-button {
+  min-width: 87px;
+  width: auto;
+  height: 45px;
+}

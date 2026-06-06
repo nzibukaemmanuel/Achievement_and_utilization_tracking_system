@@ -1,0 +1,61 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="view-framework-title"
+    class="relative flex w-120 flex-col gap-6 rounded-xl bg-brandBase-50 p-6 shadow-xl"
+  >
+    <div class="flex flex-col gap-1">
+      <h2 id="view-framework-title" class="font-poppins text-xl font-bold text-brandDarkBlue-800">
+        {{ frameworkName() }}
+      </h2>
+      <p class="font-inter text-sm text-brandDarkBlue-400">Scoring Framework Details</p>
+    </div>
+
+    @if (loading()) {
+      <p class="py-8 text-center font-inter text-sm text-brandDarkBlue-400">Loading...</p>
+    } @else {
+      <p class="font-inter text-sm text-brandDarkBlue-800">
+        <span class="font-medium">Usage:</span> {{ usage() }}
+      </p>
+
+      <div class="flex flex-col">
+        <!-- Header -->
+        <div class="flex items-center border-b border-brandDarkBlue-50 pb-3">
+          <span class="flex-1 font-inter text-sm font-medium text-brandDarkBlue-400">Metric</span>
+          <span class="w-24 text-right font-inter text-sm font-medium text-brandDarkBlue-400"
+            >Weight</span
+          >
+        </div>
+
+        <!-- Scrollable rows -->
+        <div class="max-h-72 overflow-y-auto scrollbar-hidden">
+          @for (row of metricRows(); track row.name) {
+            <div class="flex items-center py-3">
+              <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
+              <span
+                class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+              >
+                {{ row.weight }}
+              </span>
+            </div>
+          }
+        </div>
+
+        <!-- Footer -->
+        <div class="flex items-center border-t border-brandDarkBlue-50 pt-4">
+          <span class="flex-1 font-inter text-sm text-brandDarkBlue-400">Total weight</span>
+          <span
+            class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+          >
+            {{ totalWeight() }}
+          </span>
+        </div>
+      </div>
+    }
+
+    <div class="flex justify-end">
+      <auts-button label="Close" variant="secondary" (clicked)="closed.emit()" />
+    </div>
+  </dialog>
+</div>

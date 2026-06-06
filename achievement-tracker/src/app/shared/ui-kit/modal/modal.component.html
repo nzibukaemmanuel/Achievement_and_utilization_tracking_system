@@ -1,0 +1,50 @@
+<!-- Backdrop -->
+<div class="fixed inset-0 z-40 bg-black/50"></div>
+
+<!-- Modal container -->
+<div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="modal-dialog-title"
+    class="relative w-145 rounded-lg bg-brandBase-50 shadow-lg"
+  >
+    <!-- Header -->
+    <div class="px-4 pt-4">
+      <h2
+        id="modal-dialog-title"
+        class="font-poppins text-2xl font-semibold text-brandDarkBlue-900"
+      >
+        {{ title() }}
+      </h2>
+    </div>
+
+    <!-- Body + actions -->
+    <div class="flex flex-col gap-6.25 p-4">
+      <ng-content />
+
+      <!-- Actions -->
+      <div class="flex gap-5">
+        <div class="flex-1">
+          <auts-button
+            [label]="cancelLabel()"
+            variant="outline"
+            [fullWidth]="true"
+            (clicked)="onCancel()"
+          />
+        </div>
+        <div class="flex-1">
+          <auts-button
+            [label]="confirmLabel()"
+            variant="filled"
+            [fullWidth]="true"
+            [disabled]="confirmDisabled()"
+            [icon]="confirmIcon()"
+            iconPosition="right"
+            (clicked)="onConfirm()"
+          />
+        </div>
+      </div>
+    </div>
+  </dialog>
+</div>

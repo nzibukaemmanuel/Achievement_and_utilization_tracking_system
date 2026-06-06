@@ -1,0 +1,110 @@
+<div class="flex flex-col gap-6">
+  <!-- Toolbar: Search and Filter -->
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <label for="role-management-search" class="sr-only">Search by user name</label>
+    <auts-search-bar
+      inputId="role-management-search"
+      placeholder="Search by user name"
+      [value]="searchTerm()"
+      (searchChange)="onSearchChange($event)"
+      (searchSubmit)="onSearchChange($event)"
+      class="w-full sm:w-91"
+    />
+
+    <auts-dropdown-filter
+      [options]="roleOptions"
+      placeholder="Role"
+      width="w-fit"
+      [pill]="true"
+      [(selectedValue)]="role"
+    />
+  </div>
+
+  <!-- Table or Empty State -->
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (hasData()) {
+    <!-- Data Table -->
+    <auts-table [items]="paginatedData()" [columns]="tableColumns()">
+      <auts-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [pageRangeEnd]="pageRangeEnd()"
+        [totalItems]="totalItems()"
+        [pageSize]="pageSize"
+        [pageNumbers]="pageNumbers()"
+        (prevClicked)="onPrevPage()"
+        (nextClicked)="onNextPage()"
+        (pageClicked)="onPageClick($event)"
+      />
+    </auts-table>
+  } @else {
+    <!-- Empty State -->
+    <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
+      <auts-empty-state
+        title="Nothing Here Yet"
+        description="You haven't added any items. Get started by creating your first entry."
+        illustrationSrc="no-data-illustration.png"
+        [illustrationWidth]="300"
+        [illustrationHeight]="221"
+      />
+    </div>
+  }
+</div>
+
+@if (roleManagementActions.showAddUserModal()) {
+  <auts-add-modal
+    title="Add User"
+    confirmLabel="Create User"
+    variant="add-user"
+    dialogClass="w-117"
+    [roleOptions]="addUserRoleOptions"
+    [(selectedRole)]="roleAssignmentSelectedRole"
+    (confirmed)="onConfirmAddUser()"
+    (cancelled)="onCloseAddUserModal()"
+  />
+}
+
+@if (editingRoleItem()) {
+  <auts-add-modal
+    variant="role-assignment"
+    title="Add Role"
+    dialogClass="w-117"
+    roleConfirmLabel="Add role"
+    [roleOptions]="roleOptions"
+    [userInitials]="editingRoleItem()!.userInitials"
+    [userName]="editingRoleItem()!.userName"
+    [userEmail]="editingRoleItem()!.userEmail"
+    [currentRole]="formatRoleLabel(editingRoleItem()!.role)"
+    [(selectedRole)]="roleAssignmentSelectedRole"
+    (cancelled)="onCloseRoleModal()"
+    (confirmed)="onConfirmRoleChange($event)"
+  />
+}
+
+<!-- Template definitions for table columns -->
+<ng-template #userCell let-item>
+  <div class="flex items-center gap-3">
+    <div
+      class="flex h-12 w-12 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+    >
+      {{ item.userInitials }}
+    </div>
+    <div>
+      <p class="font-inter font-medium text-brandDarkBlue-800">{{ item.userName }}</p>
+      <p class="font-inter text-sm text-brandDarkBlue-400">{{ item.userEmail }}</p>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #actionCell let-item>
+  <auts-button
+    variant="icon"
+    icon="pencil"
+    [title]="'Edit role'"
+    [attr.aria-label]="'Edit role for ' + item.userName"
+    (clicked)="onEditRole(item)"
+  />
+</ng-template>

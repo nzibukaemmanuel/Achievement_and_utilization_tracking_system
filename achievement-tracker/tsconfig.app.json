@@ -1,0 +1,21 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/app",
+    "rootDir": "./src",
+    "types": [],
+    "paths": {
+      "@core/*": ["./src/app/core/*"],
+      "@shared/*": ["./src/app/shared/*"],
+      "@environments/*": ["./src/environments/*"],
+      "@store/*": ["./src/app/store/*"],
+      "@routes/*": ["./src/app/routes/*"],
+      "@pages/*": ["./src/app/pages/*"],
+      "@graphql/*": ["./src/graphql/*"],
+      "@helpers/*": ["./src/helpers/*"],
+      "@config/*": ["./src/app/config/*"]
+    }
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts"],
+  "exclude": ["src/**/*.spec.ts"]
+}

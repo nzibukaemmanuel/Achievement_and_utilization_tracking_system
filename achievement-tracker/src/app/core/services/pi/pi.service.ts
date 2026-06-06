@@ -1,0 +1,298 @@
+import { Injectable, Signal, inject, signal } from '@angular/core';
+import { Apollo } from 'apollo-angular';
+import { firstValueFrom } from 'rxjs';
+import { ToastService } from '@core/services/toast/toast.service';
+import { PageMeta } from '@core/types/gql-page.types';
+import type {
+  Pi,
+  CreatePiInput,
+  PiStatus,
+  ListPiPeriodsResponse,
+  CreatePiPeriodResponse,
+  UpdatePiPeriodResponse,
+  DeletePiPeriodResponse,
+  UnassignProjectsFromPiPeriodResponse,
+  AssignProjectsToPiPeriodResponse,
+  ProjectMetricScoreInput,
+  SubmitProjectMetricScoresResponse,
+  SubmitProjectPiObjectiveScoresResponse,
+  SubmitProjectPiObjectiveScoresVars,
+  PiObjectiveInput,
+  ListPiPeriodsVars,
+  CreatePiPeriodVars,
+  UpdatePiPeriodVars,
+  DeletePiPeriodVars,
+  UnassignProjectsFromPiPeriodVars,
+  AssignProjectsToPiPeriodVars,
+  SubmitProjectMetricScoresVars,
+  PiLoadParams,
+  GetPiPeriodResponse,
+  GetPiPeriodVars,
+  GetProjectScoresWithTargetAchievementResponse,
+  GetProjectScoresWithTargetAchievementVars,
+  ProjectPiObjective,
+  GetProjectPiObjectivesResponse,
+  GetProjectPiObjectivesVars,
+  DeletePiObjectiveScoreResponse,
+  DeletePiObjectiveScoreVars,
+  FinalizeProjectScoresResponse,
+  FinalizeProjectScoresVars,
+  FinalizeAllProjectScoresResponse,
+  FinalizeAllProjectScoresVars,
+} from '@core/types/pi.types';
+import {
+  LIST_PI_PERIODS,
+  GET_PI_PERIOD,
+  GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
+  GET_PROJECT_PI_OBJECTIVES,
+} from '@graphql/queries/pi.queries';
+import {
+  CREATE_PI_PERIOD,
+  UPDATE_PI_PERIOD,
+  DELETE_PI_PERIOD,
+  UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+  ASSIGN_PROJECTS_TO_PI_PERIOD,
+  SUBMIT_PROJECT_METRIC_SCORES,
+  SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+  DELETE_PI_OBJECTIVE_SCORE,
+  FINALIZE_PROJECT_SCORES,
+  FINALIZE_ALL_PROJECT_SCORES,
+} from '@graphql/mutations/pi.mutations';
+
+@Injectable({ providedIn: 'root' })
+export class PiService {
+  public readonly piPeriods: Signal<Pi[]>;
+  public readonly loading: Signal<boolean>;
+  public readonly meta: Signal<PageMeta>;
+
+  private readonly _piPeriods = signal<Pi[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  private readonly apollo = inject(Apollo);
+  private readonly toast = inject(ToastService);
+
+  constructor() {
+    this.piPeriods = this._piPeriods.asReadonly();
+    this.loading = this._loading.asReadonly();
+    this.meta = this._meta.asReadonly();
+  }
+
+  public async load(params: PiLoadParams = {}): Promise<void> {
+    this._loading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
+          query: LIST_PI_PERIODS,
+          variables: {
+            input: {
+              name: params.name || '',
+              status: params.status || null,
+              page: {
+                page: (params.page ?? 1) - 1,
+                pageSize: 1000,
+                sortBy: 'startDate',
+                sortDirection: 'DESC',
+              },
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (data) {
+        this._piPeriods.set(data.piPeriods.content);
+        this._meta.set(data.piPeriods.meta);
+      }
+    } catch {
+      this.toast.error('Failed to load PI periods.');
+    } finally {
+      this._loading.set(false);
+    }
+  }
+
+  public async getById(id: string): Promise<Pi> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetPiPeriodResponse, GetPiPeriodVars>({
+        query: GET_PI_PERIOD,
+        variables: { id },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!data?.piPeriod) throw new Error('PI period not found.');
+    return data.piPeriod;
+  }
+
+  public async getProjectScores(
+    piPeriodId: string,
+  ): Promise<
+    GetProjectScoresWithTargetAchievementResponse['getProjectScoresWithTargetAchievement']
+  > {
+    const { data } = await firstValueFrom(
+      this.apollo.query<
+        GetProjectScoresWithTargetAchievementResponse,
+        GetProjectScoresWithTargetAchievementVars
+      >({
+        query: GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
+        variables: { piPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!data?.getProjectScoresWithTargetAchievement) {
+      throw new Error('Project scores not found.');
+    }
+    return data.getProjectScoresWithTargetAchievement;
+  }
+
+  public async create(input: CreatePiInput): Promise<void> {
+    if (!input.startDate || !input.endDate) throw new Error('Start and end dates are required.');
+    const result = await firstValueFrom(
+      this.apollo.mutate<CreatePiPeriodResponse, CreatePiPeriodVars>({
+        mutation: CREATE_PI_PERIOD,
+        variables: {
+          input: {
+            startDate: this.toDateString(input.startDate),
+            endDate: this.toDateString(input.endDate),
+            frameworkId: Number.parseInt(input.scoringFrameworkId, 10),
+          },
+        },
+      }),
+    );
+    if (!result.data?.createNewPiPeriod) throw new Error('Failed to create PI period.');
+    this._piPeriods.update((list) => [result.data!.createNewPiPeriod, ...list]);
+  }
+
+  public async activate(id: string): Promise<void> {
+    await this.setStatus(id, 'ACTIVE');
+  }
+
+  public async deactivate(id: string): Promise<void> {
+    await this.setStatus(id, 'UPCOMING');
+  }
+
+  public async delete(id: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<DeletePiPeriodResponse, DeletePiPeriodVars>({
+        mutation: DELETE_PI_PERIOD,
+        variables: { id: Number.parseInt(id, 10) },
+      }),
+    );
+    this._piPeriods.update((list) => list.filter((pi) => pi.id !== id));
+  }
+
+  public async unassignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>({
+          mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+          variables: { piPeriodId, projectIds },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to unassign projects from PI.');
+    }
+  }
+
+  public async assignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<AssignProjectsToPiPeriodResponse, AssignProjectsToPiPeriodVars>({
+          mutation: ASSIGN_PROJECTS_TO_PI_PERIOD,
+          variables: { piPeriodId, projectIds },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to assign projects to PI.');
+    }
+  }
+  public async submitProjectPiObjectiveScores(
+    projectId: string,
+    piPeriodId: string,
+    objectives: PiObjectiveInput[],
+  ): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.apollo.mutate<
+          SubmitProjectPiObjectiveScoresResponse,
+          SubmitProjectPiObjectiveScoresVars
+        >({
+          mutation: SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+          variables: { input: { projectId, piPeriodId, objectives } },
+        }),
+      );
+    } catch {
+      throw new Error('Failed to submit PI objective scores.');
+    }
+  }
+
+  public async getProjectPiObjectives(
+    projectId: string,
+    periodId: string,
+  ): Promise<ProjectPiObjective[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetProjectPiObjectivesResponse, GetProjectPiObjectivesVars>({
+        query: GET_PROJECT_PI_OBJECTIVES,
+        variables: {
+          input: {
+            filter: { projectId, periodId },
+            page: { page: 0, pageSize: 100, sortBy: 'createdAt', sortDirection: 'DESC' },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.projectPiObjectives?.content ?? [];
+  }
+
+  public async deletePiObjectiveScore(id: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<DeletePiObjectiveScoreResponse, DeletePiObjectiveScoreVars>({
+        mutation: DELETE_PI_OBJECTIVE_SCORE,
+        variables: { id },
+      }),
+    );
+  }
+
+  public async finalizeProjectScores(projectId: string, piPeriodId: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>({
+        mutation: FINALIZE_PROJECT_SCORES,
+        variables: { projectId, piPeriodId },
+      }),
+    );
+  }
+
+  public async finalizeAllProjectScores(piPeriodId: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<FinalizeAllProjectScoresResponse, FinalizeAllProjectScoresVars>({
+        mutation: FINALIZE_ALL_PROJECT_SCORES,
+        variables: { piPeriodId },
+      }),
+    );
+  }
+
+  public async submitProjectMetricScores(
+    periodId: string,
+    projectId: string,
+    scores: ProjectMetricScoreInput[],
+  ): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<SubmitProjectMetricScoresResponse, SubmitProjectMetricScoresVars>({
+        mutation: SUBMIT_PROJECT_METRIC_SCORES,
+        variables: { periodId, input: { projectId, scores } },
+      }),
+    );
+  }
+
+  private async setStatus(id: string, status: PiStatus): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<UpdatePiPeriodResponse, UpdatePiPeriodVars>({
+        mutation: UPDATE_PI_PERIOD,
+        variables: { id: Number.parseInt(id, 10), input: { status } },
+      }),
+    );
+    this._piPeriods.update((list) => list.map((pi) => (pi.id === id ? { ...pi, status } : pi)));
+  }
+
+  private toDateString(date: Date): string {
+    return date.toISOString().split('T')[0];
+  }
+}

@@ -1,0 +1,142 @@
+<div class="relative">
+  <!-- Trigger -->
+  <button
+    type="button"
+    (click)="toggleOpen()"
+    class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm focus:border-brandDarkBlue focus:outline-none"
+  >
+    <span
+      class="flex-1 text-left font-inter text-sm {{
+        selectedDate() ? 'text-brandDarkBlue' : 'text-brandDarkBlue-300'
+      }}"
+    >
+      {{ label() }}
+    </span>
+    <auts-icon name="calendar-days" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+  </button>
+
+  <!-- Dropdown -->
+  @if (isOpen()) {
+    <div class="absolute left-0 top-full z-20 mt-1 flex flex-col gap-2">
+      <!-- Search bar -->
+      <div
+        class="flex items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3"
+      >
+        <auts-icon name="calendar-days" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+        <input
+          type="text"
+          placeholder="Select date"
+          (click)="$event.stopPropagation()"
+          class="flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+        />
+      </div>
+
+      <!-- Calendar card -->
+      <div class="rounded-lg bg-brandBase-50 shadow-dropdown">
+        @if (mode() === 'month') {
+          <!-- Month-picker header: < 2021 > -->
+          <div class="flex items-center justify-between border-b border-brandDarkBlue-50 p-4">
+            <button
+              type="button"
+              title="Previous year"
+              (click)="prevYear()"
+              class="flex h-5 w-5 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+            >
+              <auts-icon name="chevron-left" [size]="16" />
+            </button>
+            <span class="w-16 text-center font-inter text-xs font-semibold text-brandDarkBlue-900">
+              {{ yearLabel() }}
+            </span>
+            <button
+              type="button"
+              title="Next year"
+              (click)="nextYear()"
+              class="flex h-5 w-5 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+            >
+              <auts-icon name="chevron-right" [size]="16" />
+            </button>
+          </div>
+
+          <!-- Month grid: 4 rows × 3 cols -->
+          <div class="px-2 pb-2 pt-1">
+            @for (row of calendarMonthRows(); track $index) {
+              <div class="flex">
+                @for (month of row; track month.monthIndex) {
+                  <button
+                    type="button"
+                    (click)="selectMonth(month)"
+                    class="flex flex-1 items-center justify-center rounded-lg px-1 py-2 font-inter text-xs transition-colors hover:bg-brandBase-200"
+                    [class.bg-brandDarkBlue]="month.isSelected"
+                    [class.text-brandBase-50]="month.isSelected"
+                    [class.font-semibold]="month.isSelected"
+                    [class.text-brandDarkBlue]="!month.isSelected"
+                  >
+                    {{ month.name }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <!-- Day-picker header: < June 2021 > -->
+          <div class="flex items-center justify-between border-b border-brandDarkBlue-50 p-4">
+            <button
+              type="button"
+              title="Previous month"
+              (click)="prevMonth()"
+              class="flex h-5 w-5 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+            >
+              <auts-icon name="chevron-left" [size]="16" />
+            </button>
+            <span class="w-32 text-center font-inter text-xs font-semibold text-brandDarkBlue-900">
+              {{ monthLabel() }}
+            </span>
+            <button
+              type="button"
+              title="Next month"
+              (click)="nextMonth()"
+              class="flex h-5 w-5 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+            >
+              <auts-icon name="chevron-right" [size]="16" />
+            </button>
+          </div>
+
+          <!-- Body -->
+          <div class="px-2 pb-2">
+            <!-- Day-of-week headers -->
+            <div class="flex">
+              @for (header of DAY_HEADERS; track header) {
+                <div class="flex w-9 justify-center px-1 py-2">
+                  <span class="font-inter text-xs text-brandDarkBlue-300">{{ header }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Weeks -->
+            @for (week of calendarWeeks(); track $index) {
+              <div class="flex">
+                @for (day of week; track day.date.getTime()) {
+                  <button
+                    type="button"
+                    (click)="selectDay(day)"
+                    class="flex w-9 items-center justify-center rounded-lg px-1 py-2 font-inter text-xs transition-colors hover:bg-brandBase-200"
+                    [class.bg-brandDarkBlue]="day.isSelected"
+                    [class.border]="day.isSelected || day.isToday"
+                    [class.border-brandDarkBlue-50]="day.isSelected"
+                    [class.text-brandBase-50]="day.isSelected"
+                    [class.font-semibold]="day.isSelected"
+                    [class.border-brandDarkBlue-700]="!day.isSelected && day.isToday"
+                    [class.text-brandDarkBlue]="!day.isSelected && day.isCurrentMonth"
+                    [class.text-brandDarkBlue-300]="!day.isSelected && !day.isCurrentMonth"
+                  >
+                    {{ day.dayOfMonth }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>

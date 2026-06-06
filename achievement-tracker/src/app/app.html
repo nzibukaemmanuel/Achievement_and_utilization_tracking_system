@@ -1,0 +1,27 @@
+<!--
+  Mobile-block splash: this app is desktop-only for now. Below the lg breakpoint
+  (1024px) we replace the entire UI with a message asking the user to switch to a
+  larger screen, so they never see a half-broken layout.
+-->
+<div
+  role="alert"
+  aria-live="polite"
+  class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-brandBase-50 px-6 text-center lg:hidden"
+>
+  <div
+    class="flex h-16 w-16 items-center justify-center rounded-full bg-brandBase-200 text-brandDarkBlue"
+    aria-hidden="true"
+  >
+    <auts-icon name="monitor" [size]="32" />
+  </div>
+  <h1 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">Desktop required</h1>
+  <p class="max-w-sm font-inter text-sm text-brandDarkBlue-400">
+    The Achievement Utilization Tracker is optimized for desktop. Please reopen this app on a laptop
+    or desktop screen (1024px wide or larger) to continue.
+  </p>
+</div>
+
+<!-- Actual app: only mounted at lg and above. -->
+<div class="hidden lg:contents">
+  <router-outlet />
+</div>

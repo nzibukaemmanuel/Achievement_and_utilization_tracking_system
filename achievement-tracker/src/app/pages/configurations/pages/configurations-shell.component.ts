@@ -1,0 +1,62 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_DELIVERY_COACH, ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { CONFIGURATION_TABS } from '@core/data/configurations.data';
+import { TabItem } from '@core/types/tab-nav.types';
+import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
+import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+
+@Component({
+  selector: 'auts-configurations-shell',
+  imports: [RouterOutlet, TabNavComponent, ButtonComponent],
+  templateUrl: './configurations-shell.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConfigurationsShellComponent {
+  private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+  private readonly auditLogSvc = inject(AuditLogService);
+  protected readonly roleManagementActions = inject(RoleManagementActionsService);
+
+  private readonly activeUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  protected readonly canCreateFramework = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+
+  protected readonly isScoringFrameworks = computed(() =>
+    this.activeUrl().includes('/scoring-frameworks'),
+  );
+
+  protected readonly isRoleManagement = computed(() =>
+    this.activeUrl().includes('/role-management'),
+  );
+
+  protected readonly isAuditLog = computed(() => this.activeUrl().includes('/audit-log'));
+
+  protected readonly auditLogLoading = this.auditLogSvc.loading;
+
+  protected onRefreshAuditLog(): void {
+    void this.auditLogSvc.loadAuditLogs(0, 500);
+  }
+
+  protected readonly tabs = computed<TabItem[]>(() =>
+    CONFIGURATION_TABS.map((tab) =>
+      tab.route === 'role-management' || tab.route === 'audit-log'
+        ? { ...tab, visible: this.isAdmin() }
+        : tab,
+    ),
+  );
+}

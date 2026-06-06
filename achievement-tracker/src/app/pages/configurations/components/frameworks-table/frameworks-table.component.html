@@ -1,0 +1,49 @@
+<div class="flex flex-1 flex-col rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+  <!-- Header bar -->
+  <div class="flex items-center justify-between border-b border-brandDarkBlue-50 px-6 py-4">
+    <span class="font-poppins text-xl font-medium text-brandDarkBlue-800">Scoring Frameworks</span>
+    <auts-manage-columns [(columns)]="columns" />
+  </div>
+
+  <!-- Table -->
+  <div class="overflow-x-auto">
+    <table class="w-full border-collapse">
+      <thead class="bg-brandDarkBlue-50">
+        <tr>
+          <th
+            scope="col"
+            class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+          >
+            Scoring<br />Framework
+          </th>
+          @for (col of visibleColumns(); track col.id) {
+            <th
+              scope="col"
+              class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+            >
+              {{ columnHeaderFirst(col.name) }}<br />{{ columnHeaderSecond(col.name) }}
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (framework of frameworks(); track framework.id) {
+          <tr class="border-t border-brandDarkBlue-50">
+            <td class="px-4 py-5 font-inter text-base text-brandDarkBlue">
+              {{ framework.name }}
+            </td>
+            @for (col of visibleColumns(); track col.id) {
+              <td class="px-4 py-5">
+                <div
+                  class="flex h-9 w-32 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400"
+                >
+                  {{ weightDisplay(framework.weights[col.id]) }}
+                </div>
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

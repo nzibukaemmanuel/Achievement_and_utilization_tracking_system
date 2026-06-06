@@ -1,0 +1,150 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { FormsModule } from '@angular/forms';
+import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
+
+export type { TableColumn, TableRowAction, TableStatusConfig };
+
+@Component({
+  selector: 'auts-table',
+  imports: [IconComponent, FormsModule, NgTemplateOutlet],
+  templateUrl: './table.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TableComponent<T extends { id: string }> {
+  public readonly items = input.required<readonly T[]>();
+  public readonly columns = input.required<readonly TableColumn<T>[]>();
+  public readonly rowActions = input<readonly TableRowAction<T>[]>([]);
+  public readonly statusConfig = input<TableStatusConfig<T> | null>(null);
+  public readonly openMenuId = input<string | null>(null);
+  public readonly editingRowId = input<string | null>(null);
+  public readonly editPlaceholder = input<string>('');
+  /** When true, rows show a pointer cursor, hover highlight, and emit rowClick. */
+  public readonly clickable = input<boolean>(false);
+  /** When true, adds a bottom border to each <th> element. */
+  public readonly headerBorder = input<boolean>(false);
+  /** When set, the matching row gets a bg-brandGray-50 highlight (e.g. while a dropdown is open). */
+  public readonly rowHighlightId = input<string | null>(null);
+  /** When set, renders a titled header bar above the table. */
+  public readonly title = input<string>('');
+  /** When items is empty, shows this message spanning all columns. */
+  public readonly emptyMessage = input<string>('');
+  /** When provided, renders an extra footer row. Each string maps to a column cell; empty string = blank cell. */
+  public readonly footerCells = input<readonly string[] | null>(null);
+  /** When true, wraps the table in overflow-x-auto and sizes columns from their colWidth instead of filling the container. */
+  public readonly scrollable = input<boolean>(false);
+  /** When provided, renders a full-width expansion row below the matching item. */
+  public readonly expandRowTemplate = input<TemplateRef<{ $implicit: T }> | null>(null);
+  /** The id of the currently expanded row. Pair with expandRowTemplate. */
+  public readonly expandedRowId = input<string | null>(null);
+
+  public readonly menuToggle = output<string>();
+  public readonly menuClose = output<void>();
+  public readonly cellEdit = output<{ id: string; value: string }>();
+  public readonly cellEditCommit = output<void>();
+  public readonly rowClick = output<T>();
+
+  protected readonly totalColumnCount = computed(
+    () =>
+      this.columns().length + (this.statusConfig() ? 1 : 0) + (this.rowActions().length ? 1 : 0),
+  );
+
+  protected readonly menuPosition = signal<{
+    top: number | null;
+    bottom: number | null;
+    left: number;
+  }>({ top: 0, bottom: null, left: 0 });
+
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor() {
+    const onScroll = (): void => {
+      if (this.openMenuId() !== null) this.menuClose.emit();
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
+
+  protected columnHeaderFirst(header: string): string {
+    const parts = header.split(' ');
+    return parts.slice(0, Math.ceil(parts.length / 2)).join(' ');
+  }
+
+  protected columnHeaderSecond(header: string): string {
+    const parts = header.split(' ');
+    return parts.slice(Math.ceil(parts.length / 2)).join(' ');
+  }
+
+  protected trackById(_index: number, item: T): string {
+    return item.id;
+  }
+
+  protected getStatusClasses(item: T): string {
+    const config = this.statusConfig();
+    if (!config) return '';
+    const label = config.value(item);
+    if (config.classesMap) return config.classesMap[label] ?? config.inactiveClasses;
+    return label === config.activeValue ? config.activeClasses : config.inactiveClasses;
+  }
+
+  protected visibleActions(item: T): readonly TableRowAction<T>[] {
+    return this.rowActions().filter((a) => !a.show || a.show(item));
+  }
+
+  protected onMenuToggle(id: string, event: MouseEvent): void {
+    event.stopPropagation();
+    const btn = event.currentTarget as HTMLElement;
+    const rect = btn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 120;
+    this.menuPosition.set({
+      top: openUp ? null : rect.bottom + 4,
+      bottom: openUp ? window.innerHeight - rect.top + 4 : null,
+      left: rect.left,
+    });
+    this.menuToggle.emit(id);
+  }
+
+  protected onRowClick(item: T): void {
+    if (this.clickable() || this.expandRowTemplate()) this.rowClick.emit(item);
+  }
+
+  /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */
+  protected colClass(col: TableColumn<T>): string {
+    return col.colWidth ?? 'w-1/3';
+  }
+
+  /** Reads the text value of a column. Returns '' for template columns. */
+  protected getCell(col: TableColumn<T>, item: T): string {
+    if (col.kind === 'template') return '';
+    return col.cell(item);
+  }
+
+  /** Returns the TemplateRef for a template column, or null for other kinds. */
+  protected getTemplateRef(col: TableColumn<T>): TemplateRef<{ $implicit: T }> | null {
+    return col.kind === 'template' ? col.templateRef : null;
+  }
+
+  /** Returns the icon name for an icon-text column, or null for other kinds. */
+  protected getIcon(col: TableColumn<T>): IconName | null {
+    return col.kind === 'icon-text' ? col.icon : null;
+  }
+
+  /** Calls the onIconClick handler for an icon-text column if one is defined. */
+  protected callIconClick(col: TableColumn<T>, item: T, event: MouseEvent): void {
+    if (col.kind === 'icon-text' && col.onIconClick) {
+      col.onIconClick(item, event);
+    }
+  }
+}

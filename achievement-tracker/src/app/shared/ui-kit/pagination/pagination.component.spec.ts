@@ -1,0 +1,120 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { PaginationComponent } from './pagination.component';
+
+describe('PaginationComponent', () => {
+  const create = (
+    overrides: {
+      currentPage?: number;
+      totalPages?: number;
+      pageRangeEnd?: number;
+      totalItems?: number;
+      pageSize?: number;
+      pageNumbers?: (number | '...')[];
+    } = {},
+  ) => {
+    const fixture = TestBed.createComponent(PaginationComponent);
+    fixture.componentRef.setInput('currentPage', overrides.currentPage ?? 1);
+    fixture.componentRef.setInput('totalPages', overrides.totalPages ?? 5);
+    fixture.componentRef.setInput('pageRangeEnd', overrides.pageRangeEnd ?? 20);
+    fixture.componentRef.setInput('totalItems', overrides.totalItems ?? 100);
+    fixture.componentRef.setInput('pageSize', overrides.pageSize ?? 20);
+    fixture.componentRef.setInput('pageNumbers', overrides.pageNumbers ?? [1, 2, 3, 4, 5]);
+    fixture.detectChanges();
+    return fixture;
+  };
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [PaginationComponent],
+      providers: [provideRouter([])],
+    });
+  });
+
+  afterEach(() => vi.clearAllMocks());
+
+  it('renders the pagination container when totalItems exceeds pageSize', () => {
+    const fixture = create({ totalItems: 100, pageSize: 20 });
+    const container = fixture.nativeElement.querySelector('div');
+    expect(container).toBeTruthy();
+  });
+
+  it('does not render pagination when totalItems does not exceed pageSize', () => {
+    const fixture = create({ totalItems: 10, pageSize: 20 });
+    const container = fixture.nativeElement.querySelector('div');
+    expect(container).toBeNull();
+  });
+
+  it('prev button is disabled on the first page', () => {
+    const fixture = create({ currentPage: 1, totalPages: 5 });
+    const prevBtn = (
+      fixture.nativeElement.querySelectorAll('auts-button')[0] as HTMLElement
+    ).querySelector('button') as HTMLButtonElement;
+    expect(prevBtn.disabled).toBe(true);
+  });
+
+  it('prev button is enabled on pages after the first', () => {
+    const fixture = create({ currentPage: 2, totalPages: 5 });
+    const prevBtn = (
+      fixture.nativeElement.querySelectorAll('auts-button')[0] as HTMLElement
+    ).querySelector('button') as HTMLButtonElement;
+    expect(prevBtn.disabled).toBe(false);
+  });
+
+  it('next button is disabled on the last page', () => {
+    const fixture = create({ currentPage: 5, totalPages: 5 });
+    const autsButtons = fixture.nativeElement.querySelectorAll(
+      'auts-button',
+    ) as NodeListOf<HTMLElement>;
+    const nextBtn = autsButtons[autsButtons.length - 1].querySelector(
+      'button',
+    ) as HTMLButtonElement;
+    expect(nextBtn.disabled).toBe(true);
+  });
+
+  it('next button is enabled before the last page', () => {
+    const fixture = create({ currentPage: 1, totalPages: 5 });
+    const autsButtons = fixture.nativeElement.querySelectorAll(
+      'auts-button',
+    ) as NodeListOf<HTMLElement>;
+    const nextBtn = autsButtons[autsButtons.length - 1].querySelector(
+      'button',
+    ) as HTMLButtonElement;
+    expect(nextBtn.disabled).toBe(false);
+  });
+
+  it('emits pageClicked with the page number when a page button is clicked', () => {
+    const fixture = create({ pageNumbers: [1, 2, 3] });
+    const emitted: number[] = [];
+    fixture.componentInstance.pageClicked.subscribe((p) => emitted.push(p));
+
+    // Find all numbered page buttons (aria-label="Page N")
+    const pageButtons = fixture.nativeElement.querySelectorAll(
+      'button[aria-label^="Page"]',
+    ) as NodeListOf<HTMLButtonElement>;
+
+    expect(pageButtons.length).toBeGreaterThan(0);
+    pageButtons[1].click();
+    fixture.detectChanges();
+
+    expect(emitted).toHaveLength(1);
+    expect(emitted[0]).toBe(2);
+  });
+
+  it('renders the correct number of page buttons', () => {
+    const fixture = create({ pageNumbers: [1, 2, 3, 4, 5] });
+    const pageButtons = fixture.nativeElement.querySelectorAll(
+      'button[aria-label^="Page"]',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(pageButtons.length).toBe(5);
+  });
+
+  it('marks the current page button with aria-current="page"', () => {
+    const fixture = create({ currentPage: 2, pageNumbers: [1, 2, 3] });
+    const current = fixture.nativeElement.querySelector(
+      'button[aria-current="page"]',
+    ) as HTMLButtonElement | null;
+    expect(current).toBeTruthy();
+    expect(current?.getAttribute('aria-label')).toBe('Page 2');
+  });
+});

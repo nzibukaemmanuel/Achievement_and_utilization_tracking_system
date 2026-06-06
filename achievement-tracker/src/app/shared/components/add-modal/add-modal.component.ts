@@ -1,0 +1,168 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  booleanAttribute,
+  computed,
+  ElementRef,
+  input,
+  model,
+  inject,
+  output,
+  signal,
+} from '@angular/core';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import type { FilterOption } from '@core/types/filter-option.types';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+
+export type AddModalVariant = 'default' | 'role-assignment' | 'add-user';
+
+@Component({
+  selector: 'auts-add-modal',
+  imports: [ButtonComponent, IconComponent, DropdownFilterComponent],
+  templateUrl: './add-modal.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:click)': 'onDocumentClick($event.target)',
+    '(document:keydown.escape)': 'onCancel()',
+    role: 'dialog',
+    'aria-modal': 'true',
+  },
+})
+export class AddModalComponent {
+  public readonly title = input.required<string>();
+  public readonly variant = input<AddModalVariant>('default');
+  public readonly confirmLabel = input<string>('Add');
+  public readonly roleConfirmLabel = input<string>('Add role');
+  public readonly confirmIcon = input<IconName | ''>('');
+  public readonly custom = input(false, { transform: booleanAttribute });
+  public readonly isValid = input<boolean>(true);
+  public readonly dialogClass = input<string>('w-145');
+  public readonly label = input<string>('');
+  public readonly placeholder = input<string>('');
+  public readonly validator = input<(value: string) => string | null>();
+  public readonly roleOptions = input<readonly FilterOption[]>([]);
+  public readonly userInitials = input<string>('');
+  public readonly userName = input<string>('');
+  public readonly userEmail = input<string>('');
+  public readonly currentRole = input<string>('');
+  public readonly currentRoleLabel = input<string>('Current role');
+  public readonly newRoleLabel = input<string>('New role');
+  public readonly newRolePlaceholder = input<string>('Select a role');
+  public readonly roleHint = input<string>('New role will replace the current one');
+  public readonly selectedRole = model<string>('');
+
+  public readonly confirmed = output<string>();
+  public readonly cancelled = output<void>();
+
+  protected readonly value = signal('');
+  protected readonly touched = signal(false);
+  protected readonly roleMenuOpen = signal(false);
+  protected readonly isRoleAssignment = computed(() => this.variant() === 'role-assignment');
+  protected readonly isAddUser = computed(() => this.variant() === 'add-user');
+  protected readonly resolvedConfirmLabel = computed(() =>
+    this.isRoleAssignment() ? this.roleConfirmLabel() : this.confirmLabel(),
+  );
+  protected readonly selectRoleOptions = computed(() =>
+    this.roleOptions().filter((option) => option.value !== ''),
+  );
+  protected readonly selectedRoleLabel = computed(
+    () =>
+      this.selectRoleOptions().find((option) => option.value === this.selectedRole())?.label ??
+      this.newRolePlaceholder(),
+  );
+  protected readonly confirmIconName = computed<IconName>(() => {
+    const icon = this.confirmIcon();
+    if (icon === '') return 'arrow-right';
+    return icon;
+  });
+
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+
+  protected readonly error = computed(() => {
+    if (this.isRoleAssignment()) {
+      return this.selectedRole().trim() ? null : 'Select a role to continue.';
+    }
+    if (this.isAddUser()) {
+      if (!this.value().trim()) return 'Email is required.';
+      if (!this.selectedRole().trim()) return 'Role is required.';
+      return null;
+    }
+    if (this.custom()) return null;
+    const validate = this.validator();
+    if (validate) return validate(this.value());
+    const label = this.label().trim() || 'Value';
+    return this.value().trim() ? null : `${label} is required.`;
+  });
+
+  protected readonly canConfirm = computed(() => {
+    if (this.isRoleAssignment()) return this.selectedRole().trim().length > 0;
+    if (this.isAddUser())
+      return this.value().trim().length > 0 && this.selectedRole().trim().length > 0;
+    if (this.custom()) return this.isValid();
+    return this.error() === null;
+  });
+
+  protected onConfirm(): void {
+    this.touched.set(true);
+    if (!this.canConfirm()) return;
+    this.confirmed.emit(this.isRoleAssignment() ? this.selectedRole().trim() : this.value().trim());
+    this.value.set('');
+    this.selectedRole.set('');
+    this.roleMenuOpen.set(false);
+    this.touched.set(false);
+  }
+
+  protected onCancel(): void {
+    this.value.set('');
+    this.selectedRole.set('');
+    this.roleMenuOpen.set(false);
+    this.touched.set(false);
+    this.cancelled.emit();
+  }
+
+  protected toggleRoleMenu(): void {
+    this.roleMenuOpen.update((open) => !open);
+  }
+
+  protected selectRole(optionValue: string): void {
+    this.selectedRole.set(optionValue);
+    this.roleMenuOpen.set(false);
+    this.touched.set(true);
+  }
+
+  protected onDocumentClick(target: EventTarget | null): void {
+    if (!(target instanceof Node)) return;
+    if (!this.elementRef.nativeElement.contains(target)) {
+      this.roleMenuOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.tab', ['$event'])
+  protected trapFocus(event: Event): void {
+    const ke = event as KeyboardEvent;
+    const hostEl = this.elementRef.nativeElement as HTMLElement;
+    const focusable = Array.from(
+      hostEl.querySelectorAll<HTMLElement>(
+        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      ),
+    ).filter((el) => el.offsetParent !== null);
+
+    if (focusable.length === 0) return;
+
+    const first = focusable[0];
+    const last = focusable.at(-1)!;
+
+    if (ke.shiftKey) {
+      if (document.activeElement === first) {
+        ke.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last) {
+      ke.preventDefault();
+      first.focus();
+    }
+  }
+}

@@ -1,0 +1,453 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { ConfigurationsEditorStore } from './configurations-editor.store';
+import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
+import { ToastService } from '@core/services/toast/toast.service';
+import type { GlobalMetric } from '@core/types/configuration.types';
+
+const makeGlobalMetric = (overrides: Partial<GlobalMetric> = {}): GlobalMetric => ({
+  id: 'm-1',
+  name: 'Quality',
+  status: 'Active',
+  ...overrides,
+});
+
+describe('ConfigurationsEditorStore', () => {
+  let store: InstanceType<typeof ConfigurationsEditorStore>;
+  let mockGlobalMetricsService: {
+    metrics: ReturnType<typeof signal<readonly GlobalMetric[]>>;
+    updateLocalName: ReturnType<typeof vi.fn>;
+  };
+  let mockFrameworksService: {
+    add: ReturnType<typeof vi.fn>;
+  };
+  let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    mockGlobalMetricsService = {
+      metrics: signal<readonly GlobalMetric[]>([]),
+      updateLocalName: vi.fn(),
+    };
+    mockFrameworksService = {
+      add: vi.fn().mockResolvedValue(undefined),
+    };
+    mockToast = { success: vi.fn(), error: vi.fn() };
+
+    TestBed.configureTestingModule({
+      providers: [
+        ConfigurationsEditorStore,
+        provideRouter([]),
+        { provide: GlobalMetricsService, useValue: mockGlobalMetricsService },
+        { provide: ScoringFrameworksService, useValue: mockFrameworksService },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    store = TestBed.inject(ConfigurationsEditorStore);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  // ── Initial state ─────────────────────────────────────────────────────────
+
+  it('initialises with an empty metrics list', () => {
+    expect(store.metrics()).toEqual([]);
+  });
+
+  it('initialises hasAttemptedSave as false', () => {
+    expect(store.hasAttemptedSave()).toBe(false);
+  });
+
+  it('initialises offendingMetricId as null', () => {
+    expect(store.offendingMetricId()).toBeNull();
+  });
+
+  it('initialises pendingDeleteId as null', () => {
+    expect(store.pendingDeleteId()).toBeNull();
+  });
+
+  it('initialises showSaveModal as false', () => {
+    expect(store.showSaveModal()).toBe(false);
+  });
+
+  it('initialises currentPage as 1', () => {
+    expect(store.currentPage()).toBe(1);
+  });
+
+  it('initialises totalWeight as 0', () => {
+    expect(store.totalWeight()).toBe(0);
+  });
+
+  it('initialises totalPages as 1', () => {
+    expect(store.totalPages()).toBe(1);
+  });
+
+  it('initialises paginatedMetrics as empty', () => {
+    expect(store.paginatedMetrics()).toEqual([]);
+  });
+
+  it('initialises currentMetricIds as an empty Set', () => {
+    expect(store.currentMetricIds().size).toBe(0);
+  });
+
+  // ── availableToAdd computed ───────────────────────────────────────────────
+
+  it('availableToAdd returns only Active global metrics', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', status: 'Deactivated' }),
+    ]);
+    expect(store.availableToAdd().length).toBe(1);
+    expect(store.availableToAdd()[0].id).toBe('m-1');
+  });
+
+  it('availableToAdd returns empty when no Active metrics exist', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Deactivated' })]);
+    expect(store.availableToAdd()).toEqual([]);
+  });
+
+  // ── onMetricsApplied ──────────────────────────────────────────────────────
+
+  it('onMetricsApplied adds Active metrics from the ids set', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', name: 'Quality', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    expect(store.metrics().length).toBe(2);
+  });
+
+  it('onMetricsApplied ignores Deactivated metrics even if id is in the set', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', status: 'Deactivated' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    expect(store.metrics().length).toBe(1);
+    expect(store.metrics()[0].id).toBe('m-1');
+  });
+
+  it('onMetricsApplied assigns weight 0 to new metrics', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    expect(store.metrics()[0].weight).toBe(0);
+  });
+
+  it('onMetricsApplied preserves weight for metrics already in state', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+
+    // simulate weight change then re-apply
+    const event = { target: { value: '0.5' } } as unknown as Event;
+    store.onWeightChange('m-1', event);
+    store.onMetricsApplied(new Set(['m-1']));
+
+    expect(store.metrics()[0].weight).toBe(0.5);
+  });
+
+  it('onMetricsApplied resets currentPage to 1', () => {
+    store.goToPage(3);
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    expect(store.currentPage()).toBe(1);
+  });
+
+  it('onMetricsApplied excludes ids not in the set', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1']));
+    expect(store.metrics().length).toBe(1);
+    expect(store.metrics()[0].id).toBe('m-1');
+  });
+
+  // ── openDeleteConfirm / cancelDelete ──────────────────────────────────────
+
+  it('openDeleteConfirm sets pendingDeleteId', () => {
+    store.openDeleteConfirm('m-1');
+    expect(store.pendingDeleteId()).toBe('m-1');
+  });
+
+  it('cancelDelete clears pendingDeleteId', () => {
+    store.openDeleteConfirm('m-1');
+    store.cancelDelete();
+    expect(store.pendingDeleteId()).toBeNull();
+  });
+
+  // ── confirmDelete ─────────────────────────────────────────────────────────
+
+  it('confirmDelete removes the metric when pendingDeleteId is set', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.openDeleteConfirm('m-1');
+    store.confirmDelete();
+    expect(store.metrics().length).toBe(0);
+  });
+
+  it('confirmDelete clears pendingDeleteId after removal', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.openDeleteConfirm('m-1');
+    store.confirmDelete();
+    expect(store.pendingDeleteId()).toBeNull();
+  });
+
+  it('confirmDelete shows success toast when metric is removed', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.openDeleteConfirm('m-1');
+    store.confirmDelete();
+    expect(mockToast.success).toHaveBeenCalledWith('Metric removed from framework');
+  });
+
+  it('confirmDelete resets currentPage to 1 after removal', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.goToPage(2);
+    store.openDeleteConfirm('m-1');
+    store.confirmDelete();
+    expect(store.currentPage()).toBe(1);
+  });
+
+  it('confirmDelete with no pendingDeleteId only clears the id', () => {
+    // pendingDeleteId is null — should not call toast
+    store.confirmDelete();
+    expect(mockToast.success).not.toHaveBeenCalled();
+    expect(store.pendingDeleteId()).toBeNull();
+  });
+
+  // ── onWeightChange ────────────────────────────────────────────────────────
+
+  it('onWeightChange updates the weight for the target metric', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    const event = { target: { value: '0.6' } } as unknown as Event;
+    store.onWeightChange('m-1', event);
+    expect(store.metrics()[0].weight).toBe(0.6);
+  });
+
+  it('onWeightChange sets weight to 0 for negative input', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    const event = { target: { value: '-0.5' } } as unknown as Event;
+    store.onWeightChange('m-1', event);
+    expect(store.metrics()[0].weight).toBe(0);
+  });
+
+  it('onWeightChange sets weight to 0 for non-numeric input', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    const event = { target: { value: 'abc' } } as unknown as Event;
+    store.onWeightChange('m-1', event);
+    expect(store.metrics()[0].weight).toBe(0);
+  });
+
+  it('onWeightChange does not affect other metrics', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    const event = { target: { value: '0.4' } } as unknown as Event;
+    store.onWeightChange('m-1', event);
+    expect(store.metrics().find((m) => m.id === 'm-2')?.weight).toBe(0);
+  });
+
+  // ── totalWeight computed ──────────────────────────────────────────────────
+
+  it('totalWeight sums all metric weights', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    store.onWeightChange('m-1', { target: { value: '0.6' } } as unknown as Event);
+    store.onWeightChange('m-2', { target: { value: '0.4' } } as unknown as Event);
+    expect(store.totalWeight()).toBe(1);
+  });
+
+  // ── saveConfiguration ─────────────────────────────────────────────────────
+
+  it('saveConfiguration sets hasAttemptedSave to true', () => {
+    store.saveConfiguration();
+    expect(store.hasAttemptedSave()).toBe(true);
+  });
+
+  it('saveConfiguration shows error toast when metrics list is empty', () => {
+    store.saveConfiguration();
+    expect(mockToast.error).toHaveBeenCalledWith('Add at least one metric before saving.');
+  });
+
+  it('saveConfiguration shows error toast when total weight is not 1', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    // weight is 0, not 1
+    store.saveConfiguration();
+    expect(mockToast.error).toHaveBeenCalledWith(
+      expect.stringContaining('Weights must sum to 1.00'),
+    );
+  });
+
+  it('saveConfiguration sets offendingMetricId when total weight exceeds 1', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    store.onWeightChange('m-1', { target: { value: '0.8' } } as unknown as Event);
+    store.onWeightChange('m-2', { target: { value: '0.8' } } as unknown as Event);
+    store.saveConfiguration();
+    expect(store.offendingMetricId()).not.toBeNull();
+  });
+
+  it('saveConfiguration opens save modal when total weight is exactly 1', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    store.saveConfiguration();
+    expect(store.showSaveModal()).toBe(true);
+  });
+
+  it('saveConfiguration clears offendingMetricId when total is exactly 1', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    store.saveConfiguration();
+    expect(store.offendingMetricId()).toBeNull();
+  });
+
+  // ── closeSaveModal ────────────────────────────────────────────────────────
+
+  it('closeSaveModal sets showSaveModal to false', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    store.saveConfiguration();
+    store.closeSaveModal();
+    expect(store.showSaveModal()).toBe(false);
+  });
+
+  // ── onSaveConfirmed ───────────────────────────────────────────────────────
+
+  it('onSaveConfirmed calls frameworksService.add with name and weights', async () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    await store.onSaveConfirmed('My Framework');
+    expect(mockFrameworksService.add).toHaveBeenCalledWith('My Framework', { 'm-1': 1 });
+  });
+
+  it('onSaveConfirmed shows success toast on save', async () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    await store.onSaveConfirmed('My Framework');
+    expect(mockToast.success).toHaveBeenCalledWith('Framework saved successfully');
+  });
+
+  it('onSaveConfirmed resets state on success', async () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    store.saveConfiguration(); // sets hasAttemptedSave = true, showSaveModal = true
+    await store.onSaveConfirmed('My Framework');
+    expect(store.showSaveModal()).toBe(false);
+    expect(store.hasAttemptedSave()).toBe(false);
+    expect(store.offendingMetricId()).toBeNull();
+  });
+
+  it('onSaveConfirmed shows error toast when service throws', async () => {
+    mockFrameworksService.add.mockRejectedValue(new Error('network error'));
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    await store.onSaveConfirmed('My Framework');
+    expect(mockToast.error).toHaveBeenCalledWith('Failed to save framework.');
+  });
+
+  // ── Pagination ────────────────────────────────────────────────────────────
+
+  it('goToPage sets currentPage', () => {
+    store.goToPage(3);
+    expect(store.currentPage()).toBe(3);
+  });
+
+  it('nextPage increments currentPage', () => {
+    // populate enough metrics to have more than one page
+    const manyMetrics = Array.from({ length: 11 }, (_, i) =>
+      makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
+    );
+    mockGlobalMetricsService.metrics.set(manyMetrics);
+    store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
+    store.nextPage();
+    expect(store.currentPage()).toBe(2);
+  });
+
+  it('nextPage does not exceed totalPages', () => {
+    store.goToPage(1);
+    store.nextPage();
+    // With 0 metrics totalPages=1, so currentPage stays at 1
+    expect(store.currentPage()).toBe(1);
+  });
+
+  it('prevPage decrements currentPage', () => {
+    const manyMetrics = Array.from({ length: 11 }, (_, i) =>
+      makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
+    );
+    mockGlobalMetricsService.metrics.set(manyMetrics);
+    store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
+    store.goToPage(2);
+    store.prevPage();
+    expect(store.currentPage()).toBe(1);
+  });
+
+  it('prevPage does not go below 1', () => {
+    store.goToPage(1);
+    store.prevPage();
+    expect(store.currentPage()).toBe(1);
+  });
+
+  it('paginatedMetrics returns up to 10 metrics per page', () => {
+    const manyMetrics = Array.from({ length: 15 }, (_, i) =>
+      makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
+    );
+    mockGlobalMetricsService.metrics.set(manyMetrics);
+    store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
+    expect(store.paginatedMetrics().length).toBe(10);
+  });
+
+  it('paginatedMetrics returns remaining metrics on the last page', () => {
+    const manyMetrics = Array.from({ length: 15 }, (_, i) =>
+      makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
+    );
+    mockGlobalMetricsService.metrics.set(manyMetrics);
+    store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
+    store.goToPage(2);
+    expect(store.paginatedMetrics().length).toBe(5);
+  });
+
+  it('totalPages is 2 for 11 metrics', () => {
+    const manyMetrics = Array.from({ length: 11 }, (_, i) =>
+      makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
+    );
+    mockGlobalMetricsService.metrics.set(manyMetrics);
+    store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
+    expect(store.totalPages()).toBe(2);
+  });
+
+  // ── currentMetricIds computed ─────────────────────────────────────────────
+
+  it('currentMetricIds reflects the ids of current metrics', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    expect(store.currentMetricIds().has('m-1')).toBe(true);
+    expect(store.currentMetricIds().has('m-2')).toBe(true);
+  });
+});

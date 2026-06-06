@@ -1,0 +1,69 @@
+<header
+  class="flex h-20 items-center justify-between gap-4 border-b border-brandDarkBlue-50 bg-brandBase-50 px-4 sm:px-6 lg:justify-end lg:px-10"
+>
+  <button
+    type="button"
+    aria-label="Toggle navigation"
+    [attr.aria-expanded]="ui.mobileOpen()"
+    (click)="ui.toggle('mobile')"
+    class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-brandDarkBlue transition-colors hover:bg-brandBase-200 lg:hidden"
+  >
+    <auts-icon name="menu" [size]="20" aria-hidden="true" />
+  </button>
+
+  <div class="flex items-center gap-6">
+    <auts-button
+      variant="icon-lg"
+      [title]="'Theme: ' + theme.preference()"
+      (clicked)="theme.cycle()"
+    >
+      @if (theme.isDark()) {
+        <auts-icon name="sun" [size]="20" aria-hidden="true" class="text-brandDarkBlue" />
+      } @else {
+        <auts-icon name="moon" [size]="20" aria-hidden="true" class="text-brandDarkBlue" />
+      }
+      <span class="sr-only">Theme: {{ theme.preference() }}</span>
+    </auts-button>
+
+    <!-- User dropdown trigger + panel -->
+    <div class="relative" data-dropdown>
+      <auts-button
+        variant="avatar-trigger"
+        data-dropdown
+        (clicked)="toggleDropdown()"
+        [attr.aria-expanded]="dropdownOpen()"
+        aria-haspopup="true"
+      >
+        <div
+          class="flex h-12 w-12 items-center justify-center rounded-full border border-brandGray-300 bg-brandGray-50 font-inter text-base font-medium text-brandDarkBlue"
+          aria-hidden="true"
+        >
+          {{ initial() }}
+        </div>
+
+        <div
+          class="hidden flex-col items-start sm:flex"
+          [attr.aria-label]="'Signed in as ' + name() + ', ' + userRole()"
+        >
+          <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
+          <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
+        </div>
+      </auts-button>
+
+      @if (dropdownOpen()) {
+        <div
+          data-dropdown
+          class="absolute right-0 top-full z-50 mt-1 w-full rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 py-1 shadow-md"
+        >
+          <auts-button
+            variant="menu-item"
+            label="Logout"
+            icon="log-out"
+            [iconSize]="16"
+            (clicked)="logout()"
+          />
+        </div>
+      }
+    </div>
+  </div>
+</header>

@@ -1,0 +1,48 @@
+<section class="flex flex-col gap-6 p-4 sm:p-6">
+  @if (isScoringFrameworks()) {
+    <div class="flex items-center justify-end gap-2">
+      <auts-button
+        label="Global metrics"
+        icon="blocks"
+        variant="outline"
+        link="/configurations/global-metrics"
+      />
+      @if (canCreateFramework()) {
+        <auts-button
+          label="New scoring framework"
+          icon="plus"
+          variant="primary"
+          link="/configurations/new"
+        />
+      }
+    </div>
+  }
+
+  @if (isRoleManagement() && isAdmin()) {
+    <div class="flex items-center justify-end">
+      <auts-button
+        label="Add User"
+        icon="plus"
+        variant="primary"
+        (clicked)="roleManagementActions.open()"
+      />
+    </div>
+  }
+
+  @if (isAuditLog()) {
+    <div class="flex items-center justify-end">
+      <auts-button
+        label="Refresh"
+        icon="refresh-cw"
+        variant="primary"
+        [disabled]="auditLogLoading()"
+        (clicked)="onRefreshAuditLog()"
+      />
+    </div>
+  }
+
+  <auts-tab-nav [tabs]="tabs()" />
+
+  <!-- Active tab content -->
+  <router-outlet />
+</section>

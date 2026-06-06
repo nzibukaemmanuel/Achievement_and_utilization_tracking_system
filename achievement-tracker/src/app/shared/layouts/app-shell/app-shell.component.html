@@ -1,0 +1,35 @@
+<!-- Skip link: only visible when focused, lets keyboard users jump past nav. -->
+<a
+  href="#main-content"
+  class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-brandDarkBlue focus:px-4 focus:py-2 focus:font-inter focus:text-sm focus:text-brandBase-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange"
+>
+  Skip to main content
+</a>
+
+<auts-toast />
+
+<div class="flex h-screen w-full bg-brandBase-50">
+  <auts-sidebar [items]="navItems()" />
+
+  <!-- Mobile backdrop — only renders when drawer is open. -->
+  @if (ui.mobileOpen()) {
+    <div
+      class="fixed inset-0 z-30 bg-black/50 lg:hidden"
+      (click)="ui.closeMobile()"
+      (keydown.escape)="ui.closeMobile()"
+      aria-hidden="true"
+    ></div>
+  }
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <auts-navbar [name]="user.fullName()" [userRole]="formattedRole()" />
+
+    <main
+      id="main-content"
+      tabindex="-1"
+      class="flex-1 overflow-y-auto bg-brandBase-200 focus:outline-none"
+    >
+      <router-outlet />
+    </main>
+  </div>
+</div>

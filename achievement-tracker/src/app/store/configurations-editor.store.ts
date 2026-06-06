@@ -1,0 +1,160 @@
+import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
+import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
+import { ToastService } from '@core/services/toast/toast.service';
+import { buildPageNumbers } from '@helpers/pagination.utils';
+import { roundWeight } from '@helpers/math.utils';
+import type { PerformanceMetric } from '@core/types/configuration.types';
+import { ConfigurationsEditorState } from '@core/types/store.types';
+
+const PAGE_SIZE = 10;
+const DEFAULT_METRIC_WEIGHT = 0;
+
+export const ConfigurationsEditorStore = signalStore(
+  withState<ConfigurationsEditorState>({
+    metrics: [],
+    hasAttemptedSave: false,
+    offendingMetricId: null,
+    pendingDeleteId: null,
+    showSaveModal: false,
+    currentPage: 1,
+  }),
+  withComputed((store) => {
+    const globalMetricsService = inject(GlobalMetricsService);
+
+    const totalPages = computed(() => Math.max(1, Math.ceil(store.metrics().length / PAGE_SIZE)));
+
+    return {
+      availableToAdd: computed(() =>
+        globalMetricsService.metrics().filter((m) => m.status === 'Active'),
+      ),
+      totalWeight: computed(() => {
+        const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
+        return roundWeight(sum);
+      }),
+      currentMetricIds: computed(() => new Set(store.metrics().map((m) => m.id))),
+      totalPages,
+      paginatedMetrics: computed(() => {
+        const page = store.currentPage();
+        const start = (page - 1) * PAGE_SIZE;
+        return [...store.metrics()].slice(start, start + PAGE_SIZE);
+      }),
+      pageRangeEnd: computed(() =>
+        Math.min(store.currentPage() * PAGE_SIZE, store.metrics().length),
+      ),
+      pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
+    };
+  }),
+  withMethods((store) => {
+    const frameworksService = inject(ScoringFrameworksService);
+    const globalMetricsService = inject(GlobalMetricsService);
+    const toast = inject(ToastService);
+    const router = inject(Router);
+
+    return {
+      onMetricsApplied(ids: Set<string>): void {
+        const existingById = new Map(store.metrics().map((m) => [m.id, m]));
+        const next: PerformanceMetric[] = [];
+        for (const available of globalMetricsService.metrics()) {
+          if (available.status !== 'Active' || !ids.has(available.id)) continue;
+          next.push(
+            existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT },
+          );
+        }
+        patchState(store, { metrics: next, currentPage: 1 });
+      },
+      openDeleteConfirm(id: string): void {
+        patchState(store, { pendingDeleteId: id });
+      },
+      cancelDelete(): void {
+        patchState(store, { pendingDeleteId: null });
+      },
+      confirmDelete(): void {
+        const id = store.pendingDeleteId();
+        if (id) {
+          patchState(store, (s) => ({
+            metrics: s.metrics.filter((m) => m.id !== id),
+            pendingDeleteId: null,
+            currentPage: 1,
+          }));
+          toast.success('Metric removed from framework');
+        } else {
+          patchState(store, { pendingDeleteId: null });
+        }
+      },
+      onWeightChange(id: string, event: Event): void {
+        const target = event.target as HTMLInputElement;
+        const parsed = Number(target.value);
+        const weight = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        patchState(store, (s) => ({
+          metrics: s.metrics.map((m) => (m.id === id ? { ...m, weight } : m)),
+        }));
+      },
+      saveConfiguration(): void {
+        patchState(store, { hasAttemptedSave: true });
+
+        if (store.metrics().length === 0) {
+          toast.error('Add at least one metric before saving.');
+          return;
+        }
+
+        const total = store.totalWeight();
+
+        if (total !== 1) {
+          if (total > 1) {
+            let running = 0;
+            let culprit: string | null = null;
+            for (const metric of store.metrics()) {
+              running = roundWeight(running + metric.weight);
+              if (running > 1) {
+                culprit = metric.id;
+                break;
+              }
+            }
+            patchState(store, { offendingMetricId: culprit });
+          } else {
+            patchState(store, { offendingMetricId: null });
+          }
+          toast.error(`Weights must sum to 1.00 — current total is ${total}.`);
+          return;
+        }
+
+        patchState(store, { offendingMetricId: null, showSaveModal: true });
+      },
+      closeSaveModal(): void {
+        patchState(store, { showSaveModal: false });
+      },
+      async onSaveConfirmed(name: string): Promise<void> {
+        const weights: Record<string, number> = {};
+        for (const metric of store.metrics()) {
+          weights[metric.id] = metric.weight;
+        }
+        try {
+          await frameworksService.add(name, weights);
+          patchState(store, {
+            showSaveModal: false,
+            hasAttemptedSave: false,
+            offendingMetricId: null,
+          });
+          toast.success('Framework saved successfully');
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+          await router.navigate(['/configurations']).catch(() => {});
+        } catch {
+          toast.error('Failed to save framework.');
+        }
+      },
+      goToPage(n: number): void {
+        patchState(store, { currentPage: n });
+      },
+      nextPage(): void {
+        const max = store.totalPages();
+        patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
+      },
+      prevPage(): void {
+        patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+      },
+    };
+  }),
+);

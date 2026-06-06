@@ -1,0 +1,80 @@
+<section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
+  <auts-breadcrumb [items]="breadcrumbs" />
+
+  <div class="flex items-center justify-end gap-2">
+    <auts-checkbox-dropdown
+      triggerLabel="Add metrics"
+      triggerIcon="plus"
+      triggerVariant="outline"
+      [items]="store.availableToAdd()"
+      [selected]="store.currentMetricIds()"
+      (applied)="store.onMetricsApplied($event)"
+    />
+
+    <auts-button
+      label="Save"
+      icon="download"
+      variant="primary"
+      (clicked)="store.saveConfiguration()"
+    />
+  </div>
+
+  <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+    <div class="px-6 py-4 font-poppins text-xl font-medium text-brandDarkBlue">
+      Create Framework
+    </div>
+    <auts-metrics-table
+      [metrics]="store.paginatedMetrics()"
+      [offendingMetricId]="store.offendingMetricId()"
+      (weightChange)="store.onWeightChange($event.id, $event.event)"
+      (deleteRequest)="store.openDeleteConfirm($event)"
+    />
+    @if (store.metrics().length > 0) {
+      <div
+        data-testid="total-weight"
+        class="grid h-20 grid-cols-12 items-center border-t border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <span class="col-span-6"></span>
+        <div class="col-span-5 flex items-center gap-4 px-4">
+          <span class="font-poppins text-sm font-medium text-brandDarkBlue-800">
+            Total Weight: {{ store.totalWeight().toFixed(2) }}
+          </span>
+          <auts-tooltip text="Total weight should be equal to 1">
+            <auts-icon name="info" [size]="20" class="cursor-pointer text-brandDarkBlue-800" />
+          </auts-tooltip>
+        </div>
+      </div>
+    }
+    <auts-pagination
+      [currentPage]="store.currentPage()"
+      [totalPages]="store.totalPages()"
+      [pageRangeEnd]="store.pageRangeEnd()"
+      [totalItems]="store.metrics().length"
+      [pageSize]="10"
+      [pageNumbers]="store.pageNumbers()"
+      (prevClicked)="store.prevPage()"
+      (nextClicked)="store.nextPage()"
+      (pageClicked)="store.goToPage($event)"
+    />
+  </div>
+</section>
+
+@if (store.pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="metric?"
+    (confirmed)="store.confirmDelete()"
+    (cancelled)="store.cancelDelete()"
+  />
+}
+
+@if (store.showSaveModal()) {
+  <auts-add-modal
+    title="Add Scoring Framework"
+    label="Framework Name"
+    placeholder="Enter framework name"
+    confirmLabel="Ok"
+    [validator]="validateFrameworkName"
+    (confirmed)="store.onSaveConfirmed($event)"
+    (cancelled)="store.closeSaveModal()"
+  />
+}
