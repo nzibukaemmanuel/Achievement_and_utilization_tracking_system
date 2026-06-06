@@ -60,9 +60,23 @@ fi
 systemctl enable --now nginx
 systemctl enable --now crond
 
+# ── Shared catch-all (one default_server across ALL envs on this host) ───────
+# Each env writes its own auts-frontend-<env>.conf, but nginx allows only ONE
+# default_server per listen port. Keep it in a single env-independent file so a
+# second env's deploy doesn't trip "duplicate default server" in `nginx -t`.
+cat > /etc/nginx/conf.d/00-default.conf <<'NGINX_DEFAULT'
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    return 444;
+}
+NGINX_DEFAULT
+
 # ── Phase 1: write minimal HTTP-only host config so certbot can challenge ────
-# We must have an nginx server listening on :80 for $SERVER_NAME and $BACKEND_SERVER_NAME
-# that serves the ACME webroot before we can issue (or renew) the cert.
+# Each env uses its own hostname and its own conf file, so it can safely own a
+# :80 ACME block for its own server_name(s) — no cross-env conflict.
 cat > "$NGINX_CONF" <<NGINX_BOOT
 server {
     listen 80;
@@ -82,6 +96,8 @@ systemctl reload nginx
 
 # ── Obtain certs if missing ──────────────────────────────────────────────────
 LIVE_DIR="$LE_DIR/live/$SERVER_NAME"
+BACKEND_LIVE_DIR="$LE_DIR/live/$BACKEND_SERVER_NAME"
+
 if [ ! -s "$LIVE_DIR/fullchain.pem" ]; then
   echo "Issuing certificate for $SERVER_NAME via certbot --webroot..."
   certbot certonly \
@@ -94,7 +110,6 @@ else
   echo "Existing certificate found at $LIVE_DIR — skipping initial issuance."
 fi
 
-BACKEND_LIVE_DIR="$LE_DIR/live/$BACKEND_SERVER_NAME"
 if [ ! -s "$BACKEND_LIVE_DIR/fullchain.pem" ]; then
   echo "Issuing certificate for $BACKEND_SERVER_NAME via certbot --webroot..."
   certbot certonly \
@@ -107,22 +122,14 @@ else
   echo "Existing certificate found at $BACKEND_LIVE_DIR — skipping initial issuance."
 fi
 
-# ── Phase 2: write full HTTPS host config (TLS + reverse proxy to container) ─
-# Heredoc is unquoted so $SERVER_NAME / $LIVE_DIR / $WEBROOT / $APP_PORT expand
-# from the shell. nginx's own variables are escaped with \$ so they end up
-# literal in the file.
-cat > "$NGINX_CONF" <<NGINX_FULL
-# Catch-all: drop requests that don't target our named server blocks (e.g. direct-IP
-# scans). Without this, the named server blocks below would serve any Host
-# header because nginx falls back to the first listener as the default.
-server {
-    listen 80 default_server;
-    listen 443 ssl default_server;
-    server_name _;
-    ssl_reject_handshake on;
-    return 444;
-}
+# ── Phase 2: write the per-env HTTPS server blocks ───────────────────────────
+# Heredocs are unquoted so shell vars ($SERVER_NAME, $LIVE_DIR, $APP_PORT, …)
+# expand; nginx's own vars are escaped \$ to stay literal. The default_server
+# catch-all lives in 00-default.conf (written above), not here.
+: >"$NGINX_CONF"
 
+# Per-env :80 → HTTPS redirect + ACME challenge path (own hostname, own conf).
+cat >>"$NGINX_CONF" <<NGINX_HTTP
 # Redirect plain HTTP → HTTPS for frontend, except the ACME challenge path.
 server {
     listen 80;
@@ -137,7 +144,25 @@ server {
     }
 }
 
-# TLS termination + reverse proxy to the SPA container on loopback.
+# Redirect plain HTTP → HTTPS for backend, except the ACME challenge path.
+server {
+    listen 80;
+    server_name ${BACKEND_SERVER_NAME};
+
+    location /.well-known/acme-challenge/ {
+        root ${WEBROOT};
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+NGINX_HTTP
+
+# TLS termination + reverse proxy. Both envs answer on 443 — nginx routes by
+# hostname (name-based virtual hosting), so dev and staging coexist on one host.
+cat >>"$NGINX_CONF" <<NGINX_TLS
+# Frontend → SPA container on loopback.
 server {
     listen 443 ssl;
     http2 on;
@@ -171,21 +196,7 @@ server {
     }
 }
 
-# Redirect plain HTTP → HTTPS for backend, except the ACME challenge path.
-server {
-    listen 80;
-    server_name ${BACKEND_SERVER_NAME};
-
-    location /.well-known/acme-challenge/ {
-        root ${WEBROOT};
-    }
-
-    location / {
-        return 301 https://\$host\$request_uri;
-    }
-}
-
-# TLS termination + reverse proxy to the backend container directly!
+# Backend → backend container directly.
 server {
     listen 443 ssl;
     http2 on;
@@ -218,7 +229,7 @@ server {
         proxy_connect_timeout 5s;
     }
 }
-NGINX_FULL
+NGINX_TLS
 nginx -t
 systemctl reload nginx
 
