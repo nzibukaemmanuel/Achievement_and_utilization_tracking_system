@@ -6,6 +6,7 @@ import {
   OnInit,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -159,12 +160,25 @@ export class PiDetailComponent implements OnInit {
     this.store.toggleManageColumns();
   }
 
-  protected toggleUploadDropdown(event: Event): void {
-    event.stopPropagation();
-    this.store.toggleUploadDropdown();
-  }
+  protected readonly uploadMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
 
   protected readonly frameworkFooterCells = computed(
     () => ['', 'Total weight:' + this.store.totalWeight()] as const,
   );
+
+  protected toggleUploadDropdown(event: Event): void {
+    event.stopPropagation();
+    if (!this.store.uploadDropdownOpen()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.uploadMenuPosition.set({
+        top: rect.bottom + 4,
+        left: rect.right - 256,
+      });
+    }
+    this.store.toggleUploadDropdown();
+  }
 }

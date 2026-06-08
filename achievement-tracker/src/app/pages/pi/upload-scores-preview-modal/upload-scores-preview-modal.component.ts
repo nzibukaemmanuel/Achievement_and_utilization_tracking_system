@@ -36,7 +36,7 @@ export class UploadScoresPreviewModalComponent {
   );
 
   protected readonly title = computed(() =>
-    this.type() === 'project-scores' ? 'Upload Project Scores' : 'Upload PI Objectives Scores',
+    this.type() === 'project-scores' ? 'Project Scores' : 'PI Objective scores',
   );
 
   protected readonly rowErrorCount = computed(() => Object.keys(this.rowErrors()).length);

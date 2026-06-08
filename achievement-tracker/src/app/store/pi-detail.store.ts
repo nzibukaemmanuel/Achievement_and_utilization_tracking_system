@@ -19,19 +19,33 @@ function validatePiObjectiveRow(row: Record<string, string>): string[] {
   const bvRaw = row['Business Value'];
   const asRaw = row['Achievement Score'];
 
-  if (!bvRaw || isNaN(bv) || bv <= 0) {
+  if (!bvRaw || Number.isNaN(bv) || bv <= 0) {
     messages.push('businessValue: Business value must be greater than zero');
   } else if (bv > 10) {
     messages.push('businessValue: Business value must not exceed 10');
   }
 
-  if (asRaw === undefined || asRaw === '' || isNaN(as_) || as_ < 0) {
+  if (asRaw === undefined || asRaw === '' || Number.isNaN(as_) || as_ < 0) {
     messages.push('achievementScore: Achievement score must be at least 0');
   } else if (as_ > 100) {
     messages.push('achievementScore: Achievement score must not exceed 100');
   }
 
   return messages;
+}
+
+function buildProjectScoresInputs(
+  rows: Record<string, string>[],
+  metrics: Array<{ id: string; name: string }>,
+): Array<{ projectId: string; scores: Array<{ metricId: string; achievedScore: number }> }> {
+  return rows
+    .map((row) => ({
+      projectId: row['Project ID'],
+      scores: metrics
+        .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
+        .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
+    }))
+    .filter((input) => input.projectId);
 }
 
 function buildPiObjectiveBatchInputs(
@@ -48,7 +62,12 @@ function buildPiObjectiveBatchInputs(
 } {
   const grouped = new Map<
     string,
-    Array<{ objective: string; businessValue: number; achievementScore: number; previewIdx: number }>
+    Array<{
+      objective: string;
+      businessValue: number;
+      achievementScore: number;
+      previewIdx: number;
+    }>
   >();
   for (let i = 0; i < rows.length; i++) {
     if (skipIndices.has(i)) continue;
@@ -673,14 +692,7 @@ export const PiDetailStore = signalStore(
         try {
           if (type === 'project-scores') {
             const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
-            const inputs = rows
-              .map((row) => ({
-                projectId: row['Project ID'],
-                scores: metrics
-                  .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
-                  .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
-              }))
-              .filter((input) => input.projectId);
+            const inputs = buildProjectScoresInputs(rows, metrics);
             await piService.submitBatchProjectMetricScores(
               piId,
               inputs,
