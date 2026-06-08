@@ -316,22 +316,34 @@ pipeline {
             }
             steps {
                 script {
-                    // Report the gate result but never block the deploy on a slow
-                    // or unavailable SonarQube server. A bad gate / timeout marks
-                    // the build UNSTABLE; the pipeline continues.
+                    // Report the gate result but never block the deploy on a slow,
+                    // unavailable, or failing SonarQube server. abortPipeline:false
+                    // stops a bad gate from aborting; a timeout is caught and the
+                    // build stays green. Only a deliberate human Abort still stops
+                    // the run — that path is re-thrown intentionally.
                     try {
                         timeout(time: 2, unit: 'MINUTES') {
-                            def qg = waitForQualityGate()
+                            def qg = waitForQualityGate(abortPipeline: false)
                             if (qg.status != 'OK') {
                                 echo "WARNING: SonarQube Quality Gate status: ${qg.status} (not blocking deploy)"
-                                currentBuild.result = 'UNSTABLE'
+                                unstable("SonarQube Quality Gate: ${qg.status}")
                             } else {
                                 echo 'SonarQube Quality Gate passed.'
                             }
                         }
+                    } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
+                        // Distinguish a timeout (slow/unreachable SonarQube — non-fatal,
+                        // keep the build green and continue) from a human pressing Abort
+                        // (a deliberate stop — respect it and let the build abort).
+                        def userAbort = e.causes.any {
+                            it instanceof jenkins.model.CauseOfInterruption.UserInterruption
+                        }
+                        if (userAbort) {
+                            throw e
+                        }
+                        echo "WARNING: Quality Gate timed out waiting on SonarQube — continuing (build stays green)."
                     } catch (err) {
-                        echo "WARNING: Quality Gate wait failed or timed out: ${err.message} (not blocking deploy)"
-                        currentBuild.result = 'UNSTABLE'
+                        echo "WARNING: Quality Gate check failed: ${err.message} (not blocking deploy)"
                     }
                 }
             }
