@@ -316,23 +316,14 @@ pipeline {
             }
             steps {
                 script {
-                    // Report the gate result but never block the deploy on a slow
-                    // or unavailable SonarQube server. A bad gate / timeout marks
-                    // the build UNSTABLE; the pipeline continues.
-                    try {
-                        timeout(time: 2, unit: 'MINUTES') {
-                            def qg = waitForQualityGate()
-                            if (qg.status != 'OK') {
-                                echo "WARNING: SonarQube Quality Gate status: ${qg.status} (not blocking deploy)"
-                                currentBuild.result = 'UNSTABLE'
-                            } else {
-                                echo 'SonarQube Quality Gate passed.'
-                            }
-                        }
-                    } catch (err) {
-                        echo "WARNING: Quality Gate wait failed or timed out: ${err.message} (not blocking deploy)"
-                        currentBuild.result = 'UNSTABLE'
-                    }
+                    // Fire-and-forget: the SonarQube analysis was already uploaded in
+                    // the previous stage and the Quality Gate is evaluated server-side.
+                    // We deliberately do NOT call waitForQualityGate()/timeout() here —
+                    // blocking on a slow server only forced manual aborts and printed
+                    // "Cancelling nested steps due to timeout". The pipeline never waits
+                    // and is never cancelled by the gate; review results on the dashboard.
+                    echo 'SonarQube Quality Gate runs asynchronously on the server — not blocking the pipeline.'
+                    echo 'Results: https://sonar-qube.amalitech-dev.net/dashboard?id=Amali-Tech_achievement-utilization-tracking-frontend_863e5093-b6ca-4a21-93a4-6b8cc3e24092'
                 }
             }
         }
