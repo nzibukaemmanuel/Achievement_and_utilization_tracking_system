@@ -147,6 +147,7 @@ export type SubmitProjectMetricScoresVars = {
 };
 
 export type PiObjectiveInput = {
+  objective: string;
   businessValue: number;
   achievementScore: number;
 };
@@ -162,6 +163,7 @@ export type SubmitProjectPiObjectiveScoresVars = {
 export type SubmitProjectPiObjectiveScoresResponse = {
   submitProjectPiObjectiveScores: Array<{
     id: string;
+    objective: string;
     businessValue: number;
     achievementScore: number;
     project: { id: string; name: string };
@@ -200,6 +202,7 @@ export type FinalizeAllProjectScoresVars = {
 
 export type ProjectPiObjective = {
   id: string;
+  objective: string;
   businessValue: number;
   achievementScore: number;
   project: { id: string; name: string };
@@ -254,4 +257,70 @@ export type GetProjectScoresWithTargetAchievementResponse = {
 
 export type GetProjectScoresWithTargetAchievementVars = {
   piPeriodId: string;
+};
+
+export type FileUploadMetadataInput = {
+  fileName: string;
+};
+
+export type DuplicateFileUploadError = {
+  code: 'DUPLICATE_FILE_UPLOAD';
+  uploadedAt: string;
+  uploadedBy: string;
+  recordCount: number;
+};
+
+export type BatchImportRecord = {
+  id: string;
+  fileName: string;
+  importType: 'METRIC_SCORES' | 'PI_OBJECTIVES';
+  recordCount: number;
+  uploadedAt: string;
+  uploadedBy: { email: string; firstName: string; lastName: string };
+};
+
+export type SubmitBatchProjectMetricScoresResponse = {
+  submitBatchProjectMetricScores: Array<{
+    id: string;
+    achievedScore: number;
+    submittedAt: string;
+    metric: { id: string; name: string };
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+    batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
+  }>;
+};
+
+export type SubmitBatchProjectMetricScoresVars = {
+  periodId: string;
+  inputs: Array<{
+    projectId: string;
+    scores: ProjectMetricScoreInput[];
+  }>;
+  fileUploadMetadata?: FileUploadMetadataInput;
+  force?: boolean;
+};
+
+export type SubmitBatchProjectPiObjectiveScoresResponse = {
+  submitBatchProjectPiObjectiveScores: Array<{
+    id: string;
+    objective: string;
+    businessValue: number;
+    achievementScore: number;
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+    createdAt: string;
+    updatedAt: string;
+    batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
+  }>;
+};
+
+export type SubmitBatchProjectPiObjectiveScoresVars = {
+  inputs: Array<{
+    projectId: string;
+    piPeriodId: string;
+    objectives: PiObjectiveInput[];
+  }>;
+  fileUploadMetadata?: FileUploadMetadataInput;
+  force?: boolean;
 };

@@ -20,6 +20,10 @@ import {
   FinalizeProjectScoresVars,
   FinalizeAllProjectScoresResponse,
   FinalizeAllProjectScoresVars,
+  SubmitBatchProjectMetricScoresResponse,
+  SubmitBatchProjectMetricScoresVars,
+  SubmitBatchProjectPiObjectiveScoresResponse,
+  SubmitBatchProjectPiObjectiveScoresVars,
 } from '@core/types/pi.types';
 
 export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
@@ -85,6 +89,7 @@ export const SUBMIT_PROJECT_PI_OBJECTIVE_SCORES = gql<
   mutation SubmitProjectPiObjectiveScores($input: SubmitProjectPiObjectivesInput!) {
     submitProjectPiObjectiveScores(input: $input) {
       id
+      objective
       businessValue
       achievementScore
       project {
@@ -170,6 +175,81 @@ export const SUBMIT_PROJECT_METRIC_SCORES = gql<
       }
       piPeriod {
         id
+      }
+    }
+  }
+`;
+
+export const SUBMIT_BATCH_PROJECT_METRIC_SCORES = gql<
+  SubmitBatchProjectMetricScoresResponse,
+  SubmitBatchProjectMetricScoresVars
+>`
+  mutation SubmitBatchProjectMetricScores(
+    $periodId: ID!
+    $inputs: [SubmitProjectScoresInput!]!
+    $fileUploadMetadata: FileUploadMetadataInput
+    $force: Boolean
+  ) {
+    submitBatchProjectMetricScores(
+      periodId: $periodId
+      inputs: $inputs
+      fileUploadMetadata: $fileUploadMetadata
+      force: $force
+    ) {
+      id
+      achievedScore
+      submittedAt
+      metric {
+        id
+        name
+      }
+      project {
+        id
+        name
+      }
+      piPeriod {
+        id
+      }
+      batchImportRecord {
+        id
+        fileName
+        uploadedAt
+      }
+    }
+  }
+`;
+
+export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
+  SubmitBatchProjectPiObjectiveScoresResponse,
+  SubmitBatchProjectPiObjectiveScoresVars
+>`
+  mutation SubmitBatchProjectPiObjectiveScores(
+    $inputs: [SubmitProjectPiObjectivesInput!]!
+    $fileUploadMetadata: FileUploadMetadataInput
+    $force: Boolean
+  ) {
+    submitBatchProjectPiObjectiveScores(
+      inputs: $inputs
+      fileUploadMetadata: $fileUploadMetadata
+      force: $force
+    ) {
+      id
+      objective
+      businessValue
+      achievementScore
+      project {
+        id
+        name
+      }
+      piPeriod {
+        id
+      }
+      createdAt
+      updatedAt
+      batchImportRecord {
+        id
+        fileName
+        uploadedAt
       }
     }
   }

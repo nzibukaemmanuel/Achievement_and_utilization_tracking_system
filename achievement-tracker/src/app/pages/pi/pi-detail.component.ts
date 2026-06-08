@@ -6,6 +6,7 @@ import {
   OnInit,
   computed,
   inject,
+  signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
@@ -21,7 +22,8 @@ import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
-import { UploadProjectScoresModalComponent } from '@pages/pi/upload-project-scores-modal/upload-project-scores-modal.component';
+import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
+import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -42,7 +44,8 @@ import { Metric } from '@core/types/pi.types';
     IconComponent,
     TableComponent,
     DropdownMenuComponent,
-    UploadProjectScoresModalComponent,
+    UploadScoresPreviewModalComponent,
+    ModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
     HasRoleDirective,
@@ -118,6 +121,7 @@ export class PiDetailComponent implements OnInit {
     const onScroll = (event: Event): void => {
       const target = event.target as HTMLElement | null;
       if (target?.closest?.('[data-add-project-dropdown]')) return;
+      if (target?.closest?.('[data-upload-dropdown]')) return;
       this.store.closeAllDropdowns();
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
@@ -129,6 +133,7 @@ export class PiDetailComponent implements OnInit {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('[data-manage-columns]')) return;
     if (target?.closest?.('[data-add-project-dropdown]')) return;
+    if (target?.closest?.('[data-upload-dropdown]')) return;
     this.store.closeAllDropdowns();
   }
 
@@ -155,7 +160,25 @@ export class PiDetailComponent implements OnInit {
     this.store.toggleManageColumns();
   }
 
+  protected readonly uploadMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+
   protected readonly frameworkFooterCells = computed(
     () => ['', 'Total weight:' + this.store.totalWeight()] as const,
   );
+
+  protected toggleUploadDropdown(event: Event): void {
+    event.stopPropagation();
+    if (!this.store.uploadDropdownOpen()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.uploadMenuPosition.set({
+        top: rect.bottom + 4,
+        left: rect.right - 256,
+      });
+    }
+    this.store.toggleUploadDropdown();
+  }
 }

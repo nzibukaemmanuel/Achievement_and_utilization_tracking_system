@@ -277,7 +277,7 @@ describe('PiService', () => {
       mockApollo.mutate.mockReturnValue(of({ data: {} }));
       await expect(
         service.submitProjectPiObjectiveScores('p-1', 'pi-1', [
-          { businessValue: 5, achievementScore: 80 },
+          { objective: '', businessValue: 5, achievementScore: 80 },
         ]),
       ).resolves.not.toThrow();
     });

@@ -50,6 +50,8 @@ export type ConfigurationsPageState = {
   currentPage: number;
 };
 
+export type UploadScoresType = 'project-scores' | 'pi-objectives';
+
 export type PiDetailStateExtended = PiDetailState & {
   detailedPi: Pi | null;
   pendingDeleteProjectId: string | null;
@@ -66,6 +68,14 @@ export type PiDetailStateExtended = PiDetailState & {
   openBonusDropdownId: string | null;
   bonusDropdownPos: { top: number; left: number };
   projectOpenMenuId: string | null;
+  uploadDropdownOpen: boolean;
+  uploadScoresType: UploadScoresType | null;
+  uploadFileName: string | null;
+  uploadPreviewColumns: string[];
+  uploadPreviewRows: Record<string, string>[];
+  uploadParseError: string | null;
+  uploadSubmitting: boolean;
+  duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
 };
 
 export type PiObjectiveScoresState = {

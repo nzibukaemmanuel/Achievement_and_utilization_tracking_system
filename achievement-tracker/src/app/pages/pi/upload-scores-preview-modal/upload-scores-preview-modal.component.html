@@ -1,0 +1,75 @@
+<auts-modal
+  [title]="title()"
+  [confirmLabel]="step() === 'preview' ? 'Submit' : 'Continue to Preview'"
+  [confirmIcon]="step() === 'preview' ? '' : 'arrow-right'"
+  [confirmDisabled]="step() === 'upload' || parseError() !== null || isSubmitting()"
+  (confirmed)="confirmed.emit()"
+  (cancelled)="cancelled.emit()"
+>
+  @if (step() === 'upload') {
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        Drag and drop the right files to upload
+      </p>
+
+      <label
+        class="flex h-dropzone cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brandDarkBlue-100 bg-brandGray-50 transition-colors"
+        [class.border-brandDarkBlue]="isDragOver()"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave()"
+        (drop)="onDrop($event)"
+      >
+        <input
+          type="file"
+          accept=".xlsx,.xls,.csv"
+          class="sr-only"
+          (change)="onFileInput($event)"
+        />
+        <auts-icon name="upload" [size]="40" class="text-brandDarkBlue" />
+        <p class="font-inter text-base text-brandDarkBlue">
+          <span class="font-normal">Click to upload or</span>
+          <span class="font-semibold"> drag and drop</span>
+        </p>
+        <p class="font-inter text-xs text-brandDarkBlue">CSV, XLS (MAX. 800×400px)</p>
+      </label>
+    </div>
+  } @else {
+    <div class="flex flex-col gap-3">
+      <div class="flex items-center justify-between">
+        <auts-button
+          variant="text"
+          label="Back"
+          icon="chevron-left"
+          iconPosition="left"
+          [iconSize]="14"
+          (clicked)="back.emit()"
+        />
+        @if (!parseError()) {
+          <span class="font-inter text-xs text-brandDarkBlue-400">
+            {{ previewRows().length }} row{{ previewRows().length !== 1 ? 's' : '' }} parsed
+          </span>
+        }
+      </div>
+
+      @if (parseError()) {
+        <div
+          class="flex items-center gap-2 rounded-lg border border-brandError-200 bg-brandError-50 p-3"
+        >
+          <auts-icon name="info" [size]="16" class="shrink-0 text-brandError-700" />
+          <p class="font-inter text-sm text-brandError-700">{{ parseError() }}</p>
+        </div>
+      } @else if (isSubmitting()) {
+        <div class="flex min-h-40 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else {
+        <auts-table
+          [items]="tableRows()"
+          [columns]="tableColumns()"
+          [scrollable]="true"
+          emptyMessage="No data found in the uploaded file."
+        />
+      }
+    </div>
+  }
+</auts-modal>
