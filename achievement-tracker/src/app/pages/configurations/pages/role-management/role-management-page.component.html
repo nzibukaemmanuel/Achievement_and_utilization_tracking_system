@@ -27,7 +27,7 @@
     </div>
   } @else if (hasData()) {
     <!-- Data Table -->
-    <auts-table [items]="paginatedData()" [columns]="tableColumns()">
+    <auts-table [items]="paginatedData()" [columns]="tableColumns()" [scrollable]="true">
       <auts-pagination
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"

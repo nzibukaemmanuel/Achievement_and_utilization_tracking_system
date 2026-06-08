@@ -368,6 +368,7 @@
 
   --spacing-score-input: 214px;
   --spacing-dropzone: 228px;
+  --spacing-modal-metric: 402px;
 
   /* Clock-IT illustration layer tokens — pixel-perfect Figma coordinates,not 4px multiples */
   --spacing-ci-3-5: 3.5px;
