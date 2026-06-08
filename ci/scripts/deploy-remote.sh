@@ -181,6 +181,16 @@ server {
     # Don't advertise nginx version.
     server_tokens off;
 
+    # ── Security headers ─────────────────────────────────────────────────────
+    # 'always' so they're sent on error responses too. CSP here only sets
+    # frame-ancestors (clickjacking) to avoid breaking the SPA's resource loads;
+    # tighten to a full policy (script-src/style-src/connect-src) once verified.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+
     # Reasonable upload cap for an SPA + JSON API.
     client_max_body_size 10m;
 
@@ -214,6 +224,12 @@ server {
 
     # Don't advertise nginx version.
     server_tokens off;
+
+    # ── Security headers ─────────────────────────────────────────────────────
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 
     # Reasonable upload cap for API requests.
     client_max_body_size 10m;
