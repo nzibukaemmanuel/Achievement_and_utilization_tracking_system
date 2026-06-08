@@ -287,7 +287,7 @@ export type SubmitBatchProjectMetricScoresResponse = {
     metric: { id: string; name: string };
     project: { id: string; name: string };
     piPeriod: { id: string };
-    batchImportRecord: { id: string; fileName: string; uploadedAt: string } | null;
+    batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
   }>;
 };
 
@@ -311,7 +311,7 @@ export type SubmitBatchProjectPiObjectiveScoresResponse = {
     piPeriod: { id: string };
     createdAt: string;
     updatedAt: string;
-    batchImportRecord: { id: string; fileName: string; uploadedAt: string } | null;
+    batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
   }>;
 };
 

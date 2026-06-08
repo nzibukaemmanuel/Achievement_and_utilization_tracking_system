@@ -12,6 +12,49 @@ import type { ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@helpers/date.utils';
 
+function buildProjectScoresInputs(
+  rows: Record<string, string>[],
+  metrics: Array<{ id: string; name: string }>,
+): Array<{ projectId: string; scores: Array<{ metricId: string; achievedScore: number }> }> {
+  return rows
+    .map((row) => ({
+      projectId: row['Project ID'],
+      scores: metrics
+        .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
+        .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
+    }))
+    .filter((input) => input.projectId);
+}
+
+function buildPiObjectivesInputs(
+  rows: Record<string, string>[],
+  piId: string,
+): Array<{
+  projectId: string;
+  piPeriodId: string;
+  objectives: Array<{ objective: string; businessValue: number; achievementScore: number }>;
+}> {
+  const grouped = new Map<
+    string,
+    Array<{ objective: string; businessValue: number; achievementScore: number }>
+  >();
+  for (const row of rows) {
+    const projectId = row['Project ID'];
+    if (!projectId) continue;
+    if (!grouped.has(projectId)) grouped.set(projectId, []);
+    grouped.get(projectId)!.push({
+      objective: row['Objective'] ?? '',
+      businessValue: Number(row['Business Value']) || 0,
+      achievementScore: Number(row['Achievement Score']) || 0,
+    });
+  }
+  return Array.from(grouped.entries()).map(([projectId, objectives]) => ({
+    projectId,
+    piPeriodId: piId,
+    objectives,
+  }));
+}
+
 export const PiDetailStore = signalStore(
   withState<PiDetailStateExtended>({
     piId: null,
@@ -546,14 +589,7 @@ export const PiDetailStore = signalStore(
         try {
           if (type === 'project-scores') {
             const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
-            const inputs = rows
-              .map((row) => ({
-                projectId: row['Project ID'],
-                scores: metrics
-                  .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
-                  .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
-              }))
-              .filter((input) => input.projectId);
+            const inputs = buildProjectScoresInputs(rows, metrics);
             await piService.submitBatchProjectMetricScores(
               piId,
               inputs,
@@ -562,25 +598,7 @@ export const PiDetailStore = signalStore(
             );
             toast.success('Project scores submitted successfully.');
           } else {
-            const grouped = new Map<
-              string,
-              Array<{ objective: string; businessValue: number; achievementScore: number }>
-            >();
-            for (const row of rows) {
-              const projectId = row['Project ID'];
-              if (!projectId) continue;
-              if (!grouped.has(projectId)) grouped.set(projectId, []);
-              grouped.get(projectId)!.push({
-                objective: row['Objective'] ?? '',
-                businessValue: Number(row['Business Value']) || 0,
-                achievementScore: Number(row['Achievement Score']) || 0,
-              });
-            }
-            const inputs = Array.from(grouped.entries()).map(([projectId, objectives]) => ({
-              projectId,
-              piPeriodId: piId,
-              objectives,
-            }));
+            const inputs = buildPiObjectivesInputs(rows, piId);
             await piService.submitBatchProjectPiObjectiveScores(
               inputs,
               fileUploadMetadata,

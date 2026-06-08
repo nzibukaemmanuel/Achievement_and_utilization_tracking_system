@@ -20,16 +20,16 @@ describe('pi.data', () => {
       expect(PI_STATUS_LABELS['FINALIZED']).toBe('Finalized');
     });
 
-    it('has exactly 4 entries', () => {
-      expect(Object.keys(PI_STATUS_LABELS)).toHaveLength(4);
+    it('has exactly 5 entries', () => {
+      expect(Object.keys(PI_STATUS_LABELS)).toHaveLength(5);
     });
   });
 
   // ── STATUS_OPTIONS ────────────────────────────────────────────────────────────
 
   describe('STATUS_OPTIONS', () => {
-    it('has 5 options (All + 4 statuses)', () => {
-      expect(STATUS_OPTIONS).toHaveLength(5);
+    it('has 6 options (All + 5 statuses)', () => {
+      expect(STATUS_OPTIONS).toHaveLength(6);
     });
 
     it('first option is the "All" catch-all with empty value', () => {

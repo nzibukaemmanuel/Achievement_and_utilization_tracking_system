@@ -4,11 +4,22 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { TableComponent } from '@shared/ui-kit/table/table.component';
+import type { TableColumn } from '@core/types/table.types';
 import type { UploadScoresType } from '@core/types/store.types';
+
+type PreviewRow = Record<string, string> & { id: string };
 
 @Component({
   selector: 'auts-upload-scores-preview-modal',
-  imports: [CommonModule, IconComponent, ModalComponent, SpinnerComponent, ButtonComponent],
+  imports: [
+    CommonModule,
+    IconComponent,
+    ModalComponent,
+    SpinnerComponent,
+    ButtonComponent,
+    TableComponent,
+  ],
   templateUrl: './upload-scores-preview-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -26,12 +37,23 @@ export class UploadScoresPreviewModalComponent {
 
   protected readonly isDragOver = signal(false);
 
+  protected readonly tableRows = computed((): PreviewRow[] =>
+    this.previewRows().map((row, i) => ({ ...row, id: String(i) })),
+  );
+
+  protected readonly tableColumns = computed((): TableColumn<PreviewRow>[] =>
+    this.previewColumns().map((col) => ({
+      header: col,
+      cell: (row) => row[col] ?? '—',
+    })),
+  );
+
   protected readonly step = computed<'upload' | 'preview'>(() =>
     this.previewRows().length > 0 || this.parseError() !== null ? 'preview' : 'upload',
   );
 
   protected readonly title = computed(() =>
-    this.type() === 'project-scores' ? 'Upload Project Scores' : 'Upload PI Objectives Scores',
+    this.type() === 'project-scores' ? 'Project Scores' : 'PI Objective scores',
   );
 
   protected onDragOver(event: DragEvent): void {

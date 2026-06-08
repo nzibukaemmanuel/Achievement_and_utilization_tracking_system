@@ -13,13 +13,23 @@
       {{ store.pi()?.code }}-Projects
     </h1>
     <div class="flex items-center gap-2">
-      <!-- Scores dropdown -->
+      <auts-button
+        *autsHasRole="adminAndDc"
+        label="Add Project"
+        icon="plus"
+        variant="outline"
+        iconPosition="left"
+        [iconSize]="14"
+        (clicked)="store.openAddProjectModal()"
+      />
+
+      <!-- Submit Scores dropdown -->
       <div *autsHasRole="deliveryCoachOnly" class="relative" data-upload-dropdown>
         <auts-button
-          label="Scores"
+          label="Submit Scores"
           icon="chevron-down"
           iconPosition="right"
-          variant="outline"
+          variant="filled"
           [iconSize]="14"
           [disabled]="store.projects().length === 0"
           (click)="toggleUploadDropdown($event)"
@@ -27,54 +37,42 @@
         />
         @if (store.uploadDropdownOpen()) {
           <div
-            class="absolute right-0 top-full z-50 mt-1 w-64 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+            class="fixed z-50 w-64 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+            [style.top.px]="uploadMenuPosition().top"
+            [style.left.px]="uploadMenuPosition().left"
           >
-            <button
-              type="button"
-              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
-              (click)="store.downloadProjectScoresTemplate()"
-            >
-              <auts-icon name="download" [size]="14" class="shrink-0" />
-              Download Project Scores Template
-            </button>
-            <button
-              type="button"
-              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
-              (click)="store.downloadPiObjectivesTemplate()"
-            >
-              <auts-icon name="download" [size]="14" class="shrink-0" />
-              Download PI Objectives Template
-            </button>
+            <auts-button
+              variant="menu-item"
+              label="Upload PI Objective scores"
+              icon="upload"
+              [iconSize]="14"
+              (clicked)="store.openUploadScores('pi-objectives')"
+            />
+            <auts-button
+              variant="menu-item"
+              label="Download PI Objective scores"
+              icon="download"
+              [iconSize]="14"
+              (clicked)="store.downloadPiObjectivesTemplate()"
+            />
             <div class="border-t border-brandDarkBlue-50"></div>
-            <button
-              type="button"
-              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
-              (click)="store.openUploadScores('project-scores')"
-            >
-              <auts-icon name="upload" [size]="14" class="shrink-0" />
-              Upload Project Scores
-            </button>
-            <button
-              type="button"
-              class="flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200"
-              (click)="store.openUploadScores('pi-objectives')"
-            >
-              <auts-icon name="upload" [size]="14" class="shrink-0" />
-              Upload PI Objectives Scores
-            </button>
+            <auts-button
+              variant="menu-item"
+              label="Upload project scores"
+              icon="upload"
+              [iconSize]="14"
+              (clicked)="store.openUploadScores('project-scores')"
+            />
+            <auts-button
+              variant="menu-item"
+              label="Download project scores"
+              icon="download"
+              [iconSize]="14"
+              (clicked)="store.downloadProjectScoresTemplate()"
+            />
           </div>
         }
       </div>
-
-      <auts-button
-        *autsHasRole="adminAndDc"
-        label="Add Project"
-        icon="plus"
-        variant="filled"
-        iconPosition="left"
-        [iconSize]="14"
-        (clicked)="store.openAddProjectModal()"
-      />
     </div>
   </div>
 
@@ -401,16 +399,16 @@
       <div class="flex flex-col gap-2" data-dropdown data-add-project-dropdown>
         <span class="font-inter text-sm font-medium text-brandDarkBlue">Select Project</span>
 
-        <button
-          type="button"
-          class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3"
+        <auts-button
+          variant="select-trigger"
           (click)="toggleAddProjectDropdown($event)"
+          (keydown.enter)="toggleAddProjectDropdown($event)"
         >
           <span class="font-inter text-sm text-brandDarkBlue-400">{{
             store.addProjectTriggerLabel()
           }}</span>
           <auts-icon name="chevron-down" [size]="16" class="text-brandDarkBlue" />
-        </button>
+        </auts-button>
 
         @if (store.addProjectDropdownOpen()) {
           <div

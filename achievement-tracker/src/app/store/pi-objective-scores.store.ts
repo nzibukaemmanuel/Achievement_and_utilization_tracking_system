@@ -145,8 +145,8 @@ export const PiObjectiveScoresStore = signalStore(
           const achievementScore = Number(row.objectiveScore.replace('%', ''));
           return {
             objective: row.objective,
-            businessValue: isNaN(businessValue) ? 0 : businessValue,
-            achievementScore: isNaN(achievementScore) ? 0 : achievementScore,
+            businessValue: Number.isNaN(businessValue) ? 0 : businessValue,
+            achievementScore: Number.isNaN(achievementScore) ? 0 : achievementScore,
           };
         });
 
