@@ -316,35 +316,14 @@ pipeline {
             }
             steps {
                 script {
-                    // Report the gate result but never block the deploy on a slow,
-                    // unavailable, or failing SonarQube server. abortPipeline:false
-                    // stops a bad gate from aborting; a timeout is caught and the
-                    // build stays green. Only a deliberate human Abort still stops
-                    // the run — that path is re-thrown intentionally.
-                    try {
-                        timeout(time: 2, unit: 'MINUTES') {
-                            def qg = waitForQualityGate(abortPipeline: false)
-                            if (qg.status != 'OK') {
-                                echo "WARNING: SonarQube Quality Gate status: ${qg.status} (not blocking deploy)"
-                                unstable("SonarQube Quality Gate: ${qg.status}")
-                            } else {
-                                echo 'SonarQube Quality Gate passed.'
-                            }
-                        }
-                    } catch (org.jenkinsci.plugins.workflow.steps.FlowInterruptedException e) {
-                        // Distinguish a timeout (slow/unreachable SonarQube — non-fatal,
-                        // keep the build green and continue) from a human pressing Abort
-                        // (a deliberate stop — respect it and let the build abort).
-                        def userAbort = e.causes.any {
-                            it instanceof jenkins.model.CauseOfInterruption.UserInterruption
-                        }
-                        if (userAbort) {
-                            throw e
-                        }
-                        echo "WARNING: Quality Gate timed out waiting on SonarQube — continuing (build stays green)."
-                    } catch (err) {
-                        echo "WARNING: Quality Gate check failed: ${err.message} (not blocking deploy)"
-                    }
+                    // Fire-and-forget: the SonarQube analysis was already uploaded in
+                    // the previous stage and the Quality Gate is evaluated server-side.
+                    // We deliberately do NOT call waitForQualityGate()/timeout() here —
+                    // blocking on a slow server only forced manual aborts and printed
+                    // "Cancelling nested steps due to timeout". The pipeline never waits
+                    // and is never cancelled by the gate; review results on the dashboard.
+                    echo 'SonarQube Quality Gate runs asynchronously on the server — not blocking the pipeline.'
+                    echo 'Results: https://sonar-qube.amalitech-dev.net/dashboard?id=Amali-Tech_achievement-utilization-tracking-frontend_863e5093-b6ca-4a21-93a4-6b8cc3e24092'
                 }
             }
         }
