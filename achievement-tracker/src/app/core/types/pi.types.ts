@@ -3,7 +3,7 @@ import { GqlPage, PageInput } from './gql-page.types';
 export type Metric = { id: string; name: string; weight: number };
 export type ProjectScoreMetric = { id: string; name: string };
 
-export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPLETED' | 'FINALIZED';
+export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPUTING' | 'FINALIZED';
 export type ProjectScoresInput = {
   stakeholderSatisfaction: number;
   operationalStability: number;

@@ -18,10 +18,8 @@ describe('UserService', () => {
     });
 
     service = TestBed.inject(UserService);
-    // Allow constructor's firstValueFrom promise chain to flush
-    await Promise.resolve();
-    await Promise.resolve();
-    await Promise.resolve();
+    service.initialize();
+    await service.userLoaded;
   };
 
   afterEach(() => {
@@ -64,7 +62,7 @@ describe('UserService', () => {
     expect(service.role).toBe(service.role);
   });
 
-  it('calls apollo.query exactly once on construction', async () => {
+  it('calls apollo.query exactly once on initialize', async () => {
     await createService({ data: null });
     expect(mockApollo.query).toHaveBeenCalledTimes(1);
   });

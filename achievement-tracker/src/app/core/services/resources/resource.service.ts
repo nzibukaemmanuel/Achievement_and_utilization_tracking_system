@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Employee, EmployeePosition } from '@core/types/employee.types';
 import type { ClockItEntry } from '@core/types/clock-it.types';
+import { toInitials } from '@helpers/string.utils';
 import {
   GET_EMPLOYEES,
   GET_ASSIGNMENTS,
@@ -153,7 +154,7 @@ export class ResourceService {
           return {
             id: e.id,
             name: e.fullName,
-            initials: this.toInitials(e.fullName),
+            initials: toInitials(e.fullName),
             position: (e.seniorityLevel ?? '') as EmployeePosition,
             isBillable,
             projectAssignments: assignments,
@@ -186,7 +187,7 @@ export class ResourceService {
         result.data.clockitEntries.content.map((e: GqlClockItEntry) => ({
           id: e.id,
           employeeName: e.employee.fullName,
-          employeeInitials: this.toInitials(e.employee.fullName),
+          employeeInitials: toInitials(e.employee.fullName),
           projectName: e.project.name,
           period: `${MONTH_NAMES[e.periodMonth - 1]}-${e.periodYear}`,
         })),
@@ -266,11 +267,5 @@ export class ResourceService {
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
-  }
-
-  private toInitials(fullName: string): string {
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return parts[0].substring(0, 2).toUpperCase();
   }
 }

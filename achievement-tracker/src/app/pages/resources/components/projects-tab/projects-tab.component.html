@@ -9,7 +9,7 @@
       [attr.aria-label]="'Set bonus eligibility for ' + project.name"
       [attr.title]="'Set bonus eligibility for ' + project.name"
       [attr.aria-expanded]="svc.openMenuProjectId() === project.id"
-      (click)="$event.stopPropagation(); svc.toggleBonusMenu(project.id)"
+      (click)="onBonusMenuToggle(project.id, $event)"
       class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue-400 transition-colors hover:bg-brandBase-200"
     >
       <img
@@ -23,7 +23,12 @@
     @if (svc.openMenuProjectId() === project.id) {
       <div
         role="menu"
-        class="absolute right-0 top-full z-10 mt-1 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
+        class="fixed z-50 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
+        [style.top]="bonusMenuPosition().top !== null ? bonusMenuPosition().top + 'px' : 'auto'"
+        [style.bottom]="
+          bonusMenuPosition().bottom !== null ? bonusMenuPosition().bottom + 'px' : 'auto'
+        "
+        [style.left.px]="bonusMenuPosition().left"
       >
         <div class="px-4 py-3">
           <p class="font-inter text-sm font-semibold text-brandDarkBlue">Set Bonus Eligibility</p>

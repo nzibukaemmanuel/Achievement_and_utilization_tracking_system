@@ -5,7 +5,7 @@
       <ng-content select="[tableHeaderAction]" />
     </div>
   }
-  <div [class]="scrollable() ? 'overflow-x-auto' : ''">
+  <div class="overflow-x-auto">
     <table [class]="scrollable() ? 'w-full border-collapse' : 'w-full table-fixed border-collapse'">
       <colgroup>
         @for (col of columns(); track col.header) {
@@ -65,12 +65,16 @@
         @for (item of items(); track trackById($index, item)) {
           <tr
             class="h-20 border-t border-brandDarkBlue-50"
-            [class]="clickable() ? 'cursor-pointer transition-colors hover:bg-brandGray-50' : ''"
+            [class]="
+              clickable() || expandRowTemplate()
+                ? 'cursor-pointer transition-colors hover:bg-brandGray-50'
+                : ''
+            "
             [class.bg-brandGray-50]="rowHighlightId() !== null && rowHighlightId() === item.id"
-            [attr.tabindex]="clickable() ? 0 : null"
+            [attr.tabindex]="clickable() || expandRowTemplate() ? 0 : null"
             (click)="onRowClick(item)"
-            (keydown.enter)="clickable() && onRowClick(item)"
-            (keydown.space)="clickable() && onRowClick(item)"
+            (keydown.enter)="(clickable() || expandRowTemplate()) && onRowClick(item)"
+            (keydown.space)="(clickable() || expandRowTemplate()) && onRowClick(item)"
           >
             @for (col of columns(); track col.header) {
               <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
@@ -153,7 +157,7 @@
                     <div
                       role="menu"
                       data-dropdown
-                      class="fixed z-50 w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
+                      class="fixed z-50 w-max min-w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
                       [style.top]="menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'"
                       [style.bottom]="
                         menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
@@ -166,7 +170,7 @@
                           role="menuitem"
                           [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
                           (click)="action.handler(item); menuClose.emit()"
-                          class="flex w-full items-center px-4 py-2 font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                          class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
                         >
                           {{ action.label }}
                         </button>
@@ -177,6 +181,16 @@
               </td>
             }
           </tr>
+          @if (expandRowTemplate() && expandedRowId() === item.id) {
+            <tr class="border-t border-brandDarkBlue-50">
+              <td [attr.colspan]="totalColumnCount()" class="p-0">
+                <ng-container
+                  [ngTemplateOutlet]="expandRowTemplate()!"
+                  [ngTemplateOutletContext]="{ $implicit: item }"
+                />
+              </td>
+            </tr>
+          }
         }
         @if (items().length === 0 && emptyMessage()) {
           <tr class="h-20 border-t border-brandDarkBlue-50">

@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   HostListener,
   TemplateRef,
   computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
@@ -36,13 +38,42 @@ export class ProjectsTabComponent {
   protected readonly bonusEligibilityOptions = BONUS_ELIGIBILITY_OPTIONS;
   protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS;
 
+  protected readonly bonusMenuPosition = signal<{
+    top: number | null;
+    bottom: number | null;
+    left: number;
+  }>({ top: 0, bottom: null, left: 0 });
+
   private readonly bonusCell = viewChild.required<TemplateRef<{ $implicit: Project }>>('bonusCell');
+  private readonly destroyRef = inject(DestroyRef);
+
+  constructor() {
+    const onScroll = (): void => {
+      if (this.svc.openMenuProjectId() !== null) this.svc.openMenuProjectId.set(null);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
 
   protected readonly columns = computed((): TableColumn<Project>[] => [
     { kind: 'text', header: 'Project', cell: (p) => p.name },
     { kind: 'text', header: 'Project Type', cell: (p) => p.type },
     { kind: 'template', header: 'Bonus Eligible', templateRef: this.bonusCell() },
   ]);
+
+  protected onBonusMenuToggle(projectId: string, event: MouseEvent): void {
+    event.stopPropagation();
+    const btn = event.currentTarget as HTMLElement;
+    const rect = btn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < 160;
+    this.bonusMenuPosition.set({
+      top: openUp ? null : rect.bottom + 4,
+      bottom: openUp ? window.innerHeight - rect.top + 4 : null,
+      left: rect.right - 224,
+    });
+    this.svc.toggleBonusMenu(projectId);
+  }
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {

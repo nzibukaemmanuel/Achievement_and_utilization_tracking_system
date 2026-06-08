@@ -7,7 +7,7 @@ import { unprotected } from '@ngrx/signals/testing';
 import { vi } from 'vitest';
 import { ConfigurationsPageComponent } from './configurations-page.component';
 import { GlobalMetricsFilterComponent } from '@pages/configurations/components/global-metrics-filter/global-metrics-filter.component';
-import { FilterInternals } from '@pages/configurations/types/configurations-page.test-types';
+import { FilterInternals } from '@core/types/configurations-page.test-types';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { UserService } from '@core/services/user/user.service';
 import type { ScoringFramework } from '@core/types/configuration.types';

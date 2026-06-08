@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Employee, EmployeePosition } from '@core/types/employee.types';
 import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
+import { toInitials } from '@helpers/string.utils';
 import type {
   GetEmployeesResponse,
   GetAssignmentsResponse,
@@ -95,7 +96,7 @@ export class EmployeesService {
           return {
             id: e.id,
             name: e.fullName,
-            initials: this.toInitials(e.fullName),
+            initials: toInitials(e.fullName),
             position: (e.seniorityLevel ?? '') as EmployeePosition,
             isBillable,
             projectAssignments: assignments,
@@ -136,11 +137,5 @@ export class EmployeesService {
 
   public getPageButtonClasses(pageNumber: number): string {
     return getPageButtonClasses(this.pagination.currentPage(), pageNumber);
-  }
-
-  private toInitials(fullName: string): string {
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return parts[0].substring(0, 2).toUpperCase();
   }
 }
