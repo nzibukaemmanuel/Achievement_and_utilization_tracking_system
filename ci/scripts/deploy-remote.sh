@@ -60,6 +60,32 @@ fi
 systemctl enable --now nginx
 systemctl enable --now crond
 
+# ── Shared catch-all (one default_server across ALL envs on this host) ───────
+# Each env writes its own auts-frontend-<env>.conf, but nginx allows only ONE
+# default_server per listen port. Keep it in a single env-independent file so a
+# second env's deploy doesn't trip "duplicate default server" in `nginx -t`.
+#
+# A pre-refactor monolithic conf on a shared host may already own a
+# default_server (e.g. a dev deploy still on the old script). nginx allows only
+# one per port, so only install our shared catch-all when nothing else provides
+# one — and remove a stale copy if a legacy conf does. This keeps a second env's
+# deploy from tripping "duplicate default server", without touching the other
+# env's config. Self-heals once every env is on this script.
+if grep -rqs 'default_server' /etc/nginx/conf.d/ --include='*.conf' --exclude='00-default.conf'; then
+  echo "An existing conf already owns default_server — skipping shared catch-all."
+  rm -f /etc/nginx/conf.d/00-default.conf
+else
+  cat > /etc/nginx/conf.d/00-default.conf <<'NGINX_DEFAULT'
+server {
+    listen 80 default_server;
+    listen 443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+    return 444;
+}
+NGINX_DEFAULT
+fi
+
 # ── Phase 1: write minimal HTTP-only host config so certbot can challenge ────
 # We must have an nginx server listening on :80 for $SERVER_NAME and $BACKEND_SERVER_NAME
 # that serves the ACME webroot before we can issue (or renew) the cert.
