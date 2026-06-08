@@ -5,6 +5,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import type { ClockItEntry } from '@core/types/clock-it.types';
 import { ClockItFilters } from '@core/types/resource.types';
 import { GET_CLOCK_IT_ENTRIES, GET_PI_PERIODS } from '@graphql/queries/resource.queries';
+import { toInitials } from '@helpers/string.utils';
 import { SYNC_CLOCK_IT_ENTRIES } from '@graphql/mutations/resource.mutations';
 import type { GetClockItEntriesResponse, SyncClockItEntriesVars } from '@core/types/resource.types';
 import type { FilterOption } from '@core/types/filter-option.types';
@@ -73,7 +74,7 @@ export class ClockItService {
         result.data.clockitEntries.content.map((e) => ({
           id: e.id,
           employeeName: e.employee.fullName,
-          employeeInitials: this.toInitials(e.employee.fullName),
+          employeeInitials: toInitials(e.employee.fullName),
           projectName: e.project.name,
           period: `${MONTH_NAMES[e.periodMonth - 1]}-${e.periodYear}`,
         })),
@@ -152,11 +153,5 @@ export class ClockItService {
     );
     const active = result.data?.piPeriods?.content?.find((p) => p.status === 'ACTIVE');
     return active?.id ?? null;
-  }
-
-  private toInitials(fullName: string): string {
-    const parts = fullName.trim().split(/\s+/);
-    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    return parts[0].substring(0, 2).toUpperCase();
   }
 }

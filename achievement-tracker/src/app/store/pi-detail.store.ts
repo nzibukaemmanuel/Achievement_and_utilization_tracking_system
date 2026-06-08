@@ -10,7 +10,7 @@ import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core
 import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
-import { shortMonth } from '@core/data/date.data';
+import { shortMonth } from '@helpers/date.utils';
 
 function validatePiObjectiveRow(row: Record<string, string>): string[] {
   const messages: string[] = [];

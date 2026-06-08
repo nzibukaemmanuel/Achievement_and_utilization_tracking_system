@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { Injector, inject } from '@angular/core';
 import {
   ApolloLink,
   CombinedGraphQLErrors,
@@ -8,15 +8,19 @@ import {
 } from '@apollo/client';
 import { ErrorLink } from '@apollo/client/link/error';
 import { HttpLink } from 'apollo-angular/http';
+import { Router } from '@angular/router';
 import { ToastService } from '@core/services/toast/toast.service';
+import { UserService } from '@core/services/user/user.service';
 import { environment } from '@environments/environment';
 import { AuthService } from '@core/services/auth/auth.service';
 import { GraphQLErrorClassification } from '@core/types/graphql.types';
+import { hasRole } from '@helpers/permissions';
 
 export const apolloClient = () => {
   const httpLink = inject(HttpLink);
   const toastService = inject(ToastService);
   const authService = inject(AuthService);
+  const injector = inject(Injector);
 
   const authLink = new ApolloLink((operation, forward) => {
     const token = authService.token;
@@ -43,6 +47,25 @@ export const apolloClient = () => {
             break;
           case 'FORBIDDEN':
             toastService.error('You do not have permission to perform this action.');
+            injector
+              .get(UserService)
+              .reload()
+              .then(() => {
+                const userService = injector.get(UserService);
+                const router = injector.get(Router);
+                let snapshot = router.routerState.snapshot.root;
+                while (snapshot) {
+                  const allowedRoles = snapshot.data?.['allowedRoles'] as
+                    | readonly string[]
+                    | undefined;
+                  if (allowedRoles && !hasRole(userService.role(), allowedRoles)) {
+                    router.navigate(['/dashboard']);
+                    return;
+                  }
+                  if (!snapshot.firstChild) break;
+                  snapshot = snapshot.firstChild;
+                }
+              });
             break;
           case 'NOT_FOUND':
             toastService.error(message);

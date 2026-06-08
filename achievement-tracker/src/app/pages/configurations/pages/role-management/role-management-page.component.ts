@@ -168,7 +168,9 @@ export class RoleManagementPageComponent implements OnInit {
     this.roleManagementActions.close();
   }
 
-  protected onConfirmAddUser(): void {
+  protected async onConfirmAddUser(email: string): Promise<void> {
+    const role = this.roleAssignmentSelectedRole() as UserRole;
+    await this.store.addUser(email, role);
     this.onCloseAddUserModal();
   }
 }

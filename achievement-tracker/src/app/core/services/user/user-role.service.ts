@@ -4,6 +4,8 @@ import { firstValueFrom } from 'rxjs';
 import type {
   GqlUser,
   UserRole,
+  CreateUserResponse,
+  CreateUserVars,
   GetUsersResponse,
   GetUsersVars,
   UpdateUserRoleResponse,
@@ -12,11 +14,22 @@ import type {
   RemoveUserRoleVars,
 } from '@core/types/user.types';
 import { GET_USERS } from '@graphql/queries/user.query';
-import { UPDATE_USER_ROLE, REMOVE_USER_ROLE } from '@graphql/mutations/user.mutations';
+import { CREATE_USER, UPDATE_USER_ROLE, REMOVE_USER_ROLE } from '@graphql/mutations/user.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class UserRoleService {
   private readonly apollo = inject(Apollo);
+
+  public async createUser(email: string, role: UserRole): Promise<GqlUser> {
+    const { data } = await firstValueFrom(
+      this.apollo.mutate<CreateUserResponse, CreateUserVars>({
+        mutation: CREATE_USER,
+        variables: { email, role },
+      }),
+    );
+    if (!data?.createUser) throw new Error('Failed to create user.');
+    return data.createUser;
+  }
 
   public async getUsers(): Promise<GqlUser[]> {
     const { data } = await firstValueFrom(

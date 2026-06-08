@@ -12,8 +12,8 @@ describe('pi.data', () => {
       expect(PI_STATUS_LABELS['UPCOMING']).toBe('Upcoming');
     });
 
-    it('maps COMPLETED to Completed', () => {
-      expect(PI_STATUS_LABELS['COMPLETED']).toBe('Completed');
+    it('maps COMPUTING to Computing', () => {
+      expect(PI_STATUS_LABELS['COMPUTING']).toBe('Computing');
     });
 
     it('maps FINALIZED to Finalized', () => {
@@ -44,8 +44,8 @@ describe('pi.data', () => {
       expect(STATUS_OPTIONS).toContainEqual({ value: 'UPCOMING', label: 'Upcoming' });
     });
 
-    it('contains a Completed option', () => {
-      expect(STATUS_OPTIONS).toContainEqual({ value: 'COMPLETED', label: 'Completed' });
+    it('contains a Computing option', () => {
+      expect(STATUS_OPTIONS).toContainEqual({ value: 'COMPUTING', label: 'Computing' });
     });
 
     it('contains a Finalized option', () => {
