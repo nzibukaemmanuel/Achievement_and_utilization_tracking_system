@@ -37,8 +37,8 @@ describe('PiDetailComponent', () => {
     unassignProjects: ReturnType<typeof vi.fn>;
     assignProjects: ReturnType<typeof vi.fn>;
     addPiObjectiveScore: ReturnType<typeof vi.fn>;
-    finalizeProjectScores: ReturnType<typeof vi.fn>;
-    finalizeAllProjectScores: ReturnType<typeof vi.fn>;
+    computeTargetAchievement: ReturnType<typeof vi.fn>;
+    computePiTargetAchievement: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   const mockApollo = {
@@ -61,8 +61,8 @@ describe('PiDetailComponent', () => {
       unassignProjects: vi.fn().mockResolvedValue(undefined),
       assignProjects: vi.fn().mockResolvedValue(undefined),
       addPiObjectiveScore: vi.fn().mockResolvedValue(undefined),
-      finalizeProjectScores: vi.fn().mockResolvedValue(undefined),
-      finalizeAllProjectScores: vi.fn().mockResolvedValue(undefined),
+      computeTargetAchievement: vi.fn().mockResolvedValue(undefined),
+      computePiTargetAchievement: vi.fn().mockResolvedValue(undefined),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
 

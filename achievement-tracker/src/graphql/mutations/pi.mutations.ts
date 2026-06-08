@@ -116,7 +116,7 @@ export const FINALIZE_PROJECT_SCORES = gql<
   FinalizeProjectScoresVars
 >`
   mutation FinalizeProjectScores($projectId: ID!, $piPeriodId: ID!) {
-    finalizeProjectScores(projectId: $projectId, piPeriodId: $piPeriodId) {
+    computeTargetAchievement(projectId: $projectId, piPeriodId: $piPeriodId) {
       id
       taScore
       isFinalized
@@ -136,7 +136,7 @@ export const FINALIZE_ALL_PROJECT_SCORES = gql<
   FinalizeAllProjectScoresVars
 >`
   mutation FinalizeAllProjectScores($piPeriodId: ID!) {
-    finalizeAllProjectScores(piPeriodId: $piPeriodId) {
+    computePiTargetAchievement(piPeriodId: $piPeriodId) {
       id
       taScore
       isFinalized

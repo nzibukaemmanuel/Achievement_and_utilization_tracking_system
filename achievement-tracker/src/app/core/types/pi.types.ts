@@ -182,7 +182,7 @@ export type ProjectTargetAchievement = {
 };
 
 export type FinalizeProjectScoresResponse = {
-  finalizeProjectScores: ProjectTargetAchievement;
+  computeTargetAchievement: ProjectTargetAchievement;
 };
 
 export type FinalizeProjectScoresVars = {
@@ -191,7 +191,7 @@ export type FinalizeProjectScoresVars = {
 };
 
 export type FinalizeAllProjectScoresResponse = {
-  finalizeAllProjectScores: ProjectTargetAchievement[];
+  computePiTargetAchievement: ProjectTargetAchievement[];
 };
 
 export type FinalizeAllProjectScoresVars = {

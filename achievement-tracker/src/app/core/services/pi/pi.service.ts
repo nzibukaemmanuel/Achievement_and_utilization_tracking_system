@@ -251,7 +251,7 @@ export class PiService {
     );
   }
 
-  public async finalizeProjectScores(projectId: string, piPeriodId: string): Promise<void> {
+  public async computeTargetAchievement(projectId: string, piPeriodId: string): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>({
         mutation: FINALIZE_PROJECT_SCORES,
@@ -260,7 +260,7 @@ export class PiService {
     );
   }
 
-  public async finalizeAllProjectScores(piPeriodId: string): Promise<void> {
+  public async computePiTargetAchievement(piPeriodId: string): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<FinalizeAllProjectScoresResponse, FinalizeAllProjectScoresVars>({
         mutation: FINALIZE_ALL_PROJECT_SCORES,
