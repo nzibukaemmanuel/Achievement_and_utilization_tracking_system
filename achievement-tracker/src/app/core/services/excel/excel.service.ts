@@ -3,14 +3,18 @@ import * as XLSX from 'xlsx';
 
 @Injectable({ providedIn: 'root' })
 export class ExcelService {
-  downloadTemplate(filename: string, headers: string[], rows: (string | number)[][] = []): void {
+  public downloadTemplate(
+    filename: string,
+    headers: string[],
+    rows: (string | number)[][] = [],
+  ): void {
     const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Template');
     XLSX.writeFile(wb, filename);
   }
 
-  async parseFile(file: File): Promise<Record<string, string>[]> {
+  public async parseFile(file: File): Promise<Record<string, string>[]> {
     const buffer = await file.arrayBuffer();
     const wb = XLSX.read(buffer, { type: 'array' });
     const ws = wb.Sheets[wb.SheetNames[0]];

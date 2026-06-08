@@ -288,7 +288,7 @@
   />
 }
 
-@if (store.uploadScoresType()) {
+@if (store.uploadScoresType() && !store.duplicateFileUploadError()) {
   <auts-upload-scores-preview-modal
     [type]="store.uploadScoresType()!"
     [previewColumns]="store.uploadPreviewColumns()"
@@ -300,6 +300,23 @@
     (cancelled)="store.closeUploadScores()"
     (back)="store.clearUploadPreview()"
   />
+}
+
+@if (store.duplicateFileUploadError(); as dupError) {
+  <auts-modal
+    title="Duplicate File Detected"
+    confirmLabel="Upload Anyway"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmDuplicateUpload()"
+    (cancelled)="store.cancelDuplicateUpload()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      This file was already uploaded on
+      <strong>{{ dupError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
+      by <strong>{{ dupError.uploadedBy }}</strong> ({{ dupError.recordCount }} records). Do you
+      want to upload it again?
+    </p>
+  </auts-modal>
 }
 
 @if (store.showAddScoresModal()) {

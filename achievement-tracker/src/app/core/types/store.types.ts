@@ -70,10 +70,12 @@ export type PiDetailStateExtended = PiDetailState & {
   projectOpenMenuId: string | null;
   uploadDropdownOpen: boolean;
   uploadScoresType: UploadScoresType | null;
+  uploadFileName: string | null;
   uploadPreviewColumns: string[];
   uploadPreviewRows: Record<string, string>[];
   uploadParseError: string | null;
   uploadSubmitting: boolean;
+  duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
 };
 
 export type PiObjectiveScoresState = {

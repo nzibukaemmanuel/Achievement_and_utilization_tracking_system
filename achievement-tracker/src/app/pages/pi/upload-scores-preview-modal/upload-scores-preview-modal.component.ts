@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  input,
-  output,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';

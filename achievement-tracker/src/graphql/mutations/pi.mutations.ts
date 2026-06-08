@@ -184,8 +184,18 @@ export const SUBMIT_BATCH_PROJECT_METRIC_SCORES = gql<
   SubmitBatchProjectMetricScoresResponse,
   SubmitBatchProjectMetricScoresVars
 >`
-  mutation SubmitBatchProjectMetricScores($periodId: ID!, $inputs: [SubmitProjectScoresInput!]!) {
-    submitBatchProjectMetricScores(periodId: $periodId, inputs: $inputs) {
+  mutation SubmitBatchProjectMetricScores(
+    $periodId: ID!
+    $inputs: [SubmitProjectScoresInput!]!
+    $fileUploadMetadata: FileUploadMetadataInput
+    $force: Boolean
+  ) {
+    submitBatchProjectMetricScores(
+      periodId: $periodId
+      inputs: $inputs
+      fileUploadMetadata: $fileUploadMetadata
+      force: $force
+    ) {
       id
       achievedScore
       submittedAt
@@ -200,6 +210,11 @@ export const SUBMIT_BATCH_PROJECT_METRIC_SCORES = gql<
       piPeriod {
         id
       }
+      batchImportRecord {
+        id
+        fileName
+        uploadedAt
+      }
     }
   }
 `;
@@ -208,8 +223,16 @@ export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
   SubmitBatchProjectPiObjectiveScoresResponse,
   SubmitBatchProjectPiObjectiveScoresVars
 >`
-  mutation SubmitBatchProjectPiObjectiveScores($inputs: [SubmitProjectPiObjectivesInput!]!) {
-    submitBatchProjectPiObjectiveScores(inputs: $inputs) {
+  mutation SubmitBatchProjectPiObjectiveScores(
+    $inputs: [SubmitProjectPiObjectivesInput!]!
+    $fileUploadMetadata: FileUploadMetadataInput
+    $force: Boolean
+  ) {
+    submitBatchProjectPiObjectiveScores(
+      inputs: $inputs
+      fileUploadMetadata: $fileUploadMetadata
+      force: $force
+    ) {
       id
       objective
       businessValue
@@ -223,6 +246,11 @@ export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
       }
       createdAt
       updatedAt
+      batchImportRecord {
+        id
+        fileName
+        uploadedAt
+      }
     }
   }
 `;
