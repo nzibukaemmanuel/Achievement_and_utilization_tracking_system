@@ -62,7 +62,7 @@
     dialogClass="w-117"
     [roleOptions]="addUserRoleOptions"
     [(selectedRole)]="roleAssignmentSelectedRole"
-    (confirmed)="onConfirmAddUser()"
+    (confirmed)="onConfirmAddUser($event)"
     (cancelled)="onCloseAddUserModal()"
   />
 }
