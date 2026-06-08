@@ -62,7 +62,7 @@ describe('ConfigurationsEditorComponent', () => {
 
   it('renders the card heading "Create Framework"', () => {
     const fixture = create();
-    const heading = fixture.nativeElement.querySelector('div.font-poppins') as HTMLElement;
+    const heading = fixture.nativeElement.querySelector('h2.font-poppins') as HTMLElement;
     expect(heading.textContent?.trim()).toBe('Create Framework');
   });
 

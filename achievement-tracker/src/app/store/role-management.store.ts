@@ -6,15 +6,16 @@ import type { RoleAssignment } from '@core/types/role-management.types';
 import type { GqlUser, UserRole } from '@core/types/user.types';
 
 function mapUser(u: GqlUser): RoleAssignment {
-  const names = u.fullName.trim().split(/\s+/);
+  const displayName = u.fullName?.trim() || u.email.split('@')[0];
+  const names = displayName.split(/\s+/);
   const initials =
     names.length >= 2
       ? `${names[0][0]}${names.at(-1)![0]}`.toUpperCase()
-      : u.fullName.slice(0, 2).toUpperCase();
+      : displayName.slice(0, 2).toUpperCase();
 
   return {
     id: u.id,
-    userName: u.fullName,
+    userName: displayName,
     userEmail: u.email,
     userInitials: initials,
     role: u.role ?? 'EMPLOYEE',
@@ -36,6 +37,17 @@ export const RoleManagementStore = signalStore(
     const toast = inject(ToastService);
 
     return {
+      async addUser(email: string, role: UserRole): Promise<void> {
+        try {
+          await service.createUser(email, role);
+          const raw = await service.getUsers();
+          patchState(store, { users: raw.map(mapUser) });
+          toast.success('User created successfully.');
+        } catch {
+          toast.error('Failed to create user.');
+        }
+      },
+
       async load(): Promise<void> {
         patchState(store, { loading: true });
         try {
