@@ -19,16 +19,13 @@
     />
   </div>
 
-  <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-    <div class="px-6 py-4 font-poppins text-xl font-medium text-brandDarkBlue">
-      Create Framework
-    </div>
-    <auts-metrics-table
-      [metrics]="store.paginatedMetrics()"
-      [offendingMetricId]="store.offendingMetricId()"
-      (weightChange)="store.onWeightChange($event.id, $event.event)"
-      (deleteRequest)="store.openDeleteConfirm($event)"
-    />
+  <auts-metrics-table
+    title="Create Framework"
+    [metrics]="store.paginatedMetrics()"
+    [offendingMetricId]="store.offendingMetricId()"
+    (weightChange)="store.onWeightChange($event.id, $event.event)"
+    (deleteRequest)="store.openDeleteConfirm($event)"
+  >
     @if (store.metrics().length > 0) {
       <div
         data-testid="total-weight"
@@ -56,7 +53,7 @@
       (nextClicked)="store.nextPage()"
       (pageClicked)="store.goToPage($event)"
     />
-  </div>
+  </auts-metrics-table>
 </section>
 
 @if (store.pendingDeleteId()) {
