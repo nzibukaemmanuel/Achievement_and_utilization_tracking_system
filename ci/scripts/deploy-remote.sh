@@ -30,7 +30,11 @@ set -euo pipefail
 WORKDIR="/home/ec2-user/auts"
 WEBROOT="/var/www/certbot"
 LE_DIR="/etc/letsencrypt"
-NGINX_CONF="/etc/nginx/conf.d/auts-frontend.conf"
+# Per-env conf file, keyed off the hostname's first label so each env owns its
+# own file on a shared host (dev → auts-frontend.conf, staging →
+# auts-frontend-staging.conf). A hardcoded name here let one env's deploy
+# overwrite another's vhost.
+NGINX_CONF="/etc/nginx/conf.d/${SERVER_NAME%%.*}.conf"
 BACKEND_SERVER_NAME="${SERVER_NAME/-frontend/-backend}"
 mkdir -p "$WORKDIR" "$WEBROOT"
 cd "$WORKDIR"
@@ -138,16 +142,9 @@ fi
 # from the shell. nginx's own variables are escaped with \$ so they end up
 # literal in the file.
 cat > "$NGINX_CONF" <<NGINX_FULL
-# Catch-all: drop requests that don't target our named server blocks (e.g. direct-IP
-# scans). Without this, the named server blocks below would serve any Host
-# header because nginx falls back to the first listener as the default.
-server {
-    listen 80 default_server;
-    listen 443 ssl default_server;
-    server_name _;
-    ssl_reject_handshake on;
-    return 444;
-}
+# NOTE: the direct-IP / unknown-Host catch-all (default_server) lives in the
+# shared 00-default.conf, NOT here — a per-env catch-all would create a
+# duplicate default_server on a host shared by multiple envs.
 
 # Redirect plain HTTP → HTTPS for frontend, except the ACME challenge path.
 server {
