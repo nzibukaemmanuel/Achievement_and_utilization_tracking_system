@@ -12,6 +12,70 @@ import type { ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@core/data/date.data';
 
+function validatePiObjectiveRow(row: Record<string, string>): string[] {
+  const messages: string[] = [];
+  const bv = Number(row['Business Value']);
+  const as_ = Number(row['Achievement Score']);
+  const bvRaw = row['Business Value'];
+  const asRaw = row['Achievement Score'];
+
+  if (!bvRaw || isNaN(bv) || bv <= 0) {
+    messages.push('businessValue: Business value must be greater than zero');
+  } else if (bv > 10) {
+    messages.push('businessValue: Business value must not exceed 10');
+  }
+
+  if (asRaw === undefined || asRaw === '' || isNaN(as_) || as_ < 0) {
+    messages.push('achievementScore: Achievement score must be at least 0');
+  } else if (as_ > 100) {
+    messages.push('achievementScore: Achievement score must not exceed 100');
+  }
+
+  return messages;
+}
+
+function buildPiObjectiveBatchInputs(
+  rows: Record<string, string>[],
+  piId: string,
+  skipIndices = new Set<number>(),
+): {
+  inputs: Array<{
+    projectId: string;
+    piPeriodId: string;
+    objectives: Array<{ objective: string; businessValue: number; achievementScore: number }>;
+  }>;
+  rowIndexToPreviewIdx: Map<number, number>;
+} {
+  const grouped = new Map<
+    string,
+    Array<{ objective: string; businessValue: number; achievementScore: number; previewIdx: number }>
+  >();
+  for (let i = 0; i < rows.length; i++) {
+    if (skipIndices.has(i)) continue;
+    const row = rows[i];
+    const projectId = row['Project ID'];
+    if (!projectId) continue;
+    if (!grouped.has(projectId)) grouped.set(projectId, []);
+    grouped.get(projectId)!.push({
+      objective: row['Objective'] ?? '',
+      businessValue: Number(row['Business Value']),
+      achievementScore: Number(row['Achievement Score']),
+      previewIdx: i,
+    });
+  }
+  const rowIndexToPreviewIdx = new Map<number, number>();
+  let flatIdx = 0;
+  const inputs = Array.from(grouped.entries()).map(([projectId, objectives]) => ({
+    projectId,
+    piPeriodId: piId,
+    objectives: objectives.map(({ previewIdx, ...rest }) => {
+      rowIndexToPreviewIdx.set(flatIdx++, previewIdx);
+      return rest;
+    }),
+  }));
+  return { inputs, rowIndexToPreviewIdx };
+}
+
 export const PiDetailStore = signalStore(
   withState<PiDetailStateExtended>({
     piId: null,
@@ -44,6 +108,9 @@ export const PiDetailStore = signalStore(
     uploadParseError: null,
     uploadSubmitting: false,
     duplicateFileUploadError: null,
+    uploadRowErrors: null,
+    uploadSavedCount: null,
+    uploadValidRowCount: null,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -205,6 +272,54 @@ export const PiDetailStore = signalStore(
       } catch {
         toast.error('Failed to load PI details.');
       }
+    };
+
+    const submitPiObjectiveBatch = async (
+      piId: string,
+      rows: Record<string, string>[],
+      fileUploadMetadata: { fileName: string } | undefined,
+      force: boolean | undefined,
+      skipIndices = new Set<number>(),
+    ): Promise<void> => {
+      const { inputs, rowIndexToPreviewIdx } = buildPiObjectiveBatchInputs(rows, piId, skipIndices);
+      const { saved, rowErrors } = await piService.submitBatchProjectPiObjectiveScores(
+        inputs,
+        fileUploadMetadata,
+        force,
+      );
+      if (rowErrors.length === 0) {
+        toast.success('PI objective scores submitted successfully.');
+        await loadData(piId);
+        patchState(store, {
+          uploadScoresType: null,
+          uploadFileName: null,
+          uploadPreviewColumns: [],
+          uploadPreviewRows: [],
+          uploadParseError: null,
+          uploadSubmitting: false,
+          duplicateFileUploadError: null,
+          uploadRowErrors: null,
+          uploadSavedCount: null,
+          uploadValidRowCount: null,
+        });
+        return;
+      }
+      const errorsByPreviewIdx: Record<number, string[]> = {};
+      for (const err of rowErrors) {
+        const previewIdx = rowIndexToPreviewIdx.get(err.rowIndex);
+        if (previewIdx !== undefined) errorsByPreviewIdx[previewIdx] = err.messages;
+      }
+      if (saved.length > 0) {
+        toast.success(`${saved.length} row(s) saved successfully.`);
+        await loadData(piId);
+      }
+      patchState(store, {
+        uploadSubmitting: false,
+        duplicateFileUploadError: null,
+        uploadRowErrors: errorsByPreviewIdx,
+        uploadSavedCount: saved.length,
+        uploadValidRowCount: null,
+      });
     };
 
     const assignProjectsToPI = async (piId: string, projectIds: string[]): Promise<void> => {
@@ -494,6 +609,9 @@ export const PiDetailStore = signalStore(
           uploadParseError: null,
           uploadDropdownOpen: false,
           duplicateFileUploadError: null,
+          uploadRowErrors: null,
+          uploadSavedCount: null,
+          uploadValidRowCount: null,
         });
       },
 
@@ -506,11 +624,20 @@ export const PiDetailStore = signalStore(
           uploadParseError: null,
           uploadSubmitting: false,
           duplicateFileUploadError: null,
+          uploadRowErrors: null,
+          uploadSavedCount: null,
+          uploadValidRowCount: null,
         });
       },
 
       clearUploadPreview(): void {
-        patchState(store, { uploadPreviewRows: [], uploadParseError: null });
+        patchState(store, {
+          uploadPreviewRows: [],
+          uploadParseError: null,
+          uploadRowErrors: null,
+          uploadSavedCount: null,
+          uploadValidRowCount: null,
+        });
       },
 
       async handleUploadFile(file: File): Promise<void> {
@@ -562,31 +689,26 @@ export const PiDetailStore = signalStore(
             );
             toast.success('Project scores submitted successfully.');
           } else {
-            const grouped = new Map<
-              string,
-              Array<{ objective: string; businessValue: number; achievementScore: number }>
-            >();
-            for (const row of rows) {
-              const projectId = row['Project ID'];
-              if (!projectId) continue;
-              if (!grouped.has(projectId)) grouped.set(projectId, []);
-              grouped.get(projectId)!.push({
-                objective: row['Objective'] ?? '',
-                businessValue: Number(row['Business Value']) || 0,
-                achievementScore: Number(row['Achievement Score']) || 0,
-              });
+            const clientErrors: Record<number, string[]> = {};
+            for (let i = 0; i < rows.length; i++) {
+              const row = rows[i];
+              if (!row['Project ID']) continue;
+              const messages = validatePiObjectiveRow(row);
+              if (messages.length > 0) clientErrors[i] = messages;
             }
-            const inputs = Array.from(grouped.entries()).map(([projectId, objectives]) => ({
-              projectId,
-              piPeriodId: piId,
-              objectives,
-            }));
-            await piService.submitBatchProjectPiObjectiveScores(
-              inputs,
-              fileUploadMetadata,
-              force || undefined,
-            );
-            toast.success('PI objective scores submitted successfully.');
+            if (Object.keys(clientErrors).length > 0) {
+              const validRowCount = rows.filter(
+                (row, i) => row['Project ID'] && !clientErrors[i],
+              ).length;
+              patchState(store, {
+                uploadSubmitting: false,
+                uploadRowErrors: clientErrors,
+                uploadValidRowCount: validRowCount,
+              });
+              return;
+            }
+            await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, force || undefined);
+            return;
           }
           await loadData(piId);
           patchState(store, {
@@ -597,6 +719,9 @@ export const PiDetailStore = signalStore(
             uploadParseError: null,
             uploadSubmitting: false,
             duplicateFileUploadError: null,
+            uploadRowErrors: null,
+            uploadSavedCount: null,
+            uploadValidRowCount: null,
           });
         } catch (error) {
           if (
@@ -647,27 +772,12 @@ export const PiDetailStore = signalStore(
             await piService.submitBatchProjectMetricScores(piId, inputs, fileUploadMetadata, true);
             toast.success('Project scores submitted successfully.');
           } else {
-            const grouped = new Map<
-              string,
-              Array<{ objective: string; businessValue: number; achievementScore: number }>
-            >();
-            for (const row of rows) {
-              const projectId = row['Project ID'];
-              if (!projectId) continue;
-              if (!grouped.has(projectId)) grouped.set(projectId, []);
-              grouped.get(projectId)!.push({
-                objective: row['Objective'] ?? '',
-                businessValue: Number(row['Business Value']) || 0,
-                achievementScore: Number(row['Achievement Score']) || 0,
-              });
-            }
-            const inputs = Array.from(grouped.entries()).map(([projectId, objectives]) => ({
-              projectId,
-              piPeriodId: piId,
-              objectives,
-            }));
-            await piService.submitBatchProjectPiObjectiveScores(inputs, fileUploadMetadata, true);
-            toast.success('PI objective scores submitted successfully.');
+            const existingErrors = store.uploadRowErrors();
+            const skipIndices = existingErrors
+              ? new Set(Object.keys(existingErrors).map(Number))
+              : new Set<number>();
+            await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, true, skipIndices);
+            return;
           }
           await loadData(piId);
           patchState(store, {
@@ -678,11 +788,56 @@ export const PiDetailStore = signalStore(
             uploadParseError: null,
             uploadSubmitting: false,
             duplicateFileUploadError: null,
+            uploadRowErrors: null,
+            uploadSavedCount: null,
+            uploadValidRowCount: null,
           });
         } catch {
           toast.error('Failed to submit scores. Please check the data and try again.');
           patchState(store, { uploadSubmitting: false });
         }
+      },
+
+      async submitValidRowsOnly(): Promise<void> {
+        const piId = store.piId();
+        const rows = store.uploadPreviewRows();
+        const fileName = store.uploadFileName();
+        const rowErrors = store.uploadRowErrors() ?? {};
+        if (!piId || rows.length === 0) return;
+
+        const skipIndices = new Set(Object.keys(rowErrors).map(Number));
+        const fileUploadMetadata = fileName ? { fileName } : undefined;
+        // Keep uploadRowErrors so confirmDuplicateUpload can recover skipIndices if needed.
+        patchState(store, { uploadSubmitting: true, uploadValidRowCount: null });
+        try {
+          await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, undefined, skipIndices);
+        } catch (error) {
+          if (
+            CombinedGraphQLErrors.is(error) &&
+            error.errors[0]?.extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD'
+          ) {
+            const ext = error.errors[0].extensions as {
+              uploadedAt: string;
+              uploadedBy: string;
+              recordCount: number;
+            };
+            patchState(store, {
+              uploadSubmitting: false,
+              duplicateFileUploadError: {
+                uploadedAt: ext['uploadedAt'],
+                uploadedBy: ext['uploadedBy'],
+                recordCount: ext['recordCount'],
+              },
+            });
+          } else {
+            toast.error('Failed to submit scores. Please check the data and try again.');
+            patchState(store, { uploadSubmitting: false });
+          }
+        }
+      },
+
+      dismissValidationChoice(): void {
+        patchState(store, { uploadValidRowCount: null });
       },
 
       cancelDuplicateUpload(): void {

@@ -18,11 +18,16 @@ export class UploadScoresPreviewModalComponent {
   public readonly previewRows = input<Record<string, string>[]>([]);
   public readonly parseError = input<string | null>(null);
   public readonly isSubmitting = input<boolean>(false);
+  public readonly rowErrors = input<Record<number, string[]>>({});
+  public readonly savedCount = input<number | null>(null);
+  public readonly validRowCount = input<number | null>(null);
 
   public readonly fileSelected = output<File>();
   public readonly confirmed = output<void>();
   public readonly cancelled = output<void>();
   public readonly back = output<void>();
+  public readonly submitValidRows = output<void>();
+  public readonly dismissChoice = output<void>();
 
   protected readonly isDragOver = signal(false);
 
@@ -32,6 +37,23 @@ export class UploadScoresPreviewModalComponent {
 
   protected readonly title = computed(() =>
     this.type() === 'project-scores' ? 'Upload Project Scores' : 'Upload PI Objectives Scores',
+  );
+
+  protected readonly rowErrorCount = computed(() => Object.keys(this.rowErrors()).length);
+
+  protected readonly hasRowErrors = computed(() => this.rowErrorCount() > 0);
+
+  protected readonly showChoiceBanner = computed(
+    () => this.hasRowErrors() && this.savedCount() === null && this.validRowCount() !== null,
+  );
+
+  protected readonly submitDisabled = computed(
+    () =>
+      this.step() === 'upload' ||
+      this.parseError() !== null ||
+      this.isSubmitting() ||
+      this.hasRowErrors() ||
+      this.savedCount() !== null,
   );
 
   protected onDragOver(event: DragEvent): void {

@@ -301,18 +301,27 @@ export type SubmitBatchProjectMetricScoresVars = {
   force?: boolean;
 };
 
-export type SubmitBatchProjectPiObjectiveScoresResponse = {
-  submitBatchProjectPiObjectiveScores: Array<{
+export type BatchPiObjectiveRowError = {
+  rowIndex: number;
+  projectId: string;
+  businessValue: number | null;
+  achievementScore: number | null;
+  messages: string[];
+};
+
+export type BatchPiObjectiveImportResult = {
+  saved: Array<{
     id: string;
-    objective: string;
-    businessValue: number;
-    achievementScore: number;
     project: { id: string; name: string };
     piPeriod: { id: string };
-    createdAt: string;
-    updatedAt: string;
-    batchImportRecord: { id: string; fileName: string; uploadedAt: string } | null;
+    businessValue: number;
+    achievementScore: number;
   }>;
+  rowErrors: BatchPiObjectiveRowError[];
+};
+
+export type SubmitBatchProjectPiObjectiveScoresResponse = {
+  submitBatchProjectPiObjectiveScores: BatchPiObjectiveImportResult;
 };
 
 export type SubmitBatchProjectPiObjectiveScoresVars = {
