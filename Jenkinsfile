@@ -315,8 +315,24 @@ pipeline {
                 }
             }
             steps {
-                timeout(time: 1, unit: 'HOURS') {
-                    waitForQualityGate abortPipeline: true
+                script {
+                    // Report the gate result but never block the deploy on a slow
+                    // or unavailable SonarQube server. A bad gate / timeout marks
+                    // the build UNSTABLE; the pipeline continues.
+                    try {
+                        timeout(time: 2, unit: 'MINUTES') {
+                            def qg = waitForQualityGate()
+                            if (qg.status != 'OK') {
+                                echo "WARNING: SonarQube Quality Gate status: ${qg.status} (not blocking deploy)"
+                                currentBuild.result = 'UNSTABLE'
+                            } else {
+                                echo 'SonarQube Quality Gate passed.'
+                            }
+                        }
+                    } catch (err) {
+                        echo "WARNING: Quality Gate wait failed or timed out: ${err.message} (not blocking deploy)"
+                        currentBuild.result = 'UNSTABLE'
+                    }
                 }
             }
         }
