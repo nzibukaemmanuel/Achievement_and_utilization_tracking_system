@@ -77,7 +77,7 @@ describe('PiDetailComponent', () => {
       computeTargetAchievement: vi.fn().mockResolvedValue(undefined),
       computePiTargetAchievement: vi.fn().mockResolvedValue(undefined),
       submitBatchProjectMetricScores: vi.fn().mockResolvedValue({ saved: [], rowErrors: [] }),
-      submitBatchProjectPiObjectiveScores: vi.fn().mockResolvedValue(undefined),
+      submitBatchProjectPiObjectiveScores: vi.fn().mockResolvedValue({ saved: [], rowErrors: [] }),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
     mockExcelService = { parseFile: vi.fn().mockResolvedValue([]), downloadTemplate: vi.fn() };

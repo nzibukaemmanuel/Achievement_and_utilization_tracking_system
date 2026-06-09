@@ -191,6 +191,7 @@
         [columns]="projectColumns"
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
+        [centerActions]="true"
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
       />

@@ -58,9 +58,11 @@
             <th
               scope="col"
               [class]="
-                compact()
-                  ? 'whitespace-nowrap px-3 py-2 text-center font-inter text-xs font-medium text-brandDarkBlue-400'
-                  : 'px-4 py-4 text-center font-poppins text-base font-medium text-brandDarkBlue-400'
+                centerActions()
+                  ? compact()
+                    ? 'whitespace-nowrap px-3 py-2 text-center font-inter text-xs font-medium text-brandDarkBlue-400'
+                    : 'px-4 py-4 text-center font-poppins text-base font-medium text-brandDarkBlue-400'
+                  : getHeaderClass()
               "
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
@@ -143,47 +145,47 @@
             }
             @if (rowActions().length) {
               <td [class]="getActionsTdClass()">
-                <div class="flex justify-center">
-                  <div data-dropdown>
-                    <button
-                      type="button"
-                      title="Actions"
-                      [attr.aria-label]="'Actions for ' + getCell(columns()[0], item)"
-                      [attr.aria-expanded]="openMenuId() === item.id"
-                      aria-haspopup="menu"
-                      (click)="onMenuToggle(item.id, $event)"
-                      class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-                    >
-                      <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
-                    </button>
+                <div
+                  [class.flex]="centerActions()"
+                  [class.justify-center]="centerActions()"
+                  data-dropdown
+                >
+                  <button
+                    type="button"
+                    title="Actions"
+                    [attr.aria-label]="'Actions for ' + getCell(columns()[0], item)"
+                    [attr.aria-expanded]="openMenuId() === item.id"
+                    aria-haspopup="menu"
+                    (click)="onMenuToggle(item.id, $event)"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                  >
+                    <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
+                  </button>
 
-                    @if (openMenuId() === item.id) {
-                      <div
-                        role="menu"
-                        data-dropdown
-                        class="fixed z-50 w-max min-w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
-                        [style.top]="
-                          menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'
-                        "
-                        [style.bottom]="
-                          menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
-                        "
-                        [style.left.px]="menuPosition().left"
-                      >
-                        @for (action of visibleActions(item); track action.label) {
-                          <button
-                            type="button"
-                            role="menuitem"
-                            [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
-                            (click)="action.handler(item); menuClose.emit()"
-                            class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
-                          >
-                            {{ action.label }}
-                          </button>
-                        }
-                      </div>
-                    }
-                  </div>
+                  @if (openMenuId() === item.id) {
+                    <div
+                      role="menu"
+                      data-dropdown
+                      class="fixed z-50 w-max min-w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
+                      [style.top]="menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'"
+                      [style.bottom]="
+                        menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
+                      "
+                      [style.left.px]="menuPosition().left"
+                    >
+                      @for (action of visibleActions(item); track action.label) {
+                        <button
+                          type="button"
+                          role="menuitem"
+                          [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
+                          (click)="action.handler(item); menuClose.emit()"
+                          class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                        >
+                          {{ action.label }}
+                        </button>
+                      }
+                    </div>
+                  }
                 </div>
               </td>
             }
