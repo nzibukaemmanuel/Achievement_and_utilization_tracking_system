@@ -279,16 +279,25 @@ export type BatchImportRecord = {
   uploadedBy: { email: string; firstName: string; lastName: string };
 };
 
-export type SubmitBatchProjectMetricScoresResponse = {
-  submitBatchProjectMetricScores: Array<{
+export type BatchMetricScoreRowError = {
+  rowIndex: number;
+  projectId: string;
+  messages: string[];
+};
+
+export type BatchMetricScoreImportResult = {
+  saved: Array<{
     id: string;
     achievedScore: number;
-    submittedAt: string;
-    metric: { id: string; name: string };
     project: { id: string; name: string };
-    piPeriod: { id: string };
+    metric: { id: string; name: string };
     batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
   }>;
+  rowErrors: BatchMetricScoreRowError[];
+};
+
+export type SubmitBatchProjectMetricScoresResponse = {
+  submitBatchProjectMetricScores: BatchMetricScoreImportResult;
 };
 
 export type SubmitBatchProjectMetricScoresVars = {

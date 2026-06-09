@@ -37,15 +37,24 @@ function validatePiObjectiveRow(row: Record<string, string>): string[] {
 function buildProjectScoresInputs(
   rows: Record<string, string>[],
   metrics: Array<{ id: string; name: string }>,
-): Array<{ projectId: string; scores: Array<{ metricId: string; achievedScore: number }> }> {
-  return rows
-    .map((row) => ({
+): {
+  inputs: Array<{ projectId: string; scores: Array<{ metricId: string; achievedScore: number }> }>;
+  inputIndexToPreviewIdx: Map<number, number>;
+} {
+  const inputs: Array<{ projectId: string; scores: Array<{ metricId: string; achievedScore: number }> }> = [];
+  const inputIndexToPreviewIdx = new Map<number, number>();
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (!row['Project ID']) continue;
+    inputIndexToPreviewIdx.set(inputs.length, i);
+    inputs.push({
       projectId: row['Project ID'],
       scores: metrics
         .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
         .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
-    }))
-    .filter((input) => input.projectId);
+    });
+  }
+  return { inputs, inputIndexToPreviewIdx };
 }
 
 function buildPiObjectiveBatchInputs(
@@ -692,14 +701,34 @@ export const PiDetailStore = signalStore(
         try {
           if (type === 'project-scores') {
             const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
-            const inputs = buildProjectScoresInputs(rows, metrics);
-            await piService.submitBatchProjectMetricScores(
+            const { inputs, inputIndexToPreviewIdx } = buildProjectScoresInputs(rows, metrics);
+            const { saved, rowErrors } = await piService.submitBatchProjectMetricScores(
               piId,
               inputs,
               fileUploadMetadata,
               force || undefined,
             );
-            toast.success('Project scores submitted successfully.');
+            if (rowErrors.length === 0) {
+              toast.success('Project scores submitted successfully.');
+            } else {
+              const errorsByPreviewIdx: Record<number, string[]> = {};
+              for (const err of rowErrors) {
+                const previewIdx = inputIndexToPreviewIdx.get(err.rowIndex);
+                if (previewIdx !== undefined) errorsByPreviewIdx[previewIdx] = err.messages;
+              }
+              if (saved.length > 0) {
+                toast.success(`${saved.length} row(s) saved successfully.`);
+                await loadData(piId);
+              }
+              patchState(store, {
+                uploadSubmitting: false,
+                duplicateFileUploadError: null,
+                uploadRowErrors: errorsByPreviewIdx,
+                uploadSavedCount: saved.length,
+                uploadValidRowCount: null,
+              });
+              return;
+            }
           } else {
             const clientErrors: Record<number, string[]> = {};
             for (let i = 0; i < rows.length; i++) {
@@ -773,16 +802,34 @@ export const PiDetailStore = signalStore(
         try {
           if (type === 'project-scores') {
             const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
-            const inputs = rows
-              .map((row) => ({
-                projectId: row['Project ID'],
-                scores: metrics
-                  .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
-                  .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
-              }))
-              .filter((input) => input.projectId);
-            await piService.submitBatchProjectMetricScores(piId, inputs, fileUploadMetadata, true);
-            toast.success('Project scores submitted successfully.');
+            const { inputs, inputIndexToPreviewIdx } = buildProjectScoresInputs(rows, metrics);
+            const { saved, rowErrors } = await piService.submitBatchProjectMetricScores(
+              piId,
+              inputs,
+              fileUploadMetadata,
+              true,
+            );
+            if (rowErrors.length === 0) {
+              toast.success('Project scores submitted successfully.');
+            } else {
+              const errorsByPreviewIdx: Record<number, string[]> = {};
+              for (const err of rowErrors) {
+                const previewIdx = inputIndexToPreviewIdx.get(err.rowIndex);
+                if (previewIdx !== undefined) errorsByPreviewIdx[previewIdx] = err.messages;
+              }
+              if (saved.length > 0) {
+                toast.success(`${saved.length} row(s) saved successfully.`);
+                await loadData(piId);
+              }
+              patchState(store, {
+                uploadSubmitting: false,
+                duplicateFileUploadError: null,
+                uploadRowErrors: errorsByPreviewIdx,
+                uploadSavedCount: saved.length,
+                uploadValidRowCount: null,
+              });
+              return;
+            }
           } else {
             const existingErrors = store.uploadRowErrors();
             const skipIndices = existingErrors
