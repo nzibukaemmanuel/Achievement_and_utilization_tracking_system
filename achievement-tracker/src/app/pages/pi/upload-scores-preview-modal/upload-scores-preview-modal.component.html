@@ -122,12 +122,14 @@
                 <tr
                   class="border-t border-brandDarkBlue-50"
                   [class.bg-brandError-50]="rowErrors()[i]"
+                  [class.bg-brandSuccess-50]="!rowErrors()[i] && hasRowErrors()"
                 >
                   @for (col of previewColumns(); track col) {
                     <td
                       class="whitespace-nowrap px-3 py-2 font-inter text-sm"
                       [class.text-brandError-700]="rowErrors()[i]"
-                      [class.text-brandDarkBlue]="!rowErrors()[i]"
+                      [class.text-brandSuccess-700]="!rowErrors()[i] && hasRowErrors()"
+                      [class.text-brandDarkBlue]="!rowErrors()[i] && !hasRowErrors()"
                     >
                       {{ row[col] || '—' }}
                     </td>
