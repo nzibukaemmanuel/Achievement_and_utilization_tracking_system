@@ -291,13 +291,30 @@
           [scrollable]="true"
         >
           <div tableHeaderAction class="flex items-center gap-2">
-            <auts-button
-              label="Export"
-              icon="square-arrow-up-right"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-            />
+            <ng-container *autsHasRole="deliveryCoachOnly">
+              @if (store.pi()?.status !== 'FINALIZED') {
+                <auts-tooltip text="Export is only available for finalized PIs">
+                  <auts-button
+                    label="Export"
+                    icon="download"
+                    variant="outline"
+                    iconPosition="left"
+                    [iconSize]="16"
+                    [disabled]="true"
+                  />
+                </auts-tooltip>
+              } @else {
+                <auts-button
+                  label="Export"
+                  icon="download"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="store.isExporting()"
+                  (clicked)="store.exportTargetAchievement()"
+                />
+              }
+            </ng-container>
             <auts-button
               label="Manage Columns"
               icon="columns-2"

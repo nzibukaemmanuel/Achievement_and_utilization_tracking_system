@@ -44,6 +44,9 @@ import type {
   SubmitBatchProjectPiObjectiveScoresResponse,
   SubmitBatchProjectPiObjectiveScoresVars,
   FileUploadMetadataInput,
+  PiTargetAchievementExportData,
+  GetPiTargetAchievementExportDataResponse,
+  GetPiTargetAchievementExportDataVars,
   BatchMetricScoreImportResult,
   BatchPiObjectiveImportResult,
 } from '@core/types/pi.types';
@@ -52,6 +55,7 @@ import {
   GET_PI_PERIOD,
   GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
   GET_PROJECT_PI_OBJECTIVES,
+  GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
 } from '@graphql/queries/pi.queries';
 import {
   CREATE_PI_PERIOD,
@@ -276,6 +280,25 @@ export class PiService {
         variables: { piPeriodId },
       }),
     );
+  }
+
+  public async getPiTargetAchievementExportData(
+    piPeriodId: string,
+  ): Promise<PiTargetAchievementExportData> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<
+        GetPiTargetAchievementExportDataResponse,
+        GetPiTargetAchievementExportDataVars
+      >({
+        query: GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
+        variables: { piPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!data?.getPiTargetAchievementExportData) {
+      throw new Error('Export data not found.');
+    }
+    return data.getPiTargetAchievementExportData;
   }
 
   public async submitProjectMetricScores(

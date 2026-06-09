@@ -6,7 +6,6 @@ export const PI_STATUS_LABELS: Record<string, string> = {
   ACTIVE: 'Active',
   UPCOMING: 'Upcoming',
   COMPUTING: 'Computing',
-  COMPLETED: 'Completed',
   FINALIZED: 'Finalized',
 };
 
@@ -15,7 +14,6 @@ export const STATUS_OPTIONS: FilterOption[] = [
   { value: 'ACTIVE', label: 'Active' },
   { value: 'UPCOMING', label: 'Upcoming' },
   { value: 'COMPUTING', label: 'Computing' },
-  { value: 'COMPLETED', label: 'Completed' },
   { value: 'FINALIZED', label: 'Finalized' },
 ];
 

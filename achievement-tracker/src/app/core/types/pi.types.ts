@@ -343,3 +343,25 @@ export type SubmitBatchProjectPiObjectiveScoresVars = {
   fileUploadMetadata?: FileUploadMetadataInput;
   force?: boolean;
 };
+
+export type PiTargetAchievementExportData = {
+  piPeriod: { code: string };
+  projectAchievements: {
+    targetAchievementScore: number | null;
+    project: { name: string };
+    metricScores: { metricName: string; achievedScore: number | null }[];
+    calculationDate: string;
+  }[];
+  metrics: { name: string; weight: number }[];
+  scoringFramework: { name: string };
+  generatedBy: string;
+  generatedAt: string;
+};
+
+export type GetPiTargetAchievementExportDataResponse = {
+  getPiTargetAchievementExportData: PiTargetAchievementExportData;
+};
+
+export type GetPiTargetAchievementExportDataVars = {
+  piPeriodId: string;
+};
