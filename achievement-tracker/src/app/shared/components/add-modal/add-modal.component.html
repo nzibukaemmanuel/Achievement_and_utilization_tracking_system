@@ -92,8 +92,26 @@
               placeholder="john@amalitech.com"
               [value]="value()"
               (input)="value.set($any($event.target).value); touched.set(true)"
-              class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue focus:outline-none"
+              [attr.aria-describedby]="
+                touched() && emailError() ? 'add-modal-email-error' : 'add-modal-email-hint'
+              "
+              [attr.aria-invalid]="touched() && emailError() ? 'true' : null"
+              class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm placeholder:text-brandDarkBlue-300 focus:outline-none"
+              [class.border-brandDarkBlue-100]="!(touched() && emailError())"
+              [class.focus:border-brandDarkBlue]="!(touched() && emailError())"
+              [class.text-brandDarkBlue]="!(touched() && emailError())"
+              [class.border-brandError-700]="touched() && emailError()"
+              [class.text-brandError-700]="touched() && emailError()"
             />
+            @if (touched() && emailError()) {
+              <p id="add-modal-email-error" class="font-inter text-sm text-brandError-700">
+                {{ emailError() }}
+              </p>
+            } @else {
+              <p id="add-modal-email-hint" class="font-inter text-sm text-brandDarkBlue-400">
+                Use your company email address
+              </p>
+            }
           </div>
           <div class="flex flex-col gap-2">
             <p class="font-inter text-sm font-medium text-brandDarkBlue">Role</p>
@@ -104,6 +122,9 @@
               width="w-full"
               [(selectedValue)]="selectedRole"
             />
+            @if (touched() && roleError()) {
+              <p class="font-inter text-xs text-brandError">{{ roleError() }}</p>
+            }
           </div>
         </div>
       } @else if (custom()) {

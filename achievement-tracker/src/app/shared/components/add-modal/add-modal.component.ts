@@ -81,14 +81,27 @@ export class AddModalComponent {
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
+  private static readonly EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  protected readonly emailError = computed((): string | null => {
+    if (!this.isAddUser()) return null;
+    const email = this.value().trim();
+    if (!email) return 'Email is required.';
+    if (!AddModalComponent.EMAIL_REGEX.test(email)) return 'Enter a valid email address.';
+    return null;
+  });
+
+  protected readonly roleError = computed((): string | null => {
+    if (!this.isAddUser()) return null;
+    return this.selectedRole().trim() ? null : 'Role is required.';
+  });
+
   protected readonly error = computed(() => {
     if (this.isRoleAssignment()) {
       return this.selectedRole().trim() ? null : 'Select a role to continue.';
     }
     if (this.isAddUser()) {
-      if (!this.value().trim()) return 'Email is required.';
-      if (!this.selectedRole().trim()) return 'Role is required.';
-      return null;
+      return this.emailError() ?? this.roleError();
     }
     if (this.custom()) return null;
     const validate = this.validator();
