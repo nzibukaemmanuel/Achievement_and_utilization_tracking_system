@@ -57,7 +57,13 @@
           @if (rowActions().length) {
             <th
               scope="col"
-              [class]="getHeaderClass()"
+              [class]="
+                centerActions()
+                  ? compact()
+                    ? 'whitespace-nowrap px-3 py-2 text-center font-inter text-xs font-medium text-brandDarkBlue-400'
+                    : 'px-4 py-4 text-center font-poppins text-base font-medium text-brandDarkBlue-400'
+                  : getHeaderClass()
+              "
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
             >
@@ -139,7 +145,11 @@
             }
             @if (rowActions().length) {
               <td [class]="getActionsTdClass()">
-                <div data-dropdown>
+                <div
+                  [class.flex]="centerActions()"
+                  [class.justify-center]="centerActions()"
+                  data-dropdown
+                >
                   <button
                     type="button"
                     title="Actions"
