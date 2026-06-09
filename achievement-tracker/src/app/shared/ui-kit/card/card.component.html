@@ -1,6 +1,19 @@
 <div
-  class="flex flex-1 flex-col gap-2 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 shadow-card"
+  class="flex flex-1 flex-col overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 shadow-card"
+  [class.gap-2]="!isDetail()"
 >
-  <p class="font-inter text-lg font-medium text-brandDarkBlue-800">{{ title() }}</p>
+  @if (isDetail()) {
+    <div class="px-2.5 py-2">
+      <p class="font-inter text-brandDarkBlue-400">
+        <span class="text-lg font-normal uppercase">{{ title() }}</span>
+        @if (subtitle()) {
+          <br />
+          <span class="text-lg font-bold">{{ subtitle() }}</span>
+        }
+      </p>
+    </div>
+  } @else {
+    <p class="font-inter text-lg font-medium text-brandDarkBlue-800">{{ title() }}</p>
+  }
   <ng-content />
 </div>

@@ -11,6 +11,7 @@ import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@helpers/date.utils';
+import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 
 function buildProjectScoresInputs(
   rows: Record<string, string>[],
@@ -130,7 +131,6 @@ export const PiDetailStore = signalStore(
       return [
         { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
         ...metricNames.map((m) => ({
-          kind: 'score' as const,
           header: m,
           splitHeader: m.includes(' '),
           cell: (row: ProjectScore) => {
@@ -169,6 +169,7 @@ export const PiDetailStore = signalStore(
     const toast = inject(ToastService);
     const router = inject(Router);
     const excelService = inject(ExcelService);
+    const uploadPreviewState = inject(UploadPreviewStateService);
 
     const parseScore = (raw: string): number => {
       const value = Number(raw.replace('%', '').trim());
@@ -564,12 +565,19 @@ export const PiDetailStore = signalStore(
             return;
           }
           const columns = Object.keys(rows[0]);
-          patchState(store, {
-            uploadPreviewColumns: columns,
-            uploadPreviewRows: rows,
-            uploadParseError: null,
-            uploadFileName: file.name,
+          const piId = store.piId() ?? '';
+          const type = store.uploadScoresType()!;
+          const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+          uploadPreviewState.set({
+            piId,
+            piCode: store.pi()?.code ?? '',
+            type,
+            columns,
+            rows,
+            fileName: file.name,
+            metrics,
           });
+          void router.navigate(['/pi', piId, 'upload-preview']);
         } catch {
           patchState(store, {
             uploadParseError: 'Failed to parse file. Please use the provided template.',

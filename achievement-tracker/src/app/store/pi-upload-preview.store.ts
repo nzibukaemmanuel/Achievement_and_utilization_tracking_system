@@ -1,0 +1,206 @@
+import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { CombinedGraphQLErrors } from '@apollo/client';
+import { PiService } from '@core/services/pi/pi.service';
+import { ToastService } from '@core/services/toast/toast.service';
+import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
+import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
+
+type PreviewRow = Record<string, string> & { id: string };
+
+type DuplicateError = { uploadedAt: string; uploadedBy: string; recordCount: number };
+
+function buildProjectScoresInputs(
+  rows: Record<string, string>[],
+  metrics: Array<{ id: string; name: string }>,
+): Array<{ projectId: string; scores: Array<{ metricId: string; achievedScore: number }> }> {
+  return rows
+    .map((row) => ({
+      projectId: row['Project ID'],
+      scores: metrics
+        .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
+        .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
+    }))
+    .filter((input) => input.projectId);
+}
+
+function buildPiObjectivesInputs(
+  rows: Record<string, string>[],
+  piId: string,
+): Array<{
+  projectId: string;
+  piPeriodId: string;
+  objectives: Array<{ objective: string; businessValue: number; achievementScore: number }>;
+}> {
+  const grouped = new Map<
+    string,
+    Array<{ objective: string; businessValue: number; achievementScore: number }>
+  >();
+  for (const row of rows) {
+    const projectId = row['Project ID'];
+    if (!projectId) continue;
+    if (!grouped.has(projectId)) grouped.set(projectId, []);
+    grouped.get(projectId)!.push({
+      objective: row['Objective'] ?? '',
+      businessValue: Number(row['Business Value']) || 0,
+      achievementScore: Number(row['Achievement Score']) || 0,
+    });
+  }
+  return Array.from(grouped.entries()).map(([projectId, objectives]) => ({
+    projectId,
+    piPeriodId: piId,
+    objectives,
+  }));
+}
+
+export const PiUploadPreviewStore = signalStore(
+  withState({
+    isSubmitting: false,
+    duplicateError: null as DuplicateError | null,
+  }),
+  withComputed(() => {
+    const previewState = inject(UploadPreviewStateService);
+
+    const isObjectivesType = computed(() => previewState.type() === 'pi-objectives');
+
+    const isErrorRow = (row: Record<string, string>): boolean => {
+      const bv = Number(row['Business Value']);
+      return isNaN(bv) || bv < 1 || bv > 10;
+    };
+
+    const errorCount = computed(() => {
+      if (!isObjectivesType()) return 0;
+      return previewState.rows().filter(isErrorRow).length;
+    });
+
+    return {
+      piCode: computed(() => previewState.piCode()),
+      type: computed(() => previewState.type()),
+      rowCount: computed(() => previewState.rows().length),
+      errorCount,
+      validCount: computed(() => previewState.rows().length - errorCount()),
+      tableRows: computed((): PreviewRow[] =>
+        previewState.rows().map((row, i) => {
+          if (isObjectivesType()) {
+            return { ...row, id: String(i), _status: isErrorRow(row) ? 'Error' : 'Ready' };
+          }
+          return { ...row, id: String(i) };
+        }),
+      ),
+      tableColumns: computed((): TableColumn<PreviewRow>[] =>
+        previewState.columns().map((col) => ({
+          header: col,
+          splitHeader: col.includes(' '),
+          cell: (row: PreviewRow) => row[col] ?? '—',
+        })),
+      ),
+      statusConfig: computed((): TableStatusConfig<PreviewRow> | null => {
+        if (!isObjectivesType()) return null;
+        return {
+          value: (row: PreviewRow) => row['_status'] ?? 'Error',
+          activeValue: 'Ready',
+          activeClasses: 'border-brandSuccess-200 bg-brandSuccess-50 text-brandSuccess-800',
+          inactiveClasses: 'border-brandError-200 bg-brandError-50 text-brandError-700',
+        };
+      }),
+    };
+  }),
+  withMethods((store) => {
+    const previewState = inject(UploadPreviewStateService);
+    const piService = inject(PiService);
+    const toast = inject(ToastService);
+    const router = inject(Router);
+
+    const submit = async (force = false): Promise<void> => {
+      const piId = previewState.piId();
+      const type = previewState.type();
+      const rows = previewState.rows();
+      const fileName = previewState.fileName();
+      if (!piId || !type || rows.length === 0) return;
+
+      const fileUploadMetadata = fileName ? { fileName } : undefined;
+      patchState(store, { isSubmitting: true });
+
+      try {
+        if (type === 'project-scores') {
+          const metrics = previewState.metrics();
+          const inputs = buildProjectScoresInputs(rows, metrics);
+          await piService.submitBatchProjectMetricScores(
+            piId,
+            inputs,
+            fileUploadMetadata,
+            force || undefined,
+          );
+          toast.success('Score Upload successful');
+          previewState.clear();
+          void router.navigate(['/pi', piId], { queryParams: { tab: 'project-scores' } });
+        } else {
+          const validRows = rows.filter((row) => {
+            const bv = Number(row['Business Value']);
+            return !isNaN(bv) && bv >= 1 && bv <= 10;
+          });
+          const inputs = buildPiObjectivesInputs(validRows, piId);
+          await piService.submitBatchProjectPiObjectiveScores(
+            inputs,
+            fileUploadMetadata,
+            force || undefined,
+          );
+          toast.success('PI objective scores submitted successfully.');
+          previewState.setSubmitted({
+            piId,
+            piCode: previewState.piCode(),
+            columns: previewState.columns().filter((col) => col !== 'Project ID'),
+            rows: validRows,
+          });
+          previewState.clear();
+          void router.navigate(['/pi', piId, 'objectives-submitted']);
+        }
+      } catch (error) {
+        if (
+          CombinedGraphQLErrors.is(error) &&
+          error.errors[0]?.extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD'
+        ) {
+          const ext = error.errors[0].extensions as {
+            uploadedAt: string;
+            uploadedBy: string;
+            recordCount: number;
+          };
+          patchState(store, {
+            isSubmitting: false,
+            duplicateError: {
+              uploadedAt: ext['uploadedAt'],
+              uploadedBy: ext['uploadedBy'],
+              recordCount: ext['recordCount'],
+            },
+          });
+        } else {
+          toast.error('Failed to submit scores. Please check the data and try again.');
+          patchState(store, { isSubmitting: false });
+        }
+      }
+    };
+
+    return {
+      changeFile(): void {
+        const piId = previewState.piId();
+        const type = previewState.type();
+        previewState.clear();
+        void router.navigate(['/pi', piId], { queryParams: { openUpload: type } });
+      },
+
+      async save(): Promise<void> {
+        await submit(false);
+      },
+
+      async confirmDuplicate(): Promise<void> {
+        patchState(store, { duplicateError: null });
+        await submit(true);
+      },
+
+      cancelDuplicate(): void {
+        patchState(store, { duplicateError: null, isSubmitting: false });
+      },
+    };
+  }),
+);
