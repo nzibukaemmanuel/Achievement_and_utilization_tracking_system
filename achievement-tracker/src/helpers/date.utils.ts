@@ -25,7 +25,7 @@ export const formatDateShort = (isoDate: string): string =>
 export const isJavaDateArray = (v: unknown[]): boolean => {
   if (v.length < 3) return false;
   if (!v.every((n) => typeof n === 'number')) return false;
-  const [year, month, day] = v as number[];
+  const [year, month, day] = v;
   return year >= 1000 && month >= 1 && month <= 12 && day >= 1 && day <= 31;
 };
 
