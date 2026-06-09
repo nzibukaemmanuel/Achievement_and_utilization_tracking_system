@@ -17,8 +17,8 @@ import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
-import { DropdownMenuComponent } from '@shared/ui-kit/dropdown-menu/dropdown-menu.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
+import { DropdownMenuComponent } from '@shared/ui-kit/dropdown-menu/dropdown-menu.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
@@ -142,6 +142,11 @@ export class PiDetailComponent implements OnInit {
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     void this.store.load(id);
+    const params = this.route.snapshot.queryParamMap;
+    const openUpload = params.get('openUpload') as 'project-scores' | 'pi-objectives' | null;
+    if (openUpload) this.store.openUploadScores(openUpload);
+    const tab = params.get('tab') as 'overview' | 'projects' | 'project-scores' | null;
+    if (tab) this.store.setTab(tab);
   }
 
   protected tabClass(tab: PiDetailTab): string {
@@ -159,10 +164,20 @@ export class PiDetailComponent implements OnInit {
 
   protected toggleManageColumns(event: Event): void {
     event.stopPropagation();
+    if (!this.store.showManageColumns()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.manageColumnsPosition.set({ top: rect.bottom + 4, left: rect.right - 256 });
+    }
     this.store.toggleManageColumns();
   }
 
   protected readonly uploadMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+
+  protected readonly manageColumnsPosition = signal<{ top: number; left: number }>({
     top: 0,
     left: 0,
   });

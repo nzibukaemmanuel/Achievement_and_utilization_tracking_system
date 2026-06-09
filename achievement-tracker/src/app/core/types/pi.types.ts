@@ -279,16 +279,25 @@ export type BatchImportRecord = {
   uploadedBy: { email: string; firstName: string; lastName: string };
 };
 
-export type SubmitBatchProjectMetricScoresResponse = {
-  submitBatchProjectMetricScores: Array<{
+export type BatchMetricScoreRowError = {
+  rowIndex: number;
+  projectId: string;
+  messages: string[];
+};
+
+export type BatchMetricScoreImportResult = {
+  saved: Array<{
     id: string;
     achievedScore: number;
-    submittedAt: string;
-    metric: { id: string; name: string };
     project: { id: string; name: string };
-    piPeriod: { id: string };
+    metric: { id: string; name: string };
     batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
   }>;
+  rowErrors: BatchMetricScoreRowError[];
+};
+
+export type SubmitBatchProjectMetricScoresResponse = {
+  submitBatchProjectMetricScores: BatchMetricScoreImportResult;
 };
 
 export type SubmitBatchProjectMetricScoresVars = {
@@ -301,18 +310,28 @@ export type SubmitBatchProjectMetricScoresVars = {
   force?: boolean;
 };
 
-export type SubmitBatchProjectPiObjectiveScoresResponse = {
-  submitBatchProjectPiObjectiveScores: Array<{
+export type BatchPiObjectiveRowError = {
+  rowIndex: number;
+  projectId: string;
+  businessValue: number | null;
+  achievementScore: number | null;
+  messages: string[];
+};
+
+export type BatchPiObjectiveImportResult = {
+  saved: Array<{
     id: string;
-    objective: string;
-    businessValue: number;
-    achievementScore: number;
     project: { id: string; name: string };
     piPeriod: { id: string };
     createdAt: string;
     updatedAt: string;
     batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
   }>;
+  rowErrors: BatchPiObjectiveRowError[];
+};
+
+export type SubmitBatchProjectPiObjectiveScoresResponse = {
+  submitBatchProjectPiObjectiveScores: BatchPiObjectiveImportResult;
 };
 
 export type SubmitBatchProjectPiObjectiveScoresVars = {

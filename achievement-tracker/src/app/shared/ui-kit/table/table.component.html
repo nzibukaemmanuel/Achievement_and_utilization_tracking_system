@@ -1,4 +1,4 @@
-<div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+<div [class]="outerClass()">
   @if (title()) {
     <div class="flex items-center justify-between px-6 py-4">
       <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
@@ -18,13 +18,18 @@
           <col class="w-1/3" />
         }
       </colgroup>
-      <thead class="bg-brandDarkBlue-50">
+      <thead
+        [class.bg-brandDarkBlue-50]="!compact()"
+        [class.bg-brandGray-50]="compact()"
+        [class.sticky]="compact()"
+        [class.top-0]="compact()"
+        [class.z-10]="compact()"
+      >
         <tr class="min-h-14">
-          @for (col of columns(); track col.header; let first = $first; let last = $last) {
+          @for (col of columns(); track col.header) {
             <th
               scope="col"
-              class="px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-              [class.leading-tight]="col.splitHeader"
+              [class]="getHeaderClass(col)"
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
             >
@@ -42,7 +47,7 @@
           @if (statusConfig()) {
             <th
               scope="col"
-              class="px-4 py-4 text-left font-poppins text-base font-medium leading-tight text-brandDarkBlue-400"
+              [class]="getHeaderClass()"
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
             >
@@ -52,7 +57,13 @@
           @if (rowActions().length) {
             <th
               scope="col"
-              class="px-4 py-4 text-left font-poppins text-base font-medium leading-tight text-brandDarkBlue-400"
+              [class]="
+                centerActions()
+                  ? compact()
+                    ? 'whitespace-nowrap px-3 py-2 text-center font-inter text-xs font-medium text-brandDarkBlue-400'
+                    : 'px-4 py-4 text-center font-poppins text-base font-medium text-brandDarkBlue-400'
+                  : getHeaderClass()
+              "
               [class.border-b]="headerBorder()"
               [class.border-brandDarkBlue-50]="headerBorder()"
             >
@@ -64,20 +75,14 @@
       <tbody>
         @for (item of items(); track trackById($index, item)) {
           <tr
-            class="h-20 border-t border-brandDarkBlue-50"
-            [class]="
-              clickable() || expandRowTemplate()
-                ? 'cursor-pointer transition-colors hover:bg-brandGray-50'
-                : ''
-            "
-            [class.bg-brandGray-50]="rowHighlightId() !== null && rowHighlightId() === item.id"
+            [class]="getRowClasses(item)"
             [attr.tabindex]="clickable() || expandRowTemplate() ? 0 : null"
             (click)="onRowClick(item)"
             (keydown.enter)="(clickable() || expandRowTemplate()) && onRowClick(item)"
             (keydown.space)="(clickable() || expandRowTemplate()) && onRowClick(item)"
           >
             @for (col of columns(); track col.header) {
-              <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+              <td [class]="getCellClass(item)">
                 @if (col.kind === 'template') {
                   <ng-container
                     [ngTemplateOutlet]="getTemplateRef(col)"
@@ -129,7 +134,7 @@
               </td>
             }
             @if (statusConfig()) {
-              <td class="px-4 py-4">
+              <td [class]="getActionsTdClass()">
                 <span
                   class="inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium"
                   [class]="getStatusClasses(item)"
@@ -139,8 +144,12 @@
               </td>
             }
             @if (rowActions().length) {
-              <td class="px-4 py-4">
-                <div data-dropdown>
+              <td [class]="getActionsTdClass()">
+                <div
+                  [class.flex]="centerActions()"
+                  [class.justify-center]="centerActions()"
+                  data-dropdown
+                >
                   <button
                     type="button"
                     title="Actions"
@@ -181,6 +190,20 @@
               </td>
             }
           </tr>
+          @if (getRowErrors(item); as errors) {
+            <tr class="bg-brandError-50">
+              <td
+                [attr.colspan]="totalColumnCount()"
+                class="px-3 pb-2 font-inter text-xs text-brandError-700"
+              >
+                <div class="flex flex-col gap-0.5">
+                  @for (msg of errors; track msg) {
+                    <span>{{ msg }}</span>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
           @if (expandRowTemplate() && expandedRowId() === item.id) {
             <tr class="border-t border-brandDarkBlue-50">
               <td [attr.colspan]="totalColumnCount()" class="p-0">

@@ -1,0 +1,30 @@
+<div class="flex flex-col gap-6 p-6">
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Program Increments', routerLink: '/pi' },
+      { label: state.submittedPiCode(), routerLink: '/pi/' + state.submittedPiId() },
+    ]"
+  />
+
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+      {{ state.submittedPiCode() }}-PI Objective Scores
+    </h1>
+    <auts-button
+      label="Submit Scores"
+      icon="chevron-down"
+      variant="filled"
+      iconPosition="right"
+      [iconSize]="16"
+      (clicked)="reUpload()"
+    />
+  </div>
+
+  <auts-table
+    title="PI Objective scores"
+    [items]="tableRows()"
+    [columns]="tableColumns()"
+    [scrollable]="true"
+    emptyMessage="No valid rows were submitted."
+  />
+</div>

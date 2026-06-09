@@ -196,24 +196,27 @@ export const SUBMIT_BATCH_PROJECT_METRIC_SCORES = gql<
       fileUploadMetadata: $fileUploadMetadata
       force: $force
     ) {
-      id
-      achievedScore
-      submittedAt
-      metric {
+      saved {
         id
-        name
+        achievedScore
+        project {
+          id
+          name
+        }
+        metric {
+          id
+          name
+        }
+        batchImportRecord {
+          id
+          fileName
+          uploadedAt
+        }
       }
-      project {
-        id
-        name
-      }
-      piPeriod {
-        id
-      }
-      batchImportRecord {
-        id
-        fileName
-        uploadedAt
+      rowErrors {
+        rowIndex
+        projectId
+        messages
       }
     }
   }
@@ -233,23 +236,24 @@ export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
       fileUploadMetadata: $fileUploadMetadata
       force: $force
     ) {
-      id
-      objective
-      businessValue
-      achievementScore
-      project {
+      saved {
         id
-        name
+        project {
+          id
+          name
+        }
+        piPeriod {
+          id
+        }
+        businessValue
+        achievementScore
       }
-      piPeriod {
-        id
-      }
-      createdAt
-      updatedAt
-      batchImportRecord {
-        id
-        fileName
-        uploadedAt
+      rowErrors {
+        rowIndex
+        projectId
+        businessValue
+        achievementScore
+        messages
       }
     }
   }

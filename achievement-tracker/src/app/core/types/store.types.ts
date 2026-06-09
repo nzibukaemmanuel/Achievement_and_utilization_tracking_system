@@ -77,6 +77,9 @@ export type PiDetailStateExtended = PiDetailState & {
   uploadSubmitting: boolean;
   duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
   isExporting: boolean;
+  uploadRowErrors: Record<number, string[]> | null;
+  uploadSavedCount: number | null;
+  uploadValidRowCount: number | null;
 };
 
 export type PiObjectiveScoresState = {
