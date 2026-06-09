@@ -66,7 +66,7 @@ export const PiUploadPreviewStore = signalStore(
 
     const isErrorRow = (row: Record<string, string>): boolean => {
       const bv = Number(row['Business Value']);
-      return isNaN(bv) || bv < 1 || bv > 10;
+      return Number.isNaN(bv) || bv < 1 || bv > 10;
     };
 
     const errorCount = computed(() => {
@@ -138,7 +138,7 @@ export const PiUploadPreviewStore = signalStore(
         } else {
           const validRows = rows.filter((row) => {
             const bv = Number(row['Business Value']);
-            return !isNaN(bv) && bv >= 1 && bv <= 10;
+            return !Number.isNaN(bv) && bv >= 1 && bv <= 10;
           });
           const inputs = buildPiObjectivesInputs(validRows, piId);
           await piService.submitBatchProjectPiObjectiveScores(
