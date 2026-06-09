@@ -329,10 +329,15 @@
     [previewRows]="store.uploadPreviewRows()"
     [parseError]="store.uploadParseError()"
     [isSubmitting]="store.uploadSubmitting()"
+    [rowErrors]="store.uploadRowErrors() ?? {}"
+    [savedCount]="store.uploadSavedCount()"
+    [validRowCount]="store.uploadValidRowCount()"
     (fileSelected)="store.handleUploadFile($event)"
     (confirmed)="store.submitUploadedScores()"
     (cancelled)="store.closeUploadScores()"
     (back)="store.clearUploadPreview()"
+    (submitValidRows)="store.submitValidRowsOnly()"
+    (dismissChoice)="store.dismissValidationChoice()"
   />
 }
 

@@ -29,10 +29,8 @@
         (clicked)="roleManagementActions.open()"
       />
     }
-  </div>
 
-  @if (isAuditLog()) {
-    <div class="flex items-center justify-end">
+    @if (isAuditLog()) {
       <auts-button
         label="Refresh"
         icon="refresh-cw"
@@ -40,8 +38,8 @@
         [disabled]="auditLogLoading()"
         (clicked)="onRefreshAuditLog()"
       />
-    </div>
-  }
+    }
+  </div>
 
   <auts-tab-nav [tabs]="tabs()" />
 
