@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { UploadScoresPreviewModalComponent } from './upload-scores-preview-modal.component';
+import type { TextColumn } from '@core/types/table.types';
 
 describe('UploadScoresPreviewModalComponent', () => {
   let fixture: ComponentFixture<UploadScoresPreviewModalComponent>;
@@ -76,8 +77,12 @@ describe('UploadScoresPreviewModalComponent', () => {
     it('cell accessor returns row value or fallback dash', () => {
       fixture.componentRef.setInput('previewColumns', ['Score']);
       const [col] = component['tableColumns']();
-      expect(col['cell']({ Score: '90', id: '0' })).toBe('90');
-      expect(col['cell']({ id: '0' })).toBe('—');
+      expect(
+        (col as TextColumn<Record<string, string> & { id: string }>).cell({ Score: '90', id: '0' }),
+      ).toBe('90');
+      expect((col as TextColumn<Record<string, string> & { id: string }>).cell({ id: '0' })).toBe(
+        '—',
+      );
     });
   });
 

@@ -4,13 +4,16 @@ import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { patchState } from '@ngrx/signals';
+import { unprotected } from '@ngrx/signals/testing';
 import { PiDetailComponent } from './pi-detail.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import { ExcelService } from '@core/services/excel/excel.service';
-import type { Pi } from '@core/types/pi.types';
+import type { Metric, Pi } from '@core/types/pi.types';
+import type { PiProject, ProjectScore } from '@core/types/project.types';
+import type { TextColumn } from '@core/types/table.types';
 
 const mockUserService = { fullName: signal('Test User'), role: signal('ADMIN') };
 
@@ -544,17 +547,19 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const metric = { id: 'm-1', name: 'Quality', weight: 0.5, isActive: true };
-    expect(comp['frameworkColumns'][0]['cell'](metric)).toBe('Quality');
-    expect(comp['frameworkColumns'][1]['cell'](metric)).toBe('0.5');
+    expect((comp['frameworkColumns'][0] as TextColumn<Metric>).cell(metric)).toBe('Quality');
+    expect((comp['frameworkColumns'][1] as TextColumn<Metric>).cell(metric)).toBe('0.5');
   });
 
   it('projectColumns cell functions return correct values', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const proj = { id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Internal Approved' };
-    expect(comp['projectColumns'][0]['cell'](proj)).toBe('AUTS');
-    expect(comp['projectColumns'][1]['cell'](proj)).toBe('Client');
-    expect(comp['projectColumns'][2]['cell'](proj)).toBe('Internal Approved');
+    expect((comp['projectColumns'][0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
+    expect((comp['projectColumns'][1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
+    expect((comp['projectColumns'][2] as TextColumn<PiProject>).cell(proj)).toBe(
+      'Internal Approved',
+    );
   });
 
   it('projectRowActions show functions return boolean based on role', async () => {
@@ -643,7 +648,7 @@ describe('PiDetailComponent', () => {
   it('removeProject removes project from list and shows toast', async () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
-    patchState(store, {
+    patchState(unprotected(store), {
       projects: [{ id: 'p-del', name: 'Delete Me', type: 'Client', bonusEligible: 'Client' }],
       pendingDeleteProjectId: 'p-del',
     });
@@ -656,7 +661,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     store.openUploadScores('project-scores');
-    patchState(store, {
+    patchState(unprotected(store), {
       uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
       uploadFileName: 'test.xlsx',
     });
@@ -674,7 +679,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     store.openUploadScores('pi-objectives');
-    patchState(store, {
+    patchState(unprotected(store), {
       uploadPreviewRows: [
         {
           'Project ID': 'p-1',
@@ -699,7 +704,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     store.openUploadScores('project-scores');
-    patchState(store, {
+    patchState(unprotected(store), {
       uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
       uploadFileName: null,
     });
@@ -714,7 +719,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     store.openUploadScores('project-scores');
-    patchState(store, {
+    patchState(unprotected(store), {
       uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
       uploadFileName: 'test.xlsx',
     });
@@ -732,7 +737,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     store.openUploadScores('pi-objectives');
-    patchState(store, {
+    patchState(unprotected(store), {
       uploadPreviewRows: [
         {
           'Project ID': 'p-1',
@@ -755,20 +760,22 @@ describe('PiDetailComponent', () => {
   it('projectScoreColumns cell functions return correct values', async () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
-    patchState(store, { visibleMetricColumns: ['Target Achievement'] });
+    patchState(unprotected(store), { visibleMetricColumns: ['Target Achievement'] });
     const cols = store.projectScoreColumns();
     const row = { id: 'p-1', projectName: 'AUTS', scores: { 'Target Achievement': 90 } };
-    expect(cols[0]['cell'](row)).toBe('AUTS');
+    expect((cols[0] as TextColumn<ProjectScore>).cell(row)).toBe('AUTS');
     if (cols[1]) {
-      expect(cols[1]['cell'](row)).toBe('90');
-      expect(cols[1]['cell']({ id: 'p-2', projectName: 'B', scores: {} })).toBe('-');
+      expect((cols[1] as TextColumn<ProjectScore>).cell(row)).toBe('90');
+      expect(
+        (cols[1] as TextColumn<ProjectScore>).cell({ id: 'p-2', projectName: 'B', scores: {} }),
+      ).toBe('-');
     }
   });
 
   it('selectedProjects computed filters allAvailableProjects by selectedProjectIds', async () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
-    patchState(store, {
+    patchState(unprotected(store), {
       allAvailableProjects: [{ id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Client' }],
     });
     store.toggleProjectSelection('p-1');

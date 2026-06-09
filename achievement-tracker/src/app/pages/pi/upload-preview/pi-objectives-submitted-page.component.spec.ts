@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { PiObjectivesSubmittedPageComponent } from './pi-objectives-submitted-page.component';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
+import type { TextColumn } from '@core/types/table.types';
 
 describe('PiObjectivesSubmittedPageComponent', () => {
   let fixture: ComponentFixture<PiObjectivesSubmittedPageComponent>;
@@ -79,8 +80,15 @@ describe('PiObjectivesSubmittedPageComponent', () => {
         rows: [],
       });
       const [col] = component['tableColumns']();
-      expect(col['cell']({ Objective: 'Sprint Goal', id: '0' })).toBe('Sprint Goal');
-      expect(col['cell']({ id: '0' })).toBe('—');
+      expect(
+        (col as TextColumn<Record<string, string> & { id: string }>).cell({
+          Objective: 'Sprint Goal',
+          id: '0',
+        }),
+      ).toBe('Sprint Goal');
+      expect((col as TextColumn<Record<string, string> & { id: string }>).cell({ id: '0' })).toBe(
+        '—',
+      );
     });
   });
 
