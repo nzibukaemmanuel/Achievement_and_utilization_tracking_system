@@ -104,53 +104,14 @@
             </p>
           </div>
         }
-        <div class="max-h-80 overflow-auto rounded-lg border border-brandDarkBlue-100">
-          <table class="min-w-full text-left">
-            <thead class="sticky top-0 bg-brandGray-50">
-              <tr>
-                @for (col of previewColumns(); track col) {
-                  <th
-                    class="whitespace-nowrap px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-400"
-                  >
-                    {{ col }}
-                  </th>
-                }
-              </tr>
-            </thead>
-            <tbody>
-              @for (row of previewRows(); track $index; let i = $index) {
-                <tr
-                  class="border-t border-brandDarkBlue-50"
-                  [class.bg-brandError-50]="rowErrors()[i]"
-                >
-                  @for (col of previewColumns(); track col) {
-                    <td
-                      class="whitespace-nowrap px-3 py-2 font-inter text-sm"
-                      [class.text-brandError-700]="rowErrors()[i]"
-                      [class.text-brandDarkBlue]="!rowErrors()[i]"
-                    >
-                      {{ row[col] || '—' }}
-                    </td>
-                  }
-                </tr>
-                @if (rowErrors()[i]; as messages) {
-                  <tr class="bg-brandError-50">
-                    <td
-                      [attr.colspan]="previewColumns().length"
-                      class="px-3 pb-2 font-inter text-xs text-brandError-700"
-                    >
-                      <div class="flex flex-col gap-0.5">
-                        @for (msg of messages; track msg) {
-                          <span>{{ msg }}</span>
-                        }
-                      </div>
-                    </td>
-                  </tr>
-                }
-              }
-            </tbody>
-          </table>
-        </div>
+        <auts-table
+          [compact]="true"
+          [items]="tableRows()"
+          [columns]="tableColumns()"
+          [rowErrorConfig]="rowErrorConfigFn()"
+          [scrollable]="true"
+          emptyMessage="No data to preview."
+        />
       }
     </div>
   }
