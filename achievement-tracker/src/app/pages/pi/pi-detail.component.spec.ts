@@ -48,6 +48,7 @@ describe('PiDetailComponent', () => {
   const mockRoute = {
     snapshot: {
       paramMap: convertToParamMap({ id: 'pi-1' }),
+      queryParamMap: convertToParamMap({}),
     },
   };
 
