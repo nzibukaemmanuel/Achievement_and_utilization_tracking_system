@@ -55,6 +55,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly centerActions = input<boolean>(false);
   /** When provided, rows with returned messages get error styling and an error detail row below them. */
   public readonly rowErrorConfig = input<((item: T) => string[] | null) | null>(null);
+  /** When provided, rows returning true get success (green) styling — useful for highlighting valid rows alongside error rows. */
+  public readonly rowSuccessConfig = input<((item: T) => boolean) | null>(null);
 
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
@@ -142,9 +144,10 @@ export class TableComponent<T extends { id: string }> {
   protected getRowClasses(item: T): string {
     const parts = ['border-t border-brandDarkBlue-50'];
     if (!this.compact()) parts.push('h-20');
-    const hasErrors = !!this.getRowErrors(item);
-    if (hasErrors) {
+    if (this.getRowErrors(item)) {
       parts.push('bg-brandError-50');
+    } else if (this.rowSuccessConfig()?.(item)) {
+      parts.push('bg-brandSuccess-50');
     } else {
       if (this.clickable() || this.expandRowTemplate()) {
         parts.push('cursor-pointer transition-colors hover:bg-brandGray-50');
@@ -157,8 +160,9 @@ export class TableComponent<T extends { id: string }> {
   }
 
   protected getCellClass(item: T): string {
-    const hasErrors = !!this.getRowErrors(item);
-    const color = hasErrors ? 'text-brandError-700' : 'text-brandDarkBlue';
+    let color = 'text-brandDarkBlue';
+    if (this.getRowErrors(item)) color = 'text-brandError-700';
+    else if (this.rowSuccessConfig()?.(item)) color = 'text-brandSuccess-700';
     return this.compact()
       ? `whitespace-nowrap px-3 py-2 font-inter text-sm ${color}`
       : `px-4 py-4 font-inter text-base ${color}`;

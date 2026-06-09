@@ -84,6 +84,12 @@ export class UploadScoresPreviewModalComponent {
     return msgs?.length ? msgs : null;
   });
 
+  protected readonly rowSuccessConfigFn = computed(
+    () =>
+      (row: PreviewRow): boolean =>
+        this.hasRowErrors() && !this.rowErrors()[Number(row.id)]?.length,
+  );
+
   protected onDragOver(event: DragEvent): void {
     event.preventDefault();
     this.isDragOver.set(true);
