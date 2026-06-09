@@ -2,7 +2,7 @@
   [title]="title()"
   [confirmLabel]="step() === 'preview' ? 'Submit' : 'Continue to Preview'"
   [confirmIcon]="step() === 'preview' ? '' : 'arrow-right'"
-  [confirmDisabled]="step() === 'upload' || parseError() !== null || isSubmitting()"
+  [confirmDisabled]="submitDisabled()"
   (confirmed)="confirmed.emit()"
   (cancelled)="cancelled.emit()"
 >
@@ -63,11 +63,54 @@
           <auts-spinner size="md" />
         </div>
       } @else {
+        @if (showChoiceBanner()) {
+          <div
+            class="flex flex-col gap-3 rounded-lg border border-brandError-200 bg-brandError-50 p-3"
+          >
+            <div class="flex items-start gap-2">
+              <auts-icon name="info" [size]="16" class="mt-0.5 shrink-0 text-brandError-700" />
+              <p class="font-inter text-sm text-brandError-700">
+                {{ validRowCount() }} row(s) are valid and ready to submit. {{ rowErrorCount() }}
+                row(s) have errors (highlighted below). Would you like to submit the valid rows now,
+                or go back to fix all rows first?
+              </p>
+            </div>
+            <div class="flex gap-2 pl-6">
+              <auts-button
+                variant="primary"
+                [label]="'Submit ' + validRowCount() + ' valid row(s)'"
+                (clicked)="submitValidRows.emit()"
+              />
+              <auts-button
+                variant="secondary"
+                label="Fix highlighted rows"
+                (clicked)="dismissChoice.emit()"
+              />
+            </div>
+          </div>
+        } @else if (hasRowErrors()) {
+          <div
+            class="flex items-center gap-2 rounded-lg border border-brandError-200 bg-brandError-50 p-3"
+          >
+            <auts-icon name="info" [size]="16" class="shrink-0 text-brandError-700" />
+            <p class="font-inter text-sm text-brandError-700">
+              @if (savedCount()! > 0) {
+                {{ savedCount() }} row(s) saved successfully. {{ rowErrorCount() }} row(s) failed —
+                see highlighted rows below.
+              } @else {
+                Submission failed. {{ rowErrorCount() }} row(s) could not be saved — see highlighted
+                rows below.
+              }
+            </p>
+          </div>
+        }
         <auts-table
+          [compact]="true"
           [items]="tableRows()"
           [columns]="tableColumns()"
+          [rowErrorConfig]="rowErrorConfigFn()"
           [scrollable]="true"
-          emptyMessage="No data found in the uploaded file."
+          emptyMessage="No data to preview."
         />
       }
     </div>

@@ -15,7 +15,12 @@ import type {
   ParsedAuditLogEntry,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
-import { formatDateLong, formatDateShort } from '@helpers/date.utils';
+import {
+  formatDateLong,
+  formatDateShort,
+  formatJavaDateArray,
+  isJavaDateArray,
+} from '@helpers/date.utils';
 import { toInitials } from '@helpers/string.utils';
 import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
 
@@ -184,7 +189,10 @@ export class AuditLogService {
 
   public formatAuditValue(v: unknown): string {
     if (v === null || v === undefined) return '—';
-    if (Array.isArray(v)) return v.length === 0 ? '[ ]' : `[${(v as unknown[]).join(', ')}]`;
+    if (Array.isArray(v)) {
+      if (isJavaDateArray(v)) return formatJavaDateArray(v as number[]);
+      return v.length === 0 ? '[ ]' : `[${(v as unknown[]).join(', ')}]`;
+    }
     if (typeof v === 'object') return JSON.stringify(v);
     return `${v as string | number | boolean | bigint}`;
   }

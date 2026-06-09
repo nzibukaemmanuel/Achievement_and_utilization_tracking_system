@@ -16,7 +16,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
 export const ACTION_BADGE_STYLES: Record<AuditAction, string> = {
   CREATE: 'rounded-md text-sm bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
   UPDATE: 'rounded-md text-sm bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-  DELETE: 'rounded-lg text-xs bg-brandError-50 border-brandError-100 text-brandError-800',
+  DELETE: 'rounded-md text-sm bg-brandError-50 border-brandError-100 text-brandError-800',
   APPROVE: 'rounded-md text-sm bg-violet-50 border-violet-100 text-violet-800',
   COMPUTE: 'rounded-md text-sm bg-indigo-50 border-indigo-100 text-indigo-800',
   INGEST: 'rounded-md text-sm bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',

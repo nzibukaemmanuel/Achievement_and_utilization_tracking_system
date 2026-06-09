@@ -49,6 +49,11 @@ export class TableComponent<T extends { id: string }> {
   /** The id of the currently expanded row. Pair with expandRowTemplate. */
   public readonly expandedRowId = input<string | null>(null);
 
+  /** When true, uses compact padding and font sizes (px-3/py-2, text-sm cells). */
+  public readonly compact = input<boolean>(false);
+  /** When provided, rows with returned messages get error styling and an error detail row below them. */
+  public readonly rowErrorConfig = input<((item: T) => string[] | null) | null>(null);
+
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
   public readonly cellEdit = output<{ id: string; value: string }>();
@@ -118,6 +123,55 @@ export class TableComponent<T extends { id: string }> {
 
   protected onRowClick(item: T): void {
     if (this.clickable() || this.expandRowTemplate()) this.rowClick.emit(item);
+  }
+
+  protected readonly outerClass = computed(() => {
+    const base = 'rounded-lg border border-brandDarkBlue-50 bg-brandBase-50';
+    return this.compact() ? `${base} max-h-80 overflow-y-auto` : `${base} overflow-hidden`;
+  });
+
+  protected getRowErrors(item: T): string[] | null {
+    const config = this.rowErrorConfig();
+    if (!config) return null;
+    const msgs = config(item);
+    return msgs?.length ? msgs : null;
+  }
+
+  protected getRowClasses(item: T): string {
+    const parts = ['border-t border-brandDarkBlue-50'];
+    if (!this.compact()) parts.push('h-20');
+    const hasErrors = !!this.getRowErrors(item);
+    if (hasErrors) {
+      parts.push('bg-brandError-50');
+    } else {
+      if (this.clickable() || this.expandRowTemplate()) {
+        parts.push('cursor-pointer transition-colors hover:bg-brandGray-50');
+      }
+      if (this.rowHighlightId() !== null && this.rowHighlightId() === item.id) {
+        parts.push('bg-brandGray-50');
+      }
+    }
+    return parts.join(' ');
+  }
+
+  protected getCellClass(item: T): string {
+    const hasErrors = !!this.getRowErrors(item);
+    const color = hasErrors ? 'text-brandError-700' : 'text-brandDarkBlue';
+    return this.compact()
+      ? `whitespace-nowrap px-3 py-2 font-inter text-sm ${color}`
+      : `px-4 py-4 font-inter text-base ${color}`;
+  }
+
+  protected getHeaderClass(col?: TableColumn<T>): string {
+    if (this.compact()) {
+      return 'whitespace-nowrap px-3 py-2 text-left font-inter text-xs font-medium text-brandDarkBlue-400';
+    }
+    const base = 'px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400';
+    return col?.splitHeader ? `${base} leading-tight` : base;
+  }
+
+  protected getActionsTdClass(): string {
+    return this.compact() ? 'px-3 py-2' : 'px-4 py-4';
   }
 
   /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */
