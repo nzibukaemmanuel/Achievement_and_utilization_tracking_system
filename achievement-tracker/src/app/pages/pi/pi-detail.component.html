@@ -164,6 +164,30 @@
       <!-- inside @else loading block -->
       <div class="relative">
         <div class="mb-3 flex justify-end gap-2">
+          <ng-container *autsHasRole="deliveryCoachOnly">
+            @if (store.pi()?.status !== 'FINALIZED') {
+              <auts-tooltip text="Export is only available for finalized PIs">
+                <auts-button
+                  label="Export"
+                  icon="download"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="true"
+                />
+              </auts-tooltip>
+            } @else {
+              <auts-button
+                label="Export"
+                icon="download"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                [disabled]="store.isExporting()"
+                (clicked)="store.exportTargetAchievement()"
+              />
+            }
+          </ng-container>
           <auts-button
             *autsHasRole="deliveryCoachOnly"
             label="Compute All"

@@ -14,6 +14,19 @@ export class ExcelService {
     XLSX.writeFile(wb, filename);
   }
 
+  public downloadExport(
+    filename: string,
+    metadataRows: string[][],
+    dataHeaders: string[],
+    dataRows: (string | number | null)[][],
+  ): void {
+    const sheetData: (string | number | null)[][] = [...metadataRows, [], dataHeaders, ...dataRows];
+    const ws = XLSX.utils.aoa_to_sheet(sheetData);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Achievement Export');
+    XLSX.writeFile(wb, filename);
+  }
+
   public async parseFile(file: File): Promise<Record<string, string>[]> {
     const buffer = await file.arrayBuffer();
     const wb = XLSX.read(buffer, { type: 'array' });
