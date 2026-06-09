@@ -51,6 +51,8 @@ export class TableComponent<T extends { id: string }> {
 
   /** When true, uses compact padding and font sizes (px-3/py-2, text-sm cells). */
   public readonly compact = input<boolean>(false);
+  /** When true, centres the Actions column header and ellipsis button. */
+  public readonly centerActions = input<boolean>(false);
   /** When provided, rows with returned messages get error styling and an error detail row below them. */
   public readonly rowErrorConfig = input<((item: T) => string[] | null) | null>(null);
   /** When provided, rows returning true get success (green) styling — useful for highlighting valid rows alongside error rows. */
