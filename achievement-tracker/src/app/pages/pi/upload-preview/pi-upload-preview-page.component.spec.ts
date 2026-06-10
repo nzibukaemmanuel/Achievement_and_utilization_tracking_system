@@ -20,6 +20,7 @@ describe('PiUploadPreviewPageComponent', () => {
   let fixture: ComponentFixture<PiUploadPreviewPageComponent>;
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [PiUploadPreviewPageComponent],
       providers: [

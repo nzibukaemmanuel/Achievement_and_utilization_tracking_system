@@ -81,13 +81,14 @@ export class AddModalComponent {
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
-  private static readonly EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  private static readonly COMPANY_EMAIL_REGEX = /^[^\s@]+@amalitech\.com$/i;
 
   protected readonly emailError = computed((): string | null => {
     if (!this.isAddUser()) return null;
     const email = this.value().trim();
     if (!email) return 'Email is required.';
-    if (!AddModalComponent.EMAIL_REGEX.test(email)) return 'Enter a valid email address.';
+    if (!AddModalComponent.COMPANY_EMAIL_REGEX.test(email))
+      return "This email isn't on the company domain";
     return null;
   });
 
@@ -113,7 +114,7 @@ export class AddModalComponent {
   protected readonly canConfirm = computed(() => {
     if (this.isRoleAssignment()) return this.selectedRole().trim().length > 0;
     if (this.isAddUser())
-      return this.value().trim().length > 0 && this.selectedRole().trim().length > 0;
+      return this.emailError() === null && this.selectedRole().trim().length > 0;
     if (this.custom()) return this.isValid();
     return this.error() === null;
   });

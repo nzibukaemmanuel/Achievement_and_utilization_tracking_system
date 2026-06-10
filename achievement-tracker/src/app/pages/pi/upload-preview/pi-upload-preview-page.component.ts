@@ -1,11 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   TemplateRef,
   computed,
   inject,
-  signal,
   viewChild,
 } from '@angular/core';
 import { DatePipe } from '@angular/common';
@@ -43,36 +41,15 @@ export class PiUploadPreviewPageComponent {
   private readonly businessValueTpl =
     viewChild<TemplateRef<{ $implicit: PreviewRow }>>('businessValueTpl');
 
-  protected readonly showManageColumns = signal(false);
-  protected readonly manageColumnsPosition = signal<{ top: number; left: number }>({
-    top: 0,
-    left: 0,
-  });
-  protected readonly draftColumns = signal<string[]>([]);
-  protected readonly appliedColumns = signal<string[]>([]);
-
-  protected readonly allColumnNames = computed(() =>
-    this.store.tableColumns().map((col) => col.header),
-  );
-
-  protected readonly isAllColumnsSelected = computed(
-    () =>
-      this.draftColumns().length > 0 && this.draftColumns().length === this.allColumnNames().length,
-  );
-
-  protected readonly selectedColumnCount = computed(() => this.draftColumns().length);
-
   protected readonly visibleColumns = computed((): TableColumn<PreviewRow>[] => {
-    const applied = this.appliedColumns();
     const all = this.store.tableColumns() as TableColumn<PreviewRow>[];
-    const cols = applied.length === 0 ? all : all.filter((col) => applied.includes(col.header));
 
-    if (this.store.type() !== 'pi-objectives') return cols;
+    if (this.store.type() !== 'pi-objectives') return all;
 
     const tplRef = this.businessValueTpl();
-    if (!tplRef) return cols;
+    if (!tplRef) return all;
 
-    return cols.map(
+    return all.map(
       (col): TableColumn<PreviewRow> =>
         col.header === 'Business Value'
           ? {
@@ -89,42 +66,5 @@ export class PiUploadPreviewPageComponent {
   protected isBvInvalid(row: PreviewRow): boolean {
     const bv = Number(row['Business Value']);
     return Number.isNaN(bv) || bv < 1 || bv > 10;
-  }
-
-  protected toggleManageColumns(event: Event): void {
-    event.stopPropagation();
-    if (!this.showManageColumns()) {
-      const btn = event.currentTarget as HTMLElement;
-      const rect = btn.getBoundingClientRect();
-      this.manageColumnsPosition.set({ top: rect.bottom + 4, left: rect.right - 256 });
-      const applied = this.appliedColumns();
-      const all = this.allColumnNames();
-      this.draftColumns.set(applied.length > 0 ? [...applied] : [...all]);
-    }
-    this.showManageColumns.update((v) => !v);
-  }
-
-  protected toggleAllColumns(): void {
-    this.draftColumns.set(this.isAllColumnsSelected() ? [] : [...this.allColumnNames()]);
-  }
-
-  protected toggleDraftColumn(col: string): void {
-    this.draftColumns.update((d) => (d.includes(col) ? d.filter((c) => c !== col) : [...d, col]));
-  }
-
-  protected clearColumns(): void {
-    this.draftColumns.set([]);
-  }
-
-  protected applyColumns(): void {
-    this.appliedColumns.set([...this.draftColumns()]);
-    this.showManageColumns.set(false);
-  }
-
-  @HostListener('document:click', ['$event'])
-  protected closeDropdowns(event: Event): void {
-    const target = event.target as HTMLElement | null;
-    if (target?.closest?.('[data-manage-columns]')) return;
-    this.showManageColumns.set(false);
   }
 }

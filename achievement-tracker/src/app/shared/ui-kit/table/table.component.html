@@ -150,17 +150,19 @@
                   [class.justify-center]="centerActions()"
                   data-dropdown
                 >
-                  <button
-                    type="button"
-                    title="Actions"
-                    [attr.aria-label]="'Actions for ' + getCell(columns()[0], item)"
-                    [attr.aria-expanded]="openMenuId() === item.id"
-                    aria-haspopup="menu"
-                    (click)="onMenuToggle(item.id, $event)"
-                    class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-                  >
-                    <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
-                  </button>
+                  @if (visibleActions(item).length > 0) {
+                    <button
+                      type="button"
+                      title="Actions"
+                      [attr.aria-label]="'Actions for ' + getCell(columns()[0], item)"
+                      [attr.aria-expanded]="openMenuId() === item.id"
+                      aria-haspopup="menu"
+                      (click)="onMenuToggle(item.id, $event)"
+                      class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                    >
+                      <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
+                    </button>
+                  }
 
                   @if (openMenuId() === item.id) {
                     <div

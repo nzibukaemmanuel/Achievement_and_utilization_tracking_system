@@ -555,9 +555,9 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const proj = { id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Internal Approved' };
-    expect((comp['projectColumns'][0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
-    expect((comp['projectColumns'][1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
-    expect((comp['projectColumns'][2] as TextColumn<PiProject>).cell(proj)).toBe(
+    expect((comp['projectColumns']()[0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
+    expect((comp['projectColumns']()[1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
+    expect((comp['projectColumns']()[2] as TextColumn<PiProject>).cell(proj)).toBe(
       'Internal Approved',
     );
   });

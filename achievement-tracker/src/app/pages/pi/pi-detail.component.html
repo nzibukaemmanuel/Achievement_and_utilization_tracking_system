@@ -188,7 +188,7 @@
     @if (store.activeTab() === 'projects') {
       <auts-table
         [items]="store.projects()"
-        [columns]="projectColumns"
+        [columns]="projectColumns()"
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
         [centerActions]="true"
@@ -332,12 +332,14 @@
 </div>
 
 @if (store.openBonusDropdownId(); as projectId) {
-  <auts-dropdown-menu
-    [options]="bonusOptions"
-    [top]="store.bonusDropdownPos().top"
-    [left]="store.bonusDropdownPos().left"
-    (selected)="store.selectBonusOption(projectId, $event)"
-  />
+  <ng-container *autsHasRole="adminAndDc">
+    <auts-dropdown-menu
+      [options]="bonusOptions"
+      [top]="store.bonusDropdownPos().top"
+      [left]="store.bonusDropdownPos().left"
+      (selected)="store.selectBonusOption(projectId, $event)"
+    />
+  </ng-container>
 }
 
 @if (store.uploadScoresType() && !store.duplicateFileUploadError()) {
