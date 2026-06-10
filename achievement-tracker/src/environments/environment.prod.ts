@@ -7,7 +7,16 @@ const getGraphqlUrl = (): string => {
   return `https://${backendHost}/graphql`;
 };
 
+const getSsoBaseUrl = (): string => {
+  const host = globalThis.location.hostname;
+  // Staging frontend has its own SSO instance; all other hosts use the default.
+  if (host.includes('-staging')) {
+    return 'https://amalitech-sso-stage.amalitech-dev.net';
+  }
+  return 'https://amalitech-sso.amalitech-dev.net';
+};
+
 export const environment = {
-  ssoBaseUrl: 'https://amalitech-sso.amalitech-dev.net',
+  ssoBaseUrl: getSsoBaseUrl(),
   graphqlUrl: getGraphqlUrl(),
 };
