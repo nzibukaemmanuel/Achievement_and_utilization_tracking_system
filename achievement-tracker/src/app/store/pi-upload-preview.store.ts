@@ -44,7 +44,7 @@ function buildPiObjectivesInputs(
     grouped.get(projectId)!.push({
       objective: row['Objective'] ?? '',
       businessValue: Number(row['Business Value']) || 0,
-      achievementScore: Number(row['Achievement Score']) || 0,
+      achievementScore: Number(row['Objective Score']) || 0,
     });
   }
   return Array.from(grouped.entries()).map(([projectId, objectives]) => ({

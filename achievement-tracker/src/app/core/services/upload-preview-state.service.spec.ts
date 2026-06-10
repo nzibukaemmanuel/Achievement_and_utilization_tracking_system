@@ -5,6 +5,7 @@ describe('UploadPreviewStateService', () => {
   let service: UploadPreviewStateService;
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({});
     service = TestBed.inject(UploadPreviewStateService);
   });

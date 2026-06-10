@@ -79,6 +79,7 @@ export class PiListComponent {
   protected readonly columns: readonly TableColumn<Pi>[] = [
     { header: 'Name', cell: (pi) => pi.code },
     { header: 'Start Date', cell: (pi) => formatStartDate(pi.startDate) },
+    { header: 'End Date', cell: (pi) => (pi.endDate ? formatStartDate(pi.endDate) : '—') },
   ];
 
   protected readonly rowActions = computed((): readonly TableRowAction<Pi>[] => [

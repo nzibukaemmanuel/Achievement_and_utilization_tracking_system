@@ -13,12 +13,19 @@ import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@helpers/date.utils';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 
+function resolveMetricScore(
+  metricScores: Array<{ metricName: string; achievedScore: number | null }>,
+  metricName: string,
+): number | string {
+  return metricScores.find((ms) => ms.metricName === metricName)?.achievedScore ?? '';
+}
+
 function validatePiObjectiveRow(row: Record<string, string>): string[] {
   const messages: string[] = [];
   const bv = Number(row['Business Value']);
-  const as_ = Number(row['Achievement Score']);
+  const as_ = Number(row['Objective Score']);
   const bvRaw = row['Business Value'];
-  const asRaw = row['Achievement Score'];
+  const asRaw = row['Objective Score'];
 
   if (!bvRaw || Number.isNaN(bv) || bv <= 0) {
     messages.push('businessValue: Business value must be greater than zero');
@@ -110,7 +117,7 @@ function buildPiObjectiveBatchInputs(
     grouped.get(projectId)!.push({
       objective: row['Objective'] ?? '',
       businessValue: Number(row['Business Value']),
-      achievementScore: Number(row['Achievement Score']),
+      achievementScore: Number(row['Objective Score']),
       previewIdx: i,
     });
   }
@@ -587,10 +594,7 @@ export const PiDetailStore = signalStore(
           const dataHeaders = ['Project', ...metricNames, 'Target Achievement', 'Calculation Date'];
           const dataRows = data.projectAchievements.map((pa) => [
             pa.project.name,
-            ...metricNames.map((name) => {
-              const score = pa.metricScores.find((ms) => ms.metricName === name);
-              return score?.achievedScore ?? '';
-            }),
+            ...metricNames.map((name) => resolveMetricScore(pa.metricScores, name)),
             pa.targetAchievementScore ?? '',
             pa.calculationDate,
           ]);
@@ -788,7 +792,7 @@ export const PiDetailStore = signalStore(
           'Project Name',
           'Objective',
           'Business Value',
-          'Achievement Score',
+          'Objective Score',
         ];
         const rows = store.projects().map((p) => [p.id, p.name, '', '', '']);
         excelService.downloadTemplate('pi-objectives-template.xlsx', headers, rows);

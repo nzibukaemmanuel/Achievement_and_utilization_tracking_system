@@ -6,7 +6,7 @@
     </div>
   }
   <div class="overflow-x-auto">
-    <table [class]="scrollable() ? 'w-full border-collapse' : 'w-full table-fixed border-collapse'">
+    <table class="w-full table-fixed border-collapse">
       <colgroup>
         @for (col of columns(); track col.header) {
           <col [class]="colClass(col)" />
@@ -82,7 +82,7 @@
             (keydown.space)="(clickable() || expandRowTemplate()) && onRowClick(item)"
           >
             @for (col of columns(); track col.header) {
-              <td [class]="getCellClass(item)">
+              <td [class]="getCellClass(item, col)">
                 @if (col.kind === 'template') {
                   <ng-container
                     [ngTemplateOutlet]="getTemplateRef(col)"

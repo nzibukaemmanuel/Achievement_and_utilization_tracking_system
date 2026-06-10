@@ -159,13 +159,15 @@ export class TableComponent<T extends { id: string }> {
     return parts.join(' ');
   }
 
-  protected getCellClass(item: T): string {
+  protected getCellClass(item: T, col?: TableColumn<T>): string {
     let color = 'text-brandDarkBlue';
     if (this.getRowErrors(item)) color = 'text-brandError-700';
     else if (this.rowSuccessConfig()?.(item)) color = 'text-brandSuccess-700';
-    return this.compact()
+    const base = this.compact()
       ? `whitespace-nowrap px-3 py-2 font-inter text-sm ${color}`
       : `px-4 py-4 font-inter text-base ${color}`;
+    const extra = col?.cellClass?.(item);
+    return extra ? `${base} ${extra}` : base;
   }
 
   protected getHeaderClass(col?: TableColumn<T>): string {
