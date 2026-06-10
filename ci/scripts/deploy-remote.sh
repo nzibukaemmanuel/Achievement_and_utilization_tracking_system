@@ -30,7 +30,11 @@ set -euo pipefail
 WORKDIR="/home/ec2-user/auts"
 WEBROOT="/var/www/certbot"
 LE_DIR="/etc/letsencrypt"
-NGINX_CONF="/etc/nginx/conf.d/auts-frontend.conf"
+# Per-env conf file, keyed off the hostname's first label so each env owns its
+# own file on a shared host (dev → auts-frontend.conf, staging →
+# auts-frontend-staging.conf). A hardcoded name here let one env's deploy
+# overwrite another's vhost.
+NGINX_CONF="/etc/nginx/conf.d/${SERVER_NAME%%.*}.conf"
 BACKEND_SERVER_NAME="${SERVER_NAME/-frontend/-backend}"
 mkdir -p "$WORKDIR" "$WEBROOT"
 cd "$WORKDIR"
