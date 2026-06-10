@@ -76,91 +76,9 @@
       [scrollable]="true"
       emptyMessage="No data found in the uploaded file."
     >
-      <auts-button
-        tableHeaderAction
-        label="Manage Columns"
-        icon="columns-2"
-        variant="outline"
-        iconPosition="left"
-        [iconSize]="16"
-        [class.hidden]="store.type() !== 'project-scores'"
-        (click)="toggleManageColumns($event)"
-        (keydown.enter)="toggleManageColumns($event)"
-      />
     </auts-table>
   }
 </div>
-
-<!-- Manage columns panel (fixed, anchored to button position) -->
-@if (showManageColumns()) {
-  <div
-    class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
-    [style.top.px]="manageColumnsPosition().top"
-    [style.left.px]="manageColumnsPosition().left"
-    data-manage-columns
-  >
-    <div class="px-4 pb-1 pt-3">
-      <label class="flex cursor-pointer items-center gap-2">
-        <input
-          type="checkbox"
-          class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
-          [checked]="isAllColumnsSelected()"
-          (change)="toggleAllColumns()"
-        />
-        <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
-      </label>
-      @if (selectedColumnCount() > 0) {
-        <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
-          Selected Options({{ selectedColumnCount() }})
-        </p>
-      }
-    </div>
-
-    <div class="max-h-60 overflow-y-auto">
-      <!-- Selected items -->
-      @for (col of allColumnNames(); track col) {
-        @if (draftColumns().includes(col)) {
-          <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
-            <input
-              type="checkbox"
-              class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
-              [checked]="true"
-              (change)="toggleDraftColumn(col)"
-            />
-            <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
-          </label>
-        }
-      }
-
-      <!-- Unselected group -->
-      @if (selectedColumnCount() < allColumnNames().length) {
-        <div class="border-t border-brandDarkBlue-50 px-4 pb-1 pt-2">
-          <p class="font-inter text-xs text-brandDarkBlue-400">
-            Select multiple options({{ allColumnNames().length - selectedColumnCount() }})
-          </p>
-        </div>
-        @for (col of allColumnNames(); track col) {
-          @if (!draftColumns().includes(col)) {
-            <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
-              <input
-                type="checkbox"
-                class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
-                [checked]="false"
-                (change)="toggleDraftColumn(col)"
-              />
-              <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
-            </label>
-          }
-        }
-      }
-    </div>
-
-    <div class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3">
-      <auts-button variant="text-danger" label="Clear all" (clicked)="clearColumns()" />
-      <auts-button variant="text" label="Apply Changes" (clicked)="applyColumns()" />
-    </div>
-  </div>
-}
 
 @if (store.duplicateError(); as duplicateError) {
   <auts-modal
