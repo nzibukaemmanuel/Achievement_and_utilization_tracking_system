@@ -13,6 +13,13 @@ import type { TableColumn } from '@core/types/table.types';
 import { shortMonth } from '@helpers/date.utils';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 
+function resolveMetricScore(
+  metricScores: Array<{ metricName: string; achievedScore: number | null }>,
+  metricName: string,
+): number | string {
+  return metricScores.find((ms) => ms.metricName === metricName)?.achievedScore ?? '';
+}
+
 function validatePiObjectiveRow(row: Record<string, string>): string[] {
   const messages: string[] = [];
   const bv = Number(row['Business Value']);
@@ -587,10 +594,7 @@ export const PiDetailStore = signalStore(
           const dataHeaders = ['Project', ...metricNames, 'Target Achievement', 'Calculation Date'];
           const dataRows = data.projectAchievements.map((pa) => [
             pa.project.name,
-            ...metricNames.map((name) => {
-              const score = pa.metricScores.find((ms) => ms.metricName === name);
-              return score?.achievedScore ?? '';
-            }),
+            ...metricNames.map((name) => resolveMetricScore(pa.metricScores, name)),
             pa.targetAchievementScore ?? '',
             pa.calculationDate,
           ]);
