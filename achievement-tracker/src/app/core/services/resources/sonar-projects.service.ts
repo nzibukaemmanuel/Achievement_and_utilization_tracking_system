@@ -21,7 +21,7 @@ import {
   TRIGGER_SONAR_PROJECT_SYNC,
 } from '@graphql/mutations/sonar-project.mutations';
 
-const LARGE_PAGE = { page: 0, size: 100 };
+const LARGE_PAGE = { page: 0, pageSize: 100 };
 
 @Injectable()
 export class SonarProjectsService {
