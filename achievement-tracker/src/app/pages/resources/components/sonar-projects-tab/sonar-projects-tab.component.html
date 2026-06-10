@@ -38,12 +38,14 @@
     >
       <auts-empty-state
         [title]="
-          svc.filteredProjects().length === 0 ? 'No Sonar projects yet' : 'No Sonar projects found'
+          svc.searchQuery() || svc.linkedFilter() || svc.projectFilter()
+            ? 'No Sonar projects found'
+            : 'No Sonar projects yet'
         "
         [description]="
-          svc.filteredProjects().length === 0
-            ? 'Sonar project records will appear here once data is synced.'
-            : 'Try adjusting your search or filter.'
+          svc.searchQuery() || svc.linkedFilter() || svc.projectFilter()
+            ? 'Try adjusting your search or filter.'
+            : 'Sonar project records will appear here once data is synced.'
         "
         illustrationSrc="/no-data-illustration.png"
       />
@@ -53,7 +55,10 @@
       [items]="svc.pagination.paginatedItems()"
       [columns]="columns()"
       [rowActions]="rowActions"
+      [openMenuId]="openMenuId()"
       [headerBorder]="true"
+      (menuToggle)="onMenuToggle($event)"
+      (menuClose)="onMenuClose()"
     >
       <div
         class="flex min-h-16 items-center justify-between border-t border-brandDarkBlue-50 px-4 font-inter text-sm text-brandDarkBlue-400"
@@ -83,7 +88,7 @@
           </div>
 
           <div
-            class="flex overflow-hidden rounded border border-brandDarkBlue-50 divide-x divide-brandDarkBlue-50"
+            class="flex divide-x divide-brandDarkBlue-50 overflow-hidden rounded border border-brandDarkBlue-50"
           >
             <button
               type="button"

@@ -21,7 +21,7 @@ import {
   TRIGGER_SONAR_PROJECT_SYNC,
 } from '@graphql/mutations/sonar-project.mutations';
 
-const LARGE_PAGE = { page: 0, pageSize: 100 };
+const LARGE_PAGE = { page: 0, size: 100 };
 
 @Injectable()
 export class SonarProjectsService {
@@ -34,9 +34,11 @@ export class SonarProjectsService {
 
   public readonly filteredProjects = computed(() => {
     const q = this.searchQuery().toLowerCase();
+    const pf = this.projectFilter();
     const lf = this.linkedFilter();
     return this._sonarProjects().filter((sp) => {
       if (q && !sp.name.toLowerCase().includes(q)) return false;
+      if (pf && sp.linkedProjectId !== pf) return false;
       if (lf === 'linked' && !sp.linkedProjectId) return false;
       if (lf === 'unlinked' && sp.linkedProjectId) return false;
       return true;
@@ -73,6 +75,7 @@ export class SonarProjectsService {
         this.apollo.query<GetSonarProjectsResponse>({
           query: GET_SONAR_PROJECTS,
           variables: { input: { page: LARGE_PAGE } },
+          fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return;
@@ -174,7 +177,15 @@ export class SonarProjectsService {
 
   private updateInList(updated: GqlSonarProject): void {
     this._sonarProjects.update((list) =>
-      list.map((sp) => (sp.id === updated.id ? this.mapSonarProject(updated) : sp)),
+      list.map((sp) =>
+        sp.id === updated.id
+          ? {
+              ...sp,
+              linkedProjectId: updated.project?.id ?? null,
+              linkedProjectName: updated.project?.name ?? null,
+            }
+          : sp,
+      ),
     );
   }
 }

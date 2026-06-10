@@ -11,10 +11,9 @@ export const LINK_SONAR_PROJECT = gql<LinkSonarProjectResponse, LinkSonarProject
   mutation LinkSonarProject($sonarProjectId: ID!, $projectId: ID!) {
     linkSonarProject(sonarProjectId: $sonarProjectId, projectId: $projectId) {
       id
-      sonarKey
       name
-      visibility
-      lastSyncedAt
+      sonarKey
+      sonarUrl
       project {
         id
         name
@@ -27,10 +26,8 @@ export const UNLINK_SONAR_PROJECT = gql<UnlinkSonarProjectResponse, UnlinkSonarP
   mutation UnlinkSonarProject($sonarProjectId: ID!) {
     unlinkSonarProject(sonarProjectId: $sonarProjectId) {
       id
-      sonarKey
       name
-      visibility
-      lastSyncedAt
+      sonarKey
       project {
         id
         name

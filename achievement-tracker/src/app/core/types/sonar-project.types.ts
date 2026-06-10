@@ -1,4 +1,4 @@
-import type { GqlPage, PageInput } from './gql-page.types';
+import type { GqlPage } from './gql-page.types';
 
 // ── GQL response shape (from backend) ────────────────────────────────────────
 
@@ -15,12 +15,18 @@ export type GqlSonarProject = {
 
 // ── Query types ───────────────────────────────────────────────────────────────
 
+// Sonar backend uses `size` (not `pageSize`) in its PageInput
+type SonarPageInput = {
+  page: number;
+  size: number;
+};
+
 export type SonarProjectPageInput = {
   input: {
     name?: string;
     projectId?: string;
     linked?: boolean;
-    page: PageInput;
+    page: SonarPageInput;
   };
 };
 

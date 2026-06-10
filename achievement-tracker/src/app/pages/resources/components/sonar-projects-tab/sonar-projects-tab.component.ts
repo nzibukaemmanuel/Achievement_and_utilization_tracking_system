@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { SONAR_LINKED_FILTER_OPTIONS } from '@core/data/resource.data';
 import type { SonarProject } from '@core/types/sonar-project.types';
@@ -17,17 +17,18 @@ import { SearchBarComponent } from '@shared/components/search-bar/search-bar.com
 export class SonarProjectsTabComponent {
   protected readonly svc = inject(SonarProjectsService);
   protected readonly linkedFilterOptions = SONAR_LINKED_FILTER_OPTIONS;
+  protected readonly openMenuId = signal<string | null>(null);
 
   protected readonly columns = computed((): TableColumn<SonarProject>[] => [
-    { header: 'Sonar Project', cell: (sp) => sp.name },
-    { header: 'Visibility', cell: (sp) => sp.visibility },
-    { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '—' },
+    { header: 'Sonar Project', cell: (sp) => sp.name, colWidth: 'w-2/5' },
+    { header: 'Visibility', cell: (sp) => sp.visibility, colWidth: 'w-1/5' },
+    { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-[30%]' },
   ]);
 
   protected readonly rowActions: readonly TableRowAction<SonarProject>[] = [
     {
       label: 'Link project',
-      handler: () => {}, // TODO: open project selection modal
+      handler: () => {},
       show: (sp) => !sp.linkedProjectId,
     },
     {
@@ -36,4 +37,12 @@ export class SonarProjectsTabComponent {
       show: (sp) => !!sp.linkedProjectId,
     },
   ];
+
+  protected onMenuToggle(id: string): void {
+    this.openMenuId.set(this.openMenuId() === id ? null : id);
+  }
+
+  protected onMenuClose(): void {
+    this.openMenuId.set(null);
+  }
 }
