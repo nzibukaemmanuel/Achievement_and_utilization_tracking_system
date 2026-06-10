@@ -17,6 +17,14 @@
         (clicked)="store.syncClockItData()"
       />
     }
+    @if (store.activeTab() === 'sonar-projects') {
+      <auts-button
+        label="Sync Sonar Projects"
+        icon="refresh-cw"
+        variant="primary"
+        (clicked)="store.syncSonarProjects()"
+      />
+    }
   </div>
 
   <!-- Tabs -->
@@ -54,6 +62,10 @@
 
     @if (store.activeTab() === 'employees') {
       <auts-employees-tab />
+    }
+
+    @if (store.activeTab() === 'sonar-projects') {
+      <auts-sonar-projects-tab />
     }
   }
 </div>

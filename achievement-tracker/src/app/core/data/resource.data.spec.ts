@@ -10,8 +10,8 @@ describe('resource.data', () => {
   // ── RESOURCE_PAGE_TABS ────────────────────────────────────────────────────────
 
   describe('RESOURCE_PAGE_TABS', () => {
-    it('has 3 tabs', () => {
-      expect(RESOURCE_PAGE_TABS).toHaveLength(3);
+    it('has 4 tabs', () => {
+      expect(RESOURCE_PAGE_TABS).toHaveLength(4);
     });
 
     it('first tab is projects', () => {
@@ -24,6 +24,10 @@ describe('resource.data', () => {
 
     it('third tab is employees', () => {
       expect(RESOURCE_PAGE_TABS[2]).toEqual({ id: 'employees', label: 'Employees' });
+    });
+
+    it('fourth tab is sonar-projects', () => {
+      expect(RESOURCE_PAGE_TABS[3]).toEqual({ id: 'sonar-projects', label: 'Sonar Projects' });
     });
   });
 

@@ -6,6 +6,7 @@ export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
   { id: 'clock-it', label: 'Clock-IT Data' },
   { id: 'employees', label: 'Employees' },
+  { id: 'sonar-projects', label: 'Sonar Projects' },
 ];
 
 export const PROJECT_TYPE_FILTER_OPTIONS: FilterOption[] = [
@@ -40,6 +41,14 @@ export const CLOCK_IT_LAST_SYNCED_DATE = '';
 
 export const CLOCK_IT_PROJECT_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All projects' },
+];
+
+// ── Sonar Projects data ───────────────────────────────────────────────────────
+
+export const SONAR_LINKED_FILTER_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'linked', label: 'Linked' },
+  { value: 'unlinked', label: 'Unlinked' },
 ];
 
 // ── Employee data ─────────────────────────────────────────────────────────────
