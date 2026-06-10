@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, DELIVERY_COACH_ONLY, hasRole } from '@helpers/permissions';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
@@ -52,6 +52,7 @@ import { Metric } from '@core/types/pi.types';
     HasRoleDirective,
     NumericOnlyDirective,
     TooltipComponent,
+    RouterLink,
   ],
   providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',

@@ -36,7 +36,7 @@ export type ResourceStats = {
 export type Employee = {
   id: string;
   fullName: string;
-  seniorityLevel: string | null;
+  seniorityLevel: { id: string; name: string } | null;
   isActive: boolean;
 };
 

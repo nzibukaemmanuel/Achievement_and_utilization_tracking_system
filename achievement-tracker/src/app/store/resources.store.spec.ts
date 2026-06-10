@@ -128,7 +128,7 @@ describe('ResourcesStore', () => {
         id: 'e-1',
         name: 'Alice',
         initials: 'AL',
-        position: 'Expert',
+        position: { id: 'sl-ex', name: 'Expert' },
         isBillable: false,
         projectAssignments: [],
       },
