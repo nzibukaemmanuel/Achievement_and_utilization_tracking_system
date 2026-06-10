@@ -162,7 +162,7 @@
   </div>
 }
 
-@if (store.duplicateError(); as dup) {
+@if (store.duplicateError(); as duplicateError) {
   <auts-modal
     title="Duplicate File Detected"
     confirmLabel="Upload Anyway"
@@ -172,9 +172,9 @@
   >
     <p class="text-sm text-brandDarkBlue-700">
       This file was already uploaded on
-      <strong>{{ dup.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
-      by <strong>{{ dup.uploadedBy }}</strong> ({{ dup.recordCount }} records). Do you want to
-      upload it again?
+      <strong>{{ duplicateError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
+      by <strong>{{ duplicateError.uploadedBy }}</strong> ({{ duplicateError.recordCount }}
+      records). Do you want to upload it again?
     </p>
   </auts-modal>
 }

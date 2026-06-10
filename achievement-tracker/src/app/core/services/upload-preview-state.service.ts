@@ -1,25 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import type { UploadScoresType } from '@core/types/store.types';
+import type { PreviewSnapshot, SubmittedSnapshot } from '@core/types/upload-preview.types';
 
 const PREVIEW_KEY = 'auts_upload_preview';
 const SUBMITTED_KEY = 'auts_upload_submitted';
-
-type PreviewSnapshot = {
-  piId: string;
-  piCode: string;
-  type: UploadScoresType;
-  columns: string[];
-  rows: Record<string, string>[];
-  fileName: string | null;
-  metrics: Array<{ id: string; name: string }>;
-};
-
-type SubmittedSnapshot = {
-  piId: string;
-  piCode: string;
-  columns: string[];
-  rows: Record<string, string>[];
-};
 
 @Injectable({ providedIn: 'root' })
 export class UploadPreviewStateService {
