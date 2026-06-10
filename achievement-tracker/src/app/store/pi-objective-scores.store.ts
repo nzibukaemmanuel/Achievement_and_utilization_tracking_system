@@ -55,6 +55,7 @@ export const PiObjectiveScoresStore = signalStore(
               ? objectives.map((obj) => ({
                   id: `row-${nextRowId++}`,
                   existingId: obj.id,
+                  objective: obj.objective,
                   objectiveScore: `${obj.achievementScore}%`,
                   businessValue: String(obj.businessValue),
                 }))
@@ -119,7 +120,7 @@ export const PiObjectiveScoresStore = signalStore(
 
       updateRow(
         rowId: string,
-        field: keyof Pick<ObjectiveScoreRow, 'objectiveScore' | 'businessValue'>,
+        field: keyof Pick<ObjectiveScoreRow, 'objective' | 'objectiveScore' | 'businessValue'>,
         value: string,
       ): void {
         patchState(store, (s) => ({
@@ -143,8 +144,9 @@ export const PiObjectiveScoresStore = signalStore(
           const businessValue = Number(row.businessValue);
           const achievementScore = Number(row.objectiveScore.replace('%', ''));
           return {
-            businessValue: isNaN(businessValue) ? 0 : businessValue,
-            achievementScore: isNaN(achievementScore) ? 0 : achievementScore,
+            objective: row.objective,
+            businessValue: Number.isNaN(businessValue) ? 0 : businessValue,
+            achievementScore: Number.isNaN(achievementScore) ? 0 : achievementScore,
           };
         });
 

@@ -39,12 +39,23 @@ import type {
   FinalizeProjectScoresVars,
   FinalizeAllProjectScoresResponse,
   FinalizeAllProjectScoresVars,
+  SubmitBatchProjectMetricScoresResponse,
+  SubmitBatchProjectMetricScoresVars,
+  SubmitBatchProjectPiObjectiveScoresResponse,
+  SubmitBatchProjectPiObjectiveScoresVars,
+  FileUploadMetadataInput,
+  PiTargetAchievementExportData,
+  GetPiTargetAchievementExportDataResponse,
+  GetPiTargetAchievementExportDataVars,
+  BatchMetricScoreImportResult,
+  BatchPiObjectiveImportResult,
 } from '@core/types/pi.types';
 import {
   LIST_PI_PERIODS,
   GET_PI_PERIOD,
   GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
   GET_PROJECT_PI_OBJECTIVES,
+  GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
 } from '@graphql/queries/pi.queries';
 import {
   CREATE_PI_PERIOD,
@@ -57,6 +68,8 @@ import {
   DELETE_PI_OBJECTIVE_SCORE,
   FINALIZE_PROJECT_SCORES,
   FINALIZE_ALL_PROJECT_SCORES,
+  SUBMIT_BATCH_PROJECT_METRIC_SCORES,
+  SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -251,7 +264,7 @@ export class PiService {
     );
   }
 
-  public async finalizeProjectScores(projectId: string, piPeriodId: string): Promise<void> {
+  public async computeTargetAchievement(projectId: string, piPeriodId: string): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>({
         mutation: FINALIZE_PROJECT_SCORES,
@@ -260,13 +273,32 @@ export class PiService {
     );
   }
 
-  public async finalizeAllProjectScores(piPeriodId: string): Promise<void> {
+  public async computePiTargetAchievement(piPeriodId: string): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<FinalizeAllProjectScoresResponse, FinalizeAllProjectScoresVars>({
         mutation: FINALIZE_ALL_PROJECT_SCORES,
         variables: { piPeriodId },
       }),
     );
+  }
+
+  public async getPiTargetAchievementExportData(
+    piPeriodId: string,
+  ): Promise<PiTargetAchievementExportData> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<
+        GetPiTargetAchievementExportDataResponse,
+        GetPiTargetAchievementExportDataVars
+      >({
+        query: GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
+        variables: { piPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!data?.getPiTargetAchievementExportData) {
+      throw new Error('Export data not found.');
+    }
+    return data.getPiTargetAchievementExportData;
   }
 
   public async submitProjectMetricScores(
@@ -280,6 +312,41 @@ export class PiService {
         variables: { periodId, input: { projectId, scores } },
       }),
     );
+  }
+
+  public async submitBatchProjectMetricScores(
+    periodId: string,
+    inputs: Array<{ projectId: string; scores: ProjectMetricScoreInput[] }>,
+    fileUploadMetadata?: FileUploadMetadataInput,
+    force?: boolean,
+  ): Promise<BatchMetricScoreImportResult> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<
+        SubmitBatchProjectMetricScoresResponse,
+        SubmitBatchProjectMetricScoresVars
+      >({
+        mutation: SUBMIT_BATCH_PROJECT_METRIC_SCORES,
+        variables: { periodId, inputs, fileUploadMetadata, force },
+      }),
+    );
+    return result.data!.submitBatchProjectMetricScores;
+  }
+
+  public async submitBatchProjectPiObjectiveScores(
+    inputs: Array<{ projectId: string; piPeriodId: string; objectives: PiObjectiveInput[] }>,
+    fileUploadMetadata?: FileUploadMetadataInput,
+    force?: boolean,
+  ): Promise<BatchPiObjectiveImportResult> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<
+        SubmitBatchProjectPiObjectiveScoresResponse,
+        SubmitBatchProjectPiObjectiveScoresVars
+      >({
+        mutation: SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
+        variables: { inputs, fileUploadMetadata, force },
+      }),
+    );
+    return result.data!.submitBatchProjectPiObjectiveScores;
   }
 
   private async setStatus(id: string, status: PiStatus): Promise<void> {

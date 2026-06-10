@@ -27,7 +27,7 @@
     </div>
   } @else if (hasData()) {
     <!-- Data Table -->
-    <auts-table [items]="paginatedData()" [columns]="tableColumns()">
+    <auts-table [items]="paginatedData()" [columns]="tableColumns()" [scrollable]="true">
       <auts-pagination
         [currentPage]="currentPage()"
         [totalPages]="totalPages()"
@@ -62,7 +62,7 @@
     dialogClass="w-117"
     [roleOptions]="addUserRoleOptions"
     [(selectedRole)]="roleAssignmentSelectedRole"
-    (confirmed)="onConfirmAddUser()"
+    (confirmed)="onConfirmAddUser($event)"
     (cancelled)="onCloseAddUserModal()"
   />
 }

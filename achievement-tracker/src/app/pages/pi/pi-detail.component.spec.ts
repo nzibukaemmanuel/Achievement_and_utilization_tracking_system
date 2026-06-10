@@ -1,13 +1,19 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
+import { patchState } from '@ngrx/signals';
+import { unprotected } from '@ngrx/signals/testing';
 import { PiDetailComponent } from './pi-detail.component';
+import { PiDetailStore } from '@store/pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
-import type { Pi } from '@core/types/pi.types';
+import { ExcelService } from '@core/services/excel/excel.service';
+import type { Metric, Pi } from '@core/types/pi.types';
+import type { PiProject, ProjectScore } from '@core/types/project.types';
+import type { TextColumn } from '@core/types/table.types';
 
 const mockUserService = { fullName: signal('Test User'), role: signal('ADMIN') };
 
@@ -37,10 +43,16 @@ describe('PiDetailComponent', () => {
     unassignProjects: ReturnType<typeof vi.fn>;
     assignProjects: ReturnType<typeof vi.fn>;
     addPiObjectiveScore: ReturnType<typeof vi.fn>;
-    finalizeProjectScores: ReturnType<typeof vi.fn>;
-    finalizeAllProjectScores: ReturnType<typeof vi.fn>;
+    computeTargetAchievement: ReturnType<typeof vi.fn>;
+    computePiTargetAchievement: ReturnType<typeof vi.fn>;
+    submitBatchProjectMetricScores: ReturnType<typeof vi.fn>;
+    submitBatchProjectPiObjectiveScores: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockExcelService: {
+    parseFile: ReturnType<typeof vi.fn>;
+    downloadTemplate: ReturnType<typeof vi.fn>;
+  };
   const mockApollo = {
     query: vi.fn().mockReturnValue(of({ data: { projects: { content: [] } } })),
     mutate: vi.fn().mockReturnValue(of({ data: null })),
@@ -48,6 +60,7 @@ describe('PiDetailComponent', () => {
   const mockRoute = {
     snapshot: {
       paramMap: convertToParamMap({ id: 'pi-1' }),
+      queryParamMap: convertToParamMap({}),
     },
   };
 
@@ -61,10 +74,13 @@ describe('PiDetailComponent', () => {
       unassignProjects: vi.fn().mockResolvedValue(undefined),
       assignProjects: vi.fn().mockResolvedValue(undefined),
       addPiObjectiveScore: vi.fn().mockResolvedValue(undefined),
-      finalizeProjectScores: vi.fn().mockResolvedValue(undefined),
-      finalizeAllProjectScores: vi.fn().mockResolvedValue(undefined),
+      computeTargetAchievement: vi.fn().mockResolvedValue(undefined),
+      computePiTargetAchievement: vi.fn().mockResolvedValue(undefined),
+      submitBatchProjectMetricScores: vi.fn().mockResolvedValue({ saved: [], rowErrors: [] }),
+      submitBatchProjectPiObjectiveScores: vi.fn().mockResolvedValue({ saved: [], rowErrors: [] }),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
+    mockExcelService = { parseFile: vi.fn().mockResolvedValue([]), downloadTemplate: vi.fn() };
 
     TestBed.configureTestingModule({
       imports: [PiDetailComponent],
@@ -75,6 +91,7 @@ describe('PiDetailComponent', () => {
         { provide: ToastService, useValue: mockToast },
         { provide: Apollo, useValue: mockApollo },
         { provide: UserService, useValue: mockUserService },
+        { provide: ExcelService, useValue: mockExcelService },
       ],
     });
   });
@@ -396,5 +413,373 @@ describe('PiDetailComponent', () => {
     const action = comp['projectRowActions']().find((a) => a.label === 'Remove Project');
     action?.handler({ id: 'p-1', name: 'Test', type: 'Client', bonusEligible: 'Client' });
     expect(comp['store'].openDeleteConfirm).toHaveBeenCalledWith('p-1');
+  });
+
+  it('openUploadScores sets uploadScoresType to project-scores', async () => {
+    const fixture = await create();
+    fixture.componentInstance['store'].openUploadScores('project-scores');
+    expect(fixture.componentInstance['store'].uploadScoresType()).toBe('project-scores');
+  });
+
+  it('openUploadScores sets uploadScoresType to pi-objectives', async () => {
+    const fixture = await create();
+    fixture.componentInstance['store'].openUploadScores('pi-objectives');
+    expect(fixture.componentInstance['store'].uploadScoresType()).toBe('pi-objectives');
+  });
+
+  it('closeUploadScores resets uploadScoresType to null', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadScores('project-scores');
+    store.closeUploadScores();
+    expect(store.uploadScoresType()).toBeNull();
+  });
+
+  it('clearUploadPreview clears rows and parseError', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.clearUploadPreview();
+    expect(store.uploadPreviewRows()).toEqual([]);
+    expect(store.uploadParseError()).toBeNull();
+  });
+
+  it('toggleUploadDropdown toggles uploadDropdownOpen', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.toggleUploadDropdown();
+    expect(store.uploadDropdownOpen()).toBe(true);
+    store.toggleUploadDropdown();
+    expect(store.uploadDropdownOpen()).toBe(false);
+  });
+
+  it('closeUploadDropdown sets uploadDropdownOpen to false', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.toggleUploadDropdown();
+    store.closeUploadDropdown();
+    expect(store.uploadDropdownOpen()).toBe(false);
+  });
+
+  it('downloadProjectScoresTemplate calls excelService with correct filename', async () => {
+    const fixture = await create();
+    fixture.componentInstance['store'].downloadProjectScoresTemplate();
+    expect(mockExcelService.downloadTemplate).toHaveBeenCalledWith(
+      'project-scores-template.xlsx',
+      expect.any(Array),
+      expect.any(Array),
+    );
+  });
+
+  it('downloadPiObjectivesTemplate calls excelService with correct filename', async () => {
+    const fixture = await create();
+    fixture.componentInstance['store'].downloadPiObjectivesTemplate();
+    expect(mockExcelService.downloadTemplate).toHaveBeenCalledWith(
+      'pi-objectives-template.xlsx',
+      expect.any(Array),
+      expect.any(Array),
+    );
+  });
+
+  it('handleUploadFile sets parseError when file is empty', async () => {
+    mockExcelService.parseFile.mockResolvedValue([]);
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadScores('project-scores');
+    await store.handleUploadFile(new File([''], 'empty.xlsx'));
+    expect(store.uploadParseError()).toBe('The file is empty or has no data rows.');
+  });
+
+  it('handleUploadFile navigates to upload-preview on success', async () => {
+    mockExcelService.parseFile.mockResolvedValue([{ 'Project ID': 'p-1', Quality: '80' }]);
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadScores('project-scores');
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    await store.handleUploadFile(new File(['data'], 'scores.xlsx'));
+    expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'upload-preview']);
+  });
+
+  it('handleUploadFile sets parseError on parse exception', async () => {
+    mockExcelService.parseFile.mockRejectedValue(new Error('corrupt'));
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadScores('project-scores');
+    await store.handleUploadFile(new File(['x'], 'bad.xlsx'));
+    expect(store.uploadParseError()).toBe(
+      'Failed to parse file. Please use the provided template.',
+    );
+  });
+
+  it('cancelDuplicateUpload clears duplicateFileUploadError', async () => {
+    const fixture = await create();
+    fixture.componentInstance['store'].cancelDuplicateUpload();
+    expect(fixture.componentInstance['store'].duplicateFileUploadError()).toBeNull();
+  });
+
+  it('navigateToObjectiveScores navigates to objective-scores route', async () => {
+    const fixture = await create();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    fixture.componentInstance['store'].navigateToObjectiveScores('p-99');
+    expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'objective-scores'], {
+      queryParams: { projectId: 'p-99' },
+    });
+  });
+
+  it('submitUploadedScores skips when no rows are set', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadScores('project-scores');
+    await store.submitUploadedScores();
+    expect(mockPiService.submitBatchProjectMetricScores).not.toHaveBeenCalled();
+  });
+
+  it('confirmDuplicateUpload skips when no rows are set', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadScores('project-scores');
+    await store.confirmDuplicateUpload();
+    expect(mockPiService.submitBatchProjectMetricScores).not.toHaveBeenCalled();
+  });
+
+  it('frameworkColumns cell functions return correct values', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const metric = { id: 'm-1', name: 'Quality', weight: 0.5, isActive: true };
+    expect((comp['frameworkColumns'][0] as TextColumn<Metric>).cell(metric)).toBe('Quality');
+    expect((comp['frameworkColumns'][1] as TextColumn<Metric>).cell(metric)).toBe('0.5');
+  });
+
+  it('projectColumns cell functions return correct values', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const proj = { id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Internal Approved' };
+    expect((comp['projectColumns'][0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
+    expect((comp['projectColumns'][1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
+    expect((comp['projectColumns'][2] as TextColumn<PiProject>).cell(proj)).toBe(
+      'Internal Approved',
+    );
+  });
+
+  it('projectRowActions show functions return boolean based on role', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const actions = comp['projectRowActions']();
+    const dummyProj = { id: 'p-1', name: 'T', type: 'Client', bonusEligible: 'Client' };
+    actions.forEach((a) => {
+      if (a.show) expect(typeof a.show(dummyProj)).toBe('boolean');
+    });
+  });
+
+  it('projectRowActions Add PI Objectives handler calls navigateToObjectiveScores', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    vi.spyOn(router, 'navigate').mockResolvedValue(true);
+    const action = comp['projectRowActions']().find((a) => a.label === 'Add PI Objectives scores');
+    action?.handler({ id: 'p-5', name: 'Test', type: 'Client', bonusEligible: 'Client' });
+    expect(router.navigate).toHaveBeenCalled();
+  });
+
+  it('projectRowActions Compute Score handler calls finalizeProject', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    vi.spyOn(comp['store'], 'finalizeProject');
+    const action = comp['projectRowActions']().find((a) => a.label === 'Compute Score');
+    action?.handler({ id: 'p-6', name: 'Test', type: 'Client', bonusEligible: 'Client' });
+    expect(comp['store'].finalizeProject).toHaveBeenCalledWith('p-6');
+  });
+
+  it('toggleManageColumns toggles showManageColumns', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const event = {
+      stopPropagation: vi.fn(),
+      currentTarget: {
+        getBoundingClientRect: vi.fn().mockReturnValue({ bottom: 100, right: 200 }),
+      },
+    } as unknown as Event;
+    comp['toggleManageColumns'](event);
+    expect(comp['store'].showManageColumns()).toBe(true);
+  });
+
+  it('toggleUploadDropdown toggles uploadDropdownOpen', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const event = {
+      stopPropagation: vi.fn(),
+      currentTarget: {
+        getBoundingClientRect: vi.fn().mockReturnValue({ bottom: 100, right: 200 }),
+      },
+    } as unknown as Event;
+    comp['toggleUploadDropdown'](event);
+    expect(comp['store'].uploadDropdownOpen()).toBe(true);
+  });
+
+  it('openUploadModal sets showUploadModal to true', async () => {
+    const fixture = await create();
+    fixture.componentInstance['store'].openUploadModal();
+    expect(fixture.componentInstance['store'].showUploadModal()).toBe(true);
+  });
+
+  it('closeUploadModal sets showUploadModal to false', async () => {
+    const fixture = await create();
+    const store = fixture.componentInstance['store'];
+    store.openUploadModal();
+    store.closeUploadModal();
+    expect(store.showUploadModal()).toBe(false);
+  });
+
+  it('finalizeProject calls computeTargetAchievement and shows toast', async () => {
+    const fixture = await create();
+    await fixture.componentInstance['store'].finalizeProject('p-1');
+    expect(mockPiService.computeTargetAchievement).toHaveBeenCalledWith('p-1', 'pi-1');
+    expect(mockToast.success).toHaveBeenCalledWith('Project scores finalized successfully.');
+  });
+
+  it('finalizeAll calls computePiTargetAchievement and shows toast', async () => {
+    const fixture = await create();
+    await fixture.componentInstance['store'].finalizeAll();
+    expect(mockPiService.computePiTargetAchievement).toHaveBeenCalledWith('pi-1');
+    expect(mockToast.success).toHaveBeenCalledWith('All project scores finalized successfully.');
+  });
+
+  it('removeProject removes project from list and shows toast', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    patchState(unprotected(store), {
+      projects: [{ id: 'p-del', name: 'Delete Me', type: 'Client', bonusEligible: 'Client' }],
+      pendingDeleteProjectId: 'p-del',
+    });
+    await store.removeProject();
+    expect(mockPiService.unassignProjects).toHaveBeenCalledWith('pi-1', ['p-del']);
+    expect(mockToast.success).toHaveBeenCalledWith('Project removed from PI successfully.');
+  });
+
+  it('submitUploadedScores project-scores calls submitBatchProjectMetricScores', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    store.openUploadScores('project-scores');
+    patchState(unprotected(store), {
+      uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
+      uploadFileName: 'test.xlsx',
+    });
+    await store.submitUploadedScores();
+    expect(mockPiService.submitBatchProjectMetricScores).toHaveBeenCalledWith(
+      'pi-1',
+      expect.any(Array),
+      { fileName: 'test.xlsx' },
+      undefined,
+    );
+    expect(mockToast.success).toHaveBeenCalledWith('Project scores submitted successfully.');
+  });
+
+  it('submitUploadedScores pi-objectives calls submitBatchProjectPiObjectiveScores', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    store.openUploadScores('pi-objectives');
+    patchState(unprotected(store), {
+      uploadPreviewRows: [
+        {
+          'Project ID': 'p-1',
+          Objective: 'Goal A',
+          'Business Value': '8',
+          'Objective Score': '7',
+        },
+      ],
+      uploadFileName: null,
+    });
+    await store.submitUploadedScores();
+    expect(mockPiService.submitBatchProjectPiObjectiveScores).toHaveBeenCalledWith(
+      expect.any(Array),
+      undefined,
+      undefined,
+    );
+    expect(mockToast.success).toHaveBeenCalledWith('PI objective scores submitted successfully.');
+  });
+
+  it('submitUploadedScores shows error toast on generic failure', async () => {
+    mockPiService.submitBatchProjectMetricScores = vi.fn().mockRejectedValue(new Error('network'));
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    store.openUploadScores('project-scores');
+    patchState(unprotected(store), {
+      uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
+      uploadFileName: null,
+    });
+    await store.submitUploadedScores();
+    expect(mockToast.error).toHaveBeenCalledWith(
+      'Failed to submit scores. Please check the data and try again.',
+    );
+    expect(store.uploadSubmitting()).toBe(false);
+  });
+
+  it('confirmDuplicateUpload project-scores calls service with force=true', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    store.openUploadScores('project-scores');
+    patchState(unprotected(store), {
+      uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
+      uploadFileName: 'test.xlsx',
+    });
+    await store.confirmDuplicateUpload();
+    expect(mockPiService.submitBatchProjectMetricScores).toHaveBeenCalledWith(
+      'pi-1',
+      expect.any(Array),
+      { fileName: 'test.xlsx' },
+      true,
+    );
+    expect(mockToast.success).toHaveBeenCalledWith('Project scores submitted successfully.');
+  });
+
+  it('confirmDuplicateUpload pi-objectives calls service with force=true', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    store.openUploadScores('pi-objectives');
+    patchState(unprotected(store), {
+      uploadPreviewRows: [
+        {
+          'Project ID': 'p-1',
+          Objective: 'Goal A',
+          'Business Value': '8',
+          'Objective Score': '7',
+        },
+      ],
+      uploadFileName: null,
+    });
+    await store.confirmDuplicateUpload();
+    expect(mockPiService.submitBatchProjectPiObjectiveScores).toHaveBeenCalledWith(
+      expect.any(Array),
+      undefined,
+      true,
+    );
+    expect(mockToast.success).toHaveBeenCalledWith('PI objective scores submitted successfully.');
+  });
+
+  it('projectScoreColumns cell functions return correct values', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    patchState(unprotected(store), { visibleMetricColumns: ['Target Achievement'] });
+    const cols = store.projectScoreColumns();
+    const row = { id: 'p-1', projectName: 'AUTS', scores: { 'Target Achievement': 90 } };
+    expect((cols[0] as TextColumn<ProjectScore>).cell(row)).toBe('AUTS');
+    if (cols[1]) {
+      expect((cols[1] as TextColumn<ProjectScore>).cell(row)).toBe('90');
+      expect(
+        (cols[1] as TextColumn<ProjectScore>).cell({ id: 'p-2', projectName: 'B', scores: {} }),
+      ).toBe('-');
+    }
+  });
+
+  it('selectedProjects computed filters allAvailableProjects by selectedProjectIds', async () => {
+    const fixture = await create();
+    const store = fixture.debugElement.injector.get(PiDetailStore);
+    patchState(unprotected(store), {
+      allAvailableProjects: [{ id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Client' }],
+    });
+    store.toggleProjectSelection('p-1');
+    expect(store.selectedProjects().length).toBe(1);
+    expect(store.selectedProjects()[0].id).toBe('p-1');
   });
 });

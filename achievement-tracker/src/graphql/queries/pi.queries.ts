@@ -8,6 +8,8 @@ import type {
   GetProjectScoresWithTargetAchievementVars,
   GetProjectPiObjectivesResponse,
   GetProjectPiObjectivesVars,
+  GetPiTargetAchievementExportDataResponse,
+  GetPiTargetAchievementExportDataVars,
 } from '@core/types/pi.types';
 
 export const LIST_PI_PERIODS = gql<ListPiPeriodsResponse, ListPiPeriodsVars>`
@@ -71,6 +73,7 @@ export const GET_PROJECT_PI_OBJECTIVES = gql<
     projectPiObjectives(input: $input) {
       content {
         id
+        objective
         businessValue
         achievementScore
         project {
@@ -113,6 +116,39 @@ export const GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT = gql<
         }
         targetAchievement
       }
+    }
+  }
+`;
+
+export const GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA = gql<
+  GetPiTargetAchievementExportDataResponse,
+  GetPiTargetAchievementExportDataVars
+>`
+  query GetPiTargetAchievementExportData($piPeriodId: ID!) {
+    getPiTargetAchievementExportData(piPeriodId: $piPeriodId) {
+      piPeriod {
+        code
+      }
+      projectAchievements {
+        targetAchievementScore
+        project {
+          name
+        }
+        metricScores {
+          metricName
+          achievedScore
+        }
+        calculationDate
+      }
+      metrics {
+        name
+        weight
+      }
+      scoringFramework {
+        name
+      }
+      generatedBy
+      generatedAt
     }
   }
 `;

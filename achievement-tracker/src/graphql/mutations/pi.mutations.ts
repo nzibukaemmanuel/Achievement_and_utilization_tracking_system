@@ -20,6 +20,10 @@ import {
   FinalizeProjectScoresVars,
   FinalizeAllProjectScoresResponse,
   FinalizeAllProjectScoresVars,
+  SubmitBatchProjectMetricScoresResponse,
+  SubmitBatchProjectMetricScoresVars,
+  SubmitBatchProjectPiObjectiveScoresResponse,
+  SubmitBatchProjectPiObjectiveScoresVars,
 } from '@core/types/pi.types';
 
 export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
@@ -85,6 +89,7 @@ export const SUBMIT_PROJECT_PI_OBJECTIVE_SCORES = gql<
   mutation SubmitProjectPiObjectiveScores($input: SubmitProjectPiObjectivesInput!) {
     submitProjectPiObjectiveScores(input: $input) {
       id
+      objective
       businessValue
       achievementScore
       project {
@@ -116,7 +121,7 @@ export const FINALIZE_PROJECT_SCORES = gql<
   FinalizeProjectScoresVars
 >`
   mutation FinalizeProjectScores($projectId: ID!, $piPeriodId: ID!) {
-    finalizeProjectScores(projectId: $projectId, piPeriodId: $piPeriodId) {
+    computeTargetAchievement(projectId: $projectId, piPeriodId: $piPeriodId) {
       id
       taScore
       isFinalized
@@ -136,7 +141,7 @@ export const FINALIZE_ALL_PROJECT_SCORES = gql<
   FinalizeAllProjectScoresVars
 >`
   mutation FinalizeAllProjectScores($piPeriodId: ID!) {
-    finalizeAllProjectScores(piPeriodId: $piPeriodId) {
+    computePiTargetAchievement(piPeriodId: $piPeriodId) {
       id
       taScore
       isFinalized
@@ -170,6 +175,85 @@ export const SUBMIT_PROJECT_METRIC_SCORES = gql<
       }
       piPeriod {
         id
+      }
+    }
+  }
+`;
+
+export const SUBMIT_BATCH_PROJECT_METRIC_SCORES = gql<
+  SubmitBatchProjectMetricScoresResponse,
+  SubmitBatchProjectMetricScoresVars
+>`
+  mutation SubmitBatchProjectMetricScores(
+    $periodId: ID!
+    $inputs: [SubmitProjectScoresInput!]!
+    $fileUploadMetadata: FileUploadMetadataInput
+    $force: Boolean
+  ) {
+    submitBatchProjectMetricScores(
+      periodId: $periodId
+      inputs: $inputs
+      fileUploadMetadata: $fileUploadMetadata
+      force: $force
+    ) {
+      saved {
+        id
+        achievedScore
+        project {
+          id
+          name
+        }
+        metric {
+          id
+          name
+        }
+        batchImportRecord {
+          id
+          fileName
+          uploadedAt
+        }
+      }
+      rowErrors {
+        rowIndex
+        projectId
+        messages
+      }
+    }
+  }
+`;
+
+export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
+  SubmitBatchProjectPiObjectiveScoresResponse,
+  SubmitBatchProjectPiObjectiveScoresVars
+>`
+  mutation SubmitBatchProjectPiObjectiveScores(
+    $inputs: [SubmitProjectPiObjectivesInput!]!
+    $fileUploadMetadata: FileUploadMetadataInput
+    $force: Boolean
+  ) {
+    submitBatchProjectPiObjectiveScores(
+      inputs: $inputs
+      fileUploadMetadata: $fileUploadMetadata
+      force: $force
+    ) {
+      saved {
+        id
+        project {
+          id
+          name
+        }
+        piPeriod {
+          id
+        }
+        businessValue
+        achievementScore
+      }
+      rowErrors {
+        rowIndex
+        projectId
+        businessValue
+        achievementScore
+        messages
       }
     }
   }

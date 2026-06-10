@@ -14,24 +14,65 @@
     </h1>
     <div class="flex items-center gap-2">
       <auts-button
-        *autsHasRole="deliveryCoachOnly"
-        label="Upload scores"
-        icon="upload"
-        variant="outline"
-        iconPosition="left"
-        [iconSize]="14"
-        [disabled]="store.projects().length === 0"
-        (clicked)="store.openUploadModal()"
-      />
-      <auts-button
         *autsHasRole="adminAndDc"
         label="Add Project"
         icon="plus"
-        variant="filled"
+        variant="outline"
         iconPosition="left"
         [iconSize]="14"
         (clicked)="store.openAddProjectModal()"
       />
+
+      <!-- Submit Scores dropdown -->
+      <div *autsHasRole="deliveryCoachOnly" class="relative" data-upload-dropdown>
+        <auts-button
+          label="Submit Scores"
+          icon="chevron-down"
+          iconPosition="right"
+          variant="filled"
+          [iconSize]="14"
+          [disabled]="store.projects().length === 0"
+          (click)="toggleUploadDropdown($event)"
+          (keydown.enter)="toggleUploadDropdown($event)"
+        />
+        @if (store.uploadDropdownOpen()) {
+          <div
+            class="fixed z-50 w-64 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+            [style.top.px]="uploadMenuPosition().top"
+            [style.left.px]="uploadMenuPosition().left"
+          >
+            <auts-button
+              variant="menu-item"
+              label="Upload PI Objective scores"
+              icon="upload"
+              [iconSize]="14"
+              (clicked)="store.openUploadScores('pi-objectives')"
+            />
+            <auts-button
+              variant="menu-item"
+              label="Download PI Objective scores"
+              icon="download"
+              [iconSize]="14"
+              (clicked)="store.downloadPiObjectivesTemplate()"
+            />
+            <div class="border-t border-brandDarkBlue-50"></div>
+            <auts-button
+              variant="menu-item"
+              label="Upload project scores"
+              icon="upload"
+              [iconSize]="14"
+              (clicked)="store.openUploadScores('project-scores')"
+            />
+            <auts-button
+              variant="menu-item"
+              label="Download project scores"
+              icon="download"
+              [iconSize]="14"
+              (clicked)="store.downloadProjectScoresTemplate()"
+            />
+          </div>
+        }
+      </div>
     </div>
   </div>
 
@@ -65,34 +106,71 @@
     @if (store.activeTab() === 'overview') {
       <!-- Summary cards -->
       <div class="flex items-stretch gap-3">
-        <auts-card title="PI Name: {{ store.pi()?.code ?? '—' }}">
-          <div class="font-inter text-sm text-brandDarkBlue-400">
-            <p>PI Period: {{ store.piPeriod() }}</p>
-            <p>Created At: {{ store.pi()?.createdAt | date: 'dd MMM yyyy' }}</p>
-            <p>Created By: {{ store.pi()?.createdBy?.fullName ?? '—' }}</p>
+        <!-- Card 1: Program Increment -->
+        <auts-card variant="detail" title="PROGRAM INCREMENT" [subtitle]="store.pi()?.code ?? '—'">
+          <div class="flex flex-col gap-0.5">
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                PI Period: <span class="font-semibold">{{ store.piPeriod() }}</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                Created:
+                <span class="font-bold">{{ store.pi()?.createdAt | date: 'd MMM yyyy' }}</span>
+              </p>
+            </div>
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                Author:
+                <span class="font-semibold">{{ store.pi()?.createdBy?.fullName ?? '—' }}</span>
+              </p>
+            </div>
           </div>
         </auts-card>
 
-        <auts-card title="Total Projects under the PI">
-          <p class="font-inter text-sm text-brandDarkBlue-400">{{ store.projects().length }}</p>
-          <auts-button
-            variant="link"
-            label="View all"
-            icon="arrow-right"
-            iconPosition="right"
-            (clicked)="store.setTab('projects')"
-          />
+        <!-- Card 2: Total Projects -->
+        <auts-card variant="detail" title="TOTAL PROJECTS">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-brandDarkBlue-400">
+                <span class="text-2xl font-semibold">{{ store.projects().length }}</span>
+                <span class="text-base font-normal"> active projects</span>
+              </p>
+            </div>
+            <button
+              type="button"
+              class="flex items-center gap-2.5 border-t border-brandDarkBlue-50 px-2.5 py-2 text-left"
+              (click)="store.setTab('projects')"
+            >
+              <span class="font-inter text-base text-brandSuccess-800 hover:underline"
+                >View all projects</span
+              >
+              <auts-icon name="arrow-right" [size]="24" class="text-brandSuccess-800" />
+            </button>
+          </div>
         </auts-card>
 
-        <auts-card title="Scoring Framework">
-          @if (store.pi()?.scoringFramework; as fw) {
-            <div class="font-inter text-sm text-brandDarkBlue-400">
-              <p>{{ fw.name }}</p>
-              <p>{{ store.metricsWithWeights().length }} metrics</p>
+        <!-- Card 3: Scoring Frameworks -->
+        <auts-card variant="detail" title="SCORING FRAMEWORKS">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon name="layout-grid" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-brandDarkBlue-400">
+                <span class="text-2xl font-semibold">{{ store.metricsWithWeights().length }}</span>
+                <span class="text-base font-normal"> active metrics</span>
+              </p>
             </div>
-          } @else {
-            <p class="font-inter text-sm text-brandDarkBlue-400">—</p>
-          }
+            <div class="px-2.5 py-2">
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                {{ store.pi()?.scoringFramework?.name ?? '—' }}
+              </p>
+            </div>
+          </div>
         </auts-card>
       </div>
 
@@ -113,6 +191,7 @@
         [columns]="projectColumns"
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
+        [centerActions]="true"
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
       />
@@ -120,32 +199,12 @@
 
     <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
-      <!-- inside @else loading block -->
-      <div class="relative">
-        <div class="mb-3 flex justify-end gap-2">
-          <auts-button
-            *autsHasRole="deliveryCoachOnly"
-            label="Compute All"
-            icon="check"
-            variant="outline"
-            iconPosition="left"
-            [iconSize]="16"
-            (clicked)="store.finalizeAll()"
-          />
-          <auts-button
-            label="Manage Columns"
-            icon="columns-2"
-            variant="outline"
-            iconPosition="left"
-            [iconSize]="16"
-            (click)="toggleManageColumns($event)"
-            (keydown.enter)="toggleManageColumns($event)"
-          />
-        </div>
-
+      <div class="flex flex-col gap-3">
         @if (store.showManageColumns()) {
           <div
-            class="absolute right-0 top-12 z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+            class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+            [style.top.px]="manageColumnsPosition().top"
+            [style.left.px]="manageColumnsPosition().left"
             data-manage-columns
           >
             <!-- Header: Select All + Selected count — no border below, flows into items -->
@@ -230,7 +289,43 @@
           [columns]="store.projectScoreColumns()"
           [emptyMessage]="'No project scores available for this PI.'"
           [scrollable]="true"
-        />
+        >
+          <div tableHeaderAction class="flex items-center gap-2">
+            <ng-container *autsHasRole="deliveryCoachOnly">
+              @if (store.pi()?.status !== 'FINALIZED') {
+                <auts-tooltip text="Export is only available for finalized PIs">
+                  <auts-button
+                    label="Export"
+                    icon="download"
+                    variant="outline"
+                    iconPosition="left"
+                    [iconSize]="16"
+                    [disabled]="true"
+                  />
+                </auts-tooltip>
+              } @else {
+                <auts-button
+                  label="Export"
+                  icon="download"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="store.isExporting()"
+                  (clicked)="store.exportTargetAchievement()"
+                />
+              }
+            </ng-container>
+            <auts-button
+              label="Manage Columns"
+              icon="columns-2"
+              variant="outline"
+              iconPosition="left"
+              [iconSize]="16"
+              (click)="toggleManageColumns($event)"
+              (keydown.enter)="toggleManageColumns($event)"
+            />
+          </div>
+        </auts-table>
       </div>
     }
   }
@@ -245,11 +340,40 @@
   />
 }
 
-@if (store.showUploadModal()) {
-  <auts-upload-project-scores-modal
-    (confirmed)="store.closeUploadModal()"
-    (cancelled)="store.closeUploadModal()"
+@if (store.uploadScoresType() && !store.duplicateFileUploadError()) {
+  <auts-upload-scores-preview-modal
+    [type]="store.uploadScoresType()!"
+    [previewColumns]="store.uploadPreviewColumns()"
+    [previewRows]="store.uploadPreviewRows()"
+    [parseError]="store.uploadParseError()"
+    [isSubmitting]="store.uploadSubmitting()"
+    [rowErrors]="store.uploadRowErrors() ?? {}"
+    [savedCount]="store.uploadSavedCount()"
+    [validRowCount]="store.uploadValidRowCount()"
+    (fileSelected)="store.handleUploadFile($event)"
+    (confirmed)="store.submitUploadedScores()"
+    (cancelled)="store.closeUploadScores()"
+    (back)="store.clearUploadPreview()"
+    (submitValidRows)="store.submitValidRowsOnly()"
+    (dismissChoice)="store.dismissValidationChoice()"
   />
+}
+
+@if (store.duplicateFileUploadError(); as dupError) {
+  <auts-modal
+    title="Duplicate File Detected"
+    confirmLabel="Upload Anyway"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmDuplicateUpload()"
+    (cancelled)="store.cancelDuplicateUpload()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      This file was already uploaded on
+      <strong>{{ dupError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
+      by <strong>{{ dupError.uploadedBy }}</strong> ({{ dupError.recordCount }} records). Do you
+      want to upload it again?
+    </p>
+  </auts-modal>
 }
 
 @if (store.showAddScoresModal()) {
@@ -334,16 +458,16 @@
       <div class="flex flex-col gap-2" data-dropdown data-add-project-dropdown>
         <span class="font-inter text-sm font-medium text-brandDarkBlue">Select Project</span>
 
-        <button
-          type="button"
-          class="flex w-full cursor-pointer items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3"
+        <auts-button
+          variant="select-trigger"
           (click)="toggleAddProjectDropdown($event)"
+          (keydown.enter)="toggleAddProjectDropdown($event)"
         >
           <span class="font-inter text-sm text-brandDarkBlue-400">{{
             store.addProjectTriggerLabel()
           }}</span>
           <auts-icon name="chevron-down" [size]="16" class="text-brandDarkBlue" />
-        </button>
+        </auts-button>
 
         @if (store.addProjectDropdownOpen()) {
           <div

@@ -26,6 +26,7 @@ export type PiProject = {
 export type ObjectiveScoreRow = {
   id: string;
   existingId?: string;
+  objective: string;
   objectiveScore: string;
   businessValue: string;
 };

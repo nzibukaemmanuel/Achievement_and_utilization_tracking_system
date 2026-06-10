@@ -68,18 +68,7 @@ systemctl enable --now crond
 # Each env writes its own auts-frontend-<env>.conf, but nginx allows only ONE
 # default_server per listen port. Keep it in a single env-independent file so a
 # second env's deploy doesn't trip "duplicate default server" in `nginx -t`.
-#
-# A pre-refactor monolithic conf on a shared host may already own a
-# default_server (e.g. a dev deploy still on the old script). nginx allows only
-# one per port, so only install our shared catch-all when nothing else provides
-# one — and remove a stale copy if a legacy conf does. This keeps a second env's
-# deploy from tripping "duplicate default server", without touching the other
-# env's config. Self-heals once every env is on this script.
-if grep -rqs 'default_server' /etc/nginx/conf.d/ --include='*.conf' --exclude='00-default.conf'; then
-  echo "An existing conf already owns default_server — skipping shared catch-all."
-  rm -f /etc/nginx/conf.d/00-default.conf
-else
-  cat > /etc/nginx/conf.d/00-default.conf <<'NGINX_DEFAULT'
+cat > /etc/nginx/conf.d/00-default.conf <<'NGINX_DEFAULT'
 server {
     listen 80 default_server;
     listen 443 ssl default_server;
@@ -88,11 +77,10 @@ server {
     return 444;
 }
 NGINX_DEFAULT
-fi
 
 # ── Phase 1: write minimal HTTP-only host config so certbot can challenge ────
-# We must have an nginx server listening on :80 for $SERVER_NAME and $BACKEND_SERVER_NAME
-# that serves the ACME webroot before we can issue (or renew) the cert.
+# Each env uses its own hostname and its own conf file, so it can safely own a
+# :80 ACME block for its own server_name(s) — no cross-env conflict.
 cat > "$NGINX_CONF" <<NGINX_BOOT
 server {
     listen 80;
@@ -112,6 +100,8 @@ systemctl reload nginx
 
 # ── Obtain certs if missing ──────────────────────────────────────────────────
 LIVE_DIR="$LE_DIR/live/$SERVER_NAME"
+BACKEND_LIVE_DIR="$LE_DIR/live/$BACKEND_SERVER_NAME"
+
 if [ ! -s "$LIVE_DIR/fullchain.pem" ]; then
   echo "Issuing certificate for $SERVER_NAME via certbot --webroot..."
   certbot certonly \
@@ -124,7 +114,6 @@ else
   echo "Existing certificate found at $LIVE_DIR — skipping initial issuance."
 fi
 
-BACKEND_LIVE_DIR="$LE_DIR/live/$BACKEND_SERVER_NAME"
 if [ ! -s "$BACKEND_LIVE_DIR/fullchain.pem" ]; then
   echo "Issuing certificate for $BACKEND_SERVER_NAME via certbot --webroot..."
   certbot certonly \
@@ -137,15 +126,14 @@ else
   echo "Existing certificate found at $BACKEND_LIVE_DIR — skipping initial issuance."
 fi
 
-# ── Phase 2: write full HTTPS host config (TLS + reverse proxy to container) ─
-# Heredoc is unquoted so $SERVER_NAME / $LIVE_DIR / $WEBROOT / $APP_PORT expand
-# from the shell. nginx's own variables are escaped with \$ so they end up
-# literal in the file.
-cat > "$NGINX_CONF" <<NGINX_FULL
-# NOTE: the direct-IP / unknown-Host catch-all (default_server) lives in the
-# shared 00-default.conf, NOT here — a per-env catch-all would create a
-# duplicate default_server on a host shared by multiple envs.
+# ── Phase 2: write the per-env HTTPS server blocks ───────────────────────────
+# Heredocs are unquoted so shell vars ($SERVER_NAME, $LIVE_DIR, $APP_PORT, …)
+# expand; nginx's own vars are escaped \$ to stay literal. The default_server
+# catch-all lives in 00-default.conf (written above), not here.
+: >"$NGINX_CONF"
 
+# Per-env :80 → HTTPS redirect + ACME challenge path (own hostname, own conf).
+cat >>"$NGINX_CONF" <<NGINX_HTTP
 # Redirect plain HTTP → HTTPS for frontend, except the ACME challenge path.
 server {
     listen 80;
@@ -160,7 +148,25 @@ server {
     }
 }
 
-# TLS termination + reverse proxy to the SPA container on loopback.
+# Redirect plain HTTP → HTTPS for backend, except the ACME challenge path.
+server {
+    listen 80;
+    server_name ${BACKEND_SERVER_NAME};
+
+    location /.well-known/acme-challenge/ {
+        root ${WEBROOT};
+    }
+
+    location / {
+        return 301 https://\$host\$request_uri;
+    }
+}
+NGINX_HTTP
+
+# TLS termination + reverse proxy. Both envs answer on 443 — nginx routes by
+# hostname (name-based virtual hosting), so dev and staging coexist on one host.
+cat >>"$NGINX_CONF" <<NGINX_TLS
+# Frontend → SPA container on loopback.
 server {
     listen 443 ssl;
     http2 on;
@@ -179,6 +185,16 @@ server {
     # Don't advertise nginx version.
     server_tokens off;
 
+    # ── Security headers ─────────────────────────────────────────────────────
+    # 'always' so they're sent on error responses too. CSP here only sets
+    # frame-ancestors (clickjacking) to avoid breaking the SPA's resource loads;
+    # tighten to a full policy (script-src/style-src/connect-src) once verified.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header Content-Security-Policy "frame-ancestors 'none'" always;
+
     # Reasonable upload cap for an SPA + JSON API.
     client_max_body_size 10m;
 
@@ -194,21 +210,7 @@ server {
     }
 }
 
-# Redirect plain HTTP → HTTPS for backend, except the ACME challenge path.
-server {
-    listen 80;
-    server_name ${BACKEND_SERVER_NAME};
-
-    location /.well-known/acme-challenge/ {
-        root ${WEBROOT};
-    }
-
-    location / {
-        return 301 https://\$host\$request_uri;
-    }
-}
-
-# TLS termination + reverse proxy to the backend container directly!
+# Backend → backend container directly.
 server {
     listen 443 ssl;
     http2 on;
@@ -227,6 +229,12 @@ server {
     # Don't advertise nginx version.
     server_tokens off;
 
+    # ── Security headers ─────────────────────────────────────────────────────
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+
     # Reasonable upload cap for API requests.
     client_max_body_size 10m;
 
@@ -241,7 +249,7 @@ server {
         proxy_connect_timeout 5s;
     }
 }
-NGINX_FULL
+NGINX_TLS
 nginx -t
 systemctl reload nginx
 

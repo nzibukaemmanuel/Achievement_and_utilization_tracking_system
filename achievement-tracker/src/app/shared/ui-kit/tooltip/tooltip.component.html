@@ -1,9 +1,13 @@
 <ng-content />
 
 @if (visible()) {
-  <div class="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2">
+  <div
+    class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full"
+    [style.top.px]="position().top"
+    [style.left.px]="position().left"
+  >
     <div
-      class="rounded bg-brandBase-50 px-3 py-2 font-inter text-sm font-medium text-brandDarkBlue shadow-card whitespace-nowrap"
+      class="mb-1 rounded bg-brandBase-50 px-3 py-2 font-inter text-sm font-medium whitespace-nowrap text-brandDarkBlue shadow-card"
     >
       {{ text() }}
     </div>

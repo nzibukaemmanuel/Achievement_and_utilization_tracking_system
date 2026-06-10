@@ -56,3 +56,9 @@ export type RemoveUserRoleResponse = {
 };
 
 export type RemoveUserRoleVars = { id: string };
+
+export type CreateUserResponse = {
+  createUser: GqlUser;
+};
+
+export type CreateUserVars = { email: string; role?: UserRole };

@@ -65,6 +65,20 @@ pipeline {
             }
         }
 
+        // ── 1a · Disk Pre-flight ──────────────────────────────────────────────
+        // Shared agents accumulate Docker layers and package caches across runs.
+        // When the volume fills, a later stage dies mid-write with
+        // "[Errno 28] No space left on device" (this took down Pre-commit Checks).
+        // Reclaim unreferenced space here — before the heavy writers (yarn
+        // install, pip, docker build) — and fail fast with an actionable message
+        // if the agent is still critically low. Runs after Checkout because
+        // skipDefaultCheckout(true) means the script isn't on disk until then.
+        stage('Disk Pre-flight') {
+            steps {
+                sh 'bash ci/scripts/disk-cleanup.sh'
+            }
+        }
+
         // ── 1b · Install Dependencies ─────────────────────────────────────────
         // Yarn 4 (Berry) is pinned via package.json#packageManager. Corepack
         // (bundled with Node 20) reads that field and downloads the right

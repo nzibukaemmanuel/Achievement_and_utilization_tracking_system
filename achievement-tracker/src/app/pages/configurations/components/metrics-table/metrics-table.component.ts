@@ -1,21 +1,56 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
+import { TableComponent, TableColumn } from '@shared/ui-kit/table/table.component';
 import { PerformanceMetric } from '@core/types/configuration.types';
 
 @Component({
   selector: 'auts-metrics-table',
-  imports: [ButtonComponent, NumericOnlyDirective],
+  imports: [ButtonComponent, NumericOnlyDirective, TableComponent],
   templateUrl: './metrics-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MetricsTableComponent {
   public readonly metrics = input.required<readonly Readonly<PerformanceMetric>[]>();
   public readonly offendingMetricId = input<string | null>(null);
-  public readonly totalWeight = input<number>(0);
+  public readonly title = input<string>('');
 
   public readonly weightChange = output<{ id: string; event: Event }>();
   public readonly deleteRequest = output<string>();
+
+  private readonly weightCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: PerformanceMetric }>>('weightCell');
+  private readonly actionCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: PerformanceMetric }>>('actionCell');
+
+  protected readonly columns = computed((): TableColumn<PerformanceMetric>[] => [
+    {
+      kind: 'text',
+      header: 'Performance Metrics',
+      cell: (m) => m.name,
+      colWidth: 'w-6/12',
+    },
+    {
+      kind: 'template',
+      header: 'Weight',
+      templateRef: this.weightCellTpl(),
+      colWidth: 'w-5/12',
+    },
+    {
+      kind: 'template',
+      header: 'Actions',
+      templateRef: this.actionCellTpl(),
+      colWidth: 'w-1/12',
+    },
+  ]);
 
   public onWeightChange(id: string, event: Event): void {
     this.weightChange.emit({ id, event });

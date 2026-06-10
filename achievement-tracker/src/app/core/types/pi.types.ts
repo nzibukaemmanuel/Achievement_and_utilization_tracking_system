@@ -3,7 +3,7 @@ import { GqlPage, PageInput } from './gql-page.types';
 export type Metric = { id: string; name: string; weight: number };
 export type ProjectScoreMetric = { id: string; name: string };
 
-export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPLETED' | 'FINALIZED';
+export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPUTING' | 'FINALIZED';
 export type ProjectScoresInput = {
   stakeholderSatisfaction: number;
   operationalStability: number;
@@ -147,6 +147,7 @@ export type SubmitProjectMetricScoresVars = {
 };
 
 export type PiObjectiveInput = {
+  objective: string;
   businessValue: number;
   achievementScore: number;
 };
@@ -162,6 +163,7 @@ export type SubmitProjectPiObjectiveScoresVars = {
 export type SubmitProjectPiObjectiveScoresResponse = {
   submitProjectPiObjectiveScores: Array<{
     id: string;
+    objective: string;
     businessValue: number;
     achievementScore: number;
     project: { id: string; name: string };
@@ -182,7 +184,7 @@ export type ProjectTargetAchievement = {
 };
 
 export type FinalizeProjectScoresResponse = {
-  finalizeProjectScores: ProjectTargetAchievement;
+  computeTargetAchievement: ProjectTargetAchievement;
 };
 
 export type FinalizeProjectScoresVars = {
@@ -191,7 +193,7 @@ export type FinalizeProjectScoresVars = {
 };
 
 export type FinalizeAllProjectScoresResponse = {
-  finalizeAllProjectScores: ProjectTargetAchievement[];
+  computePiTargetAchievement: ProjectTargetAchievement[];
 };
 
 export type FinalizeAllProjectScoresVars = {
@@ -200,6 +202,7 @@ export type FinalizeAllProjectScoresVars = {
 
 export type ProjectPiObjective = {
   id: string;
+  objective: string;
   businessValue: number;
   achievementScore: number;
   project: { id: string; name: string };
@@ -253,5 +256,112 @@ export type GetProjectScoresWithTargetAchievementResponse = {
 };
 
 export type GetProjectScoresWithTargetAchievementVars = {
+  piPeriodId: string;
+};
+
+export type FileUploadMetadataInput = {
+  fileName: string;
+};
+
+export type DuplicateFileUploadError = {
+  code: 'DUPLICATE_FILE_UPLOAD';
+  uploadedAt: string;
+  uploadedBy: string;
+  recordCount: number;
+};
+
+export type BatchImportRecord = {
+  id: string;
+  fileName: string;
+  importType: 'METRIC_SCORES' | 'PI_OBJECTIVES';
+  recordCount: number;
+  uploadedAt: string;
+  uploadedBy: { email: string; firstName: string; lastName: string };
+};
+
+export type BatchMetricScoreRowError = {
+  rowIndex: number;
+  projectId: string;
+  messages: string[];
+};
+
+export type BatchMetricScoreImportResult = {
+  saved: Array<{
+    id: string;
+    achievedScore: number;
+    project: { id: string; name: string };
+    metric: { id: string; name: string };
+    batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
+  }>;
+  rowErrors: BatchMetricScoreRowError[];
+};
+
+export type SubmitBatchProjectMetricScoresResponse = {
+  submitBatchProjectMetricScores: BatchMetricScoreImportResult;
+};
+
+export type SubmitBatchProjectMetricScoresVars = {
+  periodId: string;
+  inputs: Array<{
+    projectId: string;
+    scores: ProjectMetricScoreInput[];
+  }>;
+  fileUploadMetadata?: FileUploadMetadataInput;
+  force?: boolean;
+};
+
+export type BatchPiObjectiveRowError = {
+  rowIndex: number;
+  projectId: string;
+  businessValue: number | null;
+  achievementScore: number | null;
+  messages: string[];
+};
+
+export type BatchPiObjectiveImportResult = {
+  saved: Array<{
+    id: string;
+    project: { id: string; name: string };
+    piPeriod: { id: string };
+    createdAt: string;
+    updatedAt: string;
+    batchImportRecord: Pick<BatchImportRecord, 'id' | 'fileName' | 'uploadedAt'> | null;
+  }>;
+  rowErrors: BatchPiObjectiveRowError[];
+};
+
+export type SubmitBatchProjectPiObjectiveScoresResponse = {
+  submitBatchProjectPiObjectiveScores: BatchPiObjectiveImportResult;
+};
+
+export type SubmitBatchProjectPiObjectiveScoresVars = {
+  inputs: Array<{
+    projectId: string;
+    piPeriodId: string;
+    objectives: PiObjectiveInput[];
+  }>;
+  fileUploadMetadata?: FileUploadMetadataInput;
+  force?: boolean;
+};
+
+export type PiTargetAchievementExportData = {
+  piPeriod: { code: string };
+  projectAchievements: {
+    targetAchievementScore: number | null;
+    project: { name: string };
+    metricScores: { metricName: string; achievedScore: number | null }[];
+    calculationDate: string;
+  }[];
+  metrics: { name: string; weight: number }[];
+  scoringFramework: { name: string };
+  generatedBy: string;
+  generatedAt: string;
+};
+
+export type GetPiTargetAchievementExportDataResponse = {
+  getPiTargetAchievementExportData: PiTargetAchievementExportData;
+};
+
+export type GetPiTargetAchievementExportDataVars = {
   piPeriodId: string;
 };

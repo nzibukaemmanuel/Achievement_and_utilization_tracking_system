@@ -1,0 +1,180 @@
+<ng-template #businessValueTpl let-row>
+  <div class="flex items-center gap-1.5">
+    <span [class.text-brandError-700]="isBvInvalid(row)">{{ row['Business Value'] || '—' }}</span>
+    @if (isBvInvalid(row)) {
+      <auts-tooltip text="Business Value must be between 1 and 10">
+        <auts-icon name="info" [size]="14" class="shrink-0 text-brandError-600" />
+      </auts-tooltip>
+    }
+  </div>
+</ng-template>
+
+<div class="flex flex-col gap-6 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Program Increments', routerLink: '/pi' },
+      { label: store.piCode() || '...', routerLink: '/pi/' + store.piCode() },
+    ]"
+  />
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Upload Preview</h1>
+    <div class="flex items-center gap-2">
+      <auts-button
+        label="Change File"
+        icon="replace"
+        variant="outline"
+        iconPosition="left"
+        [iconSize]="14"
+        (clicked)="store.changeFile()"
+      />
+      <auts-button
+        label="Save"
+        icon="save"
+        variant="filled"
+        iconPosition="left"
+        [iconSize]="14"
+        [disabled]="store.isSubmitting()"
+        (clicked)="store.save()"
+      />
+    </div>
+  </div>
+
+  <!-- Warning banner for PI objectives errors -->
+  @if (store.type() === 'pi-objectives' && store.errorCount() > 0) {
+    <div
+      class="flex items-center gap-3 rounded-lg border border-brandWarning-200 bg-brandWarning-100 px-4 py-3 text-sm text-brandWarning-800"
+    >
+      <auts-icon name="info" [size]="16" />
+      <span>
+        <strong>{{ store.errorCount() }}</strong> of <strong>{{ store.rowCount() }}</strong> rows
+        have errors. Only <strong>{{ store.validCount() }}</strong> valid rows will be saved.
+      </span>
+    </div>
+  }
+
+  <!-- Preview table -->
+  @if (store.isSubmitting()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <auts-table
+      [title]="
+        store.type() === 'pi-objectives'
+          ? 'PI Objective scores'
+          : store.rowCount() +
+            ' project' +
+            (store.rowCount() !== 1 ? 's' : '') +
+            '. All scores complete'
+      "
+      [items]="store.tableRows()"
+      [columns]="visibleColumns()"
+      [statusConfig]="store.statusConfig()"
+      [scrollable]="true"
+      emptyMessage="No data found in the uploaded file."
+    >
+      <auts-button
+        tableHeaderAction
+        label="Manage Columns"
+        icon="columns-2"
+        variant="outline"
+        iconPosition="left"
+        [iconSize]="16"
+        [class.hidden]="store.type() !== 'project-scores'"
+        (click)="toggleManageColumns($event)"
+        (keydown.enter)="toggleManageColumns($event)"
+      />
+    </auts-table>
+  }
+</div>
+
+<!-- Manage columns panel (fixed, anchored to button position) -->
+@if (showManageColumns()) {
+  <div
+    class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+    [style.top.px]="manageColumnsPosition().top"
+    [style.left.px]="manageColumnsPosition().left"
+    data-manage-columns
+  >
+    <div class="px-4 pb-1 pt-3">
+      <label class="flex cursor-pointer items-center gap-2">
+        <input
+          type="checkbox"
+          class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+          [checked]="isAllColumnsSelected()"
+          (change)="toggleAllColumns()"
+        />
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
+      </label>
+      @if (selectedColumnCount() > 0) {
+        <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+          Selected Options({{ selectedColumnCount() }})
+        </p>
+      }
+    </div>
+
+    <div class="max-h-60 overflow-y-auto">
+      <!-- Selected items -->
+      @for (col of allColumnNames(); track col) {
+        @if (draftColumns().includes(col)) {
+          <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+            <input
+              type="checkbox"
+              class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+              [checked]="true"
+              (change)="toggleDraftColumn(col)"
+            />
+            <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+          </label>
+        }
+      }
+
+      <!-- Unselected group -->
+      @if (selectedColumnCount() < allColumnNames().length) {
+        <div class="border-t border-brandDarkBlue-50 px-4 pb-1 pt-2">
+          <p class="font-inter text-xs text-brandDarkBlue-400">
+            Select multiple options({{ allColumnNames().length - selectedColumnCount() }})
+          </p>
+        </div>
+        @for (col of allColumnNames(); track col) {
+          @if (!draftColumns().includes(col)) {
+            <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+              <input
+                type="checkbox"
+                class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                [checked]="false"
+                (change)="toggleDraftColumn(col)"
+              />
+              <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+            </label>
+          }
+        }
+      }
+    </div>
+
+    <div class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3">
+      <auts-button variant="text-danger" label="Clear all" (clicked)="clearColumns()" />
+      <auts-button variant="text" label="Apply Changes" (clicked)="applyColumns()" />
+    </div>
+  </div>
+}
+
+@if (store.duplicateError(); as duplicateError) {
+  <auts-modal
+    title="Duplicate File Detected"
+    confirmLabel="Upload Anyway"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmDuplicate()"
+    (cancelled)="store.cancelDuplicate()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      This file was already uploaded on
+      <strong>{{ duplicateError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
+      by <strong>{{ duplicateError.uploadedBy }}</strong> ({{ duplicateError.recordCount }}
+      records). Do you want to upload it again?
+    </p>
+  </auts-modal>
+}

@@ -1,4 +1,6 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+
+export type CardVariant = 'default' | 'detail';
 
 @Component({
   selector: 'auts-card',
@@ -8,4 +10,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 })
 export class CardComponent {
   public readonly title = input.required<string>();
+  public readonly variant = input<CardVariant>('default');
+  public readonly subtitle = input<string>('');
+
+  protected readonly isDetail = computed(() => this.variant() === 'detail');
 }
