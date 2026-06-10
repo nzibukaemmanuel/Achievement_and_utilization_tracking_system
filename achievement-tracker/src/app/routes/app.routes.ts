@@ -1,7 +1,16 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
 import { roleGuard } from '@core/guards/role.guard';
-import { ADMIN_AND_DELIVERY_COACH, ADMIN_ONLY, MANAGEMENT_ONLY } from '@helpers/permissions';
+import { UserService } from '@core/services/user/user.service';
+import {
+  ADMIN_AND_DELIVERY_COACH,
+  ADMIN_AND_STAFFING,
+  ADMIN_DC_AND_STAFFING,
+  ADMIN_ONLY,
+  MANAGEMENT_ONLY,
+  hasRole,
+} from '@helpers/permissions';
 import { AppShellComponent } from '@shared/layouts/app-shell/app-shell.component';
 
 export const routes: Routes = [
@@ -89,11 +98,13 @@ export const routes: Routes = [
       {
         path: 'configurations',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         children: [
           {
             path: 'new',
             title: 'New Configuration – AUTS',
+            canActivate: [roleGuard],
+            data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
             loadComponent: () =>
               import('@pages/configurations/pages/configurations-editor.component').then(
                 (m) => m.ConfigurationsEditorComponent,
@@ -102,6 +113,8 @@ export const routes: Routes = [
           {
             path: 'global-metrics',
             title: 'Global Metrics – AUTS',
+            canActivate: [roleGuard],
+            data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
             loadComponent: () =>
               import('@pages/configurations/pages/global-metrics-page.component').then(
                 (m) => m.GlobalMetricsPageComponent,
@@ -118,11 +131,18 @@ export const routes: Routes = [
               {
                 path: '',
                 pathMatch: 'full',
-                redirectTo: 'scoring-frameworks',
+                redirectTo: () => {
+                  const userService = inject(UserService);
+                  return hasRole(userService.role(), ADMIN_AND_DELIVERY_COACH)
+                    ? 'scoring-frameworks'
+                    : 'role-management';
+                },
               },
               {
                 path: 'scoring-frameworks',
                 title: 'Scoring Frameworks – AUTS',
+                canActivate: [roleGuard],
+                data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
                 loadComponent: () =>
                   import('@pages/configurations/pages/configurations-page.component').then(
                     (m) => m.ConfigurationsPageComponent,
@@ -132,7 +152,7 @@ export const routes: Routes = [
                 path: 'role-management',
                 title: 'Role Management – AUTS',
                 canActivate: [roleGuard],
-                data: { allowedRoles: ADMIN_ONLY },
+                data: { allowedRoles: ADMIN_AND_STAFFING },
                 loadComponent: () =>
                   import('@pages/configurations/pages/role-management/role-management-page.component').then(
                     (m) => m.RoleManagementPageComponent,

@@ -1,4 +1,4 @@
-import { ADMIN_AND_DELIVERY_COACH, MANAGEMENT_ONLY } from '@helpers/permissions';
+import { ADMIN_DC_AND_STAFFING, MANAGEMENT_ONLY } from '@helpers/permissions';
 import type { NavItem } from '../app-shell.interfaces';
 
 export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
@@ -20,6 +20,6 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     label: 'Configurations',
     route: '/configurations',
     iconName: 'settings-2',
-    allowedRoles: ADMIN_AND_DELIVERY_COACH,
+    allowedRoles: ADMIN_DC_AND_STAFFING,
   },
 ];
