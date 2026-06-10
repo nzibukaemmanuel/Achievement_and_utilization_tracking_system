@@ -7,7 +7,7 @@ const MOCK_EMPLOYEE: Employee = {
   id: 'emp-001',
   name: 'Kristin Watson',
   initials: 'KW',
-  position: 'Senior Associate',
+  position: { id: 'sl-sa', name: 'Senior Associate' },
   isBillable: true,
   projectAssignments: [
     {

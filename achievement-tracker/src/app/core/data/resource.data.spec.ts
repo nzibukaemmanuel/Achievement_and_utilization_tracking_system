@@ -99,8 +99,8 @@ describe('resource.data', () => {
   // ── POSITION_FILTER_OPTIONS ───────────────────────────────────────────────────
 
   describe('POSITION_FILTER_OPTIONS', () => {
-    it('has 5 options (All + 4 seniority levels)', () => {
-      expect(POSITION_FILTER_OPTIONS).toHaveLength(5);
+    it('has 6 options (All + 5 seniority levels)', () => {
+      expect(POSITION_FILTER_OPTIONS).toHaveLength(6);
     });
 
     it('first option is the "All positions" catch-all with empty value', () => {
