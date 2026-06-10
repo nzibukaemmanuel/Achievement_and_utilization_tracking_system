@@ -41,6 +41,7 @@ export class UploadScoresPreviewModalComponent {
   public readonly dismissChoice = output<void>();
 
   protected readonly isDragOver = signal(false);
+  protected readonly pendingFile = signal<File | null>(null);
 
   protected readonly step = computed<'upload' | 'preview'>(() =>
     this.previewRows().length > 0 || this.parseError() !== null ? 'preview' : 'upload',
@@ -60,7 +61,7 @@ export class UploadScoresPreviewModalComponent {
 
   protected readonly submitDisabled = computed(
     () =>
-      this.step() === 'upload' ||
+      (this.step() === 'upload' && this.pendingFile() === null) ||
       this.parseError() !== null ||
       this.isSubmitting() ||
       this.hasRowErrors() ||
@@ -103,12 +104,21 @@ export class UploadScoresPreviewModalComponent {
     event.preventDefault();
     this.isDragOver.set(false);
     const file = event.dataTransfer?.files[0] ?? null;
-    if (file) this.fileSelected.emit(file);
+    if (file) this.pendingFile.set(file);
   }
 
   protected onFileInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0] ?? null;
-    if (file) this.fileSelected.emit(file);
+    if (file) this.pendingFile.set(file);
+  }
+
+  protected onConfirm(): void {
+    if (this.step() === 'upload') {
+      const file = this.pendingFile();
+      if (file) this.fileSelected.emit(file);
+    } else {
+      this.confirmed.emit();
+    }
   }
 }

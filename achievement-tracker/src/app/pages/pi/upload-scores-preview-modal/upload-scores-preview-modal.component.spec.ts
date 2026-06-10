@@ -104,16 +104,14 @@ describe('UploadScoresPreviewModalComponent', () => {
   });
 
   describe('onDrop()', () => {
-    it('emits fileSelected with the dropped file', () => {
+    it('sets pendingFile with the dropped file', () => {
       const file = new File([''], 'upload.csv');
-      const emitted: File[] = [];
-      component.fileSelected.subscribe((f) => emitted.push(f));
       const event = {
         preventDefault: vi.fn(),
         dataTransfer: { files: [file] },
       } as unknown as DragEvent;
       component['onDrop'](event);
-      expect(emitted).toEqual([file]);
+      expect(component['pendingFile']()).toEqual(file);
       expect(component['isDragOver']()).toBe(false);
     });
 
@@ -141,14 +139,12 @@ describe('UploadScoresPreviewModalComponent', () => {
   });
 
   describe('onFileInput()', () => {
-    it('emits fileSelected when a file is chosen', () => {
+    it('sets pendingFile when a file is chosen', () => {
       const file = new File([''], 'data.xlsx');
-      const emitted: File[] = [];
-      component.fileSelected.subscribe((f) => emitted.push(f));
       component['onFileInput']({
         target: { files: [file] } as unknown as HTMLInputElement,
       } as unknown as Event);
-      expect(emitted).toEqual([file]);
+      expect(component['pendingFile']()).toEqual(file);
     });
 
     it('does not emit when no file is chosen', () => {
