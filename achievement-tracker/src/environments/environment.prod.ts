@@ -13,7 +13,7 @@ const getSsoBaseUrl = (): string => {
   if (host.includes('-staging')) {
     return 'https://amalitech-sso-stage.amalitech-dev.net';
   }
-  return 'https://amalitech-sso-stage.amalitech-dev.net';
+  return 'https://amalitech-sso.amalitech-dev.net';
 };
 
 export const environment = {
