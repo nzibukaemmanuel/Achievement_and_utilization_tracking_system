@@ -125,6 +125,16 @@ describe('usePagination', () => {
     expect(p.currentPage()).toBe(1);
   });
 
+  it('pageRangeStart reflects first item number on current page', () => {
+    const src = run(() => signal(makeItems(25)));
+    const p = run(() => usePagination(src, 10));
+    expect(p.pageRangeStart()).toBe(1);
+    p.goTo(2);
+    expect(p.pageRangeStart()).toBe(11);
+    p.goTo(3);
+    expect(p.pageRangeStart()).toBe(21);
+  });
+
   it('pageRangeEnd reflects items on current page', () => {
     const src = run(() => signal(makeItems(25)));
     const p = run(() => usePagination(src, 10));

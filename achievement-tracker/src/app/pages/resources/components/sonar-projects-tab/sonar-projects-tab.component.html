@@ -1,0 +1,144 @@
+@if (svc.linkingProject()) {
+  <auts-link-project />
+} @else {
+  <div class="flex flex-col gap-4 p-6">
+    <!-- Toolbar -->
+    <div class="flex items-center gap-4">
+      <auts-search-bar
+        placeholder="Search by project name"
+        [value]="svc.searchQuery()"
+        (searchChange)="svc.onSearch($event)"
+        class="w-96"
+      />
+
+      <auts-dropdown-filter
+        [options]="svc.linkedProjectOptions()"
+        placeholder="All projects"
+        [selectedValue]="svc.projectFilter()"
+        (selectedValueChange)="svc.onProjectFilter($event)"
+      />
+
+      <auts-dropdown-filter
+        [options]="linkedFilterOptions"
+        placeholder="All"
+        [selectedValue]="svc.linkedFilter()"
+        (selectedValueChange)="svc.onLinkedFilter($event)"
+      />
+
+      @if (svc.lastSyncedDate()) {
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+          <span class="font-inter text-sm font-medium text-brandDarkBlue">
+            Last synced: {{ svc.lastSyncedDate() }}
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (svc.filteredProjects().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          [title]="
+            svc.searchQuery() || svc.linkedFilter() || svc.projectFilter()
+              ? 'No Sonar projects found'
+              : 'No Sonar projects yet'
+          "
+          [description]="
+            svc.searchQuery() || svc.linkedFilter() || svc.projectFilter()
+              ? 'Try adjusting your search or filter.'
+              : 'Sonar project records will appear here once data is synced.'
+          "
+          illustrationSrc="/no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [items]="svc.pagination.paginatedItems()"
+        [columns]="columns"
+        [rowActions]="rowActions"
+        [openMenuId]="openMenuId()"
+        [headerBorder]="true"
+        (menuToggle)="onMenuToggle($event)"
+        (menuClose)="onMenuClose()"
+      >
+        <div
+          class="flex min-h-16 items-center justify-between border-t border-brandDarkBlue-50 px-4 font-inter text-sm text-brandDarkBlue-400"
+        >
+          <span>
+            Showing
+            <strong class="text-base font-semibold text-brandDarkBlue">
+              {{ svc.pagination.pageRangeStart() }}
+            </strong>
+            to
+            <strong class="text-base font-semibold text-brandDarkBlue">{{
+              svc.pagination.pageRangeEnd()
+            }}</strong>
+            of
+            <strong class="text-base font-semibold text-brandDarkBlue">{{
+              svc.filteredProjects().length
+            }}</strong>
+            Entries
+          </span>
+
+          <div class="flex items-center gap-4">
+            <div
+              class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
+            >
+              <span>10 per page</span>
+              <img src="/icons/chevron-down.svg" alt="" aria-hidden="true" class="h-4 w-4" />
+            </div>
+
+            <div
+              class="flex divide-x divide-brandDarkBlue-50 overflow-hidden rounded border border-brandDarkBlue-50"
+            >
+              <button
+                type="button"
+                aria-label="Previous page"
+                (click)="svc.pagination.prev()"
+                [disabled]="svc.pagination.currentPage() === 1"
+                class="flex items-center justify-center px-3 py-1.5 text-brandDarkBlue-400 transition-colors hover:bg-brandGray-50 disabled:opacity-40"
+              >
+                <img src="/icons/chevron-left.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+              </button>
+
+              @for (pageNumber of svc.pagination.pageNumbers(); track $index) {
+                @if (pageNumber === '...') {
+                  <span
+                    class="flex items-center justify-center px-3 py-1.5 font-inter text-sm text-brandDarkBlue-300"
+                  >
+                    …
+                  </span>
+                } @else {
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Page ' + pageNumber"
+                    [attr.aria-current]="
+                      svc.pagination.currentPage() === pageNumber ? 'page' : null
+                    "
+                    (click)="svc.navigateToPage(pageNumber)"
+                    class="px-3 py-1.5 font-inter text-sm font-medium transition-colors"
+                    [class]="svc.getPageButtonClasses(pageNumber)"
+                  >
+                    {{ pageNumber }}
+                  </button>
+                }
+              }
+
+              <button
+                type="button"
+                aria-label="Next page"
+                (click)="svc.pagination.next()"
+                [disabled]="svc.pagination.currentPage() === svc.pagination.totalPages()"
+                class="flex items-center justify-center px-3 py-1.5 text-brandDarkBlue-400 transition-colors hover:bg-brandGray-50 disabled:opacity-40"
+              >
+                <img src="/icons/chevron-right.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+              </button>
+            </div>
+          </div>
+        </div>
+      </auts-table>
+    }
+  </div>
+}

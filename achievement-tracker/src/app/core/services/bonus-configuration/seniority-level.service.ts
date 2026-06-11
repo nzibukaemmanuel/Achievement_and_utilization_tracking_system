@@ -8,15 +8,7 @@ import type {
 } from '@core/types/seniority-level.types';
 import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
 import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
-
-const SENIORITY_DISPLAY_NAMES: Record<string, string> = {
-  SA: 'Senior Associate',
-  Ex: 'Expert',
-  EX: 'Expert',
-  AS: 'Associate',
-  JA: 'Junior Associate',
-  PR: 'Principal',
-};
+import { SENIORITY_DISPLAY_NAMES } from '@core/data/bonus-configuration.data';
 
 @Injectable({ providedIn: 'root' })
 export class SeniorityLevelService {
