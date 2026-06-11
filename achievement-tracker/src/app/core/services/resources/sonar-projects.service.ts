@@ -7,21 +7,111 @@ import type { FilterOption } from '@core/types/filter-option.types';
 import type {
   SonarProject,
   GqlSonarProject,
-  GetSonarProjectsResponse,
   LinkSonarProjectResponse,
   LinkSonarProjectVars,
   UnlinkSonarProjectResponse,
   UnlinkSonarProjectVars,
   TriggerSonarProjectSyncResponse,
 } from '@core/types/sonar-project.types';
-import { GET_SONAR_PROJECTS } from '@graphql/queries/sonar-project.queries';
 import {
   LINK_SONAR_PROJECT,
   UNLINK_SONAR_PROJECT,
   TRIGGER_SONAR_PROJECT_SYNC,
 } from '@graphql/mutations/sonar-project.mutations';
 
-const LARGE_PAGE = { page: 0, pageSize: 100 };
+// TODO: remove dummy data once backend is seeded
+const DUMMY_SONAR_PROJECTS: SonarProject[] = [
+  {
+    id: '1',
+    name: 'ALS Backend',
+    sonarKey: 'als-backend',
+    visibility: 'Public',
+    lastSyncedAt: '2024-05-01T10:00:00',
+    linkedProjectId: 'p1',
+    linkedProjectName: 'AUTS',
+  },
+  {
+    id: '2',
+    name: 'ALS Frontend',
+    sonarKey: 'als-frontend',
+    visibility: 'Private',
+    lastSyncedAt: '2024-05-01T10:00:00',
+    linkedProjectId: 'p1',
+    linkedProjectName: 'AUTS',
+  },
+  {
+    id: '3',
+    name: 'Account Profitability',
+    sonarKey: 'account-profitability',
+    visibility: 'Private',
+    lastSyncedAt: null,
+    linkedProjectId: 'p2',
+    linkedProjectName: 'Data Hub Project',
+  },
+  {
+    id: '4',
+    name: 'AUTS Web Frontend',
+    sonarKey: 'auts-web-frontend',
+    visibility: 'Public',
+    lastSyncedAt: null,
+    linkedProjectId: 'p3',
+    linkedProjectName: 'Dodokpo',
+  },
+  {
+    id: '5',
+    name: 'AUTS Shared Lib',
+    sonarKey: 'auts-shared-lib',
+    visibility: 'Public',
+    lastSyncedAt: null,
+    linkedProjectId: null,
+    linkedProjectName: null,
+  },
+  {
+    id: '6',
+    name: 'AUTS Services',
+    sonarKey: 'auts-services',
+    visibility: 'Private',
+    lastSyncedAt: null,
+    linkedProjectId: null,
+    linkedProjectName: null,
+  },
+  {
+    id: '7',
+    name: 'AUTS API Gateway',
+    sonarKey: 'auts-api-gateway',
+    visibility: 'Private',
+    lastSyncedAt: null,
+    linkedProjectId: 'p4',
+    linkedProjectName: 'Profitability Dashboard',
+  },
+  {
+    id: '8',
+    name: 'AUTS Calculator',
+    sonarKey: 'auts-calculator',
+    visibility: 'Private',
+    lastSyncedAt: null,
+    linkedProjectId: 'p5',
+    linkedProjectName: 'ARMS Leave Manager',
+  },
+  {
+    id: '9',
+    name: 'AUTS Backend',
+    sonarKey: 'auts-backend',
+    visibility: 'Private',
+    lastSyncedAt: null,
+    linkedProjectId: 'p6',
+    linkedProjectName: 'ARMS Support System',
+  },
+  {
+    id: '10',
+    name: 'AUTS Mobile',
+    sonarKey: 'auts-mobile',
+    visibility: 'Public',
+    lastSyncedAt: null,
+    linkedProjectId: 'p7',
+    linkedProjectName: 'Entra',
+  },
+];
 
 @Injectable()
 export class SonarProjectsService {
@@ -31,6 +121,12 @@ export class SonarProjectsService {
   public readonly projectFilter = signal('');
   public readonly linkedFilter = signal('');
   public readonly lastSyncedDate = signal('');
+
+  // Linking state
+  public readonly linkingProject = signal<SonarProject | null>(null);
+  public readonly selectedLinkProjectId = signal<string | null>(null);
+  public readonly linkProjectSearch = signal('');
+  public readonly linkProjectTypeFilter = signal('');
 
   public readonly filteredProjects = computed(() => {
     const q = this.searchQuery().toLowerCase();
@@ -68,22 +164,27 @@ export class SonarProjectsService {
     this.loading = this._loading.asReadonly();
   }
 
+  // TODO: restore real Apollo call when backend is seeded:
+  //   import type { GetSonarProjectsResponse } from '@core/types/sonar-project.types';
+  //   import { GET_SONAR_PROJECTS } from '@graphql/queries/sonar-project.queries';
+  //   const LARGE_PAGE = { page: 0, pageSize: 100 };
+  //   const result = await firstValueFrom(
+  //     this.apollo.query<GetSonarProjectsResponse>({
+  //       query: GET_SONAR_PROJECTS,
+  //       variables: { input: { page: LARGE_PAGE } },
+  //       fetchPolicy: 'network-only',
+  //     }),
+  //   );
+  //   if (!result.data) return;
+  //   this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
+  //   const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
+  //   this.lastSyncedDate.set(latest);
   public async load(): Promise<void> {
     this._loading.set(true);
     try {
-      const result = await firstValueFrom(
-        this.apollo.query<GetSonarProjectsResponse>({
-          query: GET_SONAR_PROJECTS,
-          variables: { input: { page: LARGE_PAGE } },
-          fetchPolicy: 'network-only',
-        }),
-      );
-      if (!result.data) return;
-      this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
-      const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
-      this.lastSyncedDate.set(latest);
-    } catch {
-      this.toast.error('Failed to load Sonar Projects.');
+      await new Promise((r) => setTimeout(r, 400));
+      this._sonarProjects.set(DUMMY_SONAR_PROJECTS);
+      this.lastSyncedDate.set('2024-05-01T10:00:00');
     } finally {
       this._loading.set(false);
     }
@@ -138,6 +239,28 @@ export class SonarProjectsService {
     }
   }
 
+  public startLinking(sp: SonarProject): void {
+    this.linkingProject.set(sp);
+    this.selectedLinkProjectId.set(null);
+    this.linkProjectSearch.set('');
+    this.linkProjectTypeFilter.set('');
+  }
+
+  public cancelLinking(): void {
+    this.linkingProject.set(null);
+    this.selectedLinkProjectId.set(null);
+    this.linkProjectSearch.set('');
+    this.linkProjectTypeFilter.set('');
+  }
+
+  public async confirmLinking(): Promise<void> {
+    const sp = this.linkingProject();
+    const projectId = this.selectedLinkProjectId();
+    if (!sp || !projectId) return;
+    await this.linkProject(sp.id, projectId);
+    this.cancelLinking();
+  }
+
   public onSearch(value: string): void {
     this.searchQuery.set(value);
     this.pagination.reset();
@@ -161,18 +284,6 @@ export class SonarProjectsService {
 
   public getPageButtonClasses(pageNumber: number): string {
     return getPageButtonClasses(this.pagination.currentPage(), pageNumber);
-  }
-
-  private mapSonarProject(sp: GqlSonarProject): SonarProject {
-    return {
-      id: sp.id,
-      name: sp.name,
-      sonarKey: sp.sonarKey,
-      visibility: sp.visibility ?? '',
-      lastSyncedAt: sp.lastSyncedAt,
-      linkedProjectId: sp.project?.id ?? null,
-      linkedProjectName: sp.project?.name ?? null,
-    };
   }
 
   private updateInList(updated: GqlSonarProject): void {

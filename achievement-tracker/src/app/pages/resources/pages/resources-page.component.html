@@ -1,29 +1,42 @@
 <div class="flex flex-col">
   <div class="flex items-center px-6 pt-6">
     <h1 class="flex-1 font-poppins text-2xl font-bold text-brandDarkBlue">Resources</h1>
-    @if (store.activeTab() === 'projects' || store.activeTab() === 'employees') {
-      <auts-button
-        label="Sync {{ store.activeTab() === 'projects' ? 'Projects' : 'Employees' }}"
-        icon="refresh-cw"
-        variant="primary"
-        (clicked)="store.syncResources()"
-      />
-    }
-    @if (store.activeTab() === 'clock-it') {
-      <auts-button
-        label="Sync Clock-IT"
-        icon="refresh-cw"
-        variant="primary"
-        (clicked)="store.syncClockItData()"
-      />
-    }
-    @if (store.activeTab() === 'sonar-projects') {
-      <auts-button
-        label="Sync Sonar Projects"
-        icon="refresh-cw"
-        variant="primary"
-        (clicked)="store.syncSonarProjects()"
-      />
+    @if (sonarSvc.linkingProject()) {
+      <div class="flex items-center gap-2">
+        <auts-button label="Cancel" variant="outline" (clicked)="sonarSvc.cancelLinking()" />
+        <auts-button
+          label="Link project"
+          icon="link"
+          variant="primary"
+          [disabled]="!sonarSvc.selectedLinkProjectId()"
+          (clicked)="sonarSvc.confirmLinking()"
+        />
+      </div>
+    } @else {
+      @if (store.activeTab() === 'projects' || store.activeTab() === 'employees') {
+        <auts-button
+          label="Sync {{ store.activeTab() === 'projects' ? 'Projects' : 'Employees' }}"
+          icon="refresh-cw"
+          variant="primary"
+          (clicked)="store.syncResources()"
+        />
+      }
+      @if (store.activeTab() === 'clock-it') {
+        <auts-button
+          label="Sync Clock-IT"
+          icon="refresh-cw"
+          variant="primary"
+          (clicked)="store.syncClockItData()"
+        />
+      }
+      @if (store.activeTab() === 'sonar-projects') {
+        <auts-button
+          label="Sync Sonar Projects"
+          icon="refresh-cw"
+          variant="primary"
+          (clicked)="store.syncSonarProjects()"
+        />
+      }
     }
   </div>
 

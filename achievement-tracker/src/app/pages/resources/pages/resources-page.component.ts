@@ -43,6 +43,7 @@ const VALID_TABS = new Set<ResourcePageTab>([
 })
 export class ResourcesPageComponent implements OnInit {
   protected readonly store = inject(ResourcesStore);
+  protected readonly sonarSvc = inject(SonarProjectsService);
   protected readonly resourcePageTabs = RESOURCE_PAGE_TABS;
 
   private readonly route = inject(ActivatedRoute);

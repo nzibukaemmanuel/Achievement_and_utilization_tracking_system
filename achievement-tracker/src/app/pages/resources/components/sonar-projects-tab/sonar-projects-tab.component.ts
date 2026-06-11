@@ -7,10 +7,17 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
+import { LinkProjectComponent } from './link-project/link-project.component';
 
 @Component({
   selector: 'auts-sonar-projects-tab',
-  imports: [EmptyStateComponent, TableComponent, DropdownFilterComponent, SearchBarComponent],
+  imports: [
+    EmptyStateComponent,
+    TableComponent,
+    DropdownFilterComponent,
+    SearchBarComponent,
+    LinkProjectComponent,
+  ],
   templateUrl: './sonar-projects-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -20,15 +27,15 @@ export class SonarProjectsTabComponent {
   protected readonly openMenuId = signal<string | null>(null);
 
   protected readonly columns = computed((): TableColumn<SonarProject>[] => [
-    { header: 'Sonar Project', cell: (sp) => sp.name, colWidth: 'w-2/5' },
-    { header: 'Visibility', cell: (sp) => sp.visibility, colWidth: 'w-1/5' },
-    { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-[30%]' },
+    { header: 'Sonar Project', cell: (sp) => sp.name, colWidth: 'w-1/3' },
+    { header: 'Visibility', cell: (sp) => sp.visibility, colWidth: 'w-1/3' },
+    { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-1/3' },
   ]);
 
   protected readonly rowActions: readonly TableRowAction<SonarProject>[] = [
     {
       label: 'Link project',
-      handler: () => {},
+      handler: (sp) => this.svc.startLinking(sp),
       show: (sp) => !sp.linkedProjectId,
     },
     {
