@@ -7,7 +7,7 @@ import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { BonusCalculatorStore } from '@store/bonus-calculator.store';
 import { GroupedScoresTableComponent } from '../components/grouped-scores-table/grouped-scores-table.component';
 
-@Component({
+@Component( {
   selector: 'auts-bonus-calculator-page',
   imports: [
     ButtonComponent,
@@ -18,9 +18,9 @@ import { GroupedScoresTableComponent } from '../components/grouped-scores-table/
     GroupedScoresTableComponent,
   ],
   providers: [BonusCalculatorStore],
-  templateUrl: './bonus-calculator-page.component.html',
+  templateUrl: './individual-monthly-score-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-})
+} )
 export class BonusCalculatorPageComponent {
-  protected readonly store = inject(BonusCalculatorStore);
+  protected readonly store = inject( BonusCalculatorStore );
 }

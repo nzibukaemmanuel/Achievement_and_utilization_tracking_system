@@ -21,18 +21,18 @@
 
   <!-- Toolbar -->
   <div class="flex flex-wrap items-center gap-4">
-    <auts-dropdown-filter
-      [options]="store.piPeriodOptions()"
-      placeholder="Select PI Period"
-      [selectedValue]="store.piPeriodId() ?? ''"
-      (selectedValueChange)="store.selectPiPeriod($event)"
-    />
     <auts-search-bar
       placeholder="Search by employee name"
       [value]="store.employeeSearch()"
       (searchChange)="store.setEmployeeSearch($event)"
       (searchSubmit)="store.searchEmployees($event)"
       class="w-80"
+    />
+    <auts-dropdown-filter
+      [options]="store.piPeriodOptions()"
+      placeholder="Filter by PI Period"
+      [selectedValue]="store.piPeriodId() ?? ''"
+      (selectedValueChange)="store.selectPiPeriod($event)"
     />
     <auts-dropdown-filter
       [options]="store.piMonthOptions()"

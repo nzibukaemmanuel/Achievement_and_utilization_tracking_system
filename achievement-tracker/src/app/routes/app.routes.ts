@@ -28,8 +28,8 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard – AUTS',
         loadComponent: () =>
-          import('@pages/dashboard/pages/dashboard-page.component').then(
-            (m) => m.DashboardPageComponent,
+          import( '@pages/dashboard/pages/dashboard-page.component' ).then(
+            ( m ) => m.DashboardPageComponent,
           ),
       },
       {
@@ -38,8 +38,8 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
-          import('@pages/resources/pages/resources-page.component').then(
-            (m) => m.ResourcesPageComponent,
+          import( '@pages/resources/pages/resources-page.component' ).then(
+            ( m ) => m.ResourcesPageComponent,
           ),
       },
       {
@@ -51,37 +51,37 @@ export const routes: Routes = [
             path: '',
             title: 'PI – AUTS',
             loadComponent: () =>
-              import('@pages/pi/pi-list.component').then((m) => m.PiListComponent),
+              import( '@pages/pi/pi-list.component' ).then( ( m ) => m.PiListComponent ),
           },
           {
             path: ':id/objective-scores',
             title: 'PI Objective Scores – AUTS',
             loadComponent: () =>
-              import('@pages/pi/objective-scores/pi-objective-scores-page.component').then(
-                (m) => m.PiObjectiveScoresPageComponent,
+              import( '@pages/pi/objective-scores/pi-objective-scores-page.component' ).then(
+                ( m ) => m.PiObjectiveScoresPageComponent,
               ),
           },
           {
             path: ':id/upload-preview',
             title: 'Upload Preview – AUTS',
             loadComponent: () =>
-              import('@pages/pi/upload-preview/pi-upload-preview-page.component').then(
-                (m) => m.PiUploadPreviewPageComponent,
+              import( '@pages/pi/upload-preview/pi-upload-preview-page.component' ).then(
+                ( m ) => m.PiUploadPreviewPageComponent,
               ),
           },
           {
             path: ':id/objectives-submitted',
             title: 'PI Objective Scores – AUTS',
             loadComponent: () =>
-              import('@pages/pi/upload-preview/pi-objectives-submitted-page.component').then(
-                (m) => m.PiObjectivesSubmittedPageComponent,
+              import( '@pages/pi/upload-preview/pi-objectives-submitted-page.component' ).then(
+                ( m ) => m.PiObjectivesSubmittedPageComponent,
               ),
           },
           {
             path: ':id',
             title: 'PI Details – AUTS',
             loadComponent: () =>
-              import('@pages/pi/pi-detail.component').then((m) => m.PiDetailComponent),
+              import( '@pages/pi/pi-detail.component' ).then( ( m ) => m.PiDetailComponent ),
           },
         ],
       },
@@ -91,8 +91,8 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
-          import('@pages/bonus-calculator/pages/bonus-calculator-page.component').then(
-            (m) => m.BonusCalculatorPageComponent,
+          import( '@pages/bonus-calculator/pages/individual-monthly-score-page.component' ).then(
+            ( m ) => m.BonusCalculatorPageComponent,
           ),
       },
       {
@@ -106,8 +106,8 @@ export const routes: Routes = [
             canActivate: [roleGuard],
             data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
             loadComponent: () =>
-              import('@pages/configurations/pages/configurations-editor.component').then(
-                (m) => m.ConfigurationsEditorComponent,
+              import( '@pages/configurations/pages/configurations-editor.component' ).then(
+                ( m ) => m.ConfigurationsEditorComponent,
               ),
           },
           {
@@ -116,24 +116,24 @@ export const routes: Routes = [
             canActivate: [roleGuard],
             data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
             loadComponent: () =>
-              import('@pages/configurations/pages/global-metrics-page.component').then(
-                (m) => m.GlobalMetricsPageComponent,
+              import( '@pages/configurations/pages/global-metrics-page.component' ).then(
+                ( m ) => m.GlobalMetricsPageComponent,
               ),
           },
           {
             path: '',
             title: 'Configurations – AUTS',
             loadComponent: () =>
-              import('@pages/configurations/pages/configurations-shell.component').then(
-                (m) => m.ConfigurationsShellComponent,
+              import( '@pages/configurations/pages/configurations-shell.component' ).then(
+                ( m ) => m.ConfigurationsShellComponent,
               ),
             children: [
               {
                 path: '',
                 pathMatch: 'full',
                 redirectTo: () => {
-                  const userService = inject(UserService);
-                  return hasRole(userService.role(), ADMIN_AND_DELIVERY_COACH)
+                  const userService = inject( UserService );
+                  return hasRole( userService.role(), ADMIN_AND_DELIVERY_COACH )
                     ? 'scoring-frameworks'
                     : 'role-management';
                 },
@@ -144,8 +144,8 @@ export const routes: Routes = [
                 canActivate: [roleGuard],
                 data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
                 loadComponent: () =>
-                  import('@pages/configurations/pages/configurations-page.component').then(
-                    (m) => m.ConfigurationsPageComponent,
+                  import( '@pages/configurations/pages/configurations-page.component' ).then(
+                    ( m ) => m.ConfigurationsPageComponent,
                   ),
               },
               {
@@ -154,8 +154,8 @@ export const routes: Routes = [
                 canActivate: [roleGuard],
                 data: { allowedRoles: ADMIN_AND_STAFFING },
                 loadComponent: () =>
-                  import('@pages/configurations/pages/role-management/role-management-page.component').then(
-                    (m) => m.RoleManagementPageComponent,
+                  import( '@pages/configurations/pages/role-management/role-management-page.component' ).then(
+                    ( m ) => m.RoleManagementPageComponent,
                   ),
               },
               {
@@ -164,8 +164,8 @@ export const routes: Routes = [
                 canActivate: [roleGuard],
                 data: { allowedRoles: ADMIN_ONLY },
                 loadComponent: () =>
-                  import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
-                    (m) => m.AuditLogPageComponent,
+                  import( '@pages/configurations/pages/audit-log/audit-log-page.component' ).then(
+                    ( m ) => m.AuditLogPageComponent,
                   ),
               },
             ],
@@ -178,22 +178,22 @@ export const routes: Routes = [
     path: 'login',
     title: 'Sign In – AUTS',
     loadComponent: () =>
-      import('@pages/auth/pages/sign-in/sign-in-page.component').then((m) => m.SignInPageComponent),
+      import( '@pages/auth/pages/sign-in/sign-in-page.component' ).then( ( m ) => m.SignInPageComponent ),
   },
   {
     path: 'error',
     title: 'Error – AUTS',
     loadComponent: () =>
-      import('@pages/auth/pages/error/auth-error-page.component').then(
-        (m) => m.AuthErrorPageComponent,
+      import( '@pages/auth/pages/error/auth-error-page.component' ).then(
+        ( m ) => m.AuthErrorPageComponent,
       ),
   },
   {
     path: '**',
     title: 'Error – AUTS',
     loadComponent: () =>
-      import('@pages/auth/pages/error/auth-error-page.component').then(
-        (m) => m.AuthErrorPageComponent,
+      import( '@pages/auth/pages/error/auth-error-page.component' ).then(
+        ( m ) => m.AuthErrorPageComponent,
       ),
   },
 ];
