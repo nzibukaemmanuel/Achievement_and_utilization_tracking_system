@@ -39,14 +39,14 @@ export class ConfigurationsShellComponent {
   );
 
   protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
-  private readonly isStaffingTeam = computed(
-    () => hasRole(this.userService.role(), ADMIN_AND_STAFFING) && !this.isAdmin(),
-  );
   protected readonly canCreateFramework = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
   protected readonly canAccessScoringFrameworks = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canAccessStaffingTabs = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_STAFFING),
   );
 
   protected readonly isScoringFrameworks = computed(() =>
@@ -75,7 +75,7 @@ export class ConfigurationsShellComponent {
         return { ...tab, visible: this.canAccessScoringFrameworks() };
       }
       if (tab.route === 'role-management' || tab.route === 'bonus-configuration') {
-        return { ...tab, visible: this.isAdmin() || this.isStaffingTeam() };
+        return { ...tab, visible: this.canAccessStaffingTabs() };
       }
       if (tab.route === 'audit-log') {
         return { ...tab, visible: this.isAdmin() };

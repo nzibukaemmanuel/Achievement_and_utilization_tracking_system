@@ -1,5 +1,6 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
+import { CombinedGraphQLErrors } from '@apollo/client';
 import { firstValueFrom } from 'rxjs';
 import { ScoringFramework, ScoringFrameworkDetail } from '@core/types/configuration.types';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -46,13 +47,20 @@ export class ScoringFrameworksService {
         query: GET_SCORING_FRAMEWORKS,
         variables: { page: { page: 0, pageSize: 1000, sortBy: 'isActive', sortDirection: 'DESC' } },
         fetchPolicy: 'network-only',
+        context: { silentForbidden: true },
       }),
     )
       .then(({ data }) => {
         if (!data) return;
         this._frameworks.set(data.scoringFrameworks.content.map((f) => this.mapFramework(f)));
       })
-      .catch(() => {
+      .catch((error: unknown) => {
+        if (
+          CombinedGraphQLErrors.is(error) &&
+          error.errors[0]?.extensions?.['classification'] === 'FORBIDDEN'
+        ) {
+          return;
+        }
         this.toast.error('Failed to load scoring frameworks.');
       })
       .finally(() => this._loading.set(false));
