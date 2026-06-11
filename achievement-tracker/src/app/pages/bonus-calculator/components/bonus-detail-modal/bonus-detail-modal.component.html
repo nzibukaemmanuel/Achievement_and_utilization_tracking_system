@@ -29,12 +29,12 @@
             id="bonus-modal-title"
             class="font-inter text-base font-semibold text-brandDarkBlue"
           >
-            {{ group().primary.employee.fullName }}
+            {{ employee().fullName }}
           </span>
           <span
             class="inline-flex w-fit items-center rounded-full bg-brandGray-50 px-2 py-0.5 font-inter text-xs text-brandDarkBlue-400"
           >
-            {{ group().primary.seniorityLevel }}
+            {{ employee().seniorityLevel }}
           </span>
         </div>
       </div>
@@ -57,26 +57,32 @@
       </p>
     </div>
 
-    <!-- Breakdown table -->
-    <div class="px-6 pb-6">
-      <table class="w-full border-collapse">
-        <thead>
-          <tr>
-            <th class="py-2 text-left font-inter text-sm font-semibold text-brandDarkBlue">Month</th>
-            <th class="py-2 text-right font-inter text-sm font-semibold text-brandDarkBlue">Bonus per Position</th>
-            <th class="py-2 text-right font-inter text-sm font-semibold text-brandDarkBlue">Bonus Scores</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (row of rows(); track row.month + row.bonusScores) {
-            <tr class="border-t border-brandDarkBlue-50">
-              <td class="py-3 font-inter text-sm text-brandDarkBlue">{{ row.month }}</td>
-              <td class="py-3 text-right font-inter text-sm text-brandDarkBlue">{{ row.bonusPerPosition }}</td>
-              <td class="py-3 text-right font-inter text-sm text-brandDarkBlue">{{ row.bonusScores }}</td>
+    <!-- Loading or breakdown table -->
+    @if (loading()) {
+      <div class="flex min-h-40 items-center justify-center px-6 pb-6">
+        <auts-spinner size="md" />
+      </div>
+    } @else {
+      <div class="px-6 pb-6">
+        <table class="w-full border-collapse">
+          <thead>
+            <tr>
+              <th class="py-2 text-left font-inter text-sm font-semibold text-brandDarkBlue">Month</th>
+              <th class="py-2 text-left font-inter text-sm font-semibold text-brandDarkBlue">Project</th>
+              <th class="py-2 text-right font-inter text-sm font-semibold text-brandDarkBlue">Bonus</th>
             </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            @for (row of rows(); track $index) {
+              <tr class="border-t border-brandDarkBlue-50">
+                <td class="py-3 font-inter text-sm text-brandDarkBlue">{{ row.month }}</td>
+                <td class="py-3 font-inter text-sm text-brandDarkBlue">{{ row.project }}</td>
+                <td class="py-3 text-right font-inter text-sm text-brandDarkBlue">{{ row.bonus }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
   </dialog>
 </div>

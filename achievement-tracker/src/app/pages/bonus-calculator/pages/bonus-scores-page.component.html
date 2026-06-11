@@ -1,3 +1,24 @@
+<!-- Name cell template -->
+<ng-template #nameCellTpl let-bonus>
+  <div class="flex items-center gap-3">
+    <div
+      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandDarkBlue-50 font-inter text-xs font-medium text-brandDarkBlue"
+    >
+      {{ getInitials(bonus.employee.fullName) }}
+    </div>
+    <span class="font-inter text-sm font-medium text-brandDarkBlue">
+      {{ bonus.employee.fullName }}
+    </span>
+  </div>
+</ng-template>
+
+<!-- Chevron cell template -->
+<ng-template #chevronCellTpl>
+  <div class="flex justify-end">
+    <auts-icon name="chevron-right" [size]="16" class="text-brandDarkBlue-300" />
+  </div>
+</ng-template>
+
 <div class="flex flex-col gap-6 p-6">
   <!-- Breadcrumb -->
   <auts-breadcrumb [items]="breadcrumbs" />
@@ -7,34 +28,18 @@
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
     <auts-button
       variant="secondary"
-      label="Back to Monthly Scores"
-      icon="chevron-left"
-      iconPosition="left"
-      [iconSize]="16"
+      label="← Back to Monthly Scores"
       link="/bonus-calculator"
     />
   </div>
 
-  <!-- Toolbar -->
+  <!-- PI Period filter -->
   <div class="flex flex-wrap items-center gap-4">
     <auts-dropdown-filter
       [options]="store.piPeriodOptions()"
       placeholder="Select PI Period"
       [selectedValue]="store.piPeriodId() ?? ''"
       (selectedValueChange)="store.selectPiPeriod($event)"
-    />
-    <auts-search-bar
-      placeholder="Search by employee name"
-      [value]="store.employeeSearch()"
-      (searchChange)="store.setEmployeeSearch($event)"
-      (searchSubmit)="store.searchEmployees($event)"
-      class="w-80"
-    />
-    <auts-dropdown-filter
-      [options]="store.projectOptions()"
-      placeholder="Filter by project"
-      [selectedValue]="store.projectId() ?? ''"
-      (selectedValueChange)="store.filterByProject($event)"
     />
   </div>
 
@@ -51,7 +56,7 @@
     }
 
     <!-- Table or empty state -->
-    @if (store.filteredScores().length === 0) {
+    @if (store.piBonuses().length === 0) {
       <div
         class="flex min-h-96 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
       >
@@ -62,26 +67,34 @@
         />
       </div>
     } @else {
-      <auts-bonus-scores-table
-        [groups]="store.filteredScores()"
-        [currentPage]="store.currentPage()"
-        [totalPages]="store.totalPages()"
-        [totalElements]="store.totalElements()"
-        [pageRangeEnd]="store.pageRangeEnd()"
-        [pageNumbers]="store.pageNumbers()"
-        (prevClicked)="store.prevPage()"
-        (nextClicked)="store.nextPage()"
-        (pageClicked)="store.goToPage($event)"
-        (rowClicked)="openModal($event)"
-      />
+      <auts-table
+        [items]="store.piBonuses()"
+        [columns]="columns()"
+        [clickable]="true"
+        (rowClick)="openModal($event)"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalElements()"
+          [pageSize]="10"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
     }
   }
 </div>
 
 <!-- Bonus detail modal -->
-@if (store.selectedGroup()) {
+@if (store.selectedEmployee()) {
   <auts-bonus-detail-modal
-    [group]="store.selectedGroup()!"
+    [employee]="store.selectedEmployee()!"
+    [monthlyGroups]="store.monthlyGroups()"
+    [loading]="store.modalLoading()"
     [piPeriodLabel]="store.piPeriodLabel()"
     (closed)="store.closeModal()"
   />
