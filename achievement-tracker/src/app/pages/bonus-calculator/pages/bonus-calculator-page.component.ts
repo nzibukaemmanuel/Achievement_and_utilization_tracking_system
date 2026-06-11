@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -23,4 +24,12 @@ import { GroupedScoresTableComponent } from '../components/grouped-scores-table/
 })
 export class BonusCalculatorPageComponent {
   protected readonly store = inject(BonusCalculatorStore);
+  private readonly router = inject(Router);
+
+  protected viewBonusScores(): void {
+    const piPeriodId = this.store.piPeriodId();
+    void this.router.navigate(['/bonus-calculator/bonus-scores'], {
+      queryParams: piPeriodId ? { piPeriodId } : {},
+    });
+  }
 }

@@ -1,0 +1,88 @@
+<div class="flex flex-col gap-6 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb [items]="breadcrumbs" />
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between gap-4">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
+    <auts-button
+      variant="secondary"
+      label="Back to Monthly Scores"
+      icon="chevron-left"
+      iconPosition="left"
+      [iconSize]="16"
+      link="/bonus-calculator"
+    />
+  </div>
+
+  <!-- Toolbar -->
+  <div class="flex flex-wrap items-center gap-4">
+    <auts-dropdown-filter
+      [options]="store.piPeriodOptions()"
+      placeholder="Select PI Period"
+      [selectedValue]="store.piPeriodId() ?? ''"
+      (selectedValueChange)="store.selectPiPeriod($event)"
+    />
+    <auts-search-bar
+      placeholder="Search by employee name"
+      [value]="store.employeeSearch()"
+      (searchChange)="store.setEmployeeSearch($event)"
+      (searchSubmit)="store.searchEmployees($event)"
+      class="w-80"
+    />
+    <auts-dropdown-filter
+      [options]="store.projectOptions()"
+      placeholder="Filter by project"
+      [selectedValue]="store.projectId() ?? ''"
+      (selectedValueChange)="store.filterByProject($event)"
+    />
+  </div>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <!-- Section header -->
+    @if (store.piPeriodLabel()) {
+      <p class="font-poppins text-lg font-medium text-brandDarkBlue">
+        {{ store.piPeriodLabel() }} Bonus Scores
+      </p>
+    }
+
+    <!-- Table or empty state -->
+    @if (store.filteredScores().length === 0) {
+      <div
+        class="flex min-h-96 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          title="No Bonus Scores Found"
+          description="Select a PI period and calculate monthly scores to see bonus data here."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-bonus-scores-table
+        [groups]="store.filteredScores()"
+        [currentPage]="store.currentPage()"
+        [totalPages]="store.totalPages()"
+        [totalElements]="store.totalElements()"
+        [pageRangeEnd]="store.pageRangeEnd()"
+        [pageNumbers]="store.pageNumbers()"
+        (prevClicked)="store.prevPage()"
+        (nextClicked)="store.nextPage()"
+        (pageClicked)="store.goToPage($event)"
+        (rowClicked)="openModal($event)"
+      />
+    }
+  }
+</div>
+
+<!-- Bonus detail modal -->
+@if (store.selectedGroup()) {
+  <auts-bonus-detail-modal
+    [group]="store.selectedGroup()!"
+    [piPeriodLabel]="store.piPeriodLabel()"
+    (closed)="store.closeModal()"
+  />
+}
