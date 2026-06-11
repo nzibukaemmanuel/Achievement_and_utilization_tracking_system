@@ -35,6 +35,7 @@ export function usePagination<T>(source: Signal<T[]>, pageSize = PAGE_SIZE) {
     const startIndex = (page - 1) * pageSize;
     return source().slice(startIndex, startIndex + pageSize);
   });
+  const pageRangeStart = computed(() => (currentPage() - 1) * pageSize + 1);
   const pageRangeEnd = computed(() => Math.min(currentPage() * pageSize, source().length));
   const pageNumbers = computed(() => buildPageNumbers(totalPages(), currentPage()));
 
@@ -42,6 +43,7 @@ export function usePagination<T>(source: Signal<T[]>, pageSize = PAGE_SIZE) {
     currentPage: currentPage.asReadonly(),
     totalPages,
     paginatedItems,
+    pageRangeStart,
     pageRangeEnd,
     pageNumbers,
     goTo: (n: number) => currentPage.set(n),

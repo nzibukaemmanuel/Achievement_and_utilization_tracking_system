@@ -6,6 +6,7 @@ import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import type { Project } from '@core/types/project.types';
 import type { Employee } from '@core/types/employee.types';
 import type { ClockItEntry } from '@core/types/clock-it.types';
@@ -82,6 +83,14 @@ describe('ResourcesStore', () => {
         { provide: ClockItService, useValue: mockClockItSvc },
         { provide: AuditLogService, useValue: mockAuditLogSvc },
         { provide: ToastService, useValue: mockToast },
+        {
+          provide: SonarProjectsService,
+          useValue: {
+            loading: signal(false),
+            load: vi.fn().mockResolvedValue(undefined),
+            sync: vi.fn().mockResolvedValue(undefined),
+          },
+        },
       ],
     });
     store = TestBed.inject(ResourcesStore);
