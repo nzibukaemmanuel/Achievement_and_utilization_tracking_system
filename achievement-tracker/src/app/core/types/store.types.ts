@@ -91,3 +91,10 @@ export type PiObjectiveScoresState = {
   saving: boolean;
   pendingDeleteRowId: string | null;
 };
+
+export type BonusCalculatorState = {
+  piPeriodId: string | null;
+  employeeSearch: string;
+  selectedMonth: string;
+  currentPage: number;
+};
