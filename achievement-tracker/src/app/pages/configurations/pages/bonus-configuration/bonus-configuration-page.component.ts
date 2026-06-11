@@ -24,15 +24,10 @@ import { buildPageNumbers } from '@helpers/pagination.utils';
 import type {
   AmountField,
   BonusConfigEntry,
+  FieldErrors,
+  FormRow,
   SeniorityLevelUpdate,
 } from '@core/types/bonus-configuration.types';
-
-type FormRow = {
-  clientBillableAmt: string;
-  clientNonBillableAmt: string;
-  internalApprovedAmt: string;
-};
-type FieldErrors = Partial<Record<AmountField, string>>;
 
 @Component({
   selector: 'auts-bonus-configuration-page',
