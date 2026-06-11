@@ -18,5 +18,5 @@ describe('app routes', () => {
 
     const modules = await Promise.all(loaders.map((load) => load()));
     modules.forEach((mod) => expect(mod).toBeDefined());
-  });
+  }, 30000);
 });

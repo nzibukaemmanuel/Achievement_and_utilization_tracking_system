@@ -1,0 +1,101 @@
+<div class="flex flex-col gap-6">
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (hasEntries()) {
+    <div
+      class="flex w-full items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
+    >
+      <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
+      <span>Editing bonus amounts. Enter a whole number of 0 or more for each position.</span>
+    </div>
+    <auts-table [items]="paginatedEntries()" [columns]="tableColumns()">
+      <auts-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [pageRangeEnd]="pageRangeEnd()"
+        [totalItems]="totalItems()"
+        [pageSize]="pageSize"
+        [pageNumbers]="pageNumbers()"
+        (prevClicked)="onPrevPage()"
+        (nextClicked)="onNextPage()"
+        (pageClicked)="onPageClick($event)"
+      />
+    </auts-table>
+  } @else {
+    <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
+      <auts-empty-state
+        title="No Bonus Configurations"
+        description="Nothing to show yet. Once a Bonus Configuration has been placed, it will appear here."
+        illustrationSrc="no-data-illustration.png"
+        [illustrationWidth]="300"
+        [illustrationHeight]="221"
+      />
+    </div>
+  }
+</div>
+
+<!-- Editable amount cell templates -->
+<ng-template #billableCell let-entry>
+  <div class="flex flex-col gap-2">
+    <input
+      type="number"
+      min="0"
+      step="1"
+      class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+      [class.border-brandError-700]="!!getFieldError(entry.id, 'clientBillableAmt')"
+      [class.text-brandError-700]="!!getFieldError(entry.id, 'clientBillableAmt')"
+      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, 'clientBillableAmt')"
+      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'clientBillableAmt')"
+      placeholder="—"
+      [value]="getFormValue(entry.id, 'clientBillableAmt')"
+      (change)="updateAmountField(entry.id, 'clientBillableAmt', $event)"
+    />
+    @if (getFieldError(entry.id, 'clientBillableAmt'); as error) {
+      <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #nonBillableCell let-entry>
+  <div class="flex flex-col gap-2">
+    <input
+      type="number"
+      min="0"
+      step="1"
+      class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+      [class.border-brandError-700]="!!getFieldError(entry.id, 'clientNonBillableAmt')"
+      [class.text-brandError-700]="!!getFieldError(entry.id, 'clientNonBillableAmt')"
+      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, 'clientNonBillableAmt')"
+      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'clientNonBillableAmt')"
+      placeholder="—"
+      [value]="getFormValue(entry.id, 'clientNonBillableAmt')"
+      (change)="updateAmountField(entry.id, 'clientNonBillableAmt', $event)"
+    />
+    @if (getFieldError(entry.id, 'clientNonBillableAmt'); as error) {
+      <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #internalCell let-entry>
+  <div class="flex flex-col gap-2">
+    <input
+      type="number"
+      min="0"
+      step="1"
+      class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+      [class.border-brandError-700]="!!getFieldError(entry.id, 'internalApprovedAmt')"
+      [class.text-brandError-700]="!!getFieldError(entry.id, 'internalApprovedAmt')"
+      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, 'internalApprovedAmt')"
+      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'internalApprovedAmt')"
+      placeholder="—"
+      [value]="getFormValue(entry.id, 'internalApprovedAmt')"
+      (change)="updateAmountField(entry.id, 'internalApprovedAmt', $event)"
+    />
+    @if (getFieldError(entry.id, 'internalApprovedAmt'); as error) {
+      <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
+    }
+  </div>
+</ng-template>

@@ -98,28 +98,31 @@ export class PiDetailComponent implements OnInit {
       : { header: 'Bonus Eligible', cell: (p) => p.bonusEligible },
   ]);
 
-  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => [
-    {
-      label: 'Add Project Scores',
-      handler: (p) => this.store.openAddScoresModal(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Add PI Objectives scores',
-      handler: (p) => this.store.navigateToObjectiveScores(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Compute Score',
-      handler: (p) => void this.store.finalizeProject(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Remove Project',
-      handler: (p) => this.store.openDeleteConfirm(p.id),
-      show: () => this.canManagePi(),
-    },
-  ]);
+  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
+    if (!this.canManagePi()) return [];
+    return [
+      {
+        label: 'Add Project Scores',
+        handler: (p) => this.store.openAddScoresModal(p.id),
+        show: () => this.isDeliveryCoach(),
+      },
+      {
+        label: 'Add PI Objectives scores',
+        handler: (p) => this.store.navigateToObjectiveScores(p.id),
+        show: () => this.isDeliveryCoach(),
+      },
+      {
+        label: 'Compute Score',
+        handler: (p) => void this.store.finalizeProject(p.id),
+        show: () => this.isDeliveryCoach(),
+      },
+      {
+        label: 'Remove Project',
+        handler: (p) => this.store.openDeleteConfirm(p.id),
+        show: () => this.canManagePi(),
+      },
+    ];
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -196,7 +199,7 @@ export class PiDetailComponent implements OnInit {
       const rect = btn.getBoundingClientRect();
       this.uploadMenuPosition.set({
         top: rect.bottom + 4,
-        left: rect.right - 256,
+        left: rect.right - 288,
       });
     }
     this.store.toggleUploadDropdown();

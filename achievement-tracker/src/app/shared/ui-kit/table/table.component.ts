@@ -188,11 +188,13 @@ export class TableComponent<T extends { id: string }> {
   }
 
   protected getHeaderClass(col?: TableColumn<T>): string {
+    const extra = col?.headerClass ? ` ${col.headerClass}` : '';
     if (this.compact()) {
-      return 'whitespace-nowrap px-3 py-2 text-left font-inter text-xs font-medium text-brandDarkBlue-400';
+      return `whitespace-nowrap px-3 py-2 text-left font-inter text-xs font-medium text-brandDarkBlue-400${extra}`;
     }
     const base = 'px-4 py-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400';
-    return col?.splitHeader ? `${base} leading-tight` : base;
+    const splitClass = col?.splitHeader ? ' leading-tight' : '';
+    return `${base}${splitClass}${extra}`;
   }
 
   protected getActionsTdClass(): string {

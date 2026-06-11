@@ -87,6 +87,22 @@
   background-color: var(--color-brandGray-400) !important;
 }
 
+/* brandWarning tokens have no global dark remap. Override the
+   four classes used by the bonus-config warning banner so it
+   reads clearly against the dark page surface (#1a1a18).      */
+.dark .bg-brandWarning-100 {
+  background-color: #2e2800;
+}
+.dark .border-brandWarning-300 {
+  border-color: var(--color-brandWarning-600);
+}
+.dark .text-brandWarning-800 {
+  color: var(--color-brandWarning-300);
+}
+.dark .text-brandWarning-700 {
+  color: var(--color-brandWarning-400);
+}
+
 /* ── Smooth theme transition ─────────────────────────────────
    Only animate during an explicit user toggle (ThemeService
    adds .theme-transitioning for 300 ms). Respects
