@@ -1,17 +1,27 @@
+import { TestBed } from '@angular/core/testing';
+import { of, throwError } from 'rxjs';
+import { Apollo } from 'apollo-angular';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { ToastService } from '@core/services/toast/toast.service';
+import type { SonarProject } from '@core/types/sonar-project.types';
 import {
   RESOURCE_PAGE_TABS,
   BONUS_ELIGIBILITY_FROM_BACKEND,
   BONUS_ELIGIBILITY_TO_BACKEND,
+  BONUS_ELIGIBILITY_OPTIONS,
   PROJECT_TYPE_FILTER_OPTIONS,
   POSITION_FILTER_OPTIONS,
+  SONAR_LINKED_FILTER_OPTIONS,
+  SENIORITY_LEVEL_FROM_BACKEND,
+  CLOCK_IT_PROJECT_FILTER_OPTIONS,
 } from './resource.data';
 
 describe('resource.data', () => {
   // ── RESOURCE_PAGE_TABS ────────────────────────────────────────────────────────
 
   describe('RESOURCE_PAGE_TABS', () => {
-    it('has 3 tabs', () => {
-      expect(RESOURCE_PAGE_TABS).toHaveLength(3);
+    it('has 4 tabs', () => {
+      expect(RESOURCE_PAGE_TABS).toHaveLength(4);
     });
 
     it('first tab is projects', () => {
@@ -24,6 +34,10 @@ describe('resource.data', () => {
 
     it('third tab is employees', () => {
       expect(RESOURCE_PAGE_TABS[2]).toEqual({ id: 'employees', label: 'Employees' });
+    });
+
+    it('fourth tab is sonar-projects', () => {
+      expect(RESOURCE_PAGE_TABS[3]).toEqual({ id: 'sonar-projects', label: 'Sonar Projects' });
     });
   });
 
@@ -136,6 +150,464 @@ describe('resource.data', () => {
       for (const option of POSITION_FILTER_OPTIONS) {
         expect(option.label).toBeTruthy();
       }
+    });
+  });
+
+  // ── BONUS_ELIGIBILITY_OPTIONS ─────────────────────────────────────────────────
+
+  describe('BONUS_ELIGIBILITY_OPTIONS', () => {
+    it('has 3 entries', () => {
+      expect(BONUS_ELIGIBILITY_OPTIONS).toHaveLength(3);
+    });
+
+    it('contains Client', () => {
+      expect(BONUS_ELIGIBILITY_OPTIONS).toContain('Client');
+    });
+
+    it('contains Internal Approved', () => {
+      expect(BONUS_ELIGIBILITY_OPTIONS).toContain('Internal Approved');
+    });
+
+    it('contains Client Non-Billable', () => {
+      expect(BONUS_ELIGIBILITY_OPTIONS).toContain('Client Non-Billable');
+    });
+  });
+
+  // ── SONAR_LINKED_FILTER_OPTIONS ───────────────────────────────────────────────
+
+  describe('SONAR_LINKED_FILTER_OPTIONS', () => {
+    it('has 3 options', () => {
+      expect(SONAR_LINKED_FILTER_OPTIONS).toHaveLength(3);
+    });
+
+    it('first option is the catch-all with empty value', () => {
+      expect(SONAR_LINKED_FILTER_OPTIONS[0]).toEqual({ value: '', label: 'All' });
+    });
+
+    it('contains a Linked option', () => {
+      expect(SONAR_LINKED_FILTER_OPTIONS).toContainEqual({ value: 'linked', label: 'Linked' });
+    });
+
+    it('contains an Unlinked option', () => {
+      expect(SONAR_LINKED_FILTER_OPTIONS).toContainEqual({
+        value: 'unlinked',
+        label: 'Unlinked',
+      });
+    });
+  });
+
+  // ── SENIORITY_LEVEL_FROM_BACKEND ──────────────────────────────────────────────
+
+  describe('SENIORITY_LEVEL_FROM_BACKEND', () => {
+    it('maps EX to Expert', () => {
+      expect(SENIORITY_LEVEL_FROM_BACKEND['EX']).toBe('Expert');
+    });
+
+    it('maps SA to Senior Associate', () => {
+      expect(SENIORITY_LEVEL_FROM_BACKEND['SA']).toBe('Senior Associate');
+    });
+
+    it('maps PR to Principal', () => {
+      expect(SENIORITY_LEVEL_FROM_BACKEND['PR']).toBe('Principal');
+    });
+
+    it('maps JA to Junior Associate', () => {
+      expect(SENIORITY_LEVEL_FROM_BACKEND['JA']).toBe('Junior Associate');
+    });
+
+    it('maps AS to Associate', () => {
+      expect(SENIORITY_LEVEL_FROM_BACKEND['AS']).toBe('Associate');
+    });
+
+    it('has exactly 5 entries', () => {
+      expect(Object.keys(SENIORITY_LEVEL_FROM_BACKEND)).toHaveLength(5);
+    });
+  });
+
+  // ── CLOCK_IT_PROJECT_FILTER_OPTIONS ───────────────────────────────────────────
+
+  describe('CLOCK_IT_PROJECT_FILTER_OPTIONS', () => {
+    it('has at least 1 option', () => {
+      expect(CLOCK_IT_PROJECT_FILTER_OPTIONS.length).toBeGreaterThanOrEqual(1);
+    });
+
+    it('first option is the catch-all with empty value', () => {
+      expect(CLOCK_IT_PROJECT_FILTER_OPTIONS[0]).toEqual({ value: '', label: 'All projects' });
+    });
+  });
+});
+
+// ── SonarProjectsService ──────────────────────────────────────────────────────
+
+const makeGqlProject = (overrides = {}) => ({
+  id: 'sp-1',
+  sonarKey: 'key-1',
+  name: 'My Project',
+  sonarUrl: null,
+  qualifier: null,
+  visibility: 'Public',
+  lastSyncedAt: '2024-01-01',
+  project: null,
+  ...overrides,
+});
+
+const makeSonarProject = (overrides: Partial<SonarProject> = {}): SonarProject => ({
+  id: 'sp-1',
+  name: 'My Project',
+  sonarKey: 'key-1',
+  visibility: 'Public',
+  lastSyncedAt: '2024-01-01',
+  linkedProjectId: null,
+  linkedProjectName: null,
+  ...overrides,
+});
+
+describe('SonarProjectsService', () => {
+  let svc: SonarProjectsService;
+  let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
+  let mockToast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    mockApollo = {
+      query: vi.fn().mockReturnValue(of({ data: { sonarProjects: { content: [] } } })),
+      mutate: vi.fn().mockReturnValue(of({ data: null })),
+    };
+    mockToast = { error: vi.fn(), success: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        SonarProjectsService,
+        { provide: Apollo, useValue: mockApollo },
+        { provide: ToastService, useValue: mockToast },
+      ],
+    });
+    svc = TestBed.inject(SonarProjectsService);
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  // ── Signal state ────────────────────────────────────────────────────────────
+
+  it('searchQuery starts empty', () => {
+    expect(svc.searchQuery()).toBe('');
+  });
+
+  it('onSearch updates searchQuery and resets to page 1', () => {
+    svc.onSearch('test');
+    expect(svc.searchQuery()).toBe('test');
+    expect(svc.pagination.currentPage()).toBe(1);
+  });
+
+  it('onProjectFilter updates projectFilter and resets pagination', () => {
+    svc.onProjectFilter('p-1');
+    expect(svc.projectFilter()).toBe('p-1');
+    expect(svc.pagination.currentPage()).toBe(1);
+  });
+
+  it('onLinkedFilter updates linkedFilter and resets pagination', () => {
+    svc.onLinkedFilter('linked');
+    expect(svc.linkedFilter()).toBe('linked');
+    expect(svc.pagination.currentPage()).toBe(1);
+  });
+
+  it('startLinking sets linkingProject and clears other link state', () => {
+    const sp = makeSonarProject();
+    svc.startLinking(sp);
+    expect(svc.linkingProject()).toEqual(sp);
+    expect(svc.selectedLinkProjectId()).toBeNull();
+    expect(svc.linkProjectSearch()).toBe('');
+    expect(svc.linkProjectTypeFilter()).toBe('');
+  });
+
+  it('cancelLinking clears all linking state', () => {
+    svc.startLinking(makeSonarProject());
+    svc.cancelLinking();
+    expect(svc.linkingProject()).toBeNull();
+    expect(svc.selectedLinkProjectId()).toBeNull();
+  });
+
+  it('navigateToPage goes to the given numeric page', () => {
+    svc.navigateToPage(2);
+    expect(svc.pagination.currentPage()).toBe(2);
+  });
+
+  it('navigateToPage ignores "..."', () => {
+    svc.navigateToPage('...');
+    expect(svc.pagination.currentPage()).toBe(1);
+  });
+
+  it('getPageButtonClasses returns active classes for the current page', () => {
+    expect(svc.getPageButtonClasses(1)).toContain('bg-brandDarkBlue-100');
+  });
+
+  it('getPageButtonClasses returns inactive classes for non-current pages', () => {
+    expect(svc.getPageButtonClasses(2)).toContain('bg-brandBase-50');
+  });
+
+  // ── filteredProjects computed ───────────────────────────────────────────────
+
+  describe('filteredProjects()', () => {
+    it('returns all projects when no filters are applied', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [makeGqlProject()] } } }),
+      );
+      await svc.load();
+      expect(svc.filteredProjects()).toHaveLength(1);
+    });
+
+    it('filters by search query (case-insensitive)', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [makeGqlProject({ name: 'Alpha Project' })] } } }),
+      );
+      await svc.load();
+      svc.onSearch('beta');
+      expect(svc.filteredProjects()).toHaveLength(0);
+      svc.onSearch('alpha');
+      expect(svc.filteredProjects()).toHaveLength(1);
+    });
+
+    it('filters by linked project id', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: {
+              content: [
+                makeGqlProject({ id: 'sp-1', project: { id: 'proj-1', name: 'Proj A' } }),
+                makeGqlProject({ id: 'sp-2' }),
+              ],
+            },
+          },
+        }),
+      );
+      await svc.load();
+      svc.onProjectFilter('proj-1');
+      expect(svc.filteredProjects()).toHaveLength(1);
+      expect(svc.filteredProjects()[0].id).toBe('sp-1');
+    });
+
+    it('filters to linked projects only', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: {
+              content: [
+                makeGqlProject({ id: 'sp-1', project: { id: 'proj-1', name: 'Proj A' } }),
+                makeGqlProject({ id: 'sp-2' }),
+              ],
+            },
+          },
+        }),
+      );
+      await svc.load();
+      svc.onLinkedFilter('linked');
+      expect(svc.filteredProjects()).toHaveLength(1);
+      expect(svc.filteredProjects()[0].id).toBe('sp-1');
+    });
+
+    it('filters to unlinked projects only', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: {
+              content: [
+                makeGqlProject({ id: 'sp-1', project: { id: 'proj-1', name: 'Proj A' } }),
+                makeGqlProject({ id: 'sp-2' }),
+              ],
+            },
+          },
+        }),
+      );
+      await svc.load();
+      svc.onLinkedFilter('unlinked');
+      expect(svc.filteredProjects()).toHaveLength(1);
+      expect(svc.filteredProjects()[0].id).toBe('sp-2');
+    });
+  });
+
+  // ── load() ──────────────────────────────────────────────────────────────────
+
+  describe('load()', () => {
+    it('populates sonar projects from response', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [makeGqlProject()] } } }),
+      );
+      await svc.load();
+      expect(svc.filteredProjects()).toHaveLength(1);
+    });
+
+    it('maps linked project fields correctly', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: {
+              content: [makeGqlProject({ project: { id: 'p-1', name: 'Proj A' } })],
+            },
+          },
+        }),
+      );
+      await svc.load();
+      expect(svc.filteredProjects()[0].linkedProjectId).toBe('p-1');
+      expect(svc.filteredProjects()[0].linkedProjectName).toBe('Proj A');
+    });
+
+    it('sets lastSyncedDate from the first project', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: { content: [makeGqlProject({ lastSyncedAt: '2025-01-15' })] },
+          },
+        }),
+      );
+      await svc.load();
+      expect(svc.lastSyncedDate()).toBe('2025-01-15');
+    });
+
+    it('maps null project to null linked fields', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [makeGqlProject({ project: null })] } } }),
+      );
+      await svc.load();
+      expect(svc.filteredProjects()[0].linkedProjectId).toBeNull();
+      expect(svc.filteredProjects()[0].linkedProjectName).toBeNull();
+    });
+
+    it('shows error toast on failure', async () => {
+      mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
+      await svc.load();
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to load Sonar projects.');
+    });
+
+    it('does nothing when response data is null', async () => {
+      mockApollo.query.mockReturnValue(of({ data: null }));
+      await svc.load();
+      expect(svc.filteredProjects()).toHaveLength(0);
+    });
+  });
+
+  // ── linkProject() ────────────────────────────────────────────────────────────
+
+  describe('linkProject()', () => {
+    it('updates the linked project in the list and shows success toast', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [makeGqlProject()] } } }),
+      );
+      await svc.load();
+      mockApollo.mutate.mockReturnValue(
+        of({
+          data: { linkSonarProject: makeGqlProject({ project: { id: 'p-1', name: 'Proj A' } }) },
+        }),
+      );
+      await svc.linkProject('sp-1', 'p-1');
+      expect(svc.filteredProjects()[0].linkedProjectId).toBe('p-1');
+      expect(mockToast.success).toHaveBeenCalledWith('Project linked successfully.');
+    });
+
+    it('shows error toast when link fails', async () => {
+      mockApollo.mutate.mockReturnValue(throwError(() => new Error('link error')));
+      await svc.linkProject('sp-1', 'p-1');
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to link project.');
+    });
+  });
+
+  // ── unlinkProject() ──────────────────────────────────────────────────────────
+
+  describe('unlinkProject()', () => {
+    it('clears the linked project from the list', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: {
+              content: [makeGqlProject({ project: { id: 'p-1', name: 'Proj A' } })],
+            },
+          },
+        }),
+      );
+      await svc.load();
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { unlinkSonarProject: makeGqlProject({ project: null }) } }),
+      );
+      await svc.unlinkProject('sp-1');
+      expect(svc.filteredProjects()[0].linkedProjectId).toBeNull();
+    });
+
+    it('shows error toast when unlink fails', async () => {
+      mockApollo.mutate.mockReturnValue(throwError(() => new Error('unlink error')));
+      await svc.unlinkProject('sp-1');
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to unlink project.');
+    });
+  });
+
+  // ── confirmLinking() ─────────────────────────────────────────────────────────
+
+  describe('confirmLinking()', () => {
+    it('does nothing when no linking project is set', async () => {
+      await svc.confirmLinking();
+      expect(mockApollo.mutate).not.toHaveBeenCalled();
+    });
+
+    it('does nothing when no project id is selected', async () => {
+      svc.startLinking(makeSonarProject());
+      await svc.confirmLinking();
+      expect(mockApollo.mutate).not.toHaveBeenCalled();
+    });
+
+    it('calls linkProject and cancels linking when both are set', async () => {
+      svc.startLinking(makeSonarProject());
+      svc.selectedLinkProjectId.set('p-1');
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { linkSonarProject: makeGqlProject({ project: { id: 'p-1', name: 'P' } }) } }),
+      );
+      await svc.confirmLinking();
+      expect(svc.linkingProject()).toBeNull();
+    });
+  });
+
+  // ── sync() ───────────────────────────────────────────────────────────────────
+
+  describe('sync()', () => {
+    it('calls the sync mutation and reloads, then shows success toast', async () => {
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { triggerSonarProjectSync: { message: 'ok' } } }),
+      );
+      await svc.sync();
+      expect(mockApollo.mutate).toHaveBeenCalled();
+      expect(mockApollo.query).toHaveBeenCalled();
+      expect(mockToast.success).toHaveBeenCalledWith('Sonar Projects synced successfully.');
+    });
+
+    it('shows error toast when sync mutation fails', async () => {
+      mockApollo.mutate.mockReturnValue(throwError(() => new Error('sync error')));
+      await svc.sync();
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to sync Sonar Projects.');
+    });
+  });
+
+  // ── linkedProjectOptions() ───────────────────────────────────────────────────
+
+  describe('linkedProjectOptions()', () => {
+    it('contains only the all-projects option when nothing is linked', async () => {
+      await svc.load();
+      expect(svc.linkedProjectOptions()).toHaveLength(1);
+      expect(svc.linkedProjectOptions()[0].value).toBe('');
+    });
+
+    it('adds unique linked project options without duplicates', async () => {
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            sonarProjects: {
+              content: [
+                makeGqlProject({ id: 'sp-1', project: { id: 'p-1', name: 'Proj A' } }),
+                makeGqlProject({ id: 'sp-2', project: { id: 'p-1', name: 'Proj A' } }),
+              ],
+            },
+          },
+        }),
+      );
+      await svc.load();
+      expect(svc.linkedProjectOptions()).toHaveLength(2);
     });
   });
 });

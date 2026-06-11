@@ -1,11 +1,14 @@
 import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
 import { FilterOption } from '@core/types/filter-option.types';
+import type { TableColumn } from '@core/types/table.types';
+import type { SonarProject } from '@core/types/sonar-project.types';
 
 export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
   { id: 'clock-it', label: 'Clock-IT Data' },
   { id: 'employees', label: 'Employees' },
+  { id: 'sonar-projects', label: 'Sonar Projects' },
 ];
 
 export const PROJECT_TYPE_FILTER_OPTIONS: FilterOption[] = [
@@ -40,6 +43,20 @@ export const CLOCK_IT_LAST_SYNCED_DATE = '';
 
 export const CLOCK_IT_PROJECT_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All projects' },
+];
+
+// ── Sonar Projects data ───────────────────────────────────────────────────────
+
+export const SONAR_LINKED_FILTER_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'linked', label: 'Linked' },
+  { value: 'unlinked', label: 'Unlinked' },
+];
+
+export const SONAR_PROJECT_COLUMNS: TableColumn<SonarProject>[] = [
+  { header: 'Sonar Project', cell: (sp) => sp.name, colWidth: 'w-1/3' },
+  { header: 'Visibility', cell: (sp) => sp.visibility, colWidth: 'w-1/3' },
+  { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-1/3' },
 ];
 
 // ── Employee data ─────────────────────────────────────────────────────────────

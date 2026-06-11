@@ -28,6 +28,8 @@ import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
 
+type NullableDate = Date | null;
+
 @Component({
   selector: 'auts-pi-list',
   imports: [
@@ -54,8 +56,8 @@ export class PiListComponent {
   protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly startDate = signal<Date | null>(null);
-  protected readonly endDate = signal<Date | null>(null);
+  protected readonly startDate = signal<NullableDate>(null);
+  protected readonly endDate = signal<NullableDate>(null);
   protected readonly selectedFramework = signal('');
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -135,11 +137,11 @@ export class PiListComponent {
     this.selectedFramework.set('');
   }
 
-  protected onStartDateChange(date: Date | null): void {
+  protected onStartDateChange(date: NullableDate): void {
     this.startDate.set(date);
   }
 
-  protected onEndDateChange(date: Date | null): void {
+  protected onEndDateChange(date: NullableDate): void {
     this.endDate.set(date);
   }
 }
