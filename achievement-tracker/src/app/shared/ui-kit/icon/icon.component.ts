@@ -35,7 +35,8 @@ export type IconName =
   | 'theme'
   | 'pencil'
   | 'sun'
-  | 'moon';
+  | 'moon'
+  | 'link';
 
 @Component({
   selector: 'auts-icon',

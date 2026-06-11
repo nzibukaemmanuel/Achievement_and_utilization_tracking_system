@@ -75,7 +75,7 @@ export class ConfigurationsShellComponent {
         return { ...tab, visible: this.canAccessScoringFrameworks() };
       }
       if (tab.route === 'role-management' || tab.route === 'bonus-configuration') {
-        return { ...tab, visible: this.canAccessStaffingTabs() };
+        return { ...tab, visible: this.isAdmin() || this.isStaffingTeam() };
       }
       if (tab.route === 'audit-log') {
         return { ...tab, visible: this.isAdmin() };
