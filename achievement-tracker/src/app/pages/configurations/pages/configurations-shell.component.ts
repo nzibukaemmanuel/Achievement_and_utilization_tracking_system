@@ -14,6 +14,7 @@ import { TabItem } from '@core/types/tab-nav.types';
 import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
 import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
 
 @Component({
   selector: 'auts-configurations-shell',
@@ -26,6 +27,7 @@ export class ConfigurationsShellComponent {
   private readonly userService = inject(UserService);
   private readonly auditLogSvc = inject(AuditLogService);
   protected readonly roleManagementActions = inject(RoleManagementActionsService);
+  protected readonly bonusConfigActions = inject(BonusConfigurationActionsService);
 
   private readonly activeUrl = toSignal(
     this.router.events.pipe(
@@ -57,6 +59,10 @@ export class ConfigurationsShellComponent {
 
   protected readonly isAuditLog = computed(() => this.activeUrl().includes('/audit-log'));
 
+  protected readonly isBonusConfiguration = computed(() =>
+    this.activeUrl().includes('/bonus-configuration'),
+  );
+
   protected readonly auditLogLoading = this.auditLogSvc.loading;
 
   protected onRefreshAuditLog(): void {
@@ -65,11 +71,12 @@ export class ConfigurationsShellComponent {
 
   protected readonly tabs = computed<TabItem[]>(() =>
     CONFIGURATION_TABS.map((tab) => {
-      if (tab.route === 'scoring-frameworks')
-        return { ...tab, visible: this.canAccessScoringFrameworks() };
-      if (tab.route === 'role-management')
+      if (tab.route === 'role-management' || tab.route === 'audit-log') {
+        return { ...tab, visible: this.isAdmin() };
+      }
+      if (tab.route === 'bonus-configuration') {
         return { ...tab, visible: this.isAdmin() || this.isStaffingTeam() };
-      if (tab.route === 'audit-log') return { ...tab, visible: this.isAdmin() };
+      }
       return tab;
     }),
   );

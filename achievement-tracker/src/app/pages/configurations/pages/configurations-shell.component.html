@@ -39,6 +39,16 @@
         (clicked)="onRefreshAuditLog()"
       />
     }
+
+    @if (isBonusConfiguration()) {
+      <auts-button
+        label="Save"
+        icon="save"
+        variant="primary"
+        [disabled]="bonusConfigActions.saving() || !bonusConfigActions.hasChanges()"
+        (clicked)="bonusConfigActions.requestSave()"
+      />
+    }
   </div>
 
   <auts-tab-nav [tabs]="tabs()" />

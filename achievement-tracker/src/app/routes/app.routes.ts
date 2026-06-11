@@ -159,6 +159,16 @@ export const routes: Routes = [
                   ),
               },
               {
+                path: 'bonus-configuration',
+                title: 'Bonus Configuration – AUTS',
+                canActivate: [roleGuard],
+                data: { allowedRoles: ADMIN_ONLY },
+                loadComponent: () =>
+                  import('@pages/configurations/pages/bonus-configuration/bonus-configuration-page.component').then(
+                    (m) => m.BonusConfigurationPageComponent,
+                  ),
+              },
+              {
                 path: 'audit-log',
                 title: 'Audit Log – AUTS',
                 canActivate: [roleGuard],
