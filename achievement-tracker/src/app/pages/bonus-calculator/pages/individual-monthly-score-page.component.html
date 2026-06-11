@@ -8,14 +8,16 @@
         label="View Bonus Scores"
         (clicked)="store.selectPiPeriod(store.piPeriodId() ?? '')"
       />
-      <auts-button
-        label="Calculate Monthly Scores"
-        icon="calculator"
-        iconPosition="left"
-        [iconSize]="16"
-        [disabled]="!store.piPeriodId() || store.computing()"
-        (clicked)="store.computeScores()"
-      />
+      @if (!isFinance()) {
+        <auts-button
+          label="Calculate Monthly Scores"
+          icon="calculator"
+          iconPosition="left"
+          [iconSize]="16"
+          [disabled]="!store.piPeriodId() || store.computing()"
+          (clicked)="store.computeScores()"
+        />
+      }
     </div>
   </div>
 
@@ -79,7 +81,7 @@
       <auts-table
         [groups]="tableGroups()"
         [columns]="columns()"
-        [groupBadgeColumnIndex]="1"
+        [groupBadgeColumnIndex]="groupBadgeColumnIndex()"
       >
         <auts-pagination
           [currentPage]="store.currentPage()"
