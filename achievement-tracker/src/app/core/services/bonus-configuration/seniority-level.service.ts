@@ -1,0 +1,54 @@
+import { inject, Injectable } from '@angular/core';
+import { Apollo } from 'apollo-angular';
+import { firstValueFrom } from 'rxjs';
+import type { BonusConfigEntry, SeniorityLevelUpdate } from '@core/types/bonus-configuration.types';
+import type { GqlSeniorityLevel, UpdateSeniorityLevelBonusAmountsVars } from '@core/types/seniority-level.types';
+import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
+import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
+
+@Injectable({ providedIn: 'root' })
+export class SeniorityLevelService {
+  private readonly apollo = inject(Apollo);
+
+  public async getAll(): Promise<BonusConfigEntry[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query({
+        query: GET_SENIORITY_LEVELS,
+        variables: {
+          input: {
+            page: { page: 0, pageSize: 100, sortBy: 'name', sortDirection: 'ASC' },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return (data?.seniorityLevels.content ?? []).map(this.mapEntry);
+  }
+
+  public async updateBonusAmounts(change: SeniorityLevelUpdate): Promise<BonusConfigEntry> {
+    const variables: UpdateSeniorityLevelBonusAmountsVars = {
+      id: change.id,
+      clientBillableAmt: change.clientBillableAmt,
+      clientNonBillableAmt: change.clientNonBillableAmt,
+      internalApprovedAmt: change.internalApprovedAmt,
+    };
+    const { data } = await firstValueFrom(
+      this.apollo.mutate({
+        mutation: UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS,
+        variables,
+      }),
+    );
+    if (!data?.updateSeniorityLevelBonusAmounts) {
+      throw new Error(`Failed to update seniority level ${change.id}.`);
+    }
+    return this.mapEntry(data.updateSeniorityLevelBonusAmounts);
+  }
+
+  private readonly mapEntry = (gql: GqlSeniorityLevel): BonusConfigEntry => ({
+    id: gql.id,
+    name: gql.name,
+    clientBillableAmt: gql.clientBillableAmt,
+    clientNonBillableAmt: gql.clientNonBillableAmt,
+    internalApprovedAmt: gql.internalApprovedAmt,
+  });
+}

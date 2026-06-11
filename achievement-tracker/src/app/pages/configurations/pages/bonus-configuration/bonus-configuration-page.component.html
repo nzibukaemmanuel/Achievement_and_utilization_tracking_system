@@ -1,0 +1,92 @@
+<div class="flex flex-col gap-6">
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (hasEntries()) {
+    <auts-table [items]="paginatedEntries()" [columns]="tableColumns()">
+      <auts-pagination
+        [currentPage]="currentPage()"
+        [totalPages]="totalPages()"
+        [pageRangeEnd]="pageRangeEnd()"
+        [totalItems]="totalItems()"
+        [pageSize]="pageSize"
+        [pageNumbers]="pageNumbers()"
+        (prevClicked)="onPrevPage()"
+        (nextClicked)="onNextPage()"
+        (pageClicked)="onPageClick($event)"
+      />
+    </auts-table>
+  } @else {
+    <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
+      <auts-empty-state
+        title="No Bonus Configurations"
+        description="Nothing to show yet. Once a Bonus Configuration has been placed, it will appear here."
+        illustrationSrc="no-data-illustration.png"
+        [illustrationWidth]="300"
+        [illustrationHeight]="221"
+      />
+    </div>
+  }
+</div>
+
+<!-- Editable amount cell templates -->
+<ng-template #billableCell let-entry>
+  <div class="flex flex-col gap-1">
+    <input
+      type="number"
+      min="0"
+      step="0.01"
+      class="w-full rounded border bg-transparent px-3 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+      [class.border-brandError-700]="!!getFieldError(entry.id, 'clientBillableAmt')"
+      [class.border-brandDarkBlue-50]="!getFieldError(entry.id, 'clientBillableAmt')"
+      [class.focus:border-brandDarkBlue-300]="!getFieldError(entry.id, 'clientBillableAmt')"
+      placeholder="—"
+      [value]="getFormValue(entry.id, 'clientBillableAmt')"
+      (change)="updateAmountField(entry.id, 'clientBillableAmt', $event)"
+    />
+    @if (getFieldError(entry.id, 'clientBillableAmt'); as error) {
+      <p class="font-inter text-xs text-brandError">{{ error }}</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #nonBillableCell let-entry>
+  <div class="flex flex-col gap-1">
+    <input
+      type="number"
+      min="0"
+      step="0.01"
+      class="w-full rounded border bg-transparent px-3 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+      [class.border-brandError-700]="!!getFieldError(entry.id, 'clientNonBillableAmt')"
+      [class.border-brandDarkBlue-50]="!getFieldError(entry.id, 'clientNonBillableAmt')"
+      [class.focus:border-brandDarkBlue-300]="!getFieldError(entry.id, 'clientNonBillableAmt')"
+      placeholder="—"
+      [value]="getFormValue(entry.id, 'clientNonBillableAmt')"
+      (change)="updateAmountField(entry.id, 'clientNonBillableAmt', $event)"
+    />
+    @if (getFieldError(entry.id, 'clientNonBillableAmt'); as error) {
+      <p class="font-inter text-xs text-brandError">{{ error }}</p>
+    }
+  </div>
+</ng-template>
+
+<ng-template #internalCell let-entry>
+  <div class="flex flex-col gap-1">
+    <input
+      type="number"
+      min="0"
+      step="0.01"
+      class="w-full rounded border bg-transparent px-3 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+      [class.border-brandError-700]="!!getFieldError(entry.id, 'internalApprovedAmt')"
+      [class.border-brandDarkBlue-50]="!getFieldError(entry.id, 'internalApprovedAmt')"
+      [class.focus:border-brandDarkBlue-300]="!getFieldError(entry.id, 'internalApprovedAmt')"
+      placeholder="—"
+      [value]="getFormValue(entry.id, 'internalApprovedAmt')"
+      (change)="updateAmountField(entry.id, 'internalApprovedAmt', $event)"
+    />
+    @if (getFieldError(entry.id, 'internalApprovedAmt'); as error) {
+      <p class="font-inter text-xs text-brandError">{{ error }}</p>
+    }
+  </div>
+</ng-template>
