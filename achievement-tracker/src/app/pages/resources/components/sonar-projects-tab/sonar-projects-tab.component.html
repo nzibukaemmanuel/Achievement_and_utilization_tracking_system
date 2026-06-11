@@ -56,7 +56,7 @@
     } @else {
       <auts-table
         [items]="svc.pagination.paginatedItems()"
-        [columns]="columns()"
+        [columns]="columns"
         [rowActions]="rowActions"
         [openMenuId]="openMenuId()"
         [headerBorder]="true"
@@ -69,7 +69,7 @@
           <span>
             Showing
             <strong class="text-base font-semibold text-brandDarkBlue">
-              {{ (svc.pagination.currentPage() - 1) * 10 + 1 }}
+              {{ svc.pagination.pageRangeStart() }}
             </strong>
             to
             <strong class="text-base font-semibold text-brandDarkBlue">{{
