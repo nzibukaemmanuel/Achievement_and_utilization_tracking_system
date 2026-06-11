@@ -122,6 +122,7 @@ export class SonarProjectsService {
       );
       if (result.data?.linkSonarProject) {
         this.updateInList(result.data.linkSonarProject);
+        this.toast.success('Project linked successfully.');
       }
     } catch {
       this.toast.error('Failed to link project.');
