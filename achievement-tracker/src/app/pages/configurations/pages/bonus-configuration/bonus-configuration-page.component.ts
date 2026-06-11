@@ -216,14 +216,8 @@ export class BonusConfigurationPageComponent implements OnInit {
     if (!trimmed) return null;
 
     const n = parseFloat(trimmed);
-    if (isNaN(n)) return 'Must be a valid number';
-    if (n <= 0) return 'Must be greater than 0';
-    if (n > 99_999_999.99) return 'Cannot exceed 99,999,999.99';
-
-    const dotIdx = trimmed.indexOf('.');
-    if (dotIdx !== -1 && trimmed.length - dotIdx - 1 > 2) {
-      return 'Maximum 2 decimal places allowed';
-    }
+    if (isNaN(n) || !Number.isInteger(n) || n < 0) return 'Enter a whole amount of 0 or more';
+    if (n > 99_999_999) return 'Cannot exceed 99,999,999';
 
     return null;
   }

@@ -9,6 +9,15 @@ import type {
 import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
 import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
 
+const SENIORITY_DISPLAY_NAMES: Record<string, string> = {
+  SA: 'Senior Associate',
+  Ex: 'Expert',
+  EX: 'Expert',
+  AS: 'Associate',
+  JA: 'Junior Associate',
+  PR: 'Principal',
+};
+
 @Injectable({ providedIn: 'root' })
 export class SeniorityLevelService {
   private readonly apollo = inject(Apollo);
@@ -49,7 +58,7 @@ export class SeniorityLevelService {
 
   private readonly mapEntry = (gql: GqlSeniorityLevel): BonusConfigEntry => ({
     id: gql.id,
-    name: gql.name,
+    name: SENIORITY_DISPLAY_NAMES[gql.name] ?? gql.name,
     clientBillableAmt: gql.clientBillableAmt,
     clientNonBillableAmt: gql.clientNonBillableAmt,
     internalApprovedAmt: gql.internalApprovedAmt,

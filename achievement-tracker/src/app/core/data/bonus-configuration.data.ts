@@ -10,7 +10,7 @@ export function createBonusConfigColumns(
   internalCellTpl: TemplateRef<{ $implicit: BonusConfigEntry }>,
 ): TableColumn<BonusConfigEntry>[] {
   return [
-    { kind: 'text', header: 'Seniority Level', cell: (e) => e.name, colWidth: 'w-1/4' },
+    { kind: 'text', header: 'Position', cell: (e) => e.name, colWidth: 'w-1/4' },
     {
       kind: 'template',
       header: 'Client Billable',
