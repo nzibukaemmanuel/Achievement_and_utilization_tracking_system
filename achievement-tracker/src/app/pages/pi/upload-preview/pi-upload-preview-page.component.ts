@@ -41,30 +41,50 @@ export class PiUploadPreviewPageComponent {
   private readonly businessValueTpl =
     viewChild<TemplateRef<{ $implicit: PreviewRow }>>('businessValueTpl');
 
+  private readonly objectiveScoreTpl =
+    viewChild<TemplateRef<{ $implicit: PreviewRow }>>('objectiveScoreTpl');
+
   protected readonly visibleColumns = computed((): TableColumn<PreviewRow>[] => {
     const all = this.store.tableColumns() as TableColumn<PreviewRow>[];
 
     if (this.store.type() !== 'pi-objectives') return all;
 
-    const tplRef = this.businessValueTpl();
-    if (!tplRef) return all;
+    const bvTplRef = this.businessValueTpl();
+    const osTplRef = this.objectiveScoreTpl();
+    if (!bvTplRef || !osTplRef) return all;
 
-    return all.map(
-      (col): TableColumn<PreviewRow> =>
-        col.header === 'Business Value'
-          ? {
-              kind: 'template',
-              header: 'Business Value',
-              splitHeader: true,
-              templateRef: tplRef,
-              cellClass: (row) => (this.isBvInvalid(row) ? 'bg-brandError-50' : ''),
-            }
-          : col,
-    );
+    return all.map((col): TableColumn<PreviewRow> => {
+      if (col.header === 'Business Value') {
+        return {
+          kind: 'template',
+          header: 'Business Value',
+          splitHeader: true,
+          templateRef: bvTplRef,
+          cellClass: (row) => (this.isBvInvalid(row) ? 'bg-brandError-50' : ''),
+        };
+      }
+      if (col.header === 'Objective Score') {
+        return {
+          kind: 'template',
+          header: 'Objective Score',
+          splitHeader: true,
+          templateRef: osTplRef,
+          cellClass: (row) => (this.isOsInvalid(row) ? 'bg-brandError-50' : ''),
+        };
+      }
+      return col;
+    });
   });
 
   protected isBvInvalid(row: PreviewRow): boolean {
     const bv = Number(row['Business Value']);
     return Number.isNaN(bv) || bv < 1 || bv > 10;
+  }
+
+  protected isOsInvalid(row: PreviewRow): boolean {
+    const osRaw = row['Objective Score'];
+    if (!osRaw) return false;
+    const os = Number(osRaw);
+    return Number.isNaN(os) || os < 0 || os > 100;
   }
 }

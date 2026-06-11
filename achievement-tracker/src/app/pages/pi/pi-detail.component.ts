@@ -196,7 +196,7 @@ export class PiDetailComponent implements OnInit {
       const rect = btn.getBoundingClientRect();
       this.uploadMenuPosition.set({
         top: rect.bottom + 4,
-        left: rect.right - 256,
+        left: rect.right - 288,
       });
     }
     this.store.toggleUploadDropdown();

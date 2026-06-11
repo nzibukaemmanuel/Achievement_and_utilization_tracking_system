@@ -71,11 +71,14 @@ export class ConfigurationsShellComponent {
 
   protected readonly tabs = computed<TabItem[]>(() =>
     CONFIGURATION_TABS.map((tab) => {
-      if (tab.route === 'role-management' || tab.route === 'audit-log') {
-        return { ...tab, visible: this.isAdmin() };
+      if (tab.route === 'scoring-frameworks') {
+        return { ...tab, visible: this.canAccessScoringFrameworks() };
       }
-      if (tab.route === 'bonus-configuration') {
+      if (tab.route === 'role-management' || tab.route === 'bonus-configuration') {
         return { ...tab, visible: this.isAdmin() || this.isStaffingTeam() };
+      }
+      if (tab.route === 'audit-log') {
+        return { ...tab, visible: this.isAdmin() };
       }
       return tab;
     }),

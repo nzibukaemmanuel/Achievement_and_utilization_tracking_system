@@ -37,7 +37,7 @@
         />
         @if (store.uploadDropdownOpen()) {
           <div
-            class="fixed z-50 w-64 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+            class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
             [style.top.px]="uploadMenuPosition().top"
             [style.left.px]="uploadMenuPosition().left"
           >
@@ -50,7 +50,7 @@
             />
             <auts-button
               variant="menu-item"
-              label="Download PI Objective scores"
+              label="Download PI Objective template"
               icon="download"
               [iconSize]="14"
               (clicked)="store.downloadPiObjectivesTemplate()"
@@ -65,7 +65,7 @@
             />
             <auts-button
               variant="menu-item"
-              label="Download project scores"
+              label="Download project scores template"
               icon="download"
               [iconSize]="14"
               (clicked)="store.downloadProjectScoresTemplate()"
@@ -147,10 +147,10 @@
               class="flex items-center gap-2.5 border-t border-brandDarkBlue-50 px-2.5 py-2 text-left"
               (click)="store.setTab('projects')"
             >
-              <span class="font-inter text-base text-brandSuccess-800 hover:underline"
+              <span class="font-inter text-base text-brandDarkBlue hover:underline"
                 >View all projects</span
               >
-              <auts-icon name="arrow-right" [size]="24" class="text-brandSuccess-800" />
+              <auts-icon name="arrow-right" [size]="24" class="text-brandDarkBlue" />
             </button>
           </div>
         </auts-card>
