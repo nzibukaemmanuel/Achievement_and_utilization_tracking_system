@@ -109,7 +109,7 @@ export class BonusConfigurationPageComponent implements OnInit {
         );
       })
       .map((e) => {
-        const row = form[e.id] as FormRow;
+        const row = form[e.id];
         return {
           id: e.id,
           clientBillableAmt: BonusConfigurationPageComponent.strToNum(row.clientBillableAmt),
@@ -144,12 +144,14 @@ export class BonusConfigurationPageComponent implements OnInit {
     // Respond to shell Save button clicks
     effect(() => {
       const counter = this.actions.saveCounter();
-      if (counter > 0) void this.handleSave();
+      if (counter > 0) {
+        this.handleSave().catch(() => {});
+      }
     });
   }
 
   public ngOnInit(): void {
-    void this.store.load();
+    this.store.load().catch(() => {});
   }
 
   private async handleSave(): Promise<void> {
@@ -202,21 +204,22 @@ export class BonusConfigurationPageComponent implements OnInit {
   }
 
   private static numToStr(n: number | null): string {
-    return n !== null ? String(n) : '';
+    return n === null ? '' : String(n);
   }
 
   private static strToNum(s: string): number | null {
     if (!s.trim()) return null;
-    const n = parseFloat(s);
-    return isNaN(n) ? null : n;
+    const n = Number.parseFloat(s);
+    return Number.isNaN(n) ? null : n;
   }
 
   private static validateAmount(s: string): string | null {
     const trimmed = s.trim();
     if (!trimmed) return null;
 
-    const n = parseFloat(trimmed);
-    if (isNaN(n) || !Number.isInteger(n) || n < 0) return 'Enter a whole amount of 0 or more';
+    const n = Number.parseFloat(trimmed);
+    if (Number.isNaN(n) || !Number.isInteger(n) || n < 0)
+      return 'Enter a whole amount of 0 or more';
     if (n > 99_999_999) return 'Cannot exceed 99,999,999';
 
     return null;
