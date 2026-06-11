@@ -3,12 +3,12 @@ import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 
 @Injectable({ providedIn: 'root' })
 export class BonusConfigurationService {
-  async getConfigs(): Promise<BonusConfigEntry[]> {
+  public async getConfigs(): Promise<BonusConfigEntry[]> {
     // TODO: replace with real API call
     return [];
   }
 
-  async saveConfigs(_configs: BonusConfigEntry[]): Promise<void> {
+  public async saveConfigs(): Promise<void> {
     // TODO: replace with real API call
   }
 }

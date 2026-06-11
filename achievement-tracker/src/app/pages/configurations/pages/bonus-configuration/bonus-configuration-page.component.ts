@@ -13,18 +13,36 @@ import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.com
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
-import { BONUS_CONFIG_PAGE_SIZE, createBonusConfigColumns } from '@core/data/bonus-configuration.data';
+import {
+  BONUS_CONFIG_PAGE_SIZE,
+  createBonusConfigColumns,
+} from '@core/data/bonus-configuration.data';
 import { buildPageNumbers } from '@helpers/pagination.utils';
-import type { AmountField, BonusConfigEntry, SeniorityLevelUpdate } from '@core/types/bonus-configuration.types';
+import type {
+  AmountField,
+  BonusConfigEntry,
+  SeniorityLevelUpdate,
+} from '@core/types/bonus-configuration.types';
 
-type FormRow = { clientBillableAmt: string; clientNonBillableAmt: string; internalApprovedAmt: string };
+type FormRow = {
+  clientBillableAmt: string;
+  clientNonBillableAmt: string;
+  internalApprovedAmt: string;
+};
 type FieldErrors = Partial<Record<AmountField, string>>;
 
 @Component({
   selector: 'auts-bonus-configuration-page',
-  imports: [TableComponent, PaginationComponent, SpinnerComponent, EmptyStateComponent],
+  imports: [
+    TableComponent,
+    PaginationComponent,
+    SpinnerComponent,
+    EmptyStateComponent,
+    IconComponent,
+  ],
   providers: [BonusConfigurationStore],
   templateUrl: './bonus-configuration-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,14 +94,18 @@ export class BonusConfigurationPageComponent implements OnInit {
 
   private readonly dirtyChanges = computed((): SeniorityLevelUpdate[] => {
     const form = this.formValues();
-    return this.store.entries()
+    return this.store
+      .entries()
       .filter((e) => {
         const row = form[e.id];
         return (
           row !== undefined &&
-          (BonusConfigurationPageComponent.strToNum(row.clientBillableAmt) !== e.clientBillableAmt ||
-            BonusConfigurationPageComponent.strToNum(row.clientNonBillableAmt) !== e.clientNonBillableAmt ||
-            BonusConfigurationPageComponent.strToNum(row.internalApprovedAmt) !== e.internalApprovedAmt)
+          (BonusConfigurationPageComponent.strToNum(row.clientBillableAmt) !==
+            e.clientBillableAmt ||
+            BonusConfigurationPageComponent.strToNum(row.clientNonBillableAmt) !==
+              e.clientNonBillableAmt ||
+            BonusConfigurationPageComponent.strToNum(row.internalApprovedAmt) !==
+              e.internalApprovedAmt)
         );
       })
       .map((e) => {

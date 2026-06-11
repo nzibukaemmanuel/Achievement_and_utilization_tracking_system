@@ -2,7 +2,10 @@ import { inject, Injectable } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import type { BonusConfigEntry, SeniorityLevelUpdate } from '@core/types/bonus-configuration.types';
-import type { GqlSeniorityLevel, UpdateSeniorityLevelBonusAmountsVars } from '@core/types/seniority-level.types';
+import type {
+  GqlSeniorityLevel,
+  UpdateSeniorityLevelBonusAmountsVars,
+} from '@core/types/seniority-level.types';
 import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
 import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
 

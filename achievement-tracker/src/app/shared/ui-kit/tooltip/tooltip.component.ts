@@ -13,7 +13,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'inline-flex',
-    '(mouseenter)': 'show($event)',
+    '(mouseenter)': 'show()',
     '(mouseleave)': 'visible.set(false)',
   },
 })
@@ -24,7 +24,7 @@ export class TooltipComponent {
 
   private readonly el = inject(ElementRef);
 
-  protected show(_event: MouseEvent): void {
+  protected show(): void {
     const rect = (this.el.nativeElement as HTMLElement).getBoundingClientRect();
     this.position.set({
       top: rect.top - 8,
