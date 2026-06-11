@@ -15,6 +15,7 @@ export type TextColumn<T> = {
   readonly editable?: boolean;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
+  readonly cellClass?: (item: T) => string;
 };
 
 export type TemplateColumn<T> = {
@@ -23,6 +24,7 @@ export type TemplateColumn<T> = {
   readonly templateRef: TemplateRef<{ $implicit: T }>;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
+  readonly cellClass?: (item: T) => string;
 };
 
 /** Renders the cell value inside a rounded bordered box — inline badge style (e.g. weight values). */
@@ -32,6 +34,7 @@ export type BoxedColumn<T> = {
   readonly cell: (item: T) => string;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
+  readonly cellClass?: (item: T) => string;
 };
 
 /** Renders the cell value inside a full-width input-style box (e.g. project score entries). */
@@ -41,6 +44,7 @@ export type ScoreColumn<T> = {
   readonly cell: (item: T) => string;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
+  readonly cellClass?: (item: T) => string;
 };
 
 /** Renders a text value with a trailing icon button on the right side of the cell. */
@@ -52,6 +56,7 @@ export type IconTextColumn<T> = {
   readonly onIconClick?: (item: T, event: MouseEvent) => void;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
+  readonly cellClass?: (item: T) => string;
 };
 
 export type TableRowAction<T> = {

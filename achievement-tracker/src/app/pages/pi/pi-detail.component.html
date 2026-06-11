@@ -188,7 +188,7 @@
     @if (store.activeTab() === 'projects') {
       <auts-table
         [items]="store.projects()"
-        [columns]="projectColumns"
+        [columns]="projectColumns()"
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
         [centerActions]="true"
@@ -332,12 +332,14 @@
 </div>
 
 @if (store.openBonusDropdownId(); as projectId) {
-  <auts-dropdown-menu
-    [options]="bonusOptions"
-    [top]="store.bonusDropdownPos().top"
-    [left]="store.bonusDropdownPos().left"
-    (selected)="store.selectBonusOption(projectId, $event)"
-  />
+  <ng-container *autsHasRole="adminAndDc">
+    <auts-dropdown-menu
+      [options]="bonusOptions"
+      [top]="store.bonusDropdownPos().top"
+      [left]="store.bonusDropdownPos().left"
+      (selected)="store.selectBonusOption(projectId, $event)"
+    />
+  </ng-container>
 }
 
 @if (store.uploadScoresType() && !store.duplicateFileUploadError()) {
@@ -410,13 +412,13 @@
             <div class="flex items-center justify-between">
               <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
                 @if (metric.name.toLowerCase().includes('sonarqube')) {
-                  <button
-                    type="button"
+                  <a
+                    routerLink="/resources/sonar-projects"
                     class="underline"
-                    [title]="'Open SonarQube report for ' + metric.name"
+                    title="Go to Sonar Projects"
                   >
-                    {{ metric.name }}
-                  </button>
+                    SonarQube
+                  </a>
                 } @else {
                   {{ metric.name }}
                 }

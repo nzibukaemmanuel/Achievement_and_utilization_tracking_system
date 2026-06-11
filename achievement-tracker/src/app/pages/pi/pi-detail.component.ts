@@ -9,7 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, DELIVERY_COACH_ONLY, hasRole } from '@helpers/permissions';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
@@ -52,6 +52,7 @@ import { Metric } from '@core/types/pi.types';
     HasRoleDirective,
     NumericOnlyDirective,
     TooltipComponent,
+    RouterLink,
   ],
   providers: [PiDetailStore, ProjectsService],
   templateUrl: './pi-detail.component.html',
@@ -78,22 +79,24 @@ export class PiDetailComponent implements OnInit {
     { kind: 'score', header: 'Weight', cell: (m) => String(m.weight), colWidth: 'w-1/2' },
   ];
 
-  protected readonly projectColumns: readonly TableColumn<PiProject>[] = [
+  protected readonly projectColumns = computed((): readonly TableColumn<PiProject>[] => [
     { header: 'Project Name', cell: (p) => p.name },
     { header: 'Project Type', cell: (p) => p.type },
-    {
-      kind: 'icon-text',
-      header: 'Bonus Eligible',
-      cell: (p) => p.bonusEligible,
-      icon: 'chevron-down',
-      onIconClick: (p, event) => {
-        event.stopPropagation();
-        const btn = event.currentTarget as HTMLElement;
-        const rect = btn.getBoundingClientRect();
-        this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.left });
-      },
-    },
-  ];
+    this.canManagePi()
+      ? {
+          kind: 'icon-text',
+          header: 'Bonus Eligible',
+          cell: (p) => p.bonusEligible,
+          icon: 'chevron-down',
+          onIconClick: (p, event) => {
+            event.stopPropagation();
+            const btn = event.currentTarget as HTMLElement;
+            const rect = btn.getBoundingClientRect();
+            this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.left });
+          },
+        }
+      : { header: 'Bonus Eligible', cell: (p) => p.bonusEligible },
+  ]);
 
   protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => [
     {

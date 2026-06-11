@@ -17,7 +17,7 @@ export interface Employee {
   readonly id: string;
   readonly name: string;
   readonly initials: string;
-  readonly position: EmployeePosition;
+  readonly position: { id: string; name: string } | null;
   readonly isBillable: boolean;
   readonly projectAssignments: ProjectAssignment[];
 }

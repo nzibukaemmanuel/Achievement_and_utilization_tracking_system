@@ -36,7 +36,7 @@ export class EmployeesTabComponent {
 
   protected readonly columns = computed((): TableColumn<Employee>[] => [
     { kind: 'template', header: 'Employee Name', templateRef: this.nameCell() },
-    { kind: 'text', header: 'Position', cell: (e) => e.position },
+    { kind: 'text', header: 'Position', cell: (e) => e.position?.name ?? 'N/A' },
     { kind: 'text', header: 'Billable', cell: (e) => (e.isBillable ? 'Yes' : 'No') },
   ]);
 }

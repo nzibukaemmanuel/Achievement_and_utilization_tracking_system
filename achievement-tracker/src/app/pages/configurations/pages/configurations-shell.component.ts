@@ -3,7 +3,12 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_AND_DELIVERY_COACH, ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import {
+  ADMIN_AND_DELIVERY_COACH,
+  ADMIN_AND_STAFFING,
+  ADMIN_ONLY,
+  hasRole,
+} from '@helpers/permissions';
 import { CONFIGURATION_TABS } from '@core/data/configurations.data';
 import { TabItem } from '@core/types/tab-nav.types';
 import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
@@ -34,7 +39,13 @@ export class ConfigurationsShellComponent {
   );
 
   protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  private readonly isStaffingTeam = computed(
+    () => hasRole(this.userService.role(), ADMIN_AND_STAFFING) && !this.isAdmin(),
+  );
   protected readonly canCreateFramework = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canAccessScoringFrameworks = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 

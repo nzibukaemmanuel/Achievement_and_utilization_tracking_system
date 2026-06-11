@@ -44,10 +44,19 @@ export const CLOCK_IT_PROJECT_FILTER_OPTIONS: FilterOption[] = [
 
 // ── Employee data ─────────────────────────────────────────────────────────────
 
+export const SENIORITY_LEVEL_FROM_BACKEND: Record<string, string> = {
+  EX: 'Expert',
+  SA: 'Senior Associate',
+  PR: 'Principal',
+  JA: 'Junior Associate',
+  AS: 'Associate',
+};
+
 export const POSITION_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All positions' },
   { value: 'Expert', label: 'Expert' },
   { value: 'Senior Associate', label: 'Senior Associate' },
   { value: 'Principal', label: 'Principal' },
   { value: 'Junior Associate', label: 'Junior Associate' },
+  { value: 'Associate', label: 'Associate' },
 ];

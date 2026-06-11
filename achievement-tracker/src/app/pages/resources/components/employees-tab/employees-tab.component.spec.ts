@@ -10,7 +10,7 @@ const makeEmployee = (overrides: Partial<Employee> = {}): Employee => ({
   id: 'e-1',
   name: 'Alice Boateng',
   initials: 'AB',
-  position: 'Expert',
+  position: { id: 'sl-ex', name: 'Expert' },
   isBillable: true,
   projectAssignments: [],
   ...overrides,

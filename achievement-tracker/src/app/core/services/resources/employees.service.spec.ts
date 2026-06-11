@@ -4,10 +4,10 @@ import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
 import { EmployeesService } from './employees.service';
 
-const makeEmployee = (id: string, fullName: string, seniorityLevel = 'MID') => ({
+const makeEmployee = (id: string, fullName: string, seniorityLevelName = 'MID') => ({
   id,
   fullName,
-  seniorityLevel,
+  seniorityLevel: { id: `sl-${seniorityLevelName}`, name: seniorityLevelName },
 });
 
 const makeAssignment = (employeeId: string) => ({

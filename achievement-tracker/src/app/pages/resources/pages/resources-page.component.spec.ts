@@ -8,7 +8,7 @@ import { ResourcesPageComponent } from './resources-page.component';
 const makeEmployee = (id = 'e-1', fullName = 'Alice Boateng') => ({
   id,
   fullName,
-  seniorityLevel: 'Senior',
+  seniorityLevel: { id: 'sl-1', name: 'Senior' },
 });
 
 const makeProject = (id = 'p-1', name = 'Acme App') => ({

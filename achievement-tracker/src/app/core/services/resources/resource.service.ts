@@ -2,7 +2,7 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { Employee, EmployeePosition } from '@core/types/employee.types';
+import type { Employee } from '@core/types/employee.types';
 import type { ClockItEntry } from '@core/types/clock-it.types';
 import { toInitials } from '@helpers/string.utils';
 import {
@@ -35,6 +35,7 @@ import { MONTH_NAMES } from '@core/data/date.data';
 import {
   BONUS_ELIGIBILITY_TO_BACKEND,
   BONUS_ELIGIBILITY_FROM_BACKEND,
+  SENIORITY_LEVEL_FROM_BACKEND,
 } from '@core/data/resource.data';
 import { Project, BonusEligibility } from '@core/types/project.types';
 
@@ -155,7 +156,13 @@ export class ResourceService {
             id: e.id,
             name: e.fullName,
             initials: toInitials(e.fullName),
-            position: (e.seniorityLevel ?? '') as EmployeePosition,
+            position: e.seniorityLevel
+              ? {
+                  id: e.seniorityLevel.id,
+                  name:
+                    SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
+                }
+              : null,
             isBillable,
             projectAssignments: assignments,
           };

@@ -2,7 +2,7 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { Employee, EmployeePosition } from '@core/types/employee.types';
+import type { Employee } from '@core/types/employee.types';
 import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
 import { toInitials } from '@helpers/string.utils';
 import type {
@@ -11,6 +11,7 @@ import type {
   Assignment,
 } from '@core/types/resource.types';
 import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
+import { SENIORITY_LEVEL_FROM_BACKEND } from '@core/data/resource.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
@@ -26,7 +27,12 @@ export class EmployeesService {
 
   public readonly filteredEmployees = computed(() => {
     const q = this.searchQuery().toLowerCase();
-    return this.employees().filter((e) => !q || e.name.toLowerCase().includes(q));
+    const pos = this.positionFilter().toLowerCase();
+    return this.employees().filter((e) => {
+      if (q && !e.name.toLowerCase().includes(q)) return false;
+      if (pos && (e.position?.name ?? '').toLowerCase() !== pos) return false;
+      return true;
+    });
   });
 
   public readonly pagination = usePagination(this.filteredEmployees);
@@ -97,7 +103,13 @@ export class EmployeesService {
             id: e.id,
             name: e.fullName,
             initials: toInitials(e.fullName),
-            position: (e.seniorityLevel ?? '') as EmployeePosition,
+            position: e.seniorityLevel
+              ? {
+                  id: e.seniorityLevel.id,
+                  name:
+                    SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
+                }
+              : null,
             isBillable,
             projectAssignments: assignments,
           };
@@ -118,7 +130,6 @@ export class EmployeesService {
   public onPositionFilter(value: string): void {
     this.positionFilter.set(value);
     this.pagination.reset();
-    void this.load(value);
   }
 
   public openEmployeeDetail(employee: Employee): void {

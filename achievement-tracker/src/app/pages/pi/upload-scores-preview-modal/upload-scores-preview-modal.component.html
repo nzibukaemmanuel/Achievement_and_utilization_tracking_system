@@ -3,7 +3,7 @@
   [confirmLabel]="step() === 'preview' ? 'Submit' : 'Continue to Preview'"
   [confirmIcon]="step() === 'preview' ? '' : 'arrow-right'"
   [confirmDisabled]="submitDisabled()"
-  (confirmed)="confirmed.emit()"
+  (confirmed)="onConfirm()"
   (cancelled)="cancelled.emit()"
 >
   @if (step() === 'upload') {
@@ -25,12 +25,20 @@
           class="sr-only"
           (change)="onFileInput($event)"
         />
-        <auts-icon name="upload" [size]="40" class="text-brandDarkBlue" />
-        <p class="font-inter text-base text-brandDarkBlue">
-          <span class="font-normal">Click to upload or</span>
-          <span class="font-semibold"> drag and drop</span>
-        </p>
-        <p class="font-inter text-xs text-brandDarkBlue">CSV, XLS (MAX. 800×400px)</p>
+        @if (pendingFile()) {
+          <auts-icon name="check" [size]="40" class="text-brandSuccess-600" />
+          <p class="max-w-xs truncate px-4 font-inter text-sm font-medium text-brandDarkBlue">
+            {{ pendingFile()!.name }}
+          </p>
+          <p class="font-inter text-xs text-brandDarkBlue-400">Click to change file</p>
+        } @else {
+          <auts-icon name="upload" [size]="40" class="text-brandDarkBlue" />
+          <p class="font-inter text-base text-brandDarkBlue">
+            <span class="font-normal">Click to upload or</span>
+            <span class="font-semibold"> drag and drop</span>
+          </p>
+          <p class="font-inter text-xs text-brandDarkBlue">CSV, XLS (MAX. 800×400px)</p>
+        }
       </label>
     </div>
   } @else {

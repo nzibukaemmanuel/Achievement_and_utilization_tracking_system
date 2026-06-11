@@ -11,6 +11,7 @@ describe('PiObjectivesSubmittedPageComponent', () => {
   let router: Router;
 
   beforeEach(() => {
+    sessionStorage.clear();
     TestBed.configureTestingModule({
       imports: [PiObjectivesSubmittedPageComponent],
       providers: [provideRouter([])],
