@@ -37,7 +37,10 @@ export const GET_PI_EARNED_BONUSES = gql<GetPiEarnedBonusesResponse, GetPiEarned
   }
 `;
 
-export const GET_MONTHLY_EARNED_BONUSES = gql<GetMonthlyEarnedBonusesResponse, GetMonthlyEarnedBonusesVars>`
+export const GET_MONTHLY_EARNED_BONUSES = gql<
+  GetMonthlyEarnedBonusesResponse,
+  GetMonthlyEarnedBonusesVars
+>`
   query MonthlyEarnedBonuses($input: MonthlyEarnedBonusPageInput!) {
     monthlyEarnedBonuses(input: $input) {
       content {

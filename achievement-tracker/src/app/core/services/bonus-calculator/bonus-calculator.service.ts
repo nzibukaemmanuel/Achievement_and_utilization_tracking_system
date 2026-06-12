@@ -10,19 +10,19 @@ import type {
 import { GET_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/queries/bonus-calculator.queries';
 import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calculator.mutations';
 
-@Injectable( { providedIn: 'root' } )
+@Injectable({ providedIn: 'root' })
 export class BonusCalculatorService {
   public readonly scores: Signal<EmployeeScoreGroup[]>;
   public readonly loading: Signal<boolean>;
   public readonly computing: Signal<boolean>;
   public readonly meta: Signal<PageMeta>;
 
-  private readonly _scores = signal<EmployeeScoreGroup[]>( [] );
-  private readonly _loading = signal( false );
-  private readonly _computing = signal( false );
-  private readonly _meta = signal<PageMeta>( { totalElements: 0, totalPages: 1, currentPage: 0 } );
-  private readonly apollo = inject( Apollo );
-  private readonly toast = inject( ToastService );
+  private readonly _scores = signal<EmployeeScoreGroup[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _computing = signal(false);
+  private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  private readonly apollo = inject(Apollo);
+  private readonly toast = inject(ToastService);
 
   constructor() {
     this.scores = this._scores.asReadonly();
@@ -31,11 +31,11 @@ export class BonusCalculatorService {
     this.meta = this._meta.asReadonly();
   }
 
-  public async load( params: IndividualMonthlyScoreLoadParams = {} ): Promise<void> {
-    this._loading.set( true );
+  public async load(params: IndividualMonthlyScoreLoadParams = {}): Promise<void> {
+    this._loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query( {
+        this.apollo.query({
           query: GET_INDIVIDUAL_MONTHLY_SCORES,
           variables: {
             input: {
@@ -51,7 +51,7 @@ export class BonusCalculatorService {
               minScore: params.minScore ?? null,
               maxScore: params.maxScore ?? null,
               page: {
-                page: ( params.page ?? 1 ) - 1,
+                page: (params.page ?? 1) - 1,
                 pageSize: 10,
                 sortBy: 'computedAt',
                 sortDirection: 'DESC',
@@ -59,30 +59,30 @@ export class BonusCalculatorService {
             },
           },
           fetchPolicy: 'network-only',
-        } ),
+        }),
       );
-      if ( data ) {
-        this._scores.set( data.individualMonthlyScores.content );
-        this._meta.set( data.individualMonthlyScores.meta );
+      if (data) {
+        this._scores.set(data.individualMonthlyScores.content);
+        this._meta.set(data.individualMonthlyScores.meta);
       }
     } catch {
-      this.toast.error( 'Failed to load monthly scores.' );
+      this.toast.error('Failed to load monthly scores.');
     } finally {
-      this._loading.set( false );
+      this._loading.set(false);
     }
   }
 
-  public async compute( piPeriodId: string ): Promise<void> {
-    this._computing.set( true );
+  public async compute(piPeriodId: string): Promise<void> {
+    this._computing.set(true);
     try {
       await firstValueFrom(
-        this.apollo.mutate( {
+        this.apollo.mutate({
           mutation: COMPUTE_INDIVIDUAL_MONTHLY_SCORES,
           variables: { piPeriodId },
-        } ),
+        }),
       );
     } finally {
-      this._computing.set( false );
+      this._computing.set(false);
     }
   }
 }
