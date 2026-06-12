@@ -4,6 +4,7 @@ import {
   DestroyRef,
   TemplateRef,
   computed,
+  effect,
   inject,
   input,
   output,
@@ -12,9 +13,14 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
-import { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
+import {
+  TableColumn,
+  TableGroup,
+  TableRowAction,
+  TableStatusConfig,
+} from '@core/types/table.types';
 
-export type { TableColumn, TableRowAction, TableStatusConfig };
+export type { TableColumn, TableGroup, TableRowAction, TableStatusConfig };
 
 @Component({
   selector: 'auts-table',
@@ -23,7 +29,11 @@ export type { TableColumn, TableRowAction, TableStatusConfig };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TableComponent<T extends { id: string }> {
-  public readonly items = input.required<readonly T[]>();
+  public readonly items = input<readonly T[]>([]);
+  /** When provided, renders grouped rows with expand/collapse for each group's extras. */
+  public readonly groups = input<readonly TableGroup<T>[] | null>(null);
+  /** Zero-based column index where the expand/collapse badge appears in grouped mode. Defaults to 0. */
+  public readonly groupBadgeColumnIndex = input<number>(0);
   public readonly columns = input.required<readonly TableColumn<T>[]>();
   public readonly rowActions = input<readonly TableRowAction<T>[]>([]);
   public readonly statusConfig = input<TableStatusConfig<T> | null>(null);
@@ -69,6 +79,8 @@ export class TableComponent<T extends { id: string }> {
       this.columns().length + (this.statusConfig() ? 1 : 0) + (this.rowActions().length ? 1 : 0),
   );
 
+  protected readonly expandedGroupId = signal<string | null>(null);
+
   protected readonly menuPosition = signal<{
     top: number | null;
     bottom: number | null;
@@ -78,11 +90,21 @@ export class TableComponent<T extends { id: string }> {
   private readonly destroyRef = inject(DestroyRef);
 
   constructor() {
+    effect(() => {
+      this.groups();
+      this.expandedGroupId.set(null);
+    });
+
     const onScroll = (): void => {
       if (this.openMenuId() !== null) this.menuClose.emit();
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
+
+  protected toggleGroup(groupId: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.expandedGroupId.update((c) => (c === groupId ? null : groupId));
   }
 
   protected columnHeaderFirst(header: string): string {

@@ -36,7 +36,8 @@ export type IconName =
   | 'pencil'
   | 'sun'
   | 'moon'
-  | 'link';
+  | 'link'
+  | 'bar-chart-3';
 
 @Component({
   selector: 'auts-icon',

@@ -9,6 +9,8 @@ export const ADMIN_DC_AND_STAFFING: readonly UserRole[] = [
   'DELIVERY_COACH',
   'STAFFING_TEAM',
 ];
+export const FINANCE_ONLY: readonly UserRole[] = ['FINANCE'];
+
 export const MANAGEMENT_ONLY: readonly UserRole[] = [
   'ADMIN',
   'DELIVERY_COACH',

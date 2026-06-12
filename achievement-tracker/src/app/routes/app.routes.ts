@@ -87,13 +87,26 @@ export const routes: Routes = [
       },
       {
         path: 'bonus-calculator',
-        title: 'Bonus Calculator – AUTS',
         canActivate: [roleGuard],
         data: { allowedRoles: MANAGEMENT_ONLY },
-        loadComponent: () =>
-          import('@pages/bonus-calculator/pages/bonus-calculator-page.component').then(
-            (m) => m.BonusCalculatorPageComponent,
-          ),
+        children: [
+          {
+            path: '',
+            title: 'Bonus Calculator – AUTS',
+            loadComponent: () =>
+              import('@pages/bonus-calculator/pages/individual-monthly-score-page.component').then(
+                (m) => m.BonusCalculatorPageComponent,
+              ),
+          },
+          {
+            path: 'bonus-scores',
+            title: 'Bonus Scores – AUTS',
+            loadComponent: () =>
+              import('@pages/bonus-calculator/pages/bonus-scores-page.component').then(
+                (m) => m.BonusScoresPageComponent,
+              ),
+          },
+        ],
       },
       {
         path: 'configurations',
