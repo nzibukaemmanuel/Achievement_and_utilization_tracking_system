@@ -102,6 +102,6 @@ export type BonusCalculatorState = {
 export type BonusScoresState = {
   piPeriodId: string | null;
   employeeSearch: string;
-  projectId: string | null;
+  selectedPosition: string;
   currentPage: number;
 };

@@ -13,9 +13,7 @@
           {{ initials() }}
         </div>
         <div class="flex flex-col">
-          <p class="font-inter text-base font-semibold text-brandDarkBlue">
-            {{ employee().fullName }}
-          </p>
+          <p class="font-inter text-base font-semibold text-brandDarkBlue">{{ employeeName() }}</p>
           <p class="font-inter text-sm text-brandDarkBlue-400">{{ seniorityLevel() }}</p>
         </div>
       </div>
@@ -31,36 +29,68 @@
       </p>
 
       <!-- Mini table -->
-      <div class="rounded-lg border border-brandDarkBlue-50 overflow-hidden">
-        <table class="w-full table-fixed border-collapse">
-          <colgroup>
-            <col class="w-1/3" />
-            <col class="w-1/3" />
-            <col class="w-1/3" />
-          </colgroup>
-          <thead class="bg-brandDarkBlue-50">
-            <tr>
-              <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Month</th>
-              <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Project</th>
-              <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Bonus</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (entry of entries(); track entry.id) {
-              <tr class="border-t border-brandDarkBlue-50">
-                <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
-                  {{ monthName(entry.periodMonth) }}
-                </td>
-                <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
-                  {{ entry.project.name }}
-                </td>
-                <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
-                  {{ entry.weightedAmount.toFixed(2) }}%
-                </td>
+      <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50">
+        @if (isFinance()) {
+          <table class="w-full table-fixed border-collapse">
+            <colgroup>
+              <col class="w-1/3" />
+              <col class="w-1/3" />
+              <col class="w-1/3" />
+            </colgroup>
+            <thead class="bg-brandDarkBlue-50">
+              <tr>
+                <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Month</th>
+                <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Max Bonus</th>
+                <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Bonus Scores %</th>
               </tr>
-            }
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              @for (entry of sortedEntries(); track entry.id) {
+                <tr class="border-t border-brandDarkBlue-50">
+                  <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+                    {{ monthName(entry.periodMonth) }}
+                  </td>
+                  <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+                    {{ entry.maxBonus.toFixed(2) }}
+                  </td>
+                  <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+                    {{ entry.score.toFixed(2) }}%
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <table class="w-full table-fixed border-collapse">
+            <colgroup>
+              <col class="w-1/3" />
+              <col class="w-1/3" />
+              <col class="w-1/3" />
+            </colgroup>
+            <thead class="bg-brandDarkBlue-50">
+              <tr>
+                <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Month</th>
+                <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Bonus Amount</th>
+                <th class="px-4 py-3 text-left font-poppins text-sm font-medium text-brandDarkBlue-400">Bonus Score %</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of sortedEntries(); track entry.id) {
+                <tr class="border-t border-brandDarkBlue-50">
+                  <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+                    {{ monthName(entry.periodMonth) }}
+                  </td>
+                  <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+                    {{ entry.amount.toFixed(2) }}
+                  </td>
+                  <td class="px-4 py-4 font-inter text-base text-brandDarkBlue">
+                    {{ entry.score.toFixed(2) }}%
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
       </div>
     </div>
   </dialog>

@@ -13,13 +13,13 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusScoresState } from '@core/types/store.types';
-import type { BonusMonthlyGroup, BonusScoreRow } from '@core/types/bonus-scores.types';
+import type { BonusScoreRow } from '@core/types/bonus-scores.types';
 
 export const BonusScoresStore = signalStore(
   withState<BonusScoresState>( {
     piPeriodId: null,
     employeeSearch: '',
-    projectId: null,
+    selectedPosition: '',
     currentPage: 1,
   } ),
   withComputed( ( store ) => {
@@ -33,59 +33,43 @@ export const BonusScoresStore = signalStore(
 
     const meta = computed( () => bonusScoresService.bonusesMeta() );
 
-    /** Map of employeeId → BonusMonthlyGroup for O(1) enrichment lookups. */
-    const monthlyGroupMap = computed( () => {
-      const map = new Map<string, BonusMonthlyGroup>();
-      for ( const g of bonusScoresService.monthlyGroups() ) {
-        map.set( g.employeeId, g );
-      }
-      return map;
-    } );
-
-    /** Joined table rows: PiEarnedBonus enriched with project name + seniority, filtered client-side. */
     const tableRows = computed( (): BonusScoreRow[] => {
-      const groupMap = monthlyGroupMap();
       const search = store.employeeSearch().toLowerCase().trim();
-      const projectId = store.projectId();
+      const selectedPosition = store.selectedPosition();
 
       return bonusScoresService.bonuses()
-        .map( ( bonus ) => {
-          const group = groupMap.get( bonus.employee.id );
-          return {
-            id: bonus.id,
-            employee: bonus.employee,
-            score: bonus.score,
-            amount: bonus.amount,
-            projectName: group?.primary.project.name ?? '—',
-            projectId: group?.primary.project.id ?? '',
-            seniorityLevel: group?.primary.seniorityLevel ?? '—',
-          };
-        } )
+        .map( ( bonus ) => ( {
+          id: bonus.id,
+          employee: { id: bonus.employee.id, fullName: bonus.employee.fullName },
+          score: bonus.score,
+          amount: bonus.amount,
+          seniorityLevel: bonus.employee.seniorityLevel.name,
+          maxBonusPerPosition: bonus.employee.seniorityLevel.clientBillableAmt,
+        } ) )
         .filter( ( row ) => {
           if ( search && !row.employee.fullName.toLowerCase().includes( search ) ) return false;
-          if ( projectId && row.projectId !== projectId ) return false;
+          if ( selectedPosition && row.seniorityLevel !== selectedPosition ) return false;
           return true;
         } );
     } );
 
-    const projectOptions = computed( () => {
+    const positionOptions = computed( () => {
       const seen = new Set<string>();
-      const options: { value: string; label: string }[] = [{ value: '', label: 'All Projects' }];
-      for ( const g of bonusScoresService.monthlyGroups() ) {
-        if ( !seen.has( g.primary.project.id ) ) {
-          seen.add( g.primary.project.id );
-          options.push( { value: g.primary.project.id, label: g.primary.project.name } );
+      const options: { value: string; label: string }[] = [{ value: '', label: 'All Positions' }];
+      for ( const bonus of bonusScoresService.bonuses() ) {
+        const level = bonus.employee.seniorityLevel.name;
+        if ( level && !seen.has( level ) ) {
+          seen.add( level );
+          options.push( { value: level, label: level } );
         }
       }
       return options;
     } );
 
     const lastCalculated = computed( () => {
-      const groups = bonusScoresService.monthlyGroups();
-      if ( !groups.length ) return null;
-      const max = groups
-        .map( ( g ) => g.primary.computedAt )
-        .reduce( ( a, b ) => ( a > b ? a : b ), '' );
+      const bonuses = bonusScoresService.bonuses();
+      if ( !bonuses.length ) return null;
+      const max = bonuses.map( ( b ) => b.updatedAt ).reduce( ( a, b ) => ( a > b ? a : b ), '' );
       if ( !max ) return null;
       const d = new Date( max );
       const dd = String( d.getDate() ).padStart( 2, '0' );
@@ -96,15 +80,16 @@ export const BonusScoresStore = signalStore(
 
     return {
       loading: computed( () => bonusScoresService.loading() ),
+      modalLoading: computed( () => bonusScoresService.modalLoading() ),
       computing: computed( () => bonusCalculatorService.computing() ),
+      monthlyEarnedBonuses: computed( () => bonusScoresService.monthlyEarnedBonuses() ),
       tableRows,
-      monthlyGroupMap,
       totalPages: computed( () => meta().totalPages ),
       totalElements: computed( () => meta().totalElements ),
       pageRangeEnd: computed( () => Math.min( store.currentPage() * PAGE_SIZE, meta().totalElements ) ),
       pageNumbers: computed( () => buildPageNumbers( meta().totalPages, store.currentPage() ) ),
       selectedPiPeriod,
-      projectOptions,
+      positionOptions,
       lastCalculated,
       piPeriodOptions: computed( () => [
         { value: '', label: 'All PI Periods' },
@@ -128,21 +113,14 @@ export const BonusScoresStore = signalStore(
       } );
     }
 
-    async function reloadAll(): Promise<void> {
-      await Promise.all( [
-        reloadBonuses(),
-        bonusScoresService.loadMonthlyGroups( store.piPeriodId() ),
-      ] );
-    }
-
     return {
       async init( piPeriodId: string | null ): Promise<void> {
         patchState( store, { piPeriodId, currentPage: 1 } );
-        await reloadAll();
+        await reloadBonuses();
       },
       async selectPiPeriod( piPeriodId: string ): Promise<void> {
-        patchState( store, { piPeriodId: piPeriodId || null, projectId: null, currentPage: 1 } );
-        await reloadAll();
+        patchState( store, { piPeriodId: piPeriodId || null, selectedPosition: '', currentPage: 1 } );
+        await reloadBonuses();
       },
       setEmployeeSearch( query: string ): void {
         patchState( store, { employeeSearch: query } );
@@ -150,8 +128,11 @@ export const BonusScoresStore = signalStore(
       searchEmployees( name: string ): void {
         patchState( store, { employeeSearch: name } );
       },
-      filterByProject( projectId: string ): void {
-        patchState( store, { projectId: projectId || null } );
+      filterByPosition( position: string ): void {
+        patchState( store, { selectedPosition: position } );
+      },
+      async openEmployeeModal( employeeId: string ): Promise<void> {
+        await bonusScoresService.loadMonthlyEarnedBonuses( employeeId, store.piPeriodId() );
       },
       async goToPage( n: number ): Promise<void> {
         patchState( store, { currentPage: n } );
@@ -176,7 +157,7 @@ export const BonusScoresStore = signalStore(
         try {
           await bonusCalculatorService.compute( piPeriodId );
           toast.success( 'Bonus scores computed successfully.' );
-          await reloadAll();
+          await reloadBonuses();
         } catch {
           toast.error( 'Failed to compute bonus scores.' );
         }

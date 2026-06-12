@@ -4,31 +4,34 @@ import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
-  BonusMonthlyGroup,
+  MonthlyEarnedBonus,
   PiEarnedBonus,
   PiEarnedBonusLoadParams,
 } from '@core/types/bonus-scores.types';
-import { GET_BONUS_MONTHLY_SCORES, GET_PI_EARNED_BONUSES } from '@graphql/queries/bonus-scores.queries';
+import { GET_MONTHLY_EARNED_BONUSES, GET_PI_EARNED_BONUSES } from '@graphql/queries/bonus-scores.queries';
 
 @Injectable( { providedIn: 'root' } )
 export class BonusScoresService {
   public readonly bonuses: Signal<PiEarnedBonus[]>;
-  public readonly monthlyGroups: Signal<BonusMonthlyGroup[]>;
+  public readonly monthlyEarnedBonuses: Signal<MonthlyEarnedBonus[]>;
   public readonly bonusesMeta: Signal<PageMeta>;
   public readonly loading: Signal<boolean>;
+  public readonly modalLoading: Signal<boolean>;
 
   private readonly _bonuses = signal<PiEarnedBonus[]>( [] );
-  private readonly _monthlyGroups = signal<BonusMonthlyGroup[]>( [] );
+  private readonly _monthlyEarnedBonuses = signal<MonthlyEarnedBonus[]>( [] );
   private readonly _bonusesMeta = signal<PageMeta>( { totalElements: 0, totalPages: 1, currentPage: 0 } );
   private readonly _loading = signal( false );
+  private readonly _modalLoading = signal( false );
   private readonly apollo = inject( Apollo );
   private readonly toast = inject( ToastService );
 
   constructor() {
     this.bonuses = this._bonuses.asReadonly();
-    this.monthlyGroups = this._monthlyGroups.asReadonly();
+    this.monthlyEarnedBonuses = this._monthlyEarnedBonuses.asReadonly();
     this.bonusesMeta = this._bonusesMeta.asReadonly();
     this.loading = this._loading.asReadonly();
+    this.modalLoading = this._modalLoading.asReadonly();
   }
 
   public async loadBonuses( params: PiEarnedBonusLoadParams = {} ): Promise<void> {
@@ -60,27 +63,29 @@ export class BonusScoresService {
     }
   }
 
-  /** Loads all monthly score groups for a PI period (large page, no pagination).
-   *  Used for project/seniority enrichment and modal data. */
-  public async loadMonthlyGroups( piPeriodId: string | null ): Promise<void> {
+  public async loadMonthlyEarnedBonuses( employeeId: string, piPeriodId: string | null ): Promise<void> {
+    this._modalLoading.set( true );
     try {
       const { data } = await firstValueFrom(
         this.apollo.query( {
-          query: GET_BONUS_MONTHLY_SCORES,
+          query: GET_MONTHLY_EARNED_BONUSES,
           variables: {
             input: {
-              piPeriodId: piPeriodId ?? null,
-              page: { page: 0, pageSize: 200, sortBy: 'periodYear', sortDirection: 'DESC' },
+              piPeriodId,
+              employeeId,
+              page: { page: 0, pageSize: 200 },
             },
           },
           fetchPolicy: 'network-only',
         } ),
       );
       if ( data ) {
-        this._monthlyGroups.set( data.individualMonthlyScores.content );
+        this._monthlyEarnedBonuses.set( data.monthlyEarnedBonuses.content );
       }
     } catch {
-      this.toast.error( 'Failed to load monthly score details.' );
+      this.toast.error( 'Failed to load monthly bonus details.' );
+    } finally {
+      this._modalLoading.set( false );
     }
   }
 }

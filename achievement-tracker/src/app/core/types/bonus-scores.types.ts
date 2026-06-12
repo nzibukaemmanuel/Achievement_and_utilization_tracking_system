@@ -4,7 +4,14 @@ import { GqlPage, PageInput } from './gql-page.types';
 
 export type PiEarnedBonus = {
   id: string;
-  employee: { id: string; fullName: string; email: string };
+  employee: {
+    id: string;
+    fullName: string;
+    seniorityLevel: {
+      name: string;
+      clientBillableAmt: number;
+    };
+  };
   score: number;
   amount: number;
   createdAt: string;
@@ -27,52 +34,39 @@ export type GetPiEarnedBonusesResponse = {
   piEarnedBonuses: GqlPage<PiEarnedBonus>;
 };
 
-// ── individualMonthlyScores (bonus-scores variant) ───────────────────────────
-// Lean types that match what the API actually returns for primary vs extras.
+// ── monthlyEarnedBonuses (modal) ─────────────────────────────────────────────
 
-export type BonusMonthlyEntry = {
+export type MonthlyEarnedBonus = {
   id: string;
-  project: { id: string; name: string };
   periodMonth: number;
   periodYear: number;
-  weightedAmount: number;
-};
-
-export type BonusMonthlyPrimary = BonusMonthlyEntry & {
-  employee: { id: string; fullName: string; email: string };
-  seniorityLevel: string;
-  capacityPercent: number;
   score: number;
-  maxBonus: number | null;
-  numberOfDays: number;
-  computedAt: string;
+  amount: number;
+  maxBonus: number;
+  seniorityLevel: string;
+  createdAt: string;
+  updatedAt: string;
 };
 
-export type BonusMonthlyGroup = {
-  employeeId: string;
-  primary: BonusMonthlyPrimary;
-  extras: BonusMonthlyEntry[];
-};
-
-export type GetBonusMonthlyScoresVars = {
+export type GetMonthlyEarnedBonusesVars = {
   input: {
     piPeriodId?: string | null;
+    employeeId?: string | null;
     page: PageInput;
   };
 };
 
-export type GetBonusMonthlyScoresResponse = {
-  individualMonthlyScores: GqlPage<BonusMonthlyGroup>;
+export type GetMonthlyEarnedBonusesResponse = {
+  monthlyEarnedBonuses: GqlPage<MonthlyEarnedBonus>;
 };
 
 // ── Joined table row ─────────────────────────────────────────────────────────
 
 export type BonusScoreRow = {
   id: string;
-  employee: { id: string; fullName: string; email: string };
+  employee: { id: string; fullName: string };
   score: number;
   amount: number;
-  projectName: string;
-  projectId: string;
   seniorityLevel: string;
+  maxBonusPerPosition: number;
 };

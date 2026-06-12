@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
-import type { BonusMonthlyEntry, BonusMonthlyGroup } from '@core/types/bonus-scores.types';
+import type { MonthlyEarnedBonus } from '@core/types/bonus-scores.types';
 import { MONTH_NAMES } from '@core/data/date.data';
 
 @Component( {
@@ -25,18 +25,18 @@ import { MONTH_NAMES } from '@core/data/date.data';
   },
 } )
 export class EmployeeBonusDetailModalComponent {
-  public readonly group = input.required<BonusMonthlyGroup>();
+  public readonly entries = input.required<MonthlyEarnedBonus[]>();
+  public readonly employeeName = input.required<string>();
+  public readonly seniorityLevel = input.required<string>();
   public readonly piPeriodCode = input.required<string>();
+  public readonly isFinance = input<boolean>( false );
 
   public readonly closed = output<void>();
 
   private readonly elementRef = inject( ElementRef<HTMLElement> );
 
-  protected readonly employee = computed( () => this.group().primary.employee );
-  protected readonly seniorityLevel = computed( () => this.group().primary.seniorityLevel );
-
   protected readonly initials = computed( () =>
-    this.employee().fullName
+    this.employeeName()
       .split( ' ' )
       .map( ( n ) => n[0] ?? '' )
       .slice( 0, 2 )
@@ -44,12 +44,11 @@ export class EmployeeBonusDetailModalComponent {
       .toUpperCase(),
   );
 
-  protected readonly entries = computed( (): BonusMonthlyEntry[] => {
-    const { primary, extras } = this.group();
-    return [primary, ...extras].sort(
+  protected readonly sortedEntries = computed( () =>
+    [...this.entries()].sort(
       ( a, b ) => ( a.periodYear * 100 + a.periodMonth ) - ( b.periodYear * 100 + b.periodMonth ),
-    );
-  } );
+    ),
+  );
 
   protected monthName( month: number ): string {
     return MONTH_NAMES[month - 1] ?? '';

@@ -8,7 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -20,10 +20,12 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { TableColumn, TableComponent } from '@shared/ui-kit/table/table.component';
 import { EmployeeBonusDetailModalComponent } from '../components/employee-bonus-detail-modal.component';
 import { BonusScoresStore } from '@store/bonus-scores.store';
-import type { BonusMonthlyGroup, BonusScoreRow } from '@core/types/bonus-scores.types';
+import type { BonusScoreRow } from '@core/types/bonus-scores.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
+
+type SelectedEmployee = { fullName: string; seniorityLevel: string };
 
 @Component( {
   selector: 'auts-bonus-scores-page',
@@ -48,6 +50,7 @@ export class BonusScoresPageComponent implements OnInit {
   protected readonly pageSize = PAGE_SIZE;
 
   private readonly route = inject( ActivatedRoute );
+  private readonly router = inject( Router );
   private readonly userService = inject( UserService );
   private readonly employeeNameTpl = viewChild.required<TemplateRef<{ $implicit: BonusScoreRow }>>( 'employeeNameTpl' );
   private readonly chevronTpl = viewChild.required<TemplateRef<{ $implicit: BonusScoreRow }>>( 'chevronTpl' );
@@ -61,33 +64,37 @@ export class BonusScoresPageComponent implements OnInit {
       return [
         { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
         { header: 'Position', cell: ( row ) => row.seniorityLevel, colWidth: 'w-44' },
-        { header: 'Bonus Score', cell: ( row ) => `${row.score.toFixed( 2 )}%`, colWidth: 'w-36' },
+        { header: 'Max Bonus per Position', cell: ( row ) => row.maxBonusPerPosition.toFixed( 2 ), colWidth: 'w-48' },
+        { header: 'Bonus Scores %', cell: ( row ) => `${row.score.toFixed( 2 )}%`, colWidth: 'w-36' },
         { kind: 'template', header: '', templateRef: chevron, colWidth: 'w-12' },
       ];
     }
     return [
       { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
-      { header: 'Project', cell: ( row ) => row.projectName, colWidth: 'w-48' },
       { header: 'Position', cell: ( row ) => row.seniorityLevel, colWidth: 'w-44' },
       { header: 'Bonus Score', cell: ( row ) => `${row.score.toFixed( 2 )}%`, colWidth: 'w-36' },
       { kind: 'template', header: '', templateRef: chevron, colWidth: 'w-12' },
     ];
   } );
 
-  protected readonly selectedGroup = signal<BonusMonthlyGroup | null>( null );
+  protected readonly selectedEmployee = signal<SelectedEmployee | null>( null );
 
   public ngOnInit(): void {
     const piPeriodId = this.route.snapshot.queryParamMap.get( 'piPeriodId' );
     void this.store.init( piPeriodId );
   }
 
-  protected openModal( row: BonusScoreRow ): void {
-    const group = this.store.monthlyGroupMap().get( row.employee.id ) ?? null;
-    this.selectedGroup.set( group );
+  protected goBack(): void {
+    void this.router.navigate( ['/bonus-calculator'] );
+  }
+
+  protected async openModal( row: BonusScoreRow ): Promise<void> {
+    await this.store.openEmployeeModal( row.employee.id );
+    this.selectedEmployee.set( { fullName: row.employee.fullName, seniorityLevel: row.seniorityLevel } );
   }
 
   protected closeModal(): void {
-    this.selectedGroup.set( null );
+    this.selectedEmployee.set( null );
   }
 
   protected getInitials( fullName: string ): string {

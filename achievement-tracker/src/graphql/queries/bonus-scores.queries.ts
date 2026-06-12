@@ -2,8 +2,8 @@ import { gql } from 'apollo-angular';
 import type {
   GetPiEarnedBonusesResponse,
   GetPiEarnedBonusesVars,
-  GetBonusMonthlyScoresResponse,
-  GetBonusMonthlyScoresVars,
+  GetMonthlyEarnedBonusesResponse,
+  GetMonthlyEarnedBonusesVars,
 } from '@core/types/bonus-scores.types';
 
 export const GET_PI_EARNED_BONUSES = gql<GetPiEarnedBonusesResponse, GetPiEarnedBonusesVars>`
@@ -14,7 +14,10 @@ export const GET_PI_EARNED_BONUSES = gql<GetPiEarnedBonusesResponse, GetPiEarned
         employee {
           id
           fullName
-          email
+          seniorityLevel {
+            name
+            clientBillableAmt
+          }
         }
         score
         amount
@@ -34,42 +37,17 @@ export const GET_PI_EARNED_BONUSES = gql<GetPiEarnedBonusesResponse, GetPiEarned
   }
 `;
 
-export const GET_BONUS_MONTHLY_SCORES = gql<GetBonusMonthlyScoresResponse, GetBonusMonthlyScoresVars>`
-  query BonusMonthlyScores($input: IndividualMonthlyScorePageInput!) {
-    individualMonthlyScores(input: $input) {
+export const GET_MONTHLY_EARNED_BONUSES = gql<GetMonthlyEarnedBonusesResponse, GetMonthlyEarnedBonusesVars>`
+  query MonthlyEarnedBonuses($input: MonthlyEarnedBonusPageInput!) {
+    monthlyEarnedBonuses(input: $input) {
       content {
-        employeeId
-        primary {
-          id
-          employee {
-            id
-            fullName
-            email
-          }
-          project {
-            id
-            name
-          }
-          periodMonth
-          periodYear
-          capacityPercent
-          seniorityLevel
-          score
-          maxBonus
-          weightedAmount
-          numberOfDays
-          computedAt
-        }
-        extras {
-          id
-          project {
-            id
-            name
-          }
-          periodMonth
-          periodYear
-          weightedAmount
-        }
+        id
+        periodMonth
+        periodYear
+        score
+        amount
+        maxBonus
+        seniorityLevel
       }
       meta {
         length
