@@ -98,3 +98,10 @@ export type BonusCalculatorState = {
   selectedMonth: string;
   currentPage: number;
 };
+
+export type BonusScoresState = {
+  piPeriodId: string | null;
+  employeeSearch: string;
+  projectId: string | null;
+  currentPage: number;
+};

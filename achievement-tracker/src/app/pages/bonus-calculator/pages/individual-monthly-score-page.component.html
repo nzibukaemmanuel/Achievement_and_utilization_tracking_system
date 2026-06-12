@@ -6,7 +6,7 @@
       <auts-button
         variant="secondary"
         label="View Bonus Scores"
-        (clicked)="store.selectPiPeriod(store.piPeriodId() ?? '')"
+        (clicked)="viewBonusScores()"
       />
       @if (!isFinance()) {
         <auts-button
