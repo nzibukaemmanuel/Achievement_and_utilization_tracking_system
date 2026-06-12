@@ -18,7 +18,7 @@ export type IndividualMonthlyScoreItem = {
   updatedAt: string | null;
 };
 
-export type IndividualMonthlyScoreLoadParams = {
+type IndividualMonthlyScoreFilters = {
   piPeriodId?: string | null;
   employeeId?: string | null;
   employeeName?: string | null;
@@ -30,24 +30,14 @@ export type IndividualMonthlyScoreLoadParams = {
   maxCapacityPercent?: number | null;
   minScore?: number | null;
   maxScore?: number | null;
+};
+
+export type IndividualMonthlyScoreLoadParams = IndividualMonthlyScoreFilters & {
   page?: number;
 };
 
 export type GetIndividualMonthlyScoresVars = {
-  input: {
-    piPeriodId?: string | null;
-    employeeId?: string | null;
-    employeeName?: string | null;
-    projectId?: string | null;
-    seniorityLevel?: string | null;
-    periodMonth?: number | null;
-    periodYear?: number | null;
-    minCapacityPercent?: number | null;
-    maxCapacityPercent?: number | null;
-    minScore?: number | null;
-    maxScore?: number | null;
-    page: PageInput;
-  };
+  input: IndividualMonthlyScoreFilters & { page: PageInput };
 };
 
 export type GetIndividualMonthlyScoresResponse = {
