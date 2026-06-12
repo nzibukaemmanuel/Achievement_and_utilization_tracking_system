@@ -13,7 +13,12 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
-import { TableColumn, TableGroup, TableRowAction, TableStatusConfig } from '@core/types/table.types';
+import {
+  TableColumn,
+  TableGroup,
+  TableRowAction,
+  TableStatusConfig,
+} from '@core/types/table.types';
 
 export type { TableColumn, TableGroup, TableRowAction, TableStatusConfig };
 

@@ -14,53 +14,53 @@ export const GET_INDIVIDUAL_MONTHLY_SCORES = gql<
         employeeId
         primary {
           id
-        employee {
-          id
-          fullName
-        }
-        project {
-          id
-          name
-        }
-        pta {
-          taScore
-        }
-        periodMonth
-        periodYear
-        capacityPercent
-        seniorityLevel
-        score
-        maxBonus
-        weightedAmount
-        numberOfDays
-        computedAt
-        createdAt
-        updatedAt
+          employee {
+            id
+            fullName
+          }
+          project {
+            id
+            name
+          }
+          pta {
+            taScore
+          }
+          periodMonth
+          periodYear
+          capacityPercent
+          seniorityLevel
+          score
+          maxBonus
+          weightedAmount
+          numberOfDays
+          computedAt
+          createdAt
+          updatedAt
         }
         extras {
-        id
-        employee {
           id
-          fullName
-        }
-        project {
-          id
-          name
-        }
-        pta {
-          taScore
-        }
-        periodMonth
-        periodYear
-        capacityPercent
-        seniorityLevel
-        score
-        maxBonus
-        weightedAmount
-        numberOfDays
-        computedAt
-        createdAt
-        updatedAt
+          employee {
+            id
+            fullName
+          }
+          project {
+            id
+            name
+          }
+          pta {
+            taScore
+          }
+          periodMonth
+          periodYear
+          capacityPercent
+          seniorityLevel
+          score
+          maxBonus
+          weightedAmount
+          numberOfDays
+          computedAt
+          createdAt
+          updatedAt
         }
       }
       meta {

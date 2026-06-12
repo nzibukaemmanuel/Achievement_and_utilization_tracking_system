@@ -6,6 +6,9 @@
       <auts-button
         variant="secondary"
         label="View Bonus Scores"
+        icon="bar-chart-3"
+        iconPosition="left"
+        [iconSize]="12"
         (clicked)="store.selectPiPeriod(store.piPeriodId() ?? '')"
       />
       @if (!isFinance()) {
@@ -52,7 +55,9 @@
       >
         {{ getInitials(item.employee.fullName) }}
       </div>
-      <span class="font-inter text-base font-medium text-brandDarkBlue">{{ item.employee.fullName }}</span>
+      <span class="font-inter text-base font-medium text-brandDarkBlue">{{
+        item.employee.fullName
+      }}</span>
     </div>
   </ng-template>
 
