@@ -9,27 +9,29 @@ import type {
 import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
 import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
 import { SENIORITY_DISPLAY_NAMES } from '@core/data/bonus-configuration.data';
+import { POSITIONS } from '@core/data/configurations.data';
 
-@Injectable({ providedIn: 'root' })
+@Injectable( { providedIn: 'root' } )
 export class SeniorityLevelService {
-  private readonly apollo = inject(Apollo);
+  private readonly apollo = inject( Apollo );
 
   public async getAll(): Promise<BonusConfigEntry[]> {
     const { data } = await firstValueFrom(
-      this.apollo.query({
+      this.apollo.query( {
         query: GET_SENIORITY_LEVELS,
         variables: {
           input: {
+            names: POSITIONS,
             page: { page: 0, pageSize: 100, sortBy: 'name', sortDirection: 'ASC' },
           },
         },
         fetchPolicy: 'network-only',
-      }),
+      } ),
     );
-    return (data?.seniorityLevels.content ?? []).map(this.mapEntry);
+    return ( data?.seniorityLevels.content ?? [] ).map( this.mapEntry );
   }
 
-  public async updateBonusAmounts(change: SeniorityLevelUpdate): Promise<BonusConfigEntry> {
+  public async updateBonusAmounts( change: SeniorityLevelUpdate ): Promise<BonusConfigEntry> {
     const variables: UpdateSeniorityLevelBonusAmountsVars = {
       id: change.id,
       clientBillableAmt: change.clientBillableAmt,
@@ -37,22 +39,22 @@ export class SeniorityLevelService {
       internalApprovedAmt: change.internalApprovedAmt,
     };
     const { data } = await firstValueFrom(
-      this.apollo.mutate({
+      this.apollo.mutate( {
         mutation: UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS,
         variables,
-      }),
+      } ),
     );
-    if (!data?.updateSeniorityLevelBonusAmounts) {
-      throw new Error(`Failed to update seniority level ${change.id}.`);
+    if ( !data?.updateSeniorityLevelBonusAmounts ) {
+      throw new Error( `Failed to update seniority level ${change.id}.` );
     }
-    return this.mapEntry(data.updateSeniorityLevelBonusAmounts);
+    return this.mapEntry( data.updateSeniorityLevelBonusAmounts );
   }
 
-  private readonly mapEntry = (gql: GqlSeniorityLevel): BonusConfigEntry => ({
+  private readonly mapEntry = ( gql: GqlSeniorityLevel ): BonusConfigEntry => ( {
     id: gql.id,
     name: SENIORITY_DISPLAY_NAMES[gql.name] ?? gql.name,
     clientBillableAmt: gql.clientBillableAmt,
     clientNonBillableAmt: gql.clientNonBillableAmt,
     internalApprovedAmt: gql.internalApprovedAmt,
-  });
+  } );
 }
