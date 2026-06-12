@@ -87,7 +87,7 @@ export class BonusScoresPageComponent implements OnInit {
 
   public ngOnInit(): void {
     const piPeriodId = this.route.snapshot.queryParamMap.get('piPeriodId');
-    void this.store.init(piPeriodId);
+    this.store.init(piPeriodId);
   }
 
   protected goBack(): void {

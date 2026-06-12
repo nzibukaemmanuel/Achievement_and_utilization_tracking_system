@@ -70,7 +70,11 @@ export const BonusScoresStore = signalStore(
     const lastCalculated = computed(() => {
       const bonuses = bonusScoresService.bonuses();
       if (!bonuses.length) return null;
-      const max = bonuses.map((b) => b.updatedAt).reduce((a, b) => (a > b ? a : b), '');
+      const max =
+        bonuses
+          .map((b) => b.updatedAt)
+          .sort()
+          .at(-1) ?? '';
       if (!max) return null;
       const d = new Date(max);
       const dd = String(d.getDate()).padStart(2, '0');
@@ -168,7 +172,7 @@ export const BonusScoresStore = signalStore(
   withHooks({
     onInit() {
       const piService = inject(PiService);
-      void piService.load();
+      piService.load();
     },
   }),
 );

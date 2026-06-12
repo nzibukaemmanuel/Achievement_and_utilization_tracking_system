@@ -62,7 +62,7 @@ export class BonusCalculatorPageComponent {
         { header: 'Position', cell: (item) => item.seniorityLevel, colWidth: 'w-44' },
         {
           header: 'Max Bonus ₵',
-          cell: (item) => (item.maxBonus != null ? `${item.maxBonus.toFixed(2)}₵` : '—'),
+          cell: (item) => (item.maxBonus == null ? '—' : `${item.maxBonus.toFixed(2)}₵`),
           colWidth: 'w-36',
         },
         {

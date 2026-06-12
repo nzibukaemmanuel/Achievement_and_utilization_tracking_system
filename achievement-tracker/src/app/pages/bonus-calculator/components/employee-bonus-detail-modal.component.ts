@@ -66,11 +66,11 @@ export class EmployeeBonusDetailModalComponent {
 
     if (focusable.length === 0) return;
     const first = focusable[0];
-    const last = focusable.at(-1)!;
+    const last = focusable.at(-1);
     if (ke.shiftKey) {
       if (document.activeElement === first) {
         ke.preventDefault();
-        last.focus();
+        last?.focus();
       }
     } else if (document.activeElement === last) {
       ke.preventDefault();
