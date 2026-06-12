@@ -424,7 +424,10 @@
                 @if (metric.name.toLowerCase().includes('sonarqube')) {
                   <a
                     routerLink="/resources"
-                    [queryParams]="{ tab: 'sonar-projects', projectFilter: store.selectedProjectId() }"
+                    [queryParams]="{
+                      tab: 'sonar-projects',
+                      projectFilter: store.selectedProjectId(),
+                    }"
                     class="underline"
                     title="Go to Sonar Projects"
                   >

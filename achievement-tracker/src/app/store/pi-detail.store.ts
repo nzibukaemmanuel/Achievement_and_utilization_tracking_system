@@ -17,43 +17,43 @@ function resolveMetricScore(
   metricScores: Array<{ metricName: string; achievedScore: number | null }>,
   metricName: string,
 ): number | string {
-  return metricScores.find( ( ms ) => ms.metricName === metricName )?.achievedScore ?? '';
+  return metricScores.find((ms) => ms.metricName === metricName)?.achievedScore ?? '';
 }
 
-function validatePiObjectiveRow( row: Record<string, string> ): string[] {
+function validatePiObjectiveRow(row: Record<string, string>): string[] {
   const messages: string[] = [];
-  const bv = Number( row['Business Value'] );
-  const as_ = Number( row['Objective Score'] );
+  const bv = Number(row['Business Value']);
+  const as_ = Number(row['Objective Score']);
   const bvRaw = row['Business Value'];
   const asRaw = row['Objective Score'];
 
-  if ( !bvRaw || Number.isNaN( bv ) || bv <= 0 ) {
-    messages.push( 'businessValue: Business value must be greater than zero' );
-  } else if ( bv > 10 ) {
-    messages.push( 'businessValue: Business value must not exceed 10' );
+  if (!bvRaw || Number.isNaN(bv) || bv <= 0) {
+    messages.push('businessValue: Business value must be greater than zero');
+  } else if (bv > 10) {
+    messages.push('businessValue: Business value must not exceed 10');
   }
 
-  if ( asRaw === undefined || asRaw === '' || Number.isNaN( as_ ) || as_ < 0 ) {
-    messages.push( 'achievementScore: Achievement score must be at least 0' );
-  } else if ( as_ > 100 ) {
-    messages.push( 'achievementScore: Achievement score must not exceed 100' );
+  if (asRaw === undefined || asRaw === '' || Number.isNaN(as_) || as_ < 0) {
+    messages.push('achievementScore: Achievement score must be at least 0');
+  } else if (as_ > 100) {
+    messages.push('achievementScore: Achievement score must not exceed 100');
   }
 
   return messages;
 }
 
-function validateMetricScoreRow( row: Record<string, string>, metricNames: string[] ): string[] {
+function validateMetricScoreRow(row: Record<string, string>, metricNames: string[]): string[] {
   const messages: string[] = [];
-  for ( const name of metricNames ) {
+  for (const name of metricNames) {
     const raw = row[name];
-    if ( raw === undefined || raw === '' ) continue;
-    const value = Number( raw );
-    if ( Number.isNaN( value ) ) {
-      messages.push( `${name}: Score must be a number` );
-    } else if ( value < 0 ) {
-      messages.push( `${name}: Score must be at least 0` );
-    } else if ( value > 100 ) {
-      messages.push( `${name}: Score must not exceed 100` );
+    if (raw === undefined || raw === '') continue;
+    const value = Number(raw);
+    if (Number.isNaN(value)) {
+      messages.push(`${name}: Score must be a number`);
+    } else if (value < 0) {
+      messages.push(`${name}: Score must be at least 0`);
+    } else if (value > 100) {
+      messages.push(`${name}: Score must not exceed 100`);
     }
   }
   return messages;
@@ -72,17 +72,17 @@ function buildProjectScoresInputs(
     scores: Array<{ metricId: string; achievedScore: number }>;
   }> = [];
   const inputIndexToPreviewIdx = new Map<number, number>();
-  for ( let i = 0; i < rows.length; i++ ) {
+  for (let i = 0; i < rows.length; i++) {
     const row = rows[i];
-    if ( !row['Project ID'] ) continue;
-    if ( skipIndices.has( i ) ) continue;
-    inputIndexToPreviewIdx.set( inputs.length, i );
-    inputs.push( {
+    if (!row['Project ID']) continue;
+    if (skipIndices.has(i)) continue;
+    inputIndexToPreviewIdx.set(inputs.length, i);
+    inputs.push({
       projectId: row['Project ID'],
       scores: metrics
-        .filter( ( m ) => row[m.name] !== undefined && row[m.name] !== '' )
-        .map( ( m ) => ( { metricId: m.id, achievedScore: Number( row[m.name] ) || 0 } ) ),
-    } );
+        .filter((m) => row[m.name] !== undefined && row[m.name] !== '')
+        .map((m) => ({ metricId: m.id, achievedScore: Number(row[m.name]) || 0 })),
+    });
   }
   return { inputs, inputIndexToPreviewIdx };
 }
@@ -108,47 +108,47 @@ function buildPiObjectiveBatchInputs(
       previewIdx: number;
     }>
   >();
-  for ( let i = 0; i < rows.length; i++ ) {
-    if ( skipIndices.has( i ) ) continue;
+  for (let i = 0; i < rows.length; i++) {
+    if (skipIndices.has(i)) continue;
     const row = rows[i];
     const projectId = row['Project ID'];
-    if ( !projectId ) continue;
-    if ( !grouped.has( projectId ) ) grouped.set( projectId, [] );
-    grouped.get( projectId )!.push( {
+    if (!projectId) continue;
+    if (!grouped.has(projectId)) grouped.set(projectId, []);
+    grouped.get(projectId)!.push({
       objective: row['Objective'] ?? '',
-      businessValue: Number( row['Business Value'] ),
-      achievementScore: Number( row['Objective Score'] ),
+      businessValue: Number(row['Business Value']),
+      achievementScore: Number(row['Objective Score']),
       previewIdx: i,
-    } );
+    });
   }
   const rowIndexToPreviewIdx = new Map<number, number>();
   let flatIdx = 0;
-  const inputs = Array.from( grouped.entries() ).map( ( [projectId, objectives] ) => ( {
+  const inputs = Array.from(grouped.entries()).map(([projectId, objectives]) => ({
     projectId,
     piPeriodId: piId,
-    objectives: objectives.map( ( { previewIdx, ...rest } ) => {
-      rowIndexToPreviewIdx.set( flatIdx++, previewIdx );
+    objectives: objectives.map(({ previewIdx, ...rest }) => {
+      rowIndexToPreviewIdx.set(flatIdx++, previewIdx);
       return rest;
-    } ),
-  } ) );
+    }),
+  }));
   return { inputs, rowIndexToPreviewIdx };
 }
 
 function collectClientErrors(
   rows: Record<string, string>[],
-  validate: ( row: Record<string, string> ) => string[],
+  validate: (row: Record<string, string>) => string[],
 ): Record<number, string[]> {
   const errors: Record<number, string[]> = {};
-  for ( let i = 0; i < rows.length; i++ ) {
-    if ( !rows[i]['Project ID'] ) continue;
-    const messages = validate( rows[i] );
-    if ( messages.length > 0 ) errors[i] = messages;
+  for (let i = 0; i < rows.length; i++) {
+    if (!rows[i]['Project ID']) continue;
+    const messages = validate(rows[i]);
+    if (messages.length > 0) errors[i] = messages;
   }
   return errors;
 }
 
 export const PiDetailStore = signalStore(
-  withState<PiDetailStateExtended>( {
+  withState<PiDetailStateExtended>({
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
@@ -183,34 +183,34 @@ export const PiDetailStore = signalStore(
     uploadRowErrors: null,
     uploadSavedCount: null,
     uploadValidRowCount: null,
-  } ),
-  withComputed( ( store ) => {
-    const piService = inject( PiService );
-    const projectsService = inject( ProjectsService );
+  }),
+  withComputed((store) => {
+    const piService = inject(PiService);
+    const projectsService = inject(ProjectsService);
 
-    const pi = computed( () => store.detailedPi() );
+    const pi = computed(() => store.detailedPi());
 
-    const piPeriod = computed( () => {
+    const piPeriod = computed(() => {
       const p = pi();
-      if ( !p ) return '—';
-      const start = shortMonth( p.startDate );
-      if ( !p.endDate ) return start;
-      return `${start} - ${shortMonth( p.endDate )}`;
-    } );
+      if (!p) return '—';
+      const start = shortMonth(p.startDate);
+      if (!p.endDate) return start;
+      return `${start} - ${shortMonth(p.endDate)}`;
+    });
 
-    const metricsWithWeights = computed( () => {
+    const metricsWithWeights = computed(() => {
       const fw = pi()?.scoringFramework;
-      if ( !fw ) return [] as Array<{ id: string; name: string; weight: number }>;
-      return fw.metricConfigurations.map( ( mc ) => ( {
+      if (!fw) return [] as Array<{ id: string; name: string; weight: number }>;
+      return fw.metricConfigurations.map((mc) => ({
         id: mc.metric.id,
         name: mc.metric.name,
         weight: mc.weight * 100,
-      } ) );
-    } );
+      }));
+    });
 
-    const totalWeight = computed( () => metricsWithWeights().reduce( ( sum, m ) => sum + m.weight, 0 ) );
+    const totalWeight = computed(() => metricsWithWeights().reduce((sum, m) => sum + m.weight, 0));
 
-    const allMetricColumnNames = computed( () => [...store.metricColumns(), 'Target Achievement'] );
+    const allMetricColumnNames = computed(() => [...store.metricColumns(), 'Target Achievement']);
 
     const isAllMetricColumnsSelected = computed(
       () =>
@@ -218,100 +218,100 @@ export const PiDetailStore = signalStore(
         store.draftMetricColumns().length === allMetricColumnNames().length,
     );
 
-    const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>( () => {
+    const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
       const visible = store.visibleMetricColumns();
       const allColumns = allMetricColumnNames();
       const metricNames =
-        visible.length > 0 ? allColumns.filter( ( m ) => visible.includes( m ) ) : allColumns;
+        visible.length > 0 ? allColumns.filter((m) => visible.includes(m)) : allColumns;
       return [
-        { header: 'Projects', cell: ( row: ProjectScore ) => row.projectName, colWidth: 'w-36' },
-        ...metricNames.map( ( m ) => ( {
+        { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
+        ...metricNames.map((m) => ({
           header: m,
-          splitHeader: m.includes( ' ' ),
-          cell: ( row: ProjectScore ) => {
+          splitHeader: m.includes(' '),
+          cell: (row: ProjectScore) => {
             const val = row.scores?.[m];
-            return val === null || val === undefined ? '-' : String( val );
+            return val === null || val === undefined ? '-' : String(val);
           },
           colWidth: 'w-36',
-        } ) ),
+        })),
       ];
-    } );
+    });
 
     return {
       pi,
       piPeriod,
-      loading: computed( () => piService.loading() || projectsService.loading() ),
+      loading: computed(() => piService.loading() || projectsService.loading()),
       metricsWithWeights,
       totalWeight,
       allMetricColumnNames,
       isAllMetricColumnsSelected,
-      selectedMetricCount: computed( () => store.draftMetricColumns().length ),
-      selectedProjectCount: computed( () => store.selectedProjectIds().length ),
-      addProjectTriggerLabel: computed( () => {
+      selectedMetricCount: computed(() => store.draftMetricColumns().length),
+      selectedProjectCount: computed(() => store.selectedProjectIds().length),
+      addProjectTriggerLabel: computed(() => {
         const count = store.selectedProjectIds().length;
-        if ( count === 0 ) return 'Select projects';
+        if (count === 0) return 'Select projects';
         return `${count} project${count > 1 ? 's' : ''} selected`;
-      } ),
-      selectedProjects: computed( () =>
-        store.allAvailableProjects().filter( ( p ) => store.selectedProjectIds().includes( p.id ) ),
+      }),
+      selectedProjects: computed(() =>
+        store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
       ),
       projectScoreColumns,
     };
-  } ),
-  withMethods( ( store ) => {
-    const piService = inject( PiService );
-    const projectsService = inject( ProjectsService );
-    const toast = inject( ToastService );
-    const router = inject( Router );
-    const excelService = inject( ExcelService );
-    const uploadPreviewState = inject( UploadPreviewStateService );
+  }),
+  withMethods((store) => {
+    const piService = inject(PiService);
+    const projectsService = inject(ProjectsService);
+    const toast = inject(ToastService);
+    const router = inject(Router);
+    const excelService = inject(ExcelService);
+    const uploadPreviewState = inject(UploadPreviewStateService);
 
-    const parseScore = ( raw: string ): number => {
-      const value = Number( raw.replace( '%', '' ).trim() );
-      return Number.isNaN( value ) ? 0 : Math.min( 100, Math.max( 0, value ) );
+    const parseScore = (raw: string): number => {
+      const value = Number(raw.replace('%', '').trim());
+      return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
     };
 
     const resetProjectScoresForm = (): void => {
-      patchState( store, { metricScoresMap: {}, piObjectivesScore: null } );
+      patchState(store, { metricScoresMap: {}, piObjectivesScore: null });
     };
 
-    const preFillScores = ( projectId: string ): void => {
-      const scoreRow = store.projectScores().find( ( ps ) => ps.id === projectId );
+    const preFillScores = (projectId: string): void => {
+      const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
       const metrics = store.metricsWithWeights();
-      if ( scoreRow ) {
+      if (scoreRow) {
         const newScores: Record<string, number> = {};
-        metrics.forEach( ( m ) => {
+        metrics.forEach((m) => {
           newScores[m.id] = scoreRow.scores[m.name] ?? 0;
-        } );
-        patchState( store, {
+        });
+        patchState(store, {
           metricScoresMap: newScores,
           piObjectivesScore: scoreRow.scores['PI Objectives'] ?? null,
-        } );
+        });
       } else {
         resetProjectScoresForm();
       }
     };
 
-    const loadData = async ( id: string ): Promise<void> => {
+    const loadData = async (id: string): Promise<void> => {
       try {
-        const detailedPi = await piService.getById( id );
-        patchState( store, { detailedPi } );
+        const detailedPi = await piService.getById(id);
+        patchState(store, { detailedPi });
 
-        const [, allProjectsData, scoresData] = await Promise.all( [
-          projectsService.loadByPiPeriod( id ),
+        const [, allProjectsData, scoresData] = await Promise.all([
+          projectsService.loadByPiPeriod(id),
           projectsService.getAllProjects(),
-          piService.getProjectScores( id ),
-        ] );
+          piService.getProjectScores(id),
+        ]);
 
         const mappedScores: ProjectScore[] = scoresData.projectScores.map(
-          ( res: ProjectScoreResult ) => {
+          (res: ProjectScoreResult) => {
             const scores: Record<string, number | null> = {
               'Target Achievement': res.targetAchievement,
             };
-            scoresData.metricColumns.forEach( ( col, index ) => {
+            scoresData.metricColumns.forEach((col, index) => {
               const metricScore = res.metricScores[index];
               scores[col] = metricScore ? metricScore.achievedScore : 0;
-            } );
+            });
             return {
               id: res.project.id,
               projectName: res.project.name,
@@ -323,26 +323,26 @@ export const PiDetailStore = signalStore(
         const allColumnNames = [...scoresData.metricColumns, 'Target Achievement'];
         const currentVisible = store.visibleMetricColumns();
 
-        patchState( store, {
+        patchState(store, {
           metricColumns: scoresData.metricColumns,
           projectScores: mappedScores,
-          projects: projectsService.projects().map( ( p ) => ( {
+          projects: projectsService.projects().map((p) => ({
             id: p.id,
             name: p.name,
             type: p.type,
             bonusEligible: p.bonusEligibility ?? 'Unspecified',
-          } ) ),
-          allAvailableProjects: allProjectsData.map( ( p ) => ( {
+          })),
+          allAvailableProjects: allProjectsData.map((p) => ({
             id: p.id,
             name: p.name,
             type: p.type,
             bonusEligible: p.bonusEligibility ?? 'Unspecified',
-          } ) ),
+          })),
           visibleMetricColumns: currentVisible.length === 0 ? allColumnNames : currentVisible,
           draftMetricColumns: currentVisible.length === 0 ? allColumnNames : [...currentVisible],
-        } );
+        });
       } catch {
-        toast.error( 'Failed to load PI details.' );
+        toast.error('Failed to load PI details.');
       }
     };
 
@@ -353,16 +353,16 @@ export const PiDetailStore = signalStore(
       force: boolean | undefined,
       skipIndices = new Set<number>(),
     ): Promise<void> => {
-      const { inputs, rowIndexToPreviewIdx } = buildPiObjectiveBatchInputs( rows, piId, skipIndices );
+      const { inputs, rowIndexToPreviewIdx } = buildPiObjectiveBatchInputs(rows, piId, skipIndices);
       const { saved, rowErrors } = await piService.submitBatchProjectPiObjectiveScores(
         inputs,
         fileUploadMetadata,
         force,
       );
-      if ( rowErrors.length === 0 ) {
-        toast.success( 'PI objective scores submitted successfully.' );
-        await loadData( piId );
-        patchState( store, {
+      if (rowErrors.length === 0) {
+        toast.success('PI objective scores submitted successfully.');
+        await loadData(piId);
+        patchState(store, {
           uploadScoresType: null,
           uploadFileName: null,
           uploadPreviewColumns: [],
@@ -373,29 +373,29 @@ export const PiDetailStore = signalStore(
           uploadRowErrors: null,
           uploadSavedCount: null,
           uploadValidRowCount: null,
-        } );
+        });
         return;
       }
       const errorsByPreviewIdx: Record<number, string[]> = {};
-      for ( const err of rowErrors ) {
-        const previewIdx = rowIndexToPreviewIdx.get( err.rowIndex );
-        if ( previewIdx !== undefined ) errorsByPreviewIdx[previewIdx] = err.messages;
+      for (const err of rowErrors) {
+        const previewIdx = rowIndexToPreviewIdx.get(err.rowIndex);
+        if (previewIdx !== undefined) errorsByPreviewIdx[previewIdx] = err.messages;
       }
-      if ( saved.length > 0 ) {
-        toast.success( `${saved.length} row(s) saved successfully.` );
-        await loadData( piId );
+      if (saved.length > 0) {
+        toast.success(`${saved.length} row(s) saved successfully.`);
+        await loadData(piId);
       }
-      patchState( store, {
+      patchState(store, {
         uploadSubmitting: false,
         duplicateFileUploadError: null,
         uploadRowErrors: errorsByPreviewIdx,
         uploadSavedCount: saved.length,
         uploadValidRowCount: null,
-      } );
+      });
     };
 
     const resetUploadState = (): void => {
-      patchState( store, {
+      patchState(store, {
         uploadScoresType: null,
         uploadFileName: null,
         uploadPreviewColumns: [],
@@ -406,12 +406,12 @@ export const PiDetailStore = signalStore(
         uploadRowErrors: null,
         uploadSavedCount: null,
         uploadValidRowCount: null,
-      } );
+      });
     };
 
-    const handleSubmitError = ( error: unknown ): void => {
+    const handleSubmitError = (error: unknown): void => {
       if (
-        CombinedGraphQLErrors.is( error ) &&
+        CombinedGraphQLErrors.is(error) &&
         error.errors[0]?.extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD'
       ) {
         const ext = error.errors[0].extensions as {
@@ -419,17 +419,17 @@ export const PiDetailStore = signalStore(
           uploadedBy: string;
           recordCount: number;
         };
-        patchState( store, {
+        patchState(store, {
           uploadSubmitting: false,
           duplicateFileUploadError: {
             uploadedAt: ext['uploadedAt'],
             uploadedBy: ext['uploadedBy'],
             recordCount: ext['recordCount'],
           },
-        } );
+        });
       } else {
-        toast.error( 'Failed to submit scores. Please check the data and try again.' );
-        patchState( store, { uploadSubmitting: false } );
+        toast.error('Failed to submit scores. Please check the data and try again.');
+        patchState(store, { uploadSubmitting: false });
       }
     };
 
@@ -441,21 +441,21 @@ export const PiDetailStore = signalStore(
       existingErrors: Record<number, string[]> = {},
     ): Promise<void> => {
       const errorsByPreviewIdx: Record<number, string[]> = { ...existingErrors };
-      for ( const err of rowErrors ) {
-        const previewIdx = indexMap.get( err.rowIndex );
-        if ( previewIdx !== undefined ) errorsByPreviewIdx[previewIdx] = err.messages;
+      for (const err of rowErrors) {
+        const previewIdx = indexMap.get(err.rowIndex);
+        if (previewIdx !== undefined) errorsByPreviewIdx[previewIdx] = err.messages;
       }
-      if ( saved.length > 0 ) {
-        toast.success( `${saved.length} row(s) saved successfully.` );
-        await loadData( piId );
+      if (saved.length > 0) {
+        toast.success(`${saved.length} row(s) saved successfully.`);
+        await loadData(piId);
       }
-      patchState( store, {
+      patchState(store, {
         uploadSubmitting: false,
         duplicateFileUploadError: null,
         uploadRowErrors: errorsByPreviewIdx,
         uploadSavedCount: saved.length,
         uploadValidRowCount: null,
-      } );
+      });
     };
 
     const submitProjectScoresBatch = async (
@@ -478,127 +478,127 @@ export const PiDetailStore = signalStore(
         fileUploadMetadata,
         force || undefined,
       );
-      if ( rowErrors.length === 0 ) {
-        toast.success( 'Project scores submitted successfully.' );
-        await loadData( piId );
+      if (rowErrors.length === 0) {
+        toast.success('Project scores submitted successfully.');
+        await loadData(piId);
         resetUploadState();
         return;
       }
-      await applyApiRowErrors( piId, rowErrors, inputIndexToPreviewIdx, saved, existingErrors );
+      await applyApiRowErrors(piId, rowErrors, inputIndexToPreviewIdx, saved, existingErrors);
     };
 
-    const assignProjectsToPI = async ( piId: string, projectIds: string[] ): Promise<void> => {
-      await piService.assignProjects( piId, projectIds );
-      toast.success( 'Projects assigned to PI successfully.' );
-      await loadData( piId );
+    const assignProjectsToPI = async (piId: string, projectIds: string[]): Promise<void> => {
+      await piService.assignProjects(piId, projectIds);
+      toast.success('Projects assigned to PI successfully.');
+      await loadData(piId);
     };
 
     return {
-      async load( id: string ): Promise<void> {
-        patchState( store, { piId: id } );
-        await loadData( id );
+      async load(id: string): Promise<void> {
+        patchState(store, { piId: id });
+        await loadData(id);
       },
 
-      setTab( tab: PiDetailTab ): void {
-        patchState( store, { activeTab: tab } );
+      setTab(tab: PiDetailTab): void {
+        patchState(store, { activeTab: tab });
       },
 
-      updateProjectBonusEligible( id: string, bonusEligible: string ): void {
-        patchState( store, ( state ) => ( {
-          projects: state.projects.map( ( p ) => ( p.id === id ? { ...p, bonusEligible } : p ) ),
-        } ) );
+      updateProjectBonusEligible(id: string, bonusEligible: string): void {
+        patchState(store, (state) => ({
+          projects: state.projects.map((p) => (p.id === id ? { ...p, bonusEligible } : p)),
+        }));
       },
 
-      selectBonusOption( projectId: string, option: string ): void {
-        patchState( store, ( s ) => ( {
-          projects: s.projects.map( ( p ) =>
+      selectBonusOption(projectId: string, option: string): void {
+        patchState(store, (s) => ({
+          projects: s.projects.map((p) =>
             p.id === projectId ? { ...p, bonusEligible: option } : p,
           ),
           openBonusDropdownId: null,
-        } ) );
+        }));
       },
 
-      openDeleteConfirm( id: string ): void {
-        patchState( store, { pendingDeleteProjectId: id } );
+      openDeleteConfirm(id: string): void {
+        patchState(store, { pendingDeleteProjectId: id });
       },
 
       cancelDelete(): void {
-        patchState( store, { pendingDeleteProjectId: null } );
+        patchState(store, { pendingDeleteProjectId: null });
       },
 
       async removeProject(): Promise<void> {
         const piId = store.piId();
         const projectId = store.pendingDeleteProjectId();
-        if ( !piId || !projectId ) return;
+        if (!piId || !projectId) return;
         try {
-          await piService.unassignProjects( piId, [projectId] );
-          patchState( store, ( state ) => ( {
-            projects: state.projects.filter( ( p ) => p.id !== projectId ),
-            projectScores: state.projectScores.filter( ( ps ) => ps.id !== projectId ),
+          await piService.unassignProjects(piId, [projectId]);
+          patchState(store, (state) => ({
+            projects: state.projects.filter((p) => p.id !== projectId),
+            projectScores: state.projectScores.filter((ps) => ps.id !== projectId),
             pendingDeleteProjectId: null,
-          } ) );
-          toast.success( 'Project removed from PI successfully.' );
+          }));
+          toast.success('Project removed from PI successfully.');
         } catch {
-          patchState( store, { pendingDeleteProjectId: null } );
-          toast.error( 'Failed to remove project from PI.' );
+          patchState(store, { pendingDeleteProjectId: null });
+          toast.error('Failed to remove project from PI.');
         }
       },
 
-      async assignProjects( projectIds: string[] ): Promise<void> {
+      async assignProjects(projectIds: string[]): Promise<void> {
         const piId = store.piId();
-        if ( !piId ) return;
+        if (!piId) return;
         try {
-          await assignProjectsToPI( piId, projectIds );
+          await assignProjectsToPI(piId, projectIds);
         } catch {
-          toast.error( 'Failed to assign projects to PI.' );
+          toast.error('Failed to assign projects to PI.');
         }
       },
 
-      async finalizeProject( projectId: string ): Promise<void> {
+      async finalizeProject(projectId: string): Promise<void> {
         const piId = store.piId();
-        if ( !piId ) return;
+        if (!piId) return;
         try {
-          await piService.computeTargetAchievement( projectId, piId );
-          toast.success( 'Project scores finalized successfully.' );
-          await loadData( piId );
+          await piService.computeTargetAchievement(projectId, piId);
+          toast.success('Project scores finalized successfully.');
+          await loadData(piId);
         } catch {
-          toast.error( 'Failed to finalize project scores.' );
+          toast.error('Failed to finalize project scores.');
         }
       },
 
       async finalizeAll(): Promise<void> {
         const piId = store.piId();
-        if ( !piId ) return;
+        if (!piId) return;
         try {
-          await piService.computePiTargetAchievement( piId );
-          toast.success( 'All project scores finalized successfully.' );
-          await loadData( piId );
+          await piService.computePiTargetAchievement(piId);
+          toast.success('All project scores finalized successfully.');
+          await loadData(piId);
         } catch {
-          toast.error( 'Failed to finalize all project scores.' );
+          toast.error('Failed to finalize all project scores.');
         }
       },
 
       async exportTargetAchievement(): Promise<void> {
         const piId = store.piId();
-        if ( !piId || store.pi()?.status !== 'FINALIZED' ) return;
-        patchState( store, { isExporting: true } );
+        if (!piId || store.pi()?.status !== 'FINALIZED') return;
+        patchState(store, { isExporting: true });
         try {
-          const data = await piService.getPiTargetAchievementExportData( piId );
-          const metricNames = data.metrics.map( ( m ) => m.name );
+          const data = await piService.getPiTargetAchievementExportData(piId);
+          const metricNames = data.metrics.map((m) => m.name);
           const metadataRows = [
             ['PI Period', data.piPeriod.code],
             ['Scoring Framework', data.scoringFramework.name],
-            ['Generated At', formatDateShort( data.generatedAt )],
+            ['Generated At', formatDateShort(data.generatedAt)],
             ['Generated By', data.generatedBy],
           ];
           const dataHeaders = ['Project', ...metricNames, 'Target Achievement', 'Calculation Date'];
-          const dataRows = data.projectAchievements.map( ( pa ) => [
+          const dataRows = data.projectAchievements.map((pa) => [
             pa.project.name,
-            ...metricNames.map( ( name ) => resolveMetricScore( pa.metricScores, name ) ),
+            ...metricNames.map((name) => resolveMetricScore(pa.metricScores, name)),
             pa.targetAchievementScore ?? '',
-            formatDateShort( pa.calculationDate ),
-          ] );
-          const date = formatDateLong( data.generatedAt ).replaceAll( ' ', '-' );
+            formatDateShort(pa.calculationDate),
+          ]);
+          const date = formatDateLong(data.generatedAt).replaceAll(' ', '-');
           excelService.downloadExport(
             `pi-achievement-${data.piPeriod.code}-${date}.xlsx`,
             metadataRows,
@@ -606,184 +606,184 @@ export const PiDetailStore = signalStore(
             dataRows,
           );
         } catch {
-          toast.error( 'Failed to export PI target achievement data.' );
+          toast.error('Failed to export PI target achievement data.');
         } finally {
-          patchState( store, { isExporting: false } );
+          patchState(store, { isExporting: false });
         }
       },
 
-      setVisibleColumns( columns: string[] ): void {
-        patchState( store, { visibleMetricColumns: columns } );
+      setVisibleColumns(columns: string[]): void {
+        patchState(store, { visibleMetricColumns: columns });
       },
 
       // --- UI state methods ---
 
       openUploadModal(): void {
-        patchState( store, { showUploadModal: true } );
+        patchState(store, { showUploadModal: true });
       },
 
       closeUploadModal(): void {
-        patchState( store, { showUploadModal: false } );
+        patchState(store, { showUploadModal: false });
       },
 
-      openAddScoresModal( projectId: string ): void {
-        patchState( store, { selectedProjectId: projectId, showAddScoresModal: true } );
-        preFillScores( projectId );
+      openAddScoresModal(projectId: string): void {
+        patchState(store, { selectedProjectId: projectId, showAddScoresModal: true });
+        preFillScores(projectId);
       },
 
       closeAddScoresModal(): void {
-        patchState( store, { showAddScoresModal: false, selectedProjectId: null } );
+        patchState(store, { showAddScoresModal: false, selectedProjectId: null });
         resetProjectScoresForm();
       },
 
       openAddProjectModal(): void {
-        patchState( store, { showAddProjectModal: true } );
+        patchState(store, { showAddProjectModal: true });
       },
 
       closeAddProjectModal(): void {
-        patchState( store, {
+        patchState(store, {
           showAddProjectModal: false,
           selectedProjectIds: [],
           addProjectDropdownOpen: false,
-        } );
+        });
       },
 
       toggleManageColumns(): void {
-        patchState( store, ( s ) => ( { showManageColumns: !s.showManageColumns } ) );
+        patchState(store, (s) => ({ showManageColumns: !s.showManageColumns }));
       },
 
-      setProjectOpenMenuId( id: string | null ): void {
-        patchState( store, { projectOpenMenuId: id } );
+      setProjectOpenMenuId(id: string | null): void {
+        patchState(store, { projectOpenMenuId: id });
       },
 
-      openBonusDropdown( projectId: string, pos: { top: number; left: number } ): void {
-        patchState( store, ( s ) => ( {
+      openBonusDropdown(projectId: string, pos: { top: number; left: number }): void {
+        patchState(store, (s) => ({
           bonusDropdownPos: pos,
           openBonusDropdownId: s.openBonusDropdownId === projectId ? null : projectId,
-        } ) );
+        }));
       },
 
       closeAllDropdowns(): void {
-        patchState( store, {
+        patchState(store, {
           openBonusDropdownId: null,
           projectOpenMenuId: null,
           showManageColumns: false,
           addProjectDropdownOpen: false,
           uploadDropdownOpen: false,
-        } );
+        });
       },
 
-      toggleProjectSelection( id: string ): void {
-        patchState( store, ( s ) => ( {
-          selectedProjectIds: s.selectedProjectIds.includes( id )
-            ? s.selectedProjectIds.filter( ( pid ) => pid !== id )
+      toggleProjectSelection(id: string): void {
+        patchState(store, (s) => ({
+          selectedProjectIds: s.selectedProjectIds.includes(id)
+            ? s.selectedProjectIds.filter((pid) => pid !== id)
             : [...s.selectedProjectIds, id],
-        } ) );
+        }));
       },
 
-      removeSelectedProject( id: string ): void {
-        patchState( store, ( s ) => ( {
-          selectedProjectIds: s.selectedProjectIds.filter( ( pid ) => pid !== id ),
-        } ) );
+      removeSelectedProject(id: string): void {
+        patchState(store, (s) => ({
+          selectedProjectIds: s.selectedProjectIds.filter((pid) => pid !== id),
+        }));
       },
 
       async confirmAddProjects(): Promise<void> {
         const ids = store.selectedProjectIds();
         const piId = store.piId();
-        if ( ids.length > 0 && piId ) {
+        if (ids.length > 0 && piId) {
           try {
-            await assignProjectsToPI( piId, ids );
+            await assignProjectsToPI(piId, ids);
           } catch {
-            toast.error( 'Failed to assign projects to PI.' );
+            toast.error('Failed to assign projects to PI.');
           }
         }
-        patchState( store, { showAddProjectModal: false, selectedProjectIds: [] } );
+        patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
       },
 
       toggleAddProjectDropdown(): void {
-        patchState( store, ( s ) => ( { addProjectDropdownOpen: !s.addProjectDropdownOpen } ) );
+        patchState(store, (s) => ({ addProjectDropdownOpen: !s.addProjectDropdownOpen }));
       },
 
-      onScoreInput( metricId: string, raw: string ): void {
-        const value = parseScore( raw );
-        patchState( store, ( s ) => ( {
+      onScoreInput(metricId: string, raw: string): void {
+        const value = parseScore(raw);
+        patchState(store, (s) => ({
           metricScoresMap: { ...s.metricScoresMap, [metricId]: value },
-        } ) );
+        }));
       },
 
-      parseScore( raw: string ): number {
-        return parseScore( raw );
+      parseScore(raw: string): number {
+        return parseScore(raw);
       },
 
       async confirmAddScores(): Promise<void> {
         const projectId = store.selectedProjectId();
         const piId = store.piId();
 
-        if ( projectId && piId ) {
+        if (projectId && piId) {
           const scoresMap = store.metricScoresMap();
           const scores = store
             .metricsWithWeights()
-            .filter( ( m ) => m.name !== 'PI Objectives' )
-            .map( ( m ) => ( { metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 } ) );
+            .filter((m) => m.name !== 'PI Objectives')
+            .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 }));
 
           try {
-            await piService.submitProjectMetricScores( piId, projectId, scores );
-            await loadData( piId );
-            toast.success( 'Project scores saved successfully.' );
+            await piService.submitProjectMetricScores(piId, projectId, scores);
+            await loadData(piId);
+            toast.success('Project scores saved successfully.');
           } catch {
-            toast.error( 'Failed to save project scores.' );
+            toast.error('Failed to save project scores.');
           }
         }
-        patchState( store, { showAddScoresModal: false, selectedProjectId: null } );
+        patchState(store, { showAddScoresModal: false, selectedProjectId: null });
         resetProjectScoresForm();
       },
 
-      applyColumns( columns: string[] ): void {
-        patchState( store, {
+      applyColumns(columns: string[]): void {
+        patchState(store, {
           visibleMetricColumns: columns,
           draftMetricColumns: [...columns],
           showManageColumns: false,
-        } );
+        });
       },
 
       toggleAllMetrics(): void {
         const all = [...store.metricColumns(), 'Target Achievement'];
         const isAll =
           store.draftMetricColumns().length > 0 && store.draftMetricColumns().length === all.length;
-        patchState( store, { draftMetricColumns: isAll ? [] : all } );
+        patchState(store, { draftMetricColumns: isAll ? [] : all });
       },
 
-      toggleMetricColumn( column: string ): void {
-        patchState( store, ( s ) => ( {
-          draftMetricColumns: s.draftMetricColumns.includes( column )
-            ? s.draftMetricColumns.filter( ( c ) => c !== column )
+      toggleMetricColumn(column: string): void {
+        patchState(store, (s) => ({
+          draftMetricColumns: s.draftMetricColumns.includes(column)
+            ? s.draftMetricColumns.filter((c) => c !== column)
             : [...s.draftMetricColumns, column],
-        } ) );
+        }));
       },
 
       clearMetricColumns(): void {
-        patchState( store, { draftMetricColumns: [] } );
+        patchState(store, { draftMetricColumns: [] });
       },
 
-      navigateToObjectiveScores( projectId: string ): void {
+      navigateToObjectiveScores(projectId: string): void {
         const piId = store.piId();
-        void router.navigate( ['/pi', piId, 'objective-scores'], { queryParams: { projectId } } );
+        void router.navigate(['/pi', piId, 'objective-scores'], { queryParams: { projectId } });
       },
 
       toggleUploadDropdown(): void {
-        patchState( store, ( s ) => ( { uploadDropdownOpen: !s.uploadDropdownOpen } ) );
+        patchState(store, (s) => ({ uploadDropdownOpen: !s.uploadDropdownOpen }));
       },
 
       closeUploadDropdown(): void {
-        patchState( store, { uploadDropdownOpen: false } );
+        patchState(store, { uploadDropdownOpen: false });
       },
 
       downloadProjectScoresTemplate(): void {
-        const metrics = store.metricsWithWeights().filter( ( m ) => m.name !== 'PI Objectives' );
-        const headers = ['Project ID', 'Project Name', ...metrics.map( ( m ) => m.name )];
-        const rows = store.projects().map( ( p ) => [p.id, p.name, ...metrics.map( () => '' )] );
-        excelService.downloadTemplate( 'project-scores-template.xlsx', headers, rows );
-        patchState( store, { uploadDropdownOpen: false } );
+        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+        const headers = ['Project ID', 'Project Name', ...metrics.map((m) => m.name)];
+        const rows = store.projects().map((p) => [p.id, p.name, ...metrics.map(() => '')]);
+        excelService.downloadTemplate('project-scores-template.xlsx', headers, rows);
+        patchState(store, { uploadDropdownOpen: false });
       },
 
       downloadPiObjectivesTemplate(): void {
@@ -794,13 +794,13 @@ export const PiDetailStore = signalStore(
           'Business Value',
           'Objective Score',
         ];
-        const rows = store.projects().map( ( p ) => [p.id, p.name, '', '', ''] );
-        excelService.downloadTemplate( 'pi-objectives-template.xlsx', headers, rows );
-        patchState( store, { uploadDropdownOpen: false } );
+        const rows = store.projects().map((p) => [p.id, p.name, '', '', '']);
+        excelService.downloadTemplate('pi-objectives-template.xlsx', headers, rows);
+        patchState(store, { uploadDropdownOpen: false });
       },
 
-      openUploadScores( type: UploadScoresType ): void {
-        patchState( store, {
+      openUploadScores(type: UploadScoresType): void {
+        patchState(store, {
           uploadScoresType: type,
           uploadFileName: null,
           uploadPreviewColumns: [],
@@ -811,11 +811,11 @@ export const PiDetailStore = signalStore(
           uploadRowErrors: null,
           uploadSavedCount: null,
           uploadValidRowCount: null,
-        } );
+        });
       },
 
       closeUploadScores(): void {
-        patchState( store, {
+        patchState(store, {
           uploadScoresType: null,
           uploadFileName: null,
           uploadPreviewColumns: [],
@@ -826,31 +826,31 @@ export const PiDetailStore = signalStore(
           uploadRowErrors: null,
           uploadSavedCount: null,
           uploadValidRowCount: null,
-        } );
+        });
       },
 
       clearUploadPreview(): void {
-        patchState( store, {
+        patchState(store, {
           uploadPreviewRows: [],
           uploadParseError: null,
           uploadRowErrors: null,
           uploadSavedCount: null,
           uploadValidRowCount: null,
-        } );
+        });
       },
 
-      async handleUploadFile( file: File ): Promise<void> {
+      async handleUploadFile(file: File): Promise<void> {
         try {
-          const rows = await excelService.parseFile( file );
-          if ( rows.length === 0 ) {
-            patchState( store, { uploadParseError: 'The file is empty or has no data rows.' } );
+          const rows = await excelService.parseFile(file);
+          if (rows.length === 0) {
+            patchState(store, { uploadParseError: 'The file is empty or has no data rows.' });
             return;
           }
-          const columns = Object.keys( rows[0] );
+          const columns = Object.keys(rows[0]);
           const piId = store.piId() ?? '';
           const type = store.uploadScoresType()!;
-          const metrics = store.metricsWithWeights().filter( ( m ) => m.name !== 'PI Objectives' );
-          uploadPreviewState.set( {
+          const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+          uploadPreviewState.set({
             piId,
             piCode: store.pi()?.code ?? '',
             type,
@@ -858,82 +858,82 @@ export const PiDetailStore = signalStore(
             rows,
             fileName: file.name,
             metrics,
-          } );
-          void router.navigate( ['/pi', piId, 'upload-preview'] );
+          });
+          void router.navigate(['/pi', piId, 'upload-preview']);
         } catch {
-          patchState( store, {
+          patchState(store, {
             uploadParseError: 'Failed to parse file. Please use the provided template.',
-          } );
+          });
         }
       },
 
-      async submitUploadedScores( force = false ): Promise<void> {
+      async submitUploadedScores(force = false): Promise<void> {
         const piId = store.piId();
         const type = store.uploadScoresType();
         const rows = store.uploadPreviewRows();
         const fileName = store.uploadFileName();
-        if ( !piId || !type || rows.length === 0 ) return;
+        if (!piId || !type || rows.length === 0) return;
 
-        patchState( store, { uploadSubmitting: true } );
+        patchState(store, { uploadSubmitting: true });
         const fileUploadMetadata = fileName ? { fileName } : undefined;
 
         try {
-          if ( type === 'project-scores' ) {
-            const metrics = store.metricsWithWeights().filter( ( m ) => m.name !== 'PI Objectives' );
-            const clientErrors = collectClientErrors( rows, ( row ) =>
+          if (type === 'project-scores') {
+            const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+            const clientErrors = collectClientErrors(rows, (row) =>
               validateMetricScoreRow(
                 row,
-                metrics.map( ( m ) => m.name ),
+                metrics.map((m) => m.name),
               ),
             );
-            if ( Object.keys( clientErrors ).length > 0 ) {
+            if (Object.keys(clientErrors).length > 0) {
               const validRowCount = rows.filter(
-                ( row, i ) => row['Project ID'] && !clientErrors[i],
+                (row, i) => row['Project ID'] && !clientErrors[i],
               ).length;
-              patchState( store, {
+              patchState(store, {
                 uploadSubmitting: false,
                 uploadRowErrors: clientErrors,
                 uploadValidRowCount: validRowCount,
-              } );
+              });
               return;
             }
-            await submitProjectScoresBatch( piId, rows, metrics, fileUploadMetadata, force );
+            await submitProjectScoresBatch(piId, rows, metrics, fileUploadMetadata, force);
           } else {
-            const clientErrors = collectClientErrors( rows, validatePiObjectiveRow );
-            if ( Object.keys( clientErrors ).length > 0 ) {
+            const clientErrors = collectClientErrors(rows, validatePiObjectiveRow);
+            if (Object.keys(clientErrors).length > 0) {
               const validRowCount = rows.filter(
-                ( row, i ) => row['Project ID'] && !clientErrors[i],
+                (row, i) => row['Project ID'] && !clientErrors[i],
               ).length;
-              patchState( store, {
+              patchState(store, {
                 uploadSubmitting: false,
                 uploadRowErrors: clientErrors,
                 uploadValidRowCount: validRowCount,
-              } );
+              });
               return;
             }
-            await submitPiObjectiveBatch( piId, rows, fileUploadMetadata, force || undefined );
+            await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, force || undefined);
           }
-        } catch ( error ) {
-          handleSubmitError( error );
+        } catch (error) {
+          handleSubmitError(error);
         }
       },
 
       async confirmDuplicateUpload(): Promise<void> {
-        patchState( store, { duplicateFileUploadError: null } );
+        patchState(store, { duplicateFileUploadError: null });
         const piId = store.piId();
         const type = store.uploadScoresType();
         const rows = store.uploadPreviewRows();
         const fileName = store.uploadFileName();
-        if ( !piId || !type || rows.length === 0 ) return;
+        if (!piId || !type || rows.length === 0) return;
 
         const existingErrors = store.uploadRowErrors() ?? {};
-        const skipIndices = new Set( Object.keys( existingErrors ).map( Number ) );
-        patchState( store, { uploadSubmitting: true } );
+        const skipIndices = new Set(Object.keys(existingErrors).map(Number));
+        patchState(store, { uploadSubmitting: true });
         const fileUploadMetadata = fileName ? { fileName } : undefined;
 
         try {
-          if ( type === 'project-scores' ) {
-            const metrics = store.metricsWithWeights().filter( ( m ) => m.name !== 'PI Objectives' );
+          if (type === 'project-scores') {
+            const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
             await submitProjectScoresBatch(
               piId,
               rows,
@@ -943,11 +943,11 @@ export const PiDetailStore = signalStore(
               skipIndices,
             );
           } else {
-            await submitPiObjectiveBatch( piId, rows, fileUploadMetadata, true, skipIndices );
+            await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, true, skipIndices);
           }
         } catch {
-          toast.error( 'Failed to submit scores. Please check the data and try again.' );
-          patchState( store, { uploadSubmitting: false } );
+          toast.error('Failed to submit scores. Please check the data and try again.');
+          patchState(store, { uploadSubmitting: false });
         }
       },
 
@@ -957,15 +957,15 @@ export const PiDetailStore = signalStore(
         const rows = store.uploadPreviewRows();
         const fileName = store.uploadFileName();
         const existingErrors = store.uploadRowErrors() ?? {};
-        if ( !piId || rows.length === 0 ) return;
+        if (!piId || rows.length === 0) return;
 
-        const skipIndices = new Set( Object.keys( existingErrors ).map( Number ) );
-        patchState( store, { uploadSubmitting: true, uploadValidRowCount: null } );
+        const skipIndices = new Set(Object.keys(existingErrors).map(Number));
+        patchState(store, { uploadSubmitting: true, uploadValidRowCount: null });
         const fileUploadMetadata = fileName ? { fileName } : undefined;
 
         try {
-          if ( type === 'project-scores' ) {
-            const metrics = store.metricsWithWeights().filter( ( m ) => m.name !== 'PI Objectives' );
+          if (type === 'project-scores') {
+            const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
             await submitProjectScoresBatch(
               piId,
               rows,
@@ -976,20 +976,20 @@ export const PiDetailStore = signalStore(
               existingErrors,
             );
           } else {
-            await submitPiObjectiveBatch( piId, rows, fileUploadMetadata, undefined, skipIndices );
+            await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, undefined, skipIndices);
           }
-        } catch ( error ) {
-          handleSubmitError( error );
+        } catch (error) {
+          handleSubmitError(error);
         }
       },
 
       dismissValidationChoice(): void {
-        patchState( store, { uploadValidRowCount: null } );
+        patchState(store, { uploadValidRowCount: null });
       },
 
       cancelDuplicateUpload(): void {
-        patchState( store, { duplicateFileUploadError: null } );
+        patchState(store, { duplicateFileUploadError: null });
       },
     };
-  } ),
+  }),
 );

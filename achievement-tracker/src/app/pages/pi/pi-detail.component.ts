@@ -86,7 +86,10 @@ export class PiDetailComponent implements OnInit {
       COMPUTING: 'bg-lightBlue-100 border-lightBlue-300 text-lightBlue-800',
       FINALIZED: 'bg-brandDarkBlue-100 border-brandDarkBlue-300 text-brandDarkBlue-800',
     };
-    return classes[this.store.pi()?.status ?? ''] ?? 'bg-brandGray-100 border-brandGray-300 text-brandGray-800';
+    return (
+      classes[this.store.pi()?.status ?? ''] ??
+      'bg-brandGray-100 border-brandGray-300 text-brandGray-800'
+    );
   });
 
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
