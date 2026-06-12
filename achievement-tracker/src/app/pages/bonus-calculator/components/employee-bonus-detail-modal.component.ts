@@ -10,12 +10,14 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { TableComponent } from '@shared/ui-kit/table/table.component';
+import type { TableColumn } from '@core/types/table.types';
 import type { MonthlyEarnedBonus } from '@core/types/bonus-scores.types';
 import { MONTH_NAMES } from '@core/data/date.data';
 
 @Component({
   selector: 'auts-employee-bonus-detail-modal',
-  imports: [ButtonComponent, IconComponent],
+  imports: [ButtonComponent, IconComponent, TableComponent],
   templateUrl: './employee-bonus-detail-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -49,6 +51,18 @@ export class EmployeeBonusDetailModalComponent {
       (a, b) => a.periodYear * 100 + a.periodMonth - (b.periodYear * 100 + b.periodMonth),
     ),
   );
+
+  protected readonly columns = computed((): readonly TableColumn<MonthlyEarnedBonus>[] => [
+    { header: 'Month', cell: (e) => this.monthName(e.periodMonth), colWidth: 'w-1/3' },
+    this.isFinance()
+      ? { header: 'Max Bonus', cell: (e) => e.maxBonus.toFixed(2), colWidth: 'w-1/3' }
+      : { header: 'Bonus Amount', cell: (e) => e.amount.toFixed(2), colWidth: 'w-1/3' },
+    {
+      header: this.isFinance() ? 'Bonus Scores %' : 'Bonus Score %',
+      cell: (e) => `${e.score.toFixed(2)}%`,
+      colWidth: 'w-1/3',
+    },
+  ]);
 
   protected monthName(month: number): string {
     return MONTH_NAMES[month - 1] ?? '';
