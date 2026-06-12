@@ -1,0 +1,31 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-900/50">
+  <dialog open aria-modal="true" class="relative w-130 rounded-lg bg-brandBase-50 shadow-xl">
+    <!-- Header -->
+    <div class="flex items-start justify-between border-b border-brandDarkBlue-50 px-6 py-4">
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandDarkBlue-50 font-inter text-sm font-medium text-brandDarkBlue"
+        >
+          {{ initials() }}
+        </div>
+        <div class="flex flex-col">
+          <p class="font-inter text-base font-semibold text-brandDarkBlue">{{ employeeName() }}</p>
+          <p class="font-inter text-sm text-brandDarkBlue-400">{{ seniorityLevel() }}</p>
+        </div>
+      </div>
+      <auts-button variant="icon-sm" (clicked)="closed.emit()" aria-label="Close">
+        <auts-icon name="x" [size]="16" />
+      </auts-button>
+    </div>
+
+    <!-- Body -->
+    <div class="px-6 py-5">
+      <p class="mb-4 font-inter text-base font-semibold text-brandDarkBlue">
+        Attained Bonus for {{ piPeriodCode() }}
+      </p>
+
+      <!-- Mini table -->
+      <auts-table [items]="sortedEntries()" [columns]="columns()" />
+    </div>
+  </dialog>
+</div>

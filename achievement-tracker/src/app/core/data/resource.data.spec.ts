@@ -255,6 +255,7 @@ const makeSonarProject = (overrides: Partial<SonarProject> = {}): SonarProject =
   id: 'sp-1',
   name: 'My Project',
   sonarKey: 'key-1',
+  sonarUrl: null,
   visibility: 'Public',
   lastSyncedAt: '2024-01-01',
   linkedProjectId: null,

@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
@@ -57,10 +58,16 @@ export const ResourcesStore = signalStore(
     const sonarProjectsSvc = inject(SonarProjectsService);
     const auditLogSvc = inject(AuditLogService);
     const toast = inject(ToastService);
+    const router = inject(Router);
 
     return {
       async activateTab(tab: ResourcePageTab): Promise<void> {
         patchState(store, { activeTab: tab });
+        void router.navigate([], {
+          queryParams: { tab },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
 
         const isFirstActivation = Object.values(store.tabsLoaded()).every((loaded) => !loaded);
         if (isFirstActivation) {
