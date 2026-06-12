@@ -13,6 +13,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 })
 export class ConfirmDeleteModalComponent {
   public readonly message = input.required<string>();
+  public readonly verb = input<string>('delete');
 
   public readonly confirmed = output<void>();
   public readonly cancelled = output<void>();
