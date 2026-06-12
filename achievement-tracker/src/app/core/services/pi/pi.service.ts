@@ -49,6 +49,8 @@ import type {
   GetPiTargetAchievementExportDataVars,
   BatchMetricScoreImportResult,
   BatchPiObjectiveImportResult,
+  FinalizePiPeriodResponse,
+  FinalizePiPeriodVars,
 } from '@core/types/pi.types';
 import {
   LIST_PI_PERIODS,
@@ -70,6 +72,7 @@ import {
   FINALIZE_ALL_PROJECT_SCORES,
   SUBMIT_BATCH_PROJECT_METRIC_SCORES,
   SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
+  FINALIZE_PI_PERIOD,
 } from '@graphql/mutations/pi.mutations';
 
 @Injectable({ providedIn: 'root' })
@@ -179,6 +182,19 @@ export class PiService {
 
   public async deactivate(id: string): Promise<void> {
     await this.setStatus(id, 'UPCOMING');
+  }
+
+  public async finalize(id: string): Promise<void> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<FinalizePiPeriodResponse, FinalizePiPeriodVars>({
+        mutation: FINALIZE_PI_PERIOD,
+        variables: { id },
+      }),
+    );
+    if (!result.data?.finalizePiPeriod) throw new Error('Failed to finalize PI period.');
+    this._piPeriods.update((list) =>
+      list.map((pi) => (pi.id === id ? result.data!.finalizePiPeriod : pi)),
+    );
   }
 
   public async delete(id: string): Promise<void> {

@@ -31,7 +31,7 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
-import { TABS } from '@core/data/pi.data';
+import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
 import { Metric } from '@core/types/pi.types';
 
 @Component({
@@ -73,6 +73,21 @@ export class PiDetailComponent implements OnInit {
   private readonly canManagePi = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+
+  protected readonly piStatusLabel = computed(() => {
+    const status = this.store.pi()?.status;
+    return status ? (PI_STATUS_LABELS[status] ?? status) : '';
+  });
+
+  protected readonly piStatusBadgeClass = computed(() => {
+    const classes: Record<string, string> = {
+      ACTIVE: 'bg-brandSuccess-100 border-brandSuccess-300 text-brandSuccess-800',
+      UPCOMING: 'bg-brandWarning-100 border-brandWarning-300 text-brandWarning-800',
+      COMPUTING: 'bg-lightBlue-100 border-lightBlue-300 text-lightBlue-800',
+      FINALIZED: 'bg-brandDarkBlue-100 border-brandDarkBlue-300 text-brandDarkBlue-800',
+    };
+    return classes[this.store.pi()?.status ?? ''] ?? 'bg-brandGray-100 border-brandGray-300 text-brandGray-800';
+  });
 
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
     { header: 'Performance Metrics', cell: (m) => m.name, colWidth: 'w-1/2' },
