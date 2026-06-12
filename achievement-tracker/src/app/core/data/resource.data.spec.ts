@@ -462,7 +462,7 @@ describe('SonarProjectsService', () => {
         }),
       );
       await svc.load();
-      expect(svc.lastSyncedDate()).toBe('2025-01-15');
+      expect(svc.lastSyncedDate()).toBe('15 Jan 2025');
     });
 
     it('maps null project to null linked fields', async () => {
