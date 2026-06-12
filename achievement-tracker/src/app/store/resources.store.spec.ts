@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { ResourcesStore } from './resources.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
@@ -77,6 +78,7 @@ describe('ResourcesStore', () => {
 
     TestBed.configureTestingModule({
       providers: [
+        provideRouter([]),
         ResourcesStore,
         { provide: ProjectsService, useValue: mockProjectsSvc },
         { provide: EmployeesService, useValue: mockEmployeesSvc },

@@ -3,6 +3,14 @@ import { ColumnDef, ScoringFramework } from '@core/types/configuration.types';
 import { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { TabItem } from '@core/types/tab-nav.types';
 
+export const POSITIONS: string[] = [
+  'Expert',
+  'Senior Associate',
+  'Principal',
+  'Junior Associate',
+  'Associate',
+];
+
 // ── Configuration tabs ────────────────────────────────────────────────────────
 
 export const CONFIGURATION_TABS: TabItem[] = [
