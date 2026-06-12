@@ -49,8 +49,13 @@ export class ResourcesPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
 
   public ngOnInit(): void {
-    const tabParam = this.route.snapshot.queryParamMap.get('tab') as ResourcePageTab | null;
+    const params = this.route.snapshot.queryParamMap;
+    const tabParam = params.get('tab') as ResourcePageTab | null;
     const initialTab = tabParam && VALID_TABS.has(tabParam) ? tabParam : this.store.activeTab();
+    const projectFilter = params.get('projectFilter');
+    if (projectFilter) {
+      this.sonarSvc.projectFilter.set(projectFilter);
+    }
     void this.store.activateTab(initialTab);
   }
 }

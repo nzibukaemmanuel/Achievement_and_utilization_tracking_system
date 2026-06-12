@@ -8,6 +8,7 @@
         placeholder="Search by project name"
         [value]="svc.searchQuery()"
         (searchChange)="svc.onSearch($event)"
+        (searchSubmit)="svc.onSearchSubmit($event)"
         class="w-96"
       />
 
