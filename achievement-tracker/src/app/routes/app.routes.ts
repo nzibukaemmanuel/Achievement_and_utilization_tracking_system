@@ -91,7 +91,7 @@ export const routes: Routes = [
         canActivate: [roleGuard],
         data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
-          import('@pages/bonus-calculator/pages/bonus-calculator-page.component').then(
+          import('@pages/bonus-calculator/pages/individual-monthly-score-page.component').then(
             (m) => m.BonusCalculatorPageComponent,
           ),
       },

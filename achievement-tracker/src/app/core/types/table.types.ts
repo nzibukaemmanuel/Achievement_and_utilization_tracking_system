@@ -78,3 +78,9 @@ export type TableStatusConfig<T> = {
   /** Per-value class overrides. When provided, takes precedence over activeClasses/inactiveClasses. */
   readonly classesMap?: Record<string, string>;
 };
+
+export type TableGroup<T extends { id: string }> = {
+  readonly groupId: string;
+  readonly primary: T;
+  readonly extras: readonly T[];
+};
