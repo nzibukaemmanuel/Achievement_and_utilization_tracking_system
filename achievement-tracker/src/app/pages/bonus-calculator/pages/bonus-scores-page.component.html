@@ -1,0 +1,136 @@
+<div class="flex flex-col gap-6 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb [items]="store.breadcrumbItems()" />
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
+    @if (isFinance()) {
+      <auts-button
+        label="Back to Monthly Scores"
+        icon="chevron-left"
+        iconPosition="left"
+        [iconSize]="16"
+        variant="secondary"
+        (clicked)="goBack()"
+      />
+    } @else {
+      <auts-button
+        label="Calculate Bonus Scores"
+        icon="calculator"
+        iconPosition="left"
+        [iconSize]="16"
+        [disabled]="!store.piPeriodId() || store.computing()"
+        (clicked)="store.computeScores()"
+      />
+    }
+  </div>
+
+  <!-- Toolbar -->
+  <div class="flex flex-wrap items-center gap-4">
+    <auts-search-bar
+      placeholder="Search by employee name"
+      [value]="store.employeeSearch()"
+      (searchChange)="store.setEmployeeSearch($event)"
+      (searchSubmit)="store.searchEmployees($event)"
+      class="w-80"
+    />
+    <auts-dropdown-filter
+      [options]="store.piPeriodOptions()"
+      placeholder="Filter by PI Period"
+      [selectedValue]="store.piPeriodId() ?? ''"
+      (selectedValueChange)="store.selectPiPeriod($event)"
+    />
+    @if (isFinance()) {
+      <auts-dropdown-filter
+        [options]="store.positionOptions()"
+        placeholder="Filter by position"
+        [selectedValue]="store.selectedPosition()"
+        (selectedValueChange)="store.filterByPosition($event)"
+      />
+    }
+    @if (store.lastCalculated()) {
+      <div class="ml-auto flex items-center gap-1.5 text-sm text-brandDarkBlue-400">
+        <auts-icon name="clock" [size]="16" />
+        <span>Last calculated: {{ store.lastCalculated() }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Employee name cell template -->
+  <ng-template #employeeNameTpl let-row>
+    <div class="flex items-center gap-3">
+      <div
+        class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandDarkBlue-50 font-inter text-sm font-medium text-brandDarkBlue"
+      >
+        {{ getInitials(row.employee.fullName) }}
+      </div>
+      <span class="font-inter text-base font-medium text-brandDarkBlue">{{
+        row.employee.fullName
+      }}</span>
+    </div>
+  </ng-template>
+
+  <!-- Chevron cell template -->
+  <ng-template #chevronTpl>
+    <div class="flex justify-end">
+      <auts-icon name="chevron-right" [size]="16" class="text-brandDarkBlue-300" />
+    </div>
+  </ng-template>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    @if (store.selectedPiPeriod()) {
+      <p class="font-poppins text-lg font-medium text-brandDarkBlue">
+        {{ store.selectedPiPeriod()!.code }}.&nbsp;
+        {{ isFinance() ? 'Earned Bonus' : 'Bonus Scores' }}
+      </p>
+    }
+
+    @if (store.tableRows().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          title="No Scores Found"
+          description="Select a PI period and calculate monthly scores to see bonus scores here."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [items]="store.tableRows()"
+        [columns]="columns()"
+        [clickable]="true"
+        (rowClick)="openModal($event)"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalElements()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    }
+  }
+</div>
+
+<!-- Employee bonus detail modal -->
+@if (selectedEmployee()) {
+  <auts-employee-bonus-detail-modal
+    [entries]="store.monthlyEarnedBonuses()"
+    [employeeName]="selectedEmployee()!.fullName"
+    [seniorityLevel]="selectedEmployee()!.seniorityLevel"
+    [piPeriodCode]="store.selectedPiPeriod()?.code ?? ''"
+    [isFinance]="isFinance()"
+    (closed)="closeModal()"
+  />
+}
