@@ -38,6 +38,7 @@
       placeholder="Filter by PI Period"
       [selectedValue]="store.piPeriodId() ?? ''"
       (selectedValueChange)="store.selectPiPeriod($event)"
+      width="w-full sm:w-44"
     />
     <auts-dropdown-filter
       [options]="store.piMonthOptions()"
