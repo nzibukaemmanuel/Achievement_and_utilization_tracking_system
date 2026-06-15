@@ -106,7 +106,7 @@
 /* ── Smooth theme transition ─────────────────────────────────
    Only animate during an explicit user toggle (ThemeService
    adds .theme-transitioning for 300 ms). Respects
-   prefers-reduced-motion automatically via the @media guard.  */
+   prefers-reduced-motion automatically via the @media guards.  */
 @media (prefers-reduced-motion: no-preference) {
   .theme-transitioning,
   .theme-transitioning * {

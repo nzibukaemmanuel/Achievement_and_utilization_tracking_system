@@ -501,6 +501,11 @@ export const PiDetailStore = signalStore(
 
       setTab(tab: PiDetailTab): void {
         patchState(store, { activeTab: tab });
+        void router.navigate([], {
+          queryParams: { tab },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
       },
 
       updateProjectBonusEligible(id: string, bonusEligible: string): void {
@@ -781,7 +786,10 @@ export const PiDetailStore = signalStore(
       downloadProjectScoresTemplate(): void {
         const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
         const headers = ['Project ID', 'Project Name', ...metrics.map((m) => m.name)];
-        const rows = store.projects().map((p) => [p.id, p.name, ...metrics.map(() => '')]);
+        const internalApprovedProjects = store
+          .projects()
+          .filter((p) => p.bonusEligible === 'Internal Approved');
+        const rows = internalApprovedProjects.map((p) => [p.id, p.name, ...metrics.map(() => '')]);
         excelService.downloadTemplate('project-scores-template.xlsx', headers, rows);
         patchState(store, { uploadDropdownOpen: false });
       },
@@ -794,7 +802,10 @@ export const PiDetailStore = signalStore(
           'Business Value',
           'Objective Score',
         ];
-        const rows = store.projects().map((p) => [p.id, p.name, '', '', '']);
+        const internalApprovedProjects = store
+          .projects()
+          .filter((p) => p.bonusEligible === 'Internal Approved');
+        const rows = internalApprovedProjects.map((p) => [p.id, p.name, '', '', '']);
         excelService.downloadTemplate('pi-objectives-template.xlsx', headers, rows);
         patchState(store, { uploadDropdownOpen: false });
       },
