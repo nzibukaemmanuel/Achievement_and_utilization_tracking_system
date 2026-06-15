@@ -529,7 +529,7 @@
 
 @if (store.pendingDeleteProjectId()) {
   <auts-confirm-delete-modal
-    verb="unassign"
+    action="unassign"
     message="project from the PI?"
     (confirmed)="store.removeProject()"
     (cancelled)="store.cancelDelete()"
