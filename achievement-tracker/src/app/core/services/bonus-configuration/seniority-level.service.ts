@@ -9,6 +9,7 @@ import type {
 import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
 import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
 import { SENIORITY_DISPLAY_NAMES } from '@core/data/bonus-configuration.data';
+import { POSITIONS } from '@core/data/configurations.data';
 
 @Injectable({ providedIn: 'root' })
 export class SeniorityLevelService {
@@ -20,6 +21,7 @@ export class SeniorityLevelService {
         query: GET_SENIORITY_LEVELS,
         variables: {
           input: {
+            names: POSITIONS,
             page: { page: 0, pageSize: 100, sortBy: 'name', sortDirection: 'ASC' },
           },
         },

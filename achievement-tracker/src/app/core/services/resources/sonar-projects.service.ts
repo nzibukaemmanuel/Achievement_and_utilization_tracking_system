@@ -197,6 +197,7 @@ export class SonarProjectsService {
       id: gql.id,
       name: gql.name,
       sonarKey: gql.sonarKey,
+      sonarUrl: gql.sonarUrl,
       visibility: gql.visibility ?? 'Public',
       lastSyncedAt: gql.lastSyncedAt,
       linkedProjectId: gql.project?.id ?? null,
