@@ -129,8 +129,8 @@ export const BonusCalculatorStore = signalStore(
     onInit() {
       const piService = inject(PiService);
       const service = inject(BonusCalculatorService);
-      void piService.load();
-      void service.load();
+      piService.load();
+      service.load();
     },
   }),
 );
