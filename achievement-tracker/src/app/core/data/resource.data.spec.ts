@@ -1,3 +1,4 @@
+import { formatDate } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
@@ -454,15 +455,16 @@ describe('SonarProjectsService', () => {
     });
 
     it('sets lastSyncedDate from the first project', async () => {
+      const lastSyncedAt = '2025-01-15';
       mockApollo.query.mockReturnValue(
         of({
           data: {
-            sonarProjects: { content: [makeGqlProject({ lastSyncedAt: '2025-01-15' })] },
+            sonarProjects: { content: [makeGqlProject({ lastSyncedAt })] },
           },
         }),
       );
       await svc.load();
-      expect(svc.lastSyncedDate()).toBe('15 Jan 2025');
+      expect(svc.lastSyncedDate()).toBe(formatDate(lastSyncedAt, 'd MMM y', 'en-GB'));
     });
 
     it('maps null project to null linked fields', async () => {
