@@ -20,6 +20,7 @@ import {
   TRIGGER_SONAR_PROJECT_SYNC,
 } from '@graphql/mutations/sonar-project.mutations';
 import { GET_SONAR_PROJECTS } from '@graphql/queries/sonar-project.queries';
+import { formatDate } from '@angular/common';
 
 const LARGE_PAGE = { page: 0, pageSize: 100 };
 
@@ -87,7 +88,7 @@ export class SonarProjectsService {
       if (!result.data) return;
       this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
       const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
-      this.lastSyncedDate.set(latest);
+      this.lastSyncedDate.set(latest ? formatDate(latest, 'd MMM y', 'en-GB') : '');
     } catch {
       this.toast.error('Failed to load Sonar projects.');
     } finally {
