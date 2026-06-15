@@ -38,6 +38,11 @@ export class SonarProjectsTabComponent {
       handler: (sp) => void this.svc.unlinkProject(sp.id),
       show: (sp) => !!sp.linkedProjectId,
     },
+    {
+      label: 'View metrics',
+      handler: (sp) => window.open(sp.sonarUrl!, '_blank'),
+      show: (sp) => !!sp.sonarUrl,
+    },
   ];
 
   protected onMenuToggle(id: string): void {

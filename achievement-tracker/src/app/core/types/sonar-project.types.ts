@@ -57,6 +57,7 @@ export type SonarProject = {
   id: string;
   name: string;
   sonarKey: string;
+  sonarUrl: string | null;
   visibility: string;
   lastSyncedAt: string | null;
   linkedProjectId: string | null;

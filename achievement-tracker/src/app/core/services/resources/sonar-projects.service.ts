@@ -20,7 +20,7 @@ import {
   TRIGGER_SONAR_PROJECT_SYNC,
 } from '@graphql/mutations/sonar-project.mutations';
 import { GET_SONAR_PROJECTS } from '@graphql/queries/sonar-project.queries';
-import { formatDateShort } from '@helpers/date.utils';
+import { formatDate } from '@angular/common';
 
 @Injectable()
 export class SonarProjectsService {
@@ -77,7 +77,7 @@ export class SonarProjectsService {
       const projects = result.data.sonarProjects.content.map(this.mapSonarProject);
       this._allSonarProjects.set(projects);
       const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
-      this.lastSyncedDate.set(formatDateShort(latest));
+      this.lastSyncedDate.set(latest ? formatDate(latest, 'd MMM y', 'en-GB') : '');
       const hasActiveFilter = this.searchQuery() || this.projectFilter() || this.linkedFilter();
       if (hasActiveFilter) {
         await this.fetchFiltered();
@@ -226,6 +226,7 @@ export class SonarProjectsService {
       id: gql.id,
       name: gql.name,
       sonarKey: gql.sonarKey,
+      sonarUrl: gql.sonarUrl,
       visibility: gql.visibility ?? 'Public',
       lastSyncedAt: gql.lastSyncedAt,
       linkedProjectId: gql.project?.id ?? null,

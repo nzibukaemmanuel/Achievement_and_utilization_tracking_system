@@ -63,7 +63,7 @@ export class PiDetailComponent implements OnInit {
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
-  protected readonly bonusOptions = ['Client', 'Internal Approved', 'Internal Unapproved'] as const;
+  protected readonly bonusOptions = ['Client', 'Internal Approved', 'Client Non-Billable'] as const;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -122,12 +122,12 @@ export class PiDetailComponent implements OnInit {
       {
         label: 'Add Project Scores',
         handler: (p) => this.store.openAddScoresModal(p.id),
-        show: () => this.isDeliveryCoach(),
+        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
       },
       {
         label: 'Add PI Objectives scores',
         handler: (p) => this.store.navigateToObjectiveScores(p.id),
-        show: () => this.isDeliveryCoach(),
+        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
       },
       {
         label: 'Compute Score',
