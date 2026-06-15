@@ -119,7 +119,7 @@
 
 /* ── Outline button border ───────────────────────────────────
    border-brandDarkBlue-700 (#061c2a) is the outline variant
-   border in light mode → white in dark mode.                  */
+   border in light mode → white in dark mode.                 */
 .dark .border-brandDarkBlue-700 {
   border-color: #fdfdfd;
 }
