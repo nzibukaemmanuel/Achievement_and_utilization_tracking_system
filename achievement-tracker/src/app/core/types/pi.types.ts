@@ -200,6 +200,14 @@ export type FinalizeAllProjectScoresVars = {
   piPeriodId: string;
 };
 
+export type FinalizePiPeriodResponse = {
+  finalizePiPeriod: Pi;
+};
+
+export type FinalizePiPeriodVars = {
+  id: string;
+};
+
 export type ProjectPiObjective = {
   id: string;
   objective: string;

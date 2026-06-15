@@ -9,9 +9,19 @@
 
   <!-- Page header -->
   <div class="flex items-center justify-between">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
-      {{ store.pi()?.code }}-Projects
-    </h1>
+    <div class="flex items-center gap-3">
+      <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+        {{ store.pi()?.code }}
+      </h1>
+      @if (store.pi()?.status) {
+        <span
+          class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+          [ngClass]="piStatusBadgeClass()"
+        >
+          {{ piStatusLabel() }}
+        </span>
+      }
+    </div>
     <div class="flex items-center gap-2">
       <auts-button
         *autsHasRole="adminAndDc"
@@ -414,7 +424,10 @@
                 @if (metric.name.toLowerCase().includes('sonarqube')) {
                   <a
                     routerLink="/resources"
-                    [queryParams]="{ tab: 'sonar-projects' }"
+                    [queryParams]="{
+                      tab: 'sonar-projects',
+                      projectFilter: store.selectedProjectId(),
+                    }"
                     class="underline"
                     title="Go to Sonar Projects"
                   >

@@ -100,6 +100,11 @@ export class PiListComponent {
       show: (pi) => pi.status === 'ACTIVE' && this.canManagePi(),
     },
     {
+      label: 'Finalize',
+      handler: (pi) => void this.store.finalize(pi),
+      show: (pi) => pi.status === 'COMPUTING' && this.canManagePi(),
+    },
+    {
       label: 'Delete',
       handler: (pi) => this.store.openDeleteConfirm(pi),
       show: () => this.canManagePi(),

@@ -22,8 +22,6 @@ import {
 import { GET_SONAR_PROJECTS } from '@graphql/queries/sonar-project.queries';
 import { formatDate } from '@angular/common';
 
-const LARGE_PAGE = { page: 0, pageSize: 100 };
-
 @Injectable()
 export class SonarProjectsService {
   public readonly loading: Signal<boolean>;
@@ -39,23 +37,12 @@ export class SonarProjectsService {
   public readonly linkProjectSearch = signal('');
   public readonly linkProjectTypeFilter = signal('');
 
-  public readonly filteredProjects = computed(() => {
-    const q = this.searchQuery().toLowerCase();
-    const pf = this.projectFilter();
-    const lf = this.linkedFilter();
-    return this._sonarProjects().filter((sp) => {
-      if (q && !sp.name.toLowerCase().includes(q)) return false;
-      if (pf && sp.linkedProjectId !== pf) return false;
-      if (lf === 'linked' && !sp.linkedProjectId) return false;
-      if (lf === 'unlinked' && sp.linkedProjectId) return false;
-      return true;
-    });
-  });
+  public readonly filteredProjects = computed(() => [...this._sonarProjects()]);
 
   public readonly linkedProjectOptions = computed((): FilterOption[] => {
     const seen = new Set<string>();
     const options: FilterOption[] = [{ value: '', label: 'All projects' }];
-    for (const sp of this._sonarProjects()) {
+    for (const sp of this._allSonarProjects()) {
       if (sp.linkedProjectId && sp.linkedProjectName && !seen.has(sp.linkedProjectId)) {
         seen.add(sp.linkedProjectId);
         options.push({ value: sp.linkedProjectId, label: sp.linkedProjectName });
@@ -67,6 +54,7 @@ export class SonarProjectsService {
   public readonly pagination = usePagination(this.filteredProjects);
 
   private readonly _sonarProjects = signal<readonly SonarProject[]>([]);
+  private readonly _allSonarProjects = signal<readonly SonarProject[]>([]);
   private readonly _loading = signal(false);
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
@@ -81,14 +69,21 @@ export class SonarProjectsService {
       const result = await firstValueFrom(
         this.apollo.query<GetSonarProjectsResponse>({
           query: GET_SONAR_PROJECTS,
-          variables: { input: { page: LARGE_PAGE } },
+          variables: { input: { page: { page: 0, pageSize: 10 } } },
           fetchPolicy: 'network-only',
         }),
       );
       if (!result.data) return;
-      this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
+      const projects = result.data.sonarProjects.content.map(this.mapSonarProject);
+      this._allSonarProjects.set(projects);
       const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
       this.lastSyncedDate.set(latest ? formatDate(latest, 'd MMM y', 'en-GB') : '');
+      const hasActiveFilter = this.searchQuery() || this.projectFilter() || this.linkedFilter();
+      if (hasActiveFilter) {
+        await this.fetchFiltered();
+      } else {
+        this._sonarProjects.set(projects);
+      }
     } catch {
       this.toast.error('Failed to load Sonar projects.');
     } finally {
@@ -170,17 +165,24 @@ export class SonarProjectsService {
 
   public onSearch(value: string): void {
     this.searchQuery.set(value);
-    this.pagination.reset();
   }
 
-  public onProjectFilter(value: string): void {
+  public onSearchSubmit(value: string): Promise<void> {
+    this.searchQuery.set(value);
+    this.pagination.reset();
+    return this.fetchFiltered();
+  }
+
+  public onProjectFilter(value: string): Promise<void> {
     this.projectFilter.set(value);
     this.pagination.reset();
+    return this.fetchFiltered();
   }
 
-  public onLinkedFilter(value: string): void {
+  public onLinkedFilter(value: string): Promise<void> {
     this.linkedFilter.set(value);
     this.pagination.reset();
+    return this.fetchFiltered();
   }
 
   public navigateToPage(pageNumber: number | '...'): void {
@@ -191,6 +193,32 @@ export class SonarProjectsService {
 
   public getPageButtonClasses(pageNumber: number): string {
     return getPageButtonClasses(this.pagination.currentPage(), pageNumber);
+  }
+
+  private async fetchFiltered(): Promise<void> {
+    const name = this.searchQuery() || undefined;
+    const projectId = this.projectFilter() || undefined;
+    const lf = this.linkedFilter();
+    let linked: boolean | undefined;
+    if (lf === 'linked') linked = true;
+    else if (lf === 'unlinked') linked = false;
+
+    this._loading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this.apollo.query<GetSonarProjectsResponse>({
+          query: GET_SONAR_PROJECTS,
+          variables: { input: { name, projectId, linked, page: { page: 0, pageSize: 10 } } },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (!result.data) return;
+      this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
+    } catch {
+      this.toast.error('Failed to load Sonar projects.');
+    } finally {
+      this._loading.set(false);
+    }
   }
 
   private mapSonarProject(gql: GqlSonarProject): SonarProject {
@@ -207,16 +235,10 @@ export class SonarProjectsService {
   }
 
   private updateInList(updated: GqlSonarProject): void {
-    this._sonarProjects.update((list) =>
-      list.map((sp) =>
-        sp.id === updated.id
-          ? {
-              ...sp,
-              linkedProjectId: updated.project?.id ?? null,
-              linkedProjectName: updated.project?.name ?? null,
-            }
-          : sp,
-      ),
-    );
+    const mapped = this.mapSonarProject(updated);
+    const update = (list: readonly SonarProject[]) =>
+      list.map((sp) => (sp.id === updated.id ? { ...sp, ...mapped } : sp));
+    this._sonarProjects.update(update);
+    this._allSonarProjects.update(update);
   }
 }
