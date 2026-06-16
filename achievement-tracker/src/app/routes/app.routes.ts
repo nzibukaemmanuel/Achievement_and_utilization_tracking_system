@@ -95,7 +95,7 @@ export const routes: Routes = [
             pathMatch: 'full',
             title: 'Bonus Calculator – AUTS',
             loadComponent: () =>
-              import('@pages/bonus-calculator/pages/bonus-calculator-page.component').then(
+              import('@pages/bonus-calculator/pages/individual-monthly-score-page.component').then(
                 (m) => m.BonusCalculatorPageComponent,
               ),
           },
