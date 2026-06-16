@@ -1,7 +1,6 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { ToastService } from '@core/services/toast/toast.service';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
   EmployeeScoreGroup,
@@ -22,7 +21,6 @@ export class BonusCalculatorService {
   private readonly _computing = signal(false);
   private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   constructor() {
     this.scores = this._scores.asReadonly();
@@ -66,7 +64,7 @@ export class BonusCalculatorService {
         this._meta.set(data.individualMonthlyScores.meta);
       }
     } catch {
-      this.toast.error('Failed to load monthly scores.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }

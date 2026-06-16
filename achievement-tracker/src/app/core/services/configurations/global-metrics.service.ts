@@ -2,7 +2,6 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { GlobalMetric } from '@core/types/configuration.types';
-import { ToastService } from '@core/services/toast/toast.service';
 import { GET_ALL_PERFORMANCE_METRICS } from '@graphql/queries/configuration.queries';
 import {
   CREATE_PERFORMANCE_METRIC,
@@ -24,7 +23,6 @@ export class GlobalMetricsService {
   private readonly _metrics = signal<GlobalMetric[]>([]);
   private readonly _loading = signal(false);
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   constructor() {
     this.metrics = this._metrics.asReadonly();
@@ -44,7 +42,7 @@ export class GlobalMetricsService {
         this._metrics.set(data.allPerformanceMetrics.content.map(this.mapMetric));
       })
       .catch(() => {
-        this.toast.error('Failed to load metrics.');
+        // Apollo errorLink handles the toast
       })
       .finally(() => this._loading.set(false));
   }
