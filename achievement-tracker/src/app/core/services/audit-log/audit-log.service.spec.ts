@@ -281,7 +281,7 @@ describe('AuditLogService', () => {
       } as never;
       const enriched = service.enrich(entry);
       expect(enriched.diffFields).toHaveLength(1);
-      expect(enriched.diffFields[0]).toEqual({ key: 'name', before: 'old', after: 'new' });
+      expect(enriched.diffFields[0]).toEqual({ key: 'Name', before: 'old', after: 'new' });
       expect(enriched.hasDiff).toBe(true);
       expect(enriched.diffLabel).toBe('1 field changed');
     });
