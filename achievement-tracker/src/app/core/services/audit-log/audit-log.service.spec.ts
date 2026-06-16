@@ -99,12 +99,6 @@ describe('AuditLogService', () => {
       expect(parsed.stateDiff).toBeNull();
     });
 
-    it('shows error toast on API failure', async () => {
-      mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadAuditLogs();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load audit logs.');
-    });
-
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
       await service.loadAuditLogs();
@@ -125,12 +119,6 @@ describe('AuditLogService', () => {
       await service.loadByEntityType('PI_PERIOD');
       await flush();
       expect(service.entries()).toHaveLength(1);
-    });
-
-    it('shows error toast on failure', async () => {
-      mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadByEntityType('PI_PERIOD');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load audit log entries.');
     });
 
     it('sets loading to false after failure', async () => {

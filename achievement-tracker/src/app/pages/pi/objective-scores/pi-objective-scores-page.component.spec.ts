@@ -180,14 +180,6 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(mockToast.error).toHaveBeenCalledWith('No project selected.');
   });
 
-  it('save shows error toast on service failure', async () => {
-    mockPiService.submitProjectPiObjectiveScores.mockRejectedValue(new Error('fail'));
-    const fixture = await create();
-    const store = getStore(fixture.componentInstance);
-    await store.save();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to save objective scores.');
-  });
-
   it('onScoreInput calls updateRow via the component method', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;

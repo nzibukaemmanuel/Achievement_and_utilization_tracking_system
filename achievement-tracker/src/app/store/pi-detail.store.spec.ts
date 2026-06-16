@@ -141,12 +141,6 @@ describe('PiDetailStore', () => {
       await store.load('pi-1');
       expect(store.visibleMetricColumns()).toContain('Target Achievement');
     });
-
-    it('shows error toast on failure', async () => {
-      mockPiService.getById.mockRejectedValue(new Error('fail'));
-      await store.load('pi-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load PI details.');
-    });
   });
 
   describe('setTab', () => {
@@ -203,14 +197,6 @@ describe('PiDetailStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('Project removed from PI successfully.');
       expect(store.pendingDeleteProjectId()).toBeNull();
     });
-
-    it('shows error toast on failure', async () => {
-      await store.load('pi-1');
-      store.openDeleteConfirm('p-1');
-      mockPiService.unassignProjects.mockRejectedValue(new Error('fail'));
-      await store.removeProject();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to remove project from PI.');
-    });
   });
 
   describe('assignProjects', () => {
@@ -224,13 +210,6 @@ describe('PiDetailStore', () => {
       await store.assignProjects(['p-2']);
       expect(mockPiService.assignProjects).toHaveBeenCalledWith('pi-1', ['p-2']);
       expect(mockToast.success).toHaveBeenCalledWith('Projects assigned to PI successfully.');
-    });
-
-    it('shows error toast on failure', async () => {
-      await store.load('pi-1');
-      mockPiService.assignProjects.mockRejectedValue(new Error('fail'));
-      await store.assignProjects(['p-2']);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to assign projects to PI.');
     });
   });
 

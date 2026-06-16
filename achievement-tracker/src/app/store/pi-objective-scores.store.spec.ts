@@ -158,10 +158,9 @@ describe('PiObjectiveScoresStore', () => {
       expect(store.rows().length).toBe(1);
     });
 
-    it('shows error toast and one empty row when getProjectPiObjectives throws', async () => {
+    it('provides one empty row when getProjectPiObjectives throws', async () => {
       mockPiService.getProjectPiObjectives.mockRejectedValue(new Error('network error'));
       await store.init('pi-1', 'proj-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load objective scores.');
       expect(store.rows().length).toBe(1);
     });
 
@@ -259,7 +258,7 @@ describe('PiObjectiveScoresStore', () => {
       expect(mockPiService.deletePiObjectiveScore).toHaveBeenCalledWith('obj-1');
     });
 
-    it('shows error toast and keeps row when deletePiObjectiveScore fails', async () => {
+    it('keeps row when deletePiObjectiveScore fails', async () => {
       mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
       mockPiService.deletePiObjectiveScore.mockRejectedValue(new Error('fail'));
       await store.init('pi-1', 'proj-1');
@@ -267,7 +266,6 @@ describe('PiObjectiveScoresStore', () => {
       const rowId = store.rows()[0].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to delete objective score.');
       expect(store.rows().length).toBe(countBefore);
       expect(store.pendingDeleteRowId()).toBeNull();
     });
@@ -383,13 +381,6 @@ describe('PiObjectiveScoresStore', () => {
       await store.init('pi-1', 'proj-1');
       await store.save();
       expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1']);
-    });
-
-    it('shows error toast on failure', async () => {
-      mockPiService.submitProjectPiObjectiveScores.mockRejectedValue(new Error('fail'));
-      await store.init('pi-1', 'proj-1');
-      await store.save();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to save objective scores.');
     });
 
     it('sets saving to false after success', async () => {

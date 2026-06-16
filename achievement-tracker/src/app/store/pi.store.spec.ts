@@ -272,24 +272,6 @@ describe('PiStore', () => {
       await store.createPi(makeCreateInput());
       expect(mockToast.success).toHaveBeenCalledWith('PI created successfully');
     });
-
-    it('shows error.message toast when create throws an Error', async () => {
-      mockPiService.create.mockRejectedValue(new Error('Dates overlap.'));
-      await store.createPi(makeCreateInput());
-      expect(mockToast.error).toHaveBeenCalledWith('Dates overlap.');
-    });
-
-    it('shows fallback toast when create throws a non-Error', async () => {
-      mockPiService.create.mockRejectedValue('unexpected');
-      await store.createPi(makeCreateInput());
-      expect(mockToast.error).toHaveBeenCalledWith('PI creation failed. Please try again.');
-    });
-
-    it('shows fallback toast when Error has empty message', async () => {
-      mockPiService.create.mockRejectedValue(new Error('')); // NOSONAR - empty message is intentional to test fallback branch
-      await store.createPi(makeCreateInput());
-      expect(mockToast.error).toHaveBeenCalledWith('PI creation failed. Please try again.');
-    });
   });
 
   // ── activate ──────────────────────────────────────────────────────────────
@@ -306,13 +288,6 @@ describe('PiStore', () => {
       await store.activate(pi);
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 activated successfully.');
     });
-
-    it('shows error toast on failure', async () => {
-      mockPiService.activate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: 'pi-1', code: 'PI-25.1' });
-      await store.activate(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to activate PI-25.1.');
-    });
   });
 
   // ── deactivate ────────────────────────────────────────────────────────────
@@ -328,13 +303,6 @@ describe('PiStore', () => {
       const pi = makePi({ id: 'pi-2', code: 'PI-25.2' });
       await store.deactivate(pi);
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.2 deactivated successfully.');
-    });
-
-    it('shows error toast on failure', async () => {
-      mockPiService.deactivate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: 'pi-2', code: 'PI-25.2' });
-      await store.deactivate(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to deactivate PI-25.2.');
     });
   });
 
@@ -379,13 +347,6 @@ describe('PiStore', () => {
       store.openDeleteConfirm(makePi({ id: 'pi-1', code: 'PI-25.1' }));
       await store.confirmDelete();
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deleted successfully.');
-    });
-
-    it('shows error toast on failure', async () => {
-      mockPiService.delete.mockRejectedValue(new Error('fail'));
-      store.openDeleteConfirm(makePi({ id: 'pi-1', code: 'PI-25.1' }));
-      await store.confirmDelete();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to delete PI-25.1.');
     });
   });
 

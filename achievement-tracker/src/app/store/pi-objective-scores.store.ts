@@ -62,7 +62,6 @@ export const PiObjectiveScoresStore = signalStore(
               : [createObjectiveScoreRow(`row-${nextRowId++}`)],
         });
       } catch {
-        toast.error('Failed to load objective scores.');
         patchState(store, {
           loading: false,
           rows: [createObjectiveScoreRow(`row-${nextRowId++}`)],
@@ -101,7 +100,6 @@ export const PiObjectiveScoresStore = signalStore(
           try {
             await piService.deletePiObjectiveScore(row.existingId);
           } catch {
-            toast.error('Failed to delete objective score.');
             patchState(store, { pendingDeleteRowId: null });
             return;
           }
@@ -156,7 +154,7 @@ export const PiObjectiveScoresStore = signalStore(
           toast.success('Objective scores saved successfully.');
           void router.navigate(['/pi', piId]);
         } catch {
-          toast.error('Failed to save objective scores.');
+          // Apollo errorLink handles the toast
         } finally {
           patchState(store, { saving: false });
         }
