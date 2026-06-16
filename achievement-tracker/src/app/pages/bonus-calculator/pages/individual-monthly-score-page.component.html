@@ -9,7 +9,7 @@
         icon="bar-chart-3"
         iconPosition="left"
         [iconSize]="12"
-        (clicked)="store.selectPiPeriod(store.piPeriodId() ?? '')"
+        (clicked)="viewBonusScores()"
       />
       @if (!isFinance()) {
         <auts-button

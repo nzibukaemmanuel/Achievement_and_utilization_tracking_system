@@ -6,6 +6,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -38,6 +39,7 @@ export class BonusCalculatorPageComponent {
   protected readonly store = inject(BonusCalculatorStore);
   protected readonly pageSize = PAGE_SIZE;
 
+  private readonly router = inject(Router);
   private readonly userService = inject(UserService);
   private readonly employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
@@ -90,6 +92,13 @@ export class BonusCalculatorPageComponent {
 
   /** Finance has no Project column so the expand badge falls on the first data column (index 0). */
   protected readonly groupBadgeColumnIndex = computed(() => (this.isFinance() ? 0 : 1));
+
+  protected viewBonusScores(): void {
+    const piPeriodId = this.store.piPeriodId();
+    void this.router.navigate(['/bonus-calculator/bonus-scores'], {
+      queryParams: piPeriodId ? { piPeriodId } : {},
+    });
+  }
 
   protected getInitials(fullName: string): string {
     return fullName
