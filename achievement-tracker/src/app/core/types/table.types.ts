@@ -16,6 +16,7 @@ export type TextColumn<T> = {
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
+  readonly headerClass?: string;
 };
 
 export type TemplateColumn<T> = {
@@ -25,6 +26,7 @@ export type TemplateColumn<T> = {
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
+  readonly headerClass?: string;
 };
 
 /** Renders the cell value inside a rounded bordered box — inline badge style (e.g. weight values). */
@@ -35,6 +37,7 @@ export type BoxedColumn<T> = {
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
+  readonly headerClass?: string;
 };
 
 /** Renders the cell value inside a full-width input-style box (e.g. project score entries). */
@@ -45,6 +48,7 @@ export type ScoreColumn<T> = {
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
+  readonly headerClass?: string;
 };
 
 /** Renders a text value with a trailing icon button on the right side of the cell. */
@@ -57,6 +61,7 @@ export type IconTextColumn<T> = {
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
+  readonly headerClass?: string;
 };
 
 export type TableRowAction<T> = {
@@ -72,4 +77,10 @@ export type TableStatusConfig<T> = {
   readonly inactiveClasses: string;
   /** Per-value class overrides. When provided, takes precedence over activeClasses/inactiveClasses. */
   readonly classesMap?: Record<string, string>;
+};
+
+export type TableGroup<T extends { id: string }> = {
+  readonly groupId: string;
+  readonly primary: T;
+  readonly extras: readonly T[];
 };

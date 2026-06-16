@@ -1,8 +1,10 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { FilterOption } from '@core/types/filter-option.types';
@@ -23,19 +25,24 @@ export const ResourcesStore = signalStore(
     clockItMonth: null,
     clockItYear: null,
     clockItProjectId: '',
-    tabsLoaded: { projects: false, 'clock-it': false, employees: false },
+    tabsLoaded: { projects: false, 'clock-it': false, employees: false, 'sonar-projects': false },
   }),
   withComputed(() => {
     const projectsSvc = inject(ProjectsService);
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
+    const sonarProjectsSvc = inject(SonarProjectsService);
 
     return {
       allProjects: computed(() => projectsSvc.projects()),
       allEmployees: computed(() => employeesSvc.employees()),
       allClockItEntries: computed(() => clockItSvc.entries()),
       loading: computed(
-        () => projectsSvc.loading() || employeesSvc.loading() || clockItSvc.loading(),
+        () =>
+          projectsSvc.loading() ||
+          employeesSvc.loading() ||
+          clockItSvc.loading() ||
+          sonarProjectsSvc.loading(),
       ),
       clockItProjectOptions: computed((): FilterOption[] => [
         { value: '', label: 'All projects' },
@@ -48,12 +55,19 @@ export const ResourcesStore = signalStore(
     const projectsSvc = inject(ProjectsService);
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
+    const sonarProjectsSvc = inject(SonarProjectsService);
     const auditLogSvc = inject(AuditLogService);
     const toast = inject(ToastService);
+    const router = inject(Router);
 
     return {
       async activateTab(tab: ResourcePageTab): Promise<void> {
         patchState(store, { activeTab: tab });
+        void router.navigate([], {
+          queryParams: { tab },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+        });
 
         const isFirstActivation = Object.values(store.tabsLoaded()).every((loaded) => !loaded);
         if (isFirstActivation) {
@@ -73,6 +87,9 @@ export const ResourcesStore = signalStore(
               break;
             case 'clock-it':
               await clockItSvc.load({});
+              break;
+            case 'sonar-projects':
+              await sonarProjectsSvc.load();
               break;
           }
         } catch {
@@ -153,6 +170,14 @@ export const ResourcesStore = signalStore(
           void auditLogSvc.loadSyncDates();
         } catch {
           toast.error('Failed to sync resources.');
+        }
+      },
+
+      async syncSonarProjects(): Promise<void> {
+        try {
+          await sonarProjectsSvc.sync();
+        } catch {
+          toast.error('Failed to sync Sonar Projects.');
         }
       },
     };

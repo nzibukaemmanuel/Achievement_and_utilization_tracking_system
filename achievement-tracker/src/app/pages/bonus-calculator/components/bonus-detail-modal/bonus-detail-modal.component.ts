@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
-import type { EmployeeScoreGroup, IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type {
+  EmployeeScoreGroup,
+  IndividualMonthlyScoreItem,
+} from '@core/types/bonus-calculator.types';
 import { MONTH_NAMES } from '@core/data/date.data';
 
 type ModalRow = {
@@ -45,9 +48,7 @@ export class BonusDetailModalComponent {
     return allItems
       .slice()
       .sort((a, b) =>
-        a.periodYear !== b.periodYear
-          ? a.periodYear - b.periodYear
-          : a.periodMonth - b.periodMonth,
+        a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
       )
       .map((item) => ({
         month: MONTH_NAMES[item.periodMonth - 1] ?? '',

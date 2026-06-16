@@ -1,7 +1,7 @@
 import { PiStatus } from '@core/types/pi.types';
 import { PageInput, FilterById, GqlPage } from './gql-page.types';
 import { Project } from './project.types';
-export type ResourcePageTab = 'projects' | 'clock-it' | 'employees';
+export type ResourcePageTab = 'projects' | 'clock-it' | 'employees' | 'sonar-projects';
 
 export type ResourceStatus = 'Active' | 'On Leave' | 'Inactive';
 

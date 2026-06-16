@@ -35,7 +35,7 @@ export const apolloClient = () => {
     return forward(operation);
   });
 
-  const errorLink = new ErrorLink(({ error }) => {
+  const errorLink = new ErrorLink(({ error, operation }) => {
     if (CombinedGraphQLErrors.is(error)) {
       error.errors.forEach(({ message, extensions }) => {
         const classification = extensions?.['classification'] as GraphQLErrorClassification;
@@ -46,7 +46,9 @@ export const apolloClient = () => {
             toastService.error('Session expired. Please log in again.');
             break;
           case 'FORBIDDEN':
-            toastService.error('You do not have permission to perform this action.');
+            if (!operation.getContext()['silentForbidden']) {
+              toastService.error('You do not have permission to perform this action.');
+            }
             injector
               .get(UserService)
               .reload()

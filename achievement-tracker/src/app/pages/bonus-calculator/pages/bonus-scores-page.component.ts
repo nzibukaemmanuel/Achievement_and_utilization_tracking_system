@@ -49,16 +49,18 @@ export class BonusScoresPageComponent implements OnInit, AfterViewInit {
   ];
 
   @ViewChild('nameCellTpl') private nameCellTpl!: TemplateRef<{ $implicit: PiEarnedBonusItem }>;
-  @ViewChild('chevronCellTpl') private chevronCellTpl!: TemplateRef<{ $implicit: PiEarnedBonusItem }>;
+  @ViewChild('chevronCellTpl') private chevronCellTpl!: TemplateRef<{
+    $implicit: PiEarnedBonusItem;
+  }>;
 
   protected readonly columns = signal<TableColumn<PiEarnedBonusItem>[]>([]);
 
-  ngOnInit(): void {
+  public ngOnInit(): void {
     const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
     void this.store.initialize(piPeriodId);
   }
 
-  ngAfterViewInit(): void {
+  public ngAfterViewInit(): void {
     this.columns.set([
       {
         kind: 'template',

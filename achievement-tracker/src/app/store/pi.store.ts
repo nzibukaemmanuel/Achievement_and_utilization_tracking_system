@@ -128,6 +128,14 @@ export const PiStore = signalStore(
           toast.error(`Failed to deactivate ${pi.code}.`);
         }
       },
+      async finalize(pi: Pi): Promise<void> {
+        try {
+          await piService.finalize(pi.id);
+          toast.success(`${pi.code} finalized successfully.`);
+        } catch {
+          toast.error(`Failed to finalize ${pi.code}.`);
+        }
+      },
       openDeleteConfirm(pi: Pi): void {
         patchState(store, { pendingDeletePi: pi });
       },

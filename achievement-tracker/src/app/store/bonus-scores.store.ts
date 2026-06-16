@@ -24,8 +24,8 @@ export const BonusScoresStore = signalStore(
     const service = inject(BonusScoresService);
     const piService = inject(PiService);
 
-    const selectedPiPeriod = computed(() =>
-      piService.piPeriods().find((p) => p.id === store.piPeriodId()) ?? null,
+    const selectedPiPeriod = computed(
+      () => piService.piPeriods().find((p) => p.id === store.piPeriodId()) ?? null,
     );
 
     const meta = computed(() => service.piMeta());
@@ -39,9 +39,7 @@ export const BonusScoresStore = signalStore(
       projectMap: computed(() => service.projectMap()),
       totalPages: computed(() => meta().totalPages),
       totalElements: computed(() => meta().totalElements),
-      pageRangeEnd: computed(() =>
-        Math.min(store.currentPage() * PAGE_SIZE, meta().totalElements),
-      ),
+      pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, meta().totalElements)),
       pageNumbers: computed(() => buildPageNumbers(meta().totalPages, store.currentPage())),
       piPeriodOptions: computed(() => [
         { value: '', label: 'All PI Periods' },

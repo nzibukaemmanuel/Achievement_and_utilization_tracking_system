@@ -31,7 +31,7 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
-import { TABS } from '@core/data/pi.data';
+import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
 import { Metric } from '@core/types/pi.types';
 
 @Component({
@@ -63,7 +63,7 @@ export class PiDetailComponent implements OnInit {
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
-  protected readonly bonusOptions = ['Client', 'Internal Approved', 'Internal Unapproved'] as const;
+  protected readonly bonusOptions = ['Client', 'Internal Approved', 'Client Non-Billable'] as const;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -73,6 +73,24 @@ export class PiDetailComponent implements OnInit {
   private readonly canManagePi = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+
+  protected readonly piStatusLabel = computed(() => {
+    const status = this.store.pi()?.status;
+    return status ? (PI_STATUS_LABELS[status] ?? status) : '';
+  });
+
+  protected readonly piStatusBadgeClass = computed(() => {
+    const classes: Record<string, string> = {
+      ACTIVE: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      UPCOMING: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      COMPUTING: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      FINALIZED: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+    };
+    return (
+      classes[this.store.pi()?.status ?? ''] ??
+      'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
+    );
+  });
 
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
     { header: 'Performance Metrics', cell: (m) => m.name, colWidth: 'w-1/2' },
@@ -98,28 +116,31 @@ export class PiDetailComponent implements OnInit {
       : { header: 'Bonus Eligible', cell: (p) => p.bonusEligible },
   ]);
 
-  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => [
-    {
-      label: 'Add Project Scores',
-      handler: (p) => this.store.openAddScoresModal(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Add PI Objectives scores',
-      handler: (p) => this.store.navigateToObjectiveScores(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Compute Score',
-      handler: (p) => void this.store.finalizeProject(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Remove Project',
-      handler: (p) => this.store.openDeleteConfirm(p.id),
-      show: () => this.canManagePi(),
-    },
-  ]);
+  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
+    if (!this.canManagePi()) return [];
+    return [
+      {
+        label: 'Add Project Scores',
+        handler: (p) => this.store.openAddScoresModal(p.id),
+        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
+      },
+      {
+        label: 'Add PI Objectives scores',
+        handler: (p) => this.store.navigateToObjectiveScores(p.id),
+        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
+      },
+      {
+        label: 'Compute Score',
+        handler: (p) => void this.store.finalizeProject(p.id),
+        show: () => this.isDeliveryCoach(),
+      },
+      {
+        label: 'Remove Project',
+        handler: (p) => this.store.openDeleteConfirm(p.id),
+        show: () => this.canManagePi(),
+      },
+    ];
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -196,7 +217,7 @@ export class PiDetailComponent implements OnInit {
       const rect = btn.getBoundingClientRect();
       this.uploadMenuPosition.set({
         top: rect.bottom + 4,
-        left: rect.right - 256,
+        left: rect.right - 288,
       });
     }
     this.store.toggleUploadDropdown();
