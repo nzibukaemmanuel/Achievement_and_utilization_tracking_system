@@ -36,7 +36,6 @@ export type GlobalMetricsState = {
 export type ConfigurationsEditorState = {
   metrics: readonly PerformanceMetric[];
   hasAttemptedSave: boolean;
-  offendingMetricId: NullableString;
   pendingDeleteId: NullableString;
   showSaveModal: boolean;
   currentPage: number;

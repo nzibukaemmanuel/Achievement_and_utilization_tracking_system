@@ -16,7 +16,6 @@ export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
     metrics: [],
     hasAttemptedSave: false,
-    offendingMetricId: null,
     pendingDeleteId: null,
     showSaveModal: false,
     currentPage: 1,
@@ -26,14 +25,17 @@ export const ConfigurationsEditorStore = signalStore(
 
     const totalPages = computed(() => Math.max(1, Math.ceil(store.metrics().length / PAGE_SIZE)));
 
+    const totalWeight = computed(() => {
+      const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
+      return roundWeight(sum);
+    });
+
     return {
       availableToAdd: computed(() =>
         globalMetricsService.metrics().filter((m) => m.status === 'Active'),
       ),
-      totalWeight: computed(() => {
-        const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
-        return roundWeight(sum);
-      }),
+      totalWeight,
+      weightExceedsLimit: computed(() => totalWeight() > 1),
       currentMetricIds: computed(() => new Set(store.metrics().map((m) => m.id))),
       totalPages,
       paginatedMetrics: computed(() => {
@@ -103,25 +105,11 @@ export const ConfigurationsEditorStore = signalStore(
         const total = store.totalWeight();
 
         if (total !== 1) {
-          if (total > 1) {
-            let running = 0;
-            let culprit: string | null = null;
-            for (const metric of store.metrics()) {
-              running = roundWeight(running + metric.weight);
-              if (running > 1) {
-                culprit = metric.id;
-                break;
-              }
-            }
-            patchState(store, { offendingMetricId: culprit });
-          } else {
-            patchState(store, { offendingMetricId: null });
-          }
           toast.error(`Weights must sum to 1.00 — current total is ${total}.`);
           return;
         }
 
-        patchState(store, { offendingMetricId: null, showSaveModal: true });
+        patchState(store, { showSaveModal: true });
       },
       closeSaveModal(): void {
         patchState(store, { showSaveModal: false });
@@ -136,7 +124,6 @@ export const ConfigurationsEditorStore = signalStore(
           patchState(store, {
             showSaveModal: false,
             hasAttemptedSave: false,
-            offendingMetricId: null,
           });
           toast.success('Framework saved successfully');
           await new Promise((resolve) => setTimeout(resolve, 1500));
