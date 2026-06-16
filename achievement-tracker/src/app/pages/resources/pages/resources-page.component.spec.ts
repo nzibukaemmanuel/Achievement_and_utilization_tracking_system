@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { provideRouter } from '@angular/router';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -196,13 +196,6 @@ describe('ResourcesPageComponent', () => {
           .some((p) => p.id === 'p-1'),
       ).toBe(true);
     });
-
-    it('shows toast error when mutation fails', async () => {
-      const fixture = await setup();
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('network')));
-      await getStore(fixture).updateProjectBonusEligibility('p-1', 'Client');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to update bonus eligibility.');
-    });
   });
 
   describe('syncClockItData()', () => {
@@ -227,18 +220,6 @@ describe('ResourcesPageComponent', () => {
 
       await getStore(fixture).syncClockItData();
       expect(mockToast.success).toHaveBeenCalledWith('Clock-IT data synced successfully.');
-    });
-
-    it('shows error toast when sync mutation fails', async () => {
-      const fixture = await setup();
-      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
-      mockApollo.query.mockReturnValue(
-        of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
-      );
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('sync failed')));
-
-      await getStore(fixture).syncClockItData();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to sync Clock-IT data.');
     });
   });
 
@@ -269,16 +250,6 @@ describe('ResourcesPageComponent', () => {
         .allEmployees()
         .find((e) => e.id === 'e-1');
       expect(emp?.isBillable).toBe(true);
-    });
-  });
-
-  describe('load error handling', () => {
-    it('shows error toast when projects query fails', async () => {
-      await setup(defaultQueryData, {
-        apolloQuery: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
-        flushTimeout: 10,
-      });
-      expect(mockToast.error).toHaveBeenCalled();
     });
   });
 });

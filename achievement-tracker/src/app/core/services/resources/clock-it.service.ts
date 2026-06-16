@@ -80,7 +80,7 @@ export class ClockItService {
         })),
       );
     } catch {
-      this.toast.error('Failed to load Clock-IT entries.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -103,7 +103,7 @@ export class ClockItService {
       await this.load({});
       this.toast.success('Clock-IT data synced successfully.');
     } catch {
-      this.toast.error('Failed to sync Clock-IT data.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
