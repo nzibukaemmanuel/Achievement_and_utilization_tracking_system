@@ -1,7 +1,6 @@
 import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { ToastService } from '@core/services/toast/toast.service';
 import type { Employee } from '@core/types/employee.types';
 import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
 import { toInitials } from '@helpers/string.utils';
@@ -42,7 +41,6 @@ export class EmployeesService {
   private readonly _assignments = signal<Assignment[]>([]);
 
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   constructor() {
     this.employees = this._employees.asReadonly();
@@ -116,7 +114,7 @@ export class EmployeesService {
         }),
       );
     } catch {
-      this.toast.error('Failed to load employees.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }

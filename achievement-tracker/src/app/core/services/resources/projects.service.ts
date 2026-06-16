@@ -68,7 +68,7 @@ export class ProjectsService {
       if (!result.data) return;
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
     } catch {
-      this.toast.error('Failed to load projects.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -92,7 +92,7 @@ export class ProjectsService {
       if (!result.data) return;
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
     } catch {
-      this.toast.error('Failed to load projects for this PI.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -114,7 +114,6 @@ export class ProjectsService {
       if (!result.data) return [];
       return result.data.projects.content.map((p) => this.mapProject(p));
     } catch {
-      this.toast.error('Failed to fetch projects.');
       return [];
     }
   }
@@ -145,7 +144,7 @@ export class ProjectsService {
         );
       }
     } catch {
-      this.toast.error('Failed to update bonus eligibility.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -160,7 +159,7 @@ export class ProjectsService {
       await this.load();
       this.toast.success('Resources synced successfully.');
     } catch {
-      this.toast.error('Failed to sync resources.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }

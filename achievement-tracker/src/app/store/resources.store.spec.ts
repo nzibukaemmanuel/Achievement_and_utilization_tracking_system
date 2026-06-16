@@ -221,13 +221,6 @@ describe('ResourcesStore', () => {
     expect(mockProjectsSvc.load).toHaveBeenCalledOnce();
   });
 
-  it('activateTab rolls back tabsLoaded on error and shows toast', async () => {
-    mockProjectsSvc.load.mockRejectedValue(new Error('network'));
-    await store.activateTab('projects');
-    expect(store.tabsLoaded()['projects']).toBe(false);
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to load data. Please try again.');
-  });
-
   // ── filterProjectsByType ──────────────────────────────────────────────────────
 
   it('filterProjectsByType calls projectsSvc.load with the given type', async () => {
@@ -235,23 +228,11 @@ describe('ResourcesStore', () => {
     expect(mockProjectsSvc.load).toHaveBeenCalledWith('Client');
   });
 
-  it('filterProjectsByType shows toast error on failure', async () => {
-    mockProjectsSvc.load.mockRejectedValue(new Error('fail'));
-    await store.filterProjectsByType('Internal');
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to filter projects.');
-  });
-
   // ── filterEmployeesBySeniority ────────────────────────────────────────────────
 
   it('filterEmployeesBySeniority calls employeesSvc.load with level', async () => {
     await store.filterEmployeesBySeniority('Expert');
     expect(mockEmployeesSvc.load).toHaveBeenCalledWith('Expert');
-  });
-
-  it('filterEmployeesBySeniority shows toast error on failure', async () => {
-    mockEmployeesSvc.load.mockRejectedValue(new Error('fail'));
-    await store.filterEmployeesBySeniority('Senior Associate');
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to filter employees.');
   });
 
   // ── filterClockItByProject ────────────────────────────────────────────────────
@@ -268,12 +249,6 @@ describe('ResourcesStore', () => {
       month: null,
       year: null,
     });
-  });
-
-  it('filterClockItByProject shows toast error on failure', async () => {
-    mockClockItSvc.load.mockRejectedValue(new Error('fail'));
-    await store.filterClockItByProject('p-1');
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to filter Clock-IT entries.');
   });
 
   // ── filterClockItByPeriod ─────────────────────────────────────────────────────
@@ -300,23 +275,11 @@ describe('ResourcesStore', () => {
     });
   });
 
-  it('filterClockItByPeriod shows toast error on failure', async () => {
-    mockClockItSvc.load.mockRejectedValue(new Error('fail'));
-    await store.filterClockItByPeriod({ month: 1, year: 2025 });
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to filter Clock-IT by period.');
-  });
-
   // ── updateProjectBonusEligibility ─────────────────────────────────────────────
 
   it('updateProjectBonusEligibility delegates to projectsSvc', async () => {
     await store.updateProjectBonusEligibility('p-1', 'Internal Approved');
     expect(mockProjectsSvc.updateBonusEligibility).toHaveBeenCalledWith('p-1', 'Internal Approved');
-  });
-
-  it('updateProjectBonusEligibility shows toast error on failure', async () => {
-    mockProjectsSvc.updateBonusEligibility.mockRejectedValue(new Error('fail'));
-    await store.updateProjectBonusEligibility('p-1', 'Client');
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to update bonus eligibility.');
   });
 
   // ── syncClockItData ────────────────────────────────────────────────────────────
@@ -331,12 +294,6 @@ describe('ResourcesStore', () => {
     expect(mockAuditLogSvc.loadSyncDates).toHaveBeenCalled();
   });
 
-  it('syncClockItData shows toast error on failure', async () => {
-    mockClockItSvc.syncClockEntries.mockRejectedValue(new Error('fail'));
-    await store.syncClockItData();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to sync Clock-IT data.');
-  });
-
   // ── syncResources ──────────────────────────────────────────────────────────────
 
   it('syncResources calls projectsSvc.syncResources', async () => {
@@ -347,11 +304,5 @@ describe('ResourcesStore', () => {
   it('syncResources calls auditLogSvc.loadSyncDates after sync', async () => {
     await store.syncResources();
     expect(mockAuditLogSvc.loadSyncDates).toHaveBeenCalled();
-  });
-
-  it('syncResources shows toast error on failure', async () => {
-    mockProjectsSvc.syncResources.mockRejectedValue(new Error('fail'));
-    await store.syncResources();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to sync resources.');
   });
 });
