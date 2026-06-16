@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
-import { ToastService } from '@core/services/toast/toast.service';
 import { ScoringFrameworksService } from './scoring-frameworks.service';
 
 const makeGqlFramework = (
@@ -30,22 +29,15 @@ const makeGqlFramework = (
 describe('ScoringFrameworksService', () => {
   let service: ScoringFrameworksService;
   let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
-  let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
-
   const setup = async (queryData: unknown = { scoringFrameworks: { content: [] } }) => {
     TestBed.resetTestingModule();
     mockApollo = {
       query: vi.fn().mockReturnValue(of({ data: queryData })),
       mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
-    mockToast = { success: vi.fn(), error: vi.fn() };
 
     TestBed.configureTestingModule({
-      providers: [
-        ScoringFrameworksService,
-        { provide: Apollo, useValue: mockApollo },
-        { provide: ToastService, useValue: mockToast },
-      ],
+      providers: [ScoringFrameworksService, { provide: Apollo, useValue: mockApollo }],
     });
 
     service = TestBed.inject(ScoringFrameworksService);
@@ -95,28 +87,6 @@ describe('ScoringFrameworksService', () => {
     it('keeps frameworks empty when data is null', async () => {
       await setup(null);
       expect(service.frameworks()).toHaveLength(0);
-    });
-
-    it('shows toast error when query fails', async () => {
-      mockApollo = {
-        query: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
-        mutate: vi.fn(),
-      };
-      mockToast = { success: vi.fn(), error: vi.fn() };
-
-      TestBed.configureTestingModule({
-        providers: [
-          ScoringFrameworksService,
-          { provide: Apollo, useValue: mockApollo },
-          { provide: ToastService, useValue: mockToast },
-        ],
-      });
-      service = TestBed.inject(ScoringFrameworksService);
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load scoring frameworks.');
     });
 
     it('sets loading to false after load completes', async () => {

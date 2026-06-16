@@ -253,12 +253,6 @@ describe('BonusConfigurationStore', () => {
       expect(store.loading()).toBe(false);
     });
 
-    it('shows error toast when getAll rejects', async () => {
-      mockSvc.getAll.mockRejectedValue(new Error('api error'));
-      await store.load();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load bonus configurations.');
-    });
-
     it('sets loading to false even after an error', async () => {
       mockSvc.getAll.mockRejectedValue(new Error('err'));
       await store.load();
@@ -280,21 +274,6 @@ describe('BonusConfigurationStore', () => {
         { id: 'sl-1', clientBillableAmt: 999, clientNonBillableAmt: 80, internalApprovedAmt: 60 },
       ]);
       expect(store.entries()[0].clientBillableAmt).toBe(999);
-    });
-
-    it('shows error toast when update rejects', async () => {
-      mockSvc.getAll.mockResolvedValue([makeEntry()]);
-      await store.load();
-      mockSvc.updateBonusAmounts.mockRejectedValue(new Error('save error'));
-      await store.saveAll([
-        {
-          id: 'sl-1',
-          clientBillableAmt: null,
-          clientNonBillableAmt: null,
-          internalApprovedAmt: null,
-        },
-      ]);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to save bonus configuration.');
     });
 
     it('resets saving signal to false after completion', async () => {

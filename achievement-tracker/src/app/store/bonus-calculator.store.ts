@@ -120,7 +120,7 @@ export const BonusCalculatorStore = signalStore(
           toast.success('Monthly scores computed successfully.');
           await reloadScores();
         } catch {
-          toast.error('Failed to compute monthly scores.');
+          // Apollo errorLink handles the toast
         }
       },
     };

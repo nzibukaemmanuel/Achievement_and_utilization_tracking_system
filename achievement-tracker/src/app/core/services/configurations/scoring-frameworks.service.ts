@@ -3,7 +3,6 @@ import { Apollo } from 'apollo-angular';
 import { CombinedGraphQLErrors } from '@apollo/client';
 import { firstValueFrom } from 'rxjs';
 import { ScoringFramework, ScoringFrameworkDetail } from '@core/types/configuration.types';
-import { ToastService } from '@core/services/toast/toast.service';
 import {
   GET_SCORING_FRAMEWORKS,
   GET_SCORING_FRAMEWORK,
@@ -32,7 +31,6 @@ export class ScoringFrameworksService {
   private readonly _frameworks = signal<ScoringFramework[]>([]);
   private readonly _loading = signal(false);
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   constructor() {
     this.frameworks = this._frameworks.asReadonly();
@@ -61,7 +59,7 @@ export class ScoringFrameworksService {
         ) {
           return;
         }
-        this.toast.error('Failed to load scoring frameworks.');
+        // Apollo errorLink handles the toast
       })
       .finally(() => this._loading.set(false));
   }
