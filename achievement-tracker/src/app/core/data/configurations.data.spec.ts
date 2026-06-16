@@ -22,9 +22,9 @@ describe('configurations.data', () => {
       });
     });
 
-    it('includes Bonus Configuration tab', () => {
+    it('includes Bonus tab', () => {
       expect(CONFIGURATION_TABS).toContainEqual({
-        label: 'Bonus Configuration',
+        label: 'Bonus',
         route: 'bonus-configuration',
       });
     });

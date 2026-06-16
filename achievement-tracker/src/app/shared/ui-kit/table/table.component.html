@@ -175,8 +175,10 @@
                       class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
                     />
                   } @else if (col.kind === 'icon-text') {
-                    <div class="flex items-center justify-between">
-                      <span>{{ getCell(col, item) }}</span>
+                    <div class="flex items-center justify-between gap-1 min-w-0">
+                      <span class="truncate" [title]="getCell(col, item)">{{
+                        getCell(col, item)
+                      }}</span>
                       <button
                         title="Details"
                         type="button"
@@ -201,7 +203,9 @@
                       class="w-full bg-transparent font-inter text-base text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
                     />
                   } @else {
-                    {{ getCell(col, item) }}
+                    <span class="block truncate" [title]="getCell(col, item)">{{
+                      getCell(col, item)
+                    }}</span>
                   }
                 </td>
               }
@@ -339,8 +343,10 @@
       class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
     />
   } @else if ($any(col).kind === 'icon-text') {
-    <div class="flex items-center justify-between">
-      <span>{{ getCell($any(col), $any(item)) }}</span>
+    <div class="flex items-center justify-between gap-1 min-w-0">
+      <span class="truncate" [title]="getCell($any(col), $any(item))">{{
+        getCell($any(col), $any(item))
+      }}</span>
       <button
         type="button"
         [title]="$any(col).header + ' details'"
@@ -352,6 +358,8 @@
       </button>
     </div>
   } @else {
-    {{ getCell($any(col), $any(item)) }}
+    <span class="block truncate" [title]="getCell($any(col), $any(item))">{{
+      getCell($any(col), $any(item))
+    }}</span>
   }
 </ng-template>

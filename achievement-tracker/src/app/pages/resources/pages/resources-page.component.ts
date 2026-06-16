@@ -53,9 +53,13 @@ export class ResourcesPageComponent implements OnInit {
     const tabParam = params.get('tab') as ResourcePageTab | null;
     const initialTab = tabParam && VALID_TABS.has(tabParam) ? tabParam : this.store.activeTab();
     const projectFilter = params.get('projectFilter');
-    if (projectFilter) {
-      this.sonarSvc.projectFilter.set(projectFilter);
-    }
-    void this.store.activateTab(initialTab);
+    void this.store.activateTab(initialTab).then(() => {
+      if (
+        projectFilter &&
+        this.sonarSvc.linkedProjectOptions().some((o) => o.value === projectFilter)
+      ) {
+        void this.sonarSvc.onProjectFilter(projectFilter);
+      }
+    });
   }
 }

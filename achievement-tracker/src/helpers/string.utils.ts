@@ -5,6 +5,21 @@ export function toInitials(fullName: string | null | undefined): string {
   return parts[0].substring(0, 2).toUpperCase();
 }
 
+/** Converts any common casing (camelCase, PascalCase, kebab-case, snake_case, or
+ *  already-spaced text) to Title Case. e.g. "my-project_name" → "My Project Name" */
+export function toTitleCase(str: string): string {
+  if (!str) return str;
+  return str
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Za-z])(\d)/g, '$1 $2')
+    .replace(/(\d)([A-Za-z])/g, '$1 $2')
+    .replace(/[-_]+/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
 /** Converts a camelCase or PascalCase key to a readable title.
  *  e.g. "piPeriodId" → "Pi Period ID", "scoreCount" → "Score Count" */
 export function camelToTitle(key: string): string {

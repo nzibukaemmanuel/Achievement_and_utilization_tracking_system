@@ -41,7 +41,7 @@ export class SonarProjectsTabComponent {
     {
       label: 'View metrics',
       handler: (sp) => window.open(sp.sonarUrl!, '_blank'),
-      show: (sp) => !!sp.sonarUrl,
+      show: (sp) => !!sp.sonarUrl && !!sp.linkedProjectId,
     },
   ];
 

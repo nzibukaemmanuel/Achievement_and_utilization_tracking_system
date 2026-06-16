@@ -15,7 +15,7 @@ export const POSITIONS: string[] = [
 
 export const CONFIGURATION_TABS: TabItem[] = [
   { label: 'Scoring Frameworks', route: 'scoring-frameworks' },
-  { label: 'Bonus Configuration', route: 'bonus-configuration' },
+  { label: 'Bonus', route: 'bonus-configuration' },
   { label: 'Role Management', route: 'role-management' },
   { label: 'Audit Log', route: 'audit-log' },
 ];

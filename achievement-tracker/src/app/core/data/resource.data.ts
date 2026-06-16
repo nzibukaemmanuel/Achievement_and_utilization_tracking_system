@@ -3,6 +3,7 @@ import { ResourcePageTab } from '@core/types/resource.types';
 import { FilterOption } from '@core/types/filter-option.types';
 import type { TableColumn } from '@core/types/table.types';
 import type { SonarProject } from '@core/types/sonar-project.types';
+import { toTitleCase } from '@helpers/string.utils';
 
 export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
@@ -54,9 +55,8 @@ export const SONAR_LINKED_FILTER_OPTIONS: FilterOption[] = [
 ];
 
 export const SONAR_PROJECT_COLUMNS: TableColumn<SonarProject>[] = [
-  { header: 'Sonar Project', cell: (sp) => sp.name, colWidth: 'w-1/3' },
-  { header: 'Visibility', cell: (sp) => sp.visibility, colWidth: 'w-1/3' },
-  { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-1/3' },
+  { header: 'Sonar Project', cell: (sp) => toTitleCase(sp.name), colWidth: 'w-1/2' },
+  { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-1/2' },
 ];
 
 // ── Employee data ─────────────────────────────────────────────────────────────
