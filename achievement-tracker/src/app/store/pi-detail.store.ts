@@ -343,7 +343,7 @@ export const PiDetailStore = signalStore(
           draftMetricColumns: currentVisible.length === 0 ? allColumnNames : [...currentVisible],
         });
       } catch {
-        toast.error('Failed to load PI details.');
+        // Apollo errorLink handles the toast
       }
     };
 
@@ -429,7 +429,6 @@ export const PiDetailStore = signalStore(
           },
         });
       } else {
-        toast.error('Failed to submit scores. Please check the data and try again.');
         patchState(store, { uploadSubmitting: false });
       }
     };
@@ -546,7 +545,6 @@ export const PiDetailStore = signalStore(
           toast.success('Project removed from PI successfully.');
         } catch {
           patchState(store, { pendingDeleteProjectId: null });
-          toast.error('Failed to remove project from PI.');
         }
       },
 
@@ -556,7 +554,7 @@ export const PiDetailStore = signalStore(
         try {
           await assignProjectsToPI(piId, projectIds);
         } catch {
-          toast.error('Failed to assign projects to PI.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -568,7 +566,7 @@ export const PiDetailStore = signalStore(
           toast.success('Project scores finalized successfully.');
           await loadData(piId);
         } catch {
-          toast.error('Failed to finalize project scores.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -580,7 +578,7 @@ export const PiDetailStore = signalStore(
           toast.success('All project scores finalized successfully.');
           await loadData(piId);
         } catch {
-          toast.error('Failed to finalize all project scores.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -612,7 +610,7 @@ export const PiDetailStore = signalStore(
             dataRows,
           );
         } catch {
-          toast.error('Failed to export PI target achievement data.');
+          // Apollo errorLink handles the toast
         } finally {
           patchState(store, { isExporting: false });
         }
@@ -700,7 +698,7 @@ export const PiDetailStore = signalStore(
           try {
             await assignProjectsToPI(piId, ids);
           } catch {
-            toast.error('Failed to assign projects to PI.');
+            // Apollo errorLink handles the toast
           }
         }
         patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
@@ -737,7 +735,7 @@ export const PiDetailStore = signalStore(
             await loadData(piId);
             toast.success('Project scores saved successfully.');
           } catch {
-            toast.error('Failed to save project scores.');
+            // Apollo errorLink handles the toast
           }
         }
         patchState(store, { showAddScoresModal: false, selectedProjectId: null });
@@ -958,7 +956,6 @@ export const PiDetailStore = signalStore(
             await submitPiObjectiveBatch(piId, rows, fileUploadMetadata, true, skipIndices);
           }
         } catch {
-          toast.error('Failed to submit scores. Please check the data and try again.');
           patchState(store, { uploadSubmitting: false });
         }
       },

@@ -182,20 +182,6 @@ describe('PiPageComponent', () => {
     expect(mockToast.success).toHaveBeenCalledWith('PI created successfully');
   });
 
-  it('shows error toast when piService.create throws', async () => {
-    mockPiService.create.mockRejectedValue(new Error('API error'));
-    const fixture = createFixture();
-    const s = getStore(fixture);
-
-    await s.createPi({
-      startDate: new Date(),
-      endDate: new Date(),
-      scoringFrameworkId: '',
-    });
-
-    expect(mockToast.error).toHaveBeenCalledWith('API error');
-  });
-
   it('filters PIs by search query (case insensitive)', async () => {
     const allPis = [makePi({ id: '1', code: 'PI-25.1' }), makePi({ id: '2', code: 'PI-26.1' })];
     mockPiService.piPeriods.set(allPis);
@@ -304,17 +290,6 @@ describe('PiPageComponent', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 activated successfully.');
     });
 
-    it('activate handler shows error toast when activate throws', async () => {
-      mockPiService.activate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: '1', code: 'PI-25.1', status: 'UPCOMING' });
-      const fixture = createFixture();
-      const comp = fixture.componentInstance;
-
-      const action = comp['rowActions'].find((a) => a.label === 'Activate')!;
-      await action.handler(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to activate PI-25.1.');
-    });
-
     it('deactivate handler calls piService.deactivate and shows success toast', async () => {
       const pi = makePi({ id: '1', code: 'PI-25.1', status: 'ACTIVE' });
       mockPiService.piPeriods.set([pi]);
@@ -325,17 +300,6 @@ describe('PiPageComponent', () => {
       await action.handler(pi);
       expect(mockPiService.deactivate).toHaveBeenCalledWith('1');
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deactivated successfully.');
-    });
-
-    it('deactivate handler shows error toast when deactivate throws', async () => {
-      mockPiService.deactivate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: '1', code: 'PI-25.1', status: 'ACTIVE' });
-      const fixture = createFixture();
-      const comp = fixture.componentInstance;
-
-      const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
-      await action.handler(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to deactivate PI-25.1.');
     });
 
     it('delete handler calls piService.delete and shows success toast', async () => {

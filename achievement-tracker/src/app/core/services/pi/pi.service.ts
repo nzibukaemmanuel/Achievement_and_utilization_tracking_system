@@ -1,7 +1,6 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { ToastService } from '@core/services/toast/toast.service';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
   Pi,
@@ -85,7 +84,6 @@ export class PiService {
   private readonly _loading = signal(false);
   private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   constructor() {
     this.piPeriods = this._piPeriods.asReadonly();
@@ -119,7 +117,7 @@ export class PiService {
         this._meta.set(data.piPeriods.meta);
       }
     } catch {
-      this.toast.error('Failed to load PI periods.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
