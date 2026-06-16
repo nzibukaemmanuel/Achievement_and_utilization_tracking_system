@@ -220,10 +220,8 @@
    cannot reach inside <img>-loaded SVGs, so we use a filter:
    brightness(0) turns every colour black, invert(1) flips
    black → white. Scoped to /icons/ path so illustration images
-   in /images/ are never affected. microsoft-logo.svg sits at
-   the root (not under /icons/) so it is listed explicitly.   */
-.dark img[src*='icons/'],
-.dark img[src*='microsoft-logo'] {
+   in /images/ are never affected.                             */
+.dark img[src*='icons/'] {
   filter: brightness(0) invert(1);
 }
 

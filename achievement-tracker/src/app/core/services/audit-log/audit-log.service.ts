@@ -21,7 +21,7 @@ import {
   formatJavaDateArray,
   isJavaDateArray,
 } from '@helpers/date.utils';
-import { toInitials } from '@helpers/string.utils';
+import { camelToTitle, toInitials } from '@helpers/string.utils';
 import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
 
 @Injectable({ providedIn: 'root' })
@@ -157,7 +157,7 @@ export class AuditLogService {
   public enrich(entry: ParsedAuditLogEntry): EnrichedAuditEntry {
     const diffFields = entry.stateDiff
       ? Object.entries(entry.stateDiff).map(([key, field]) => ({
-          key,
+          key: camelToTitle(key),
           before: this.formatAuditValue(field.before),
           after: this.formatAuditValue(field.after),
         }))
