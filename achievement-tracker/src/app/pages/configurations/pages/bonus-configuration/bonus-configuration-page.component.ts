@@ -7,6 +7,7 @@ import {
   OnInit,
   signal,
   TemplateRef,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.component';
@@ -140,7 +141,15 @@ export class BonusConfigurationPageComponent implements OnInit {
     effect(() => {
       const counter = this.actions.saveCounter();
       if (counter > 0) {
-        this.handleSave().catch(() => {});
+        untracked(() => this.handleSave().catch(() => {}));
+      }
+    });
+
+    // Respond to shell Cancel button clicks — reset form to last saved values
+    effect(() => {
+      const counter = this.actions.cancelCounter();
+      if (counter > 0) {
+        untracked(() => this.resetForm());
       }
     });
   }
@@ -151,8 +160,52 @@ export class BonusConfigurationPageComponent implements OnInit {
 
   private async handleSave(): Promise<void> {
     const changes = this.dirtyChanges();
-    if (!changes.length || this.hasErrors()) return;
+    if (!changes.length) return;
+    if (!this.validateDirtyRows(changes) || this.hasErrors()) return;
     await this.store.saveAll(changes);
+  }
+
+  private validateDirtyRows(changes: SeniorityLevelUpdate[]): boolean {
+    const changedIds = new Set(changes.map((c) => c.id));
+    const form = this.formValues();
+    let valid = true;
+
+    this.formErrors.update((prev) => {
+      const next = { ...prev };
+      for (const id of changedIds) {
+        const row = form[id];
+        if (!row) continue;
+        const rowErrors: FieldErrors = { ...next[id] };
+        for (const field of [
+          'clientBillableAmt',
+          'clientNonBillableAmt',
+          'internalApprovedAmt',
+        ] as AmountField[]) {
+          const error = BonusConfigurationPageComponent.validateAmount(row[field]);
+          if (error) {
+            rowErrors[field] = error;
+            valid = false;
+          }
+        }
+        next[id] = rowErrors;
+      }
+      return next;
+    });
+
+    return valid;
+  }
+
+  private resetForm(): void {
+    const form: Record<string, FormRow> = {};
+    for (const e of this.store.entries()) {
+      form[e.id] = {
+        clientBillableAmt: BonusConfigurationPageComponent.numToStr(e.clientBillableAmt),
+        clientNonBillableAmt: BonusConfigurationPageComponent.numToStr(e.clientNonBillableAmt),
+        internalApprovedAmt: BonusConfigurationPageComponent.numToStr(e.internalApprovedAmt),
+      };
+    }
+    this.formValues.set(form);
+    this.formErrors.set({});
   }
 
   protected updateAmountField(id: string, field: AmountField, event: Event): void {
@@ -210,12 +263,13 @@ export class BonusConfigurationPageComponent implements OnInit {
 
   private static validateAmount(s: string): string | null {
     const trimmed = s.trim();
-    if (!trimmed) return null;
+    if (!trimmed) return 'This field is required';
 
-    const n = Number.parseFloat(trimmed);
-    if (Number.isNaN(n) || !Number.isInteger(n) || n < 0)
-      return 'Enter a whole amount of 0 or more';
-    if (n > 99_999_999) return 'Cannot exceed 99,999,999';
+    const n = Number(trimmed);
+    if (Number.isNaN(n)) return 'Enter a valid number';
+    if (n < 0) return 'Amount cannot be negative';
+    if (!Number.isInteger(n)) return 'Amount must be a whole number';
+    if (n > 99_999_999) return 'Amount cannot exceed 99,999,999';
 
     return null;
   }

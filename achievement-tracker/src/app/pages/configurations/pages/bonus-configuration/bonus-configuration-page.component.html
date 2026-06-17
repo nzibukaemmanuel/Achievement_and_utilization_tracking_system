@@ -50,7 +50,7 @@
       [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'clientBillableAmt')"
       placeholder="—"
       [value]="getFormValue(entry.id, 'clientBillableAmt')"
-      (change)="updateAmountField(entry.id, 'clientBillableAmt', $event)"
+      (input)="updateAmountField(entry.id, 'clientBillableAmt', $event)"
     />
     @if (getFieldError(entry.id, 'clientBillableAmt'); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
@@ -71,7 +71,7 @@
       [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'clientNonBillableAmt')"
       placeholder="—"
       [value]="getFormValue(entry.id, 'clientNonBillableAmt')"
-      (change)="updateAmountField(entry.id, 'clientNonBillableAmt', $event)"
+      (input)="updateAmountField(entry.id, 'clientNonBillableAmt', $event)"
     />
     @if (getFieldError(entry.id, 'clientNonBillableAmt'); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
@@ -92,7 +92,7 @@
       [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'internalApprovedAmt')"
       placeholder="—"
       [value]="getFormValue(entry.id, 'internalApprovedAmt')"
-      (change)="updateAmountField(entry.id, 'internalApprovedAmt', $event)"
+      (input)="updateAmountField(entry.id, 'internalApprovedAmt', $event)"
     />
     @if (getFieldError(entry.id, 'internalApprovedAmt'); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>

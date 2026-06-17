@@ -20,7 +20,7 @@ import {
   formatJavaDateArray,
   isJavaDateArray,
 } from '@helpers/date.utils';
-import { camelToTitle, toInitials } from '@helpers/string.utils';
+import { camelToTitle, toInitials, toTitleCase } from '@helpers/string.utils';
 import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
 
 @Injectable({ providedIn: 'root' })
@@ -174,7 +174,7 @@ export class AuditLogService {
         ACTION_BADGE_STYLES[entry.action] ??
         'rounded-md text-sm bg-brandGray-50 border-brandGray-100 text-brandGray-800',
       actionLabel: ACTION_LABELS[entry.action] ?? entry.action,
-      entityTypeLabel: ENTITY_TYPE_LABELS[entry.entityType] ?? entry.entityType,
+      entityTypeLabel: ENTITY_TYPE_LABELS[entry.entityType] ?? toTitleCase(entry.entityType),
       initials: toInitials(entry.actor?.fullName),
       actorName: entry.actor?.fullName ?? '—',
       actorEmail: entry.actor?.email ?? '',

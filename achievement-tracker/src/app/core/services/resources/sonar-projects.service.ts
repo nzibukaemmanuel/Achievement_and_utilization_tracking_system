@@ -78,12 +78,7 @@ export class SonarProjectsService {
       this._allSonarProjects.set(projects);
       const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
       this.lastSyncedDate.set(latest ? formatDate(latest, 'd MMM y', 'en-GB') : '');
-      const hasActiveFilter = this.searchQuery() || this.projectFilter() || this.linkedFilter();
-      if (hasActiveFilter) {
-        await this.fetchFiltered();
-      } else {
-        this._sonarProjects.set(projects);
-      }
+      this._sonarProjects.set(projects);
     } catch {
       // Apollo errorLink handles the toast
     } finally {
