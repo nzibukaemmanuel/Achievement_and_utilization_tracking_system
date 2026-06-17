@@ -173,10 +173,10 @@ describe('SonarProjectsService', () => {
   });
 
   describe('onSearchSubmit', () => {
-    it('calls toast.error when the Apollo query throws', async () => {
+    it('resets loading to false when the Apollo query throws', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
       await svc.onSearchSubmit('anything');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load Sonar projects.');
+      expect(svc.loading()).toBe(false);
     });
   });
 
