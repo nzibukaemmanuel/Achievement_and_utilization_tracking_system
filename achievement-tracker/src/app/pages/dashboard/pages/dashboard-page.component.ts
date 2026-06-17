@@ -46,7 +46,7 @@ export class DashboardPageComponent {
   };
 
   protected readonly barPlotOptions: ApexPlotOptions = {
-    bar: { distributed: true, borderRadius: 3, columnWidth: '65%' },
+    bar: { distributed: true, borderRadius: 3, columnWidth: '50%' },
   };
 
   protected readonly barDataLabels: ApexDataLabels = { enabled: false };
@@ -57,10 +57,16 @@ export class DashboardPageComponent {
     tickAmount: 4,
     labels: {
       formatter: (val: number) => `${val}%`,
-      style: { colors: ['#395362'], fontFamily: 'Inter, sans-serif', fontSize: '13px' },
+      style: {
+        colors: ['#08283b'],
+        fontFamily: 'Inter, sans-serif',
+        fontSize: '14px',
+        fontWeight: 500,
+      },
     },
     axisBorder: { show: false },
     axisTicks: { show: false },
+    tooltip: { enabled: false },
   };
 
   protected readonly barGrid: ApexGrid = {
@@ -69,7 +75,7 @@ export class DashboardPageComponent {
     strokeDashArray: 4,
     yaxis: { lines: { show: true } },
     xaxis: { lines: { show: false } },
-    padding: { top: 0, bottom: 0, left: 0, right: 0 },
+    padding: { top: 24, bottom: 0, left: 0, right: 0 },
   };
 
   protected readonly barLegendConfig: ApexLegend = { show: false };
@@ -78,6 +84,8 @@ export class DashboardPageComponent {
   protected readonly barTooltip: ApexTooltip = {
     y: { formatter: (val: number) => `${val}%` },
     theme: 'light',
+    shared: false,
+    intersect: true,
   };
 
   // ── Pie chart static config ──────────────────────────────────────────────────
