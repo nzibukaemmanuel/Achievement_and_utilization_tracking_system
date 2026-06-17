@@ -191,6 +191,17 @@ describe('SonarProjectsTabComponent', () => {
         )!;
         expect(action.show!(MOCK_PROJECT)).toBe(false);
       });
+
+      it('handler opens sonarUrl in a new tab', () => {
+        const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
+        const action = fixture.componentInstance['rowActions'].find(
+          (a) => a.label === 'View metrics',
+        )!;
+        action.handler({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' });
+        expect(openSpy).toHaveBeenCalledWith(MOCK_PROJECT.sonarUrl, '_blank');
+        openSpy.mockRestore();
+      });
     });
   });
 });
