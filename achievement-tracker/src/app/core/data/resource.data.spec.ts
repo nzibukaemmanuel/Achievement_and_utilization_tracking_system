@@ -13,6 +13,7 @@ import {
   PROJECT_TYPE_FILTER_OPTIONS,
   POSITION_FILTER_OPTIONS,
   SONAR_LINKED_FILTER_OPTIONS,
+  SONAR_PROJECT_COLUMNS,
   SENIORITY_LEVEL_FROM_BACKEND,
   CLOCK_IT_PROJECT_FILTER_OPTIONS,
 } from './resource.data';
@@ -194,6 +195,67 @@ describe('resource.data', () => {
         value: 'unlinked',
         label: 'Unlinked',
       });
+    });
+  });
+
+  // ── SONAR_PROJECT_COLUMNS ─────────────────────────────────────────────────────
+
+  describe('SONAR_PROJECT_COLUMNS', () => {
+    it('has 2 columns', () => {
+      expect(SONAR_PROJECT_COLUMNS).toHaveLength(2);
+    });
+
+    it('first column header is "Sonar Project"', () => {
+      expect(SONAR_PROJECT_COLUMNS[0].header).toBe('Sonar Project');
+    });
+
+    it('first column cell converts the sonar project name to title case', () => {
+      const sp = {
+        id: 'sp-1',
+        name: 'my-sonar-project',
+        sonarKey: '',
+        sonarUrl: null,
+        visibility: 'Public',
+        lastSyncedAt: null,
+        linkedProjectId: null,
+        linkedProjectName: null,
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      expect((SONAR_PROJECT_COLUMNS[0] as any).cell(sp)).toBe('My Sonar Project');
+    });
+
+    it('second column header is "Project"', () => {
+      expect(SONAR_PROJECT_COLUMNS[1].header).toBe('Project');
+    });
+
+    it('second column cell returns linkedProjectName when set', () => {
+      const sp = {
+        id: 'sp-1',
+        name: 'x',
+        sonarKey: '',
+        sonarUrl: null,
+        visibility: 'Public',
+        lastSyncedAt: null,
+        linkedProjectId: 'p-1',
+        linkedProjectName: 'Alpha',
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      expect((SONAR_PROJECT_COLUMNS[1] as any).cell(sp)).toBe('Alpha');
+    });
+
+    it('second column cell returns "-" when linkedProjectName is null', () => {
+      const sp = {
+        id: 'sp-1',
+        name: 'x',
+        sonarKey: '',
+        sonarUrl: null,
+        visibility: 'Public',
+        lastSyncedAt: null,
+        linkedProjectId: null,
+        linkedProjectName: null,
+      };
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      expect((SONAR_PROJECT_COLUMNS[1] as any).cell(sp)).toBe('-');
     });
   });
 

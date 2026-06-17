@@ -214,5 +214,78 @@ describe('BonusConfigurationPageComponent', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       expect(fixture.componentInstance['totalPages']()).toBe(2);
     });
+
+    it('paginatedEntries returns the first page of entries', () => {
+      mockStore.entries.set(Array(15).fill(ENTRY_A));
+      const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+      expect(fixture.componentInstance['paginatedEntries']()).toHaveLength(10);
+    });
+  });
+
+  describe('effects', () => {
+    it('form is initialised from entries after flushing effects', () => {
+      mockStore.entries.set([ENTRY_A]);
+      const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+      TestBed.flushEffects();
+      expect(fixture.componentInstance['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('100');
+    });
+
+    it('form initialisation maps null amounts to empty string', () => {
+      mockStore.entries.set([{ ...ENTRY_A, clientBillableAmt: null }]);
+      const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+      TestBed.flushEffects();
+      expect(fixture.componentInstance['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('');
+    });
+
+    it('resetForm restores values to the stored entries after cancelCounter increments', async () => {
+      mockStore.entries.set([ENTRY_A]);
+      const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+      TestBed.flushEffects();
+      const comp = fixture.componentInstance;
+      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+        target: { value: '999' },
+      } as unknown as Event);
+      mockActions.cancelCounter.set(1);
+      TestBed.flushEffects();
+      expect(comp['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('100');
+    });
+
+    it('handleSave calls store.saveAll when there are valid dirty changes', async () => {
+      mockStore.entries.set([ENTRY_A]);
+      const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+      TestBed.flushEffects();
+      const comp = fixture.componentInstance;
+      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+        target: { value: '200' },
+      } as unknown as Event);
+      mockActions.saveCounter.set(1);
+      TestBed.flushEffects();
+      await Promise.resolve();
+      expect(mockStore.saveAll).toHaveBeenCalled();
+    });
+
+    it('handleSave does not call store.saveAll when there are no dirty changes', async () => {
+      mockStore.entries.set([ENTRY_A]);
+      TestBed.createComponent(BonusConfigurationPageComponent);
+      TestBed.flushEffects();
+      mockActions.saveCounter.set(1);
+      TestBed.flushEffects();
+      await Promise.resolve();
+      expect(mockStore.saveAll).not.toHaveBeenCalled();
+    });
+
+    it('handleSave does not call store.saveAll when dirty values fail validation', async () => {
+      mockStore.entries.set([ENTRY_A]);
+      const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+      TestBed.flushEffects();
+      const comp = fixture.componentInstance;
+      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+        target: { value: '' },
+      } as unknown as Event);
+      mockActions.saveCounter.set(1);
+      TestBed.flushEffects();
+      await Promise.resolve();
+      expect(mockStore.saveAll).not.toHaveBeenCalled();
+    });
   });
 });

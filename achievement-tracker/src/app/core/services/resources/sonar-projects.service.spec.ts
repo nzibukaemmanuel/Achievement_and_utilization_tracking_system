@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { vi } from 'vitest';
 import { Apollo } from 'apollo-angular';
 import { SonarProjectsService } from './sonar-projects.service';
@@ -169,6 +169,14 @@ describe('SonarProjectsService', () => {
       ).mockResolvedValue(undefined);
       await svc.confirmLinking();
       expect(svc.linkingProject()).toBeNull();
+    });
+  });
+
+  describe('onSearchSubmit', () => {
+    it('calls toast.error when the Apollo query throws', async () => {
+      mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
+      await svc.onSearchSubmit('anything');
+      expect(mockToast.error).toHaveBeenCalledWith('Failed to load Sonar projects.');
     });
   });
 
