@@ -62,10 +62,6 @@ describe('ConfigurationsEditorStore', () => {
     expect(store.hasAttemptedSave()).toBe(false);
   });
 
-  it('initialises offendingMetricId as null', () => {
-    expect(store.offendingMetricId()).toBeNull();
-  });
-
   it('initialises pendingDeleteId as null', () => {
     expect(store.pendingDeleteId()).toBeNull();
   });
@@ -271,6 +267,43 @@ describe('ConfigurationsEditorStore', () => {
     expect(store.totalWeight()).toBe(1);
   });
 
+  // ── weightExceedsLimit computed ───────────────────────────────────────────
+
+  it('weightExceedsLimit is false when total weight is 0', () => {
+    expect(store.weightExceedsLimit()).toBe(false);
+  });
+
+  it('weightExceedsLimit is false when total weight equals 1', () => {
+    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    store.onMetricsApplied(new Set(['m-1']));
+    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
+    expect(store.weightExceedsLimit()).toBe(false);
+  });
+
+  it('weightExceedsLimit is true when total weight exceeds 1', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    store.onWeightChange('m-1', { target: { value: '0.8' } } as unknown as Event);
+    store.onWeightChange('m-2', { target: { value: '0.5' } } as unknown as Event);
+    expect(store.weightExceedsLimit()).toBe(true);
+  });
+
+  it('weightExceedsLimit reverts to false when weight is corrected back within the limit', () => {
+    mockGlobalMetricsService.metrics.set([
+      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
+    ]);
+    store.onMetricsApplied(new Set(['m-1', 'm-2']));
+    store.onWeightChange('m-1', { target: { value: '0.8' } } as unknown as Event);
+    store.onWeightChange('m-2', { target: { value: '0.5' } } as unknown as Event);
+    expect(store.weightExceedsLimit()).toBe(true);
+    store.onWeightChange('m-2', { target: { value: '0.2' } } as unknown as Event);
+    expect(store.weightExceedsLimit()).toBe(false);
+  });
+
   // ── saveConfiguration ─────────────────────────────────────────────────────
 
   it('saveConfiguration sets hasAttemptedSave to true', () => {
@@ -293,32 +326,12 @@ describe('ConfigurationsEditorStore', () => {
     );
   });
 
-  it('saveConfiguration sets offendingMetricId when total weight exceeds 1', () => {
-    mockGlobalMetricsService.metrics.set([
-      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
-      makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
-    ]);
-    store.onMetricsApplied(new Set(['m-1', 'm-2']));
-    store.onWeightChange('m-1', { target: { value: '0.8' } } as unknown as Event);
-    store.onWeightChange('m-2', { target: { value: '0.8' } } as unknown as Event);
-    store.saveConfiguration();
-    expect(store.offendingMetricId()).not.toBeNull();
-  });
-
   it('saveConfiguration opens save modal when total weight is exactly 1', () => {
     mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     store.saveConfiguration();
     expect(store.showSaveModal()).toBe(true);
-  });
-
-  it('saveConfiguration clears offendingMetricId when total is exactly 1', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
-    store.onMetricsApplied(new Set(['m-1']));
-    store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
-    store.saveConfiguration();
-    expect(store.offendingMetricId()).toBeNull();
   });
 
   // ── closeSaveModal ────────────────────────────────────────────────────────
@@ -358,7 +371,6 @@ describe('ConfigurationsEditorStore', () => {
     await store.onSaveConfirmed('My Framework');
     expect(store.showSaveModal()).toBe(false);
     expect(store.hasAttemptedSave()).toBe(false);
-    expect(store.offendingMetricId()).toBeNull();
   });
 
   it('onSaveConfirmed shows error toast when service throws', async () => {
