@@ -94,10 +94,11 @@ export class BonusScoresService {
       if (data) {
         const seniorityMap = new Map<string, string>();
         const projectMap = new Map<string, string>();
-        const sorted = [...data.individualMonthlyScores.content].sort((a, b) => {
-          const yearDiff = a.primary.periodYear - b.primary.periodYear;
-          return yearDiff !== 0 ? yearDiff : a.primary.periodMonth - b.primary.periodMonth;
-        });
+        const sorted = [...data.individualMonthlyScores.content].sort(
+          (a, b) =>
+            a.primary.periodYear - b.primary.periodYear ||
+            a.primary.periodMonth - b.primary.periodMonth,
+        );
         let latestComputedAt: string | null = null;
         sorted.forEach((group) => {
           seniorityMap.set(group.employeeId, group.primary.seniorityLevel);
