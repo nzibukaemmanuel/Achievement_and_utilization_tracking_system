@@ -7,6 +7,7 @@ import type { PiEarnedBonusItem, PiEarnedBonusLoadParams } from '@core/types/bon
 import type { EmployeeScoreGroup } from '@core/types/bonus-calculator.types';
 import { GET_PI_EARNED_BONUSES } from '@graphql/queries/bonus-scores.queries';
 import { GET_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/queries/bonus-calculator.queries';
+import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calculator.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class BonusScoresService {
@@ -17,6 +18,8 @@ export class BonusScoresService {
   public readonly monthlyLoading: Signal<boolean>;
   public readonly seniorityMap: Signal<Map<string, string>>;
   public readonly projectMap: Signal<Map<string, string>>;
+  public readonly lastComputedAt: Signal<string | null>;
+  public readonly computing: Signal<boolean>;
 
   private readonly _piBonuses = signal<PiEarnedBonusItem[]>([]);
   private readonly _piLoading = signal(false);
@@ -25,6 +28,8 @@ export class BonusScoresService {
   private readonly _monthlyLoading = signal(false);
   private readonly _seniorityMap = signal<Map<string, string>>(new Map());
   private readonly _projectMap = signal<Map<string, string>>(new Map());
+  private readonly _lastComputedAt = signal<string | null>(null);
+  private readonly _computing = signal(false);
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
 
@@ -36,6 +41,8 @@ export class BonusScoresService {
     this.monthlyLoading = this._monthlyLoading.asReadonly();
     this.seniorityMap = this._seniorityMap.asReadonly();
     this.projectMap = this._projectMap.asReadonly();
+    this.lastComputedAt = this._lastComputedAt.asReadonly();
+    this.computing = this._computing.asReadonly();
   }
 
   public async loadPiBonuses(params: PiEarnedBonusLoadParams = {}): Promise<void> {
@@ -95,15 +102,32 @@ export class BonusScoresService {
           const yearDiff = a.primary.periodYear - b.primary.periodYear;
           return yearDiff !== 0 ? yearDiff : a.primary.periodMonth - b.primary.periodMonth;
         });
+        let latestComputedAt: string | null = null;
         sorted.forEach((group) => {
           seniorityMap.set(group.employeeId, group.primary.seniorityLevel);
           projectMap.set(group.employeeId, group.primary.project.name);
+          if (group.primary.computedAt) latestComputedAt = group.primary.computedAt;
         });
         this._seniorityMap.set(seniorityMap);
         this._projectMap.set(projectMap);
+        if (latestComputedAt) this._lastComputedAt.set(latestComputedAt);
       }
     } catch {
       // best-effort enrichment — silently ignore
+    }
+  }
+
+  public async computeScores(piPeriodId: string): Promise<void> {
+    this._computing.set(true);
+    try {
+      await firstValueFrom(
+        this.apollo.mutate({
+          mutation: COMPUTE_INDIVIDUAL_MONTHLY_SCORES,
+          variables: { piPeriodId },
+        }),
+      );
+    } finally {
+      this._computing.set(false);
     }
   }
 

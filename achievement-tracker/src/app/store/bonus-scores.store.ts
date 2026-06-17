@@ -9,6 +9,7 @@ import {
 } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusScoresState } from '@core/types/store.types';
 import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
@@ -19,6 +20,8 @@ export const BonusScoresStore = signalStore(
     piPeriodId: null,
     currentPage: 1,
     selectedEmployee: null,
+    search: '',
+    projectFilter: '',
   }),
   withComputed((store) => {
     const service = inject(BonusScoresService);
@@ -30,13 +33,39 @@ export const BonusScoresStore = signalStore(
 
     const meta = computed(() => service.piMeta());
 
+    const filteredBonuses = computed(() => {
+      const search = store.search().trim().toLowerCase();
+      const project = store.projectFilter();
+      let bonuses = service.piBonuses();
+      if (search) {
+        bonuses = bonuses.filter((b) => b.employee.fullName.toLowerCase().includes(search));
+      }
+      if (project) {
+        bonuses = bonuses.filter(
+          (b) => (service.projectMap().get(b.employee.id) ?? '') === project,
+        );
+      }
+      return bonuses;
+    });
+
     return {
       loading: computed(() => service.piLoading()),
+      computing: computed(() => service.computing()),
       modalLoading: computed(() => service.monthlyLoading()),
       piBonuses: computed(() => service.piBonuses()),
+      filteredBonuses,
       monthlyGroups: computed(() => service.monthlyGroups()),
       seniorityMap: computed(() => service.seniorityMap()),
       projectMap: computed(() => service.projectMap()),
+      lastComputedAt: computed(() => service.lastComputedAt()),
+      projectOptions: computed(() => {
+        const projects = new Set<string>();
+        service.projectMap().forEach((name) => projects.add(name));
+        return [
+          { value: '', label: 'All Projects' },
+          ...[...projects].sort().map((name) => ({ value: name, label: name })),
+        ];
+      }),
       totalPages: computed(() => meta().totalPages),
       totalElements: computed(() => meta().totalElements),
       pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, meta().totalElements)),
@@ -59,6 +88,7 @@ export const BonusScoresStore = signalStore(
   }),
   withMethods((store) => {
     const service = inject(BonusScoresService);
+    const toast = inject(ToastService);
 
     async function reloadBonuses(): Promise<void> {
       await service.loadPiBonuses({
@@ -68,6 +98,26 @@ export const BonusScoresStore = signalStore(
     }
 
     return {
+      setSearch(search: string): void {
+        patchState(store, { search });
+      },
+      setProjectFilter(projectFilter: string): void {
+        patchState(store, { projectFilter });
+      },
+      async computeScores(): Promise<void> {
+        const id = store.piPeriodId();
+        if (!id) return;
+        try {
+          await service.computeScores(id);
+          toast.success('Bonus scores calculated successfully.');
+          await Promise.all([
+            service.loadPiBonuses({ piPeriodId: id, page: store.currentPage() }),
+            service.loadEnrichmentData(id),
+          ]);
+        } catch {
+          toast.error('Failed to calculate bonus scores.');
+        }
+      },
       async initialize(piPeriodId: string | null): Promise<void> {
         patchState(store, { piPeriodId });
         await Promise.all([

@@ -12,7 +12,7 @@ import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusCalculatorState } from '@core/types/store.types';
-import { MONTH_NAMES } from '@core/data/date.data';
+import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 
 export const BonusCalculatorStore = signalStore(
   withState<BonusCalculatorState>({
@@ -53,6 +53,7 @@ export const BonusCalculatorStore = signalStore(
     return {
       loading: computed(() => service.loading()),
       computing: computed(() => service.computing()),
+      lastComputedAt: computed(() => service.lastComputedAt()),
       filteredScores,
       totalPages: computed(() => meta().totalPages),
       totalElements: computed(() => meta().totalElements),
@@ -64,6 +65,15 @@ export const BonusCalculatorStore = signalStore(
       ]),
       selectedPiPeriod,
       piMonthOptions,
+      piPeriodLabel: computed(() => {
+        const pi = selectedPiPeriod();
+        if (!pi) return null;
+        const startMonth = MONTH_SHORT_NAMES[new Date(pi.startDate).getMonth()];
+        const endDate = pi.endDate ? new Date(pi.endDate) : null;
+        const endMonth = endDate ? MONTH_SHORT_NAMES[endDate.getMonth()] : null;
+        const range = endMonth ? `${startMonth}–${endMonth}` : startMonth;
+        return `${pi.code} (${range})`;
+      }),
     };
   }),
   withMethods((store) => {
@@ -85,6 +95,10 @@ export const BonusCalculatorStore = signalStore(
       },
       async searchEmployees(name: string): Promise<void> {
         patchState(store, { employeeSearch: name, currentPage: 1 });
+        await reloadScores();
+      },
+      async initialize(piPeriodId: string | null): Promise<void> {
+        patchState(store, { piPeriodId, selectedMonth: '', currentPage: 1 });
         await reloadScores();
       },
       async selectPiPeriod(piPeriodId: string): Promise<void> {
@@ -128,9 +142,7 @@ export const BonusCalculatorStore = signalStore(
   withHooks({
     onInit() {
       const piService = inject(PiService);
-      const service = inject(BonusCalculatorService);
       piService.load();
-      service.load();
     },
   }),
 );

@@ -111,4 +111,6 @@ export type BonusScoresState = {
   piPeriodId: string | null;
   currentPage: number;
   selectedEmployee: BonusScoresSelectedEmployee | null;
+  search: string;
+  projectFilter: string;
 };
