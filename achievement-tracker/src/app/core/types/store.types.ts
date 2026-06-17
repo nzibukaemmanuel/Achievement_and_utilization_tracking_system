@@ -99,3 +99,7 @@ export type BonusCalculatorState = {
   selectedMonth: string;
   currentPage: number;
 };
+
+export type DashboardState = {
+  openMenuId: NullableString;
+};

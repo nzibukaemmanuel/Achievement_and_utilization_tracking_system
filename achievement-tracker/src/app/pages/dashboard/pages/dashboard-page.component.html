@@ -1,4 +1,118 @@
-<auts-coming-soon
-  title="Dashboard"
-  description="A single view of your team's achievements, utilization, and activity. We're putting the finishing touches on it — check back soon."
-/>
+@if (store.loading()) {
+  <div class="flex h-64 items-center justify-center">
+    <auts-spinner />
+  </div>
+} @else {
+  <div class="flex flex-col gap-6 p-6">
+    <!-- Page heading -->
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">Dashboard</h1>
+
+    <!-- Stat cards -->
+    <div class="grid grid-cols-4 gap-3">
+      @for (card of store.statCards(); track card.label) {
+        <div
+          class="flex flex-col gap-2 rounded-lg border border-brandDarkBlue-50 bg-white p-4 shadow-card"
+        >
+          <span class="text-xs font-light uppercase tracking-wide text-brandDarkBlue-400">
+            {{ card.label }}
+          </span>
+          <span class="font-inter text-xl font-bold text-brandDarkBlue">{{ card.value }}</span>
+        </div>
+      }
+    </div>
+
+    <!-- Charts row -->
+    <div class="flex gap-6">
+      <!-- Bar chart -->
+      <div
+        class="flex flex-[3] flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-white p-4"
+      >
+        <h2 class="font-inter text-lg font-bold text-brandDarkBlue-900">
+          Top 6 Performing Projects
+        </h2>
+
+        @if (store.barSeries()[0]?.data?.length) {
+          <apx-chart
+            [series]="barSeries"
+            [chart]="barChartConfig"
+            [xaxis]="barXAxis"
+            [yaxis]="barYAxis"
+            [colors]="store.barColors()"
+            [plotOptions]="barPlotOptions"
+            [dataLabels]="barDataLabels"
+            [grid]="barGrid"
+            [legend]="barLegendConfig"
+            [stroke]="barStroke"
+            [fill]="barFill"
+            [tooltip]="barTooltip"
+          />
+          <!-- Custom legend -->
+          <div class="flex flex-wrap gap-x-4 gap-y-2 px-1">
+            @for (item of store.barLegendItems(); track item.name) {
+              <div class="flex items-center gap-1.5">
+                <span class="size-3 shrink-0 rounded-full" [style.background-color]="item.color">
+                </span>
+                <span class="font-inter text-xs text-brandDarkBlue">{{ item.name }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+            No project scores available for the active PI.
+          </div>
+        }
+      </div>
+
+      <!-- Pie chart -->
+      <div
+        class="flex flex-[2] flex-col gap-3 rounded-lg border border-brandDarkBlue-50 bg-white p-4"
+      >
+        <div class="flex flex-col gap-0.5">
+          <h2 class="font-inter text-sm font-bold text-brandDarkBlue-900">PI Composition</h2>
+          <p class="font-inter text-xs text-brandDarkBlue-400">Share of total project type</p>
+        </div>
+
+        @if (store.pieSeries().length) {
+          <apx-chart
+            [series]="pieSeries"
+            [chart]="pieChartConfig"
+            [labels]="store.pieLabels()"
+            [colors]="store.pieColors()"
+            [dataLabels]="pieDataLabels"
+            [legend]="pieLegend"
+            [tooltip]="pieTooltip"
+          />
+        } @else {
+          <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+            No project data available.
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Recent PIs table -->
+    <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-white">
+      <div class="flex items-center justify-between px-6 py-4">
+        <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-900">PIs</h2>
+        <button
+          type="button"
+          class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
+          (click)="navigateToPi()"
+        >
+          View All
+          <auts-icon name="arrow-right" [size]="18" />
+        </button>
+      </div>
+
+      <auts-table
+        [items]="store.recentPis()"
+        [columns]="columns"
+        [statusConfig]="statusConfig"
+        [rowActions]="rowActions()"
+        [openMenuId]="store.openMenuId()"
+        (menuToggle)="store.toggleMenu($event)"
+        (menuClose)="store.closeMenu()"
+      />
+    </div>
+  </div>
+}

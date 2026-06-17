@@ -5640,6 +5640,7 @@ __metadata:
     "@vitest/coverage-v8": "npm:^4.1.5"
     "@yarnpkg/sdks": "npm:^3.2.3"
     angular-eslint: "npm:^21.3.1"
+    apexcharts: "npm:^5.15.0"
     apollo-angular: "npm:^13.0.0"
     dompurify: "npm:^3.4.1"
     eslint: "npm:8.57.1"
@@ -5647,6 +5648,7 @@ __metadata:
     js-cookie: "npm:3.0.7"
     jsdom: "npm:^28.0.0"
     jwt-decode: "npm:^4.0.0"
+    ng-apexcharts: "npm:^2.4.0"
     prettier: "npm:^3.8.1"
     rxjs: "npm:~7.8.0"
     tailwindcss: "npm:^4.0.0"
@@ -5893,6 +5895,13 @@ __metadata:
     normalize-path: "npm:^3.0.0"
     picomatch: "npm:^2.0.4"
   checksum: 10c0/57b06ae984bc32a0d22592c87384cd88fe4511b1dd7581497831c56d41939c8a001b28e7b853e1450f2bf61992dfcaa8ae2d0d161a0a90c4fb631ef07098fbac
+  languageName: node
+  linkType: hard
+
+"apexcharts@npm:^5.15.0":
+  version: 5.15.0
+  resolution: "apexcharts@npm:5.15.0"
+  checksum: 10c0/3d14d93d559df4e0c51e8fd2e392c9b59a6d1f92ea0434a88977c85fde6fffe6aa266cf278bfb9755ec6461e37f6ce6b150870e6ca764269fb80ce80956d9367
   languageName: node
   linkType: hard
 
@@ -9919,6 +9928,20 @@ __metadata:
   version: 2.6.2
   resolution: "neo-async@npm:2.6.2"
   checksum: 10c0/c2f5a604a54a8ec5438a342e1f356dff4bc33ccccdb6dc668d94fe8e5eccfc9d2c2eea6064b0967a767ba63b33763f51ccf2cd2441b461a7322656c1f06b3f5d
+  languageName: node
+  linkType: hard
+
+"ng-apexcharts@npm:^2.4.0":
+  version: 2.4.0
+  resolution: "ng-apexcharts@npm:2.4.0"
+  dependencies:
+    tslib: "npm:^2.8.1"
+  peerDependencies:
+    "@angular/common": ">=20.0.0"
+    "@angular/core": ">=20.0.0"
+    apexcharts: ^5.10.3
+    rxjs: ^7.8.2
+  checksum: 10c0/8bc66fc6f2d39c5ede88cc808b97561cf37a954e689614ebd8d816afa6b7f2596baa515bbabf900cba94c75361f5c186f83bcc067bd95875f0fe835b983c0d38
   languageName: node
   linkType: hard
 
