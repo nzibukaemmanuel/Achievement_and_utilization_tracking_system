@@ -89,7 +89,7 @@ export class ResourceService {
       if (!result.data) return;
       this._allProjects.set(result.data.projects.content.map((p: Project) => this.mapProject(p)));
     } catch {
-      this.toast.error('Failed to load projects.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -169,7 +169,7 @@ export class ResourceService {
         }),
       );
     } catch {
-      this.toast.error('Failed to load employees.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -200,7 +200,7 @@ export class ResourceService {
         })),
       );
     } catch {
-      this.toast.error('Failed to load Clock-IT entries.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -230,7 +230,7 @@ export class ResourceService {
         );
       }
     } catch {
-      this.toast.error('Failed to update bonus eligibility.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -250,7 +250,7 @@ export class ResourceService {
       await this.loadClockItEntries({});
       this.toast.success('Clock-IT data synced successfully.');
     } catch {
-      this.toast.error('Failed to sync Clock-IT data.');
+      // Apollo errorLink handles the toast
     }
   }
 

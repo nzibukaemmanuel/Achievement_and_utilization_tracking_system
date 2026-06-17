@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { GlobalMetricsService } from './global-metrics.service';
-import { ToastService } from '@core/services/toast/toast.service';
 
 const flush = async () => {
   await Promise.resolve();
@@ -19,7 +18,6 @@ const makeMetric = (overrides: Partial<{ id: string; name: string; isActive: boo
 describe('GlobalMetricsService', () => {
   let service: GlobalMetricsService;
   let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
-  let mockToast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
   const DEFAULT_QUERY_DATA = { allPerformanceMetrics: { content: [] } };
 
@@ -29,13 +27,8 @@ describe('GlobalMetricsService', () => {
       query: vi.fn().mockReturnValue(of({ data: queryData })),
       mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
-    mockToast = { error: vi.fn(), success: vi.fn() };
     TestBed.configureTestingModule({
-      providers: [
-        GlobalMetricsService,
-        { provide: Apollo, useValue: mockApollo },
-        { provide: ToastService, useValue: mockToast },
-      ],
+      providers: [GlobalMetricsService, { provide: Apollo, useValue: mockApollo }],
     });
     service = TestBed.inject(GlobalMetricsService);
     return flush();
@@ -68,25 +61,6 @@ describe('GlobalMetricsService', () => {
       allPerformanceMetrics: { content: [makeMetric({ isActive: false })] },
     });
     expect(service.metrics()[0].status).toBe('Deactivated');
-  });
-
-  it('shows error toast when load fails', async () => {
-    TestBed.resetTestingModule();
-    mockApollo = {
-      query: vi.fn().mockReturnValue(throwError(() => new Error('network error'))),
-      mutate: vi.fn(),
-    };
-    mockToast = { error: vi.fn(), success: vi.fn() };
-    TestBed.configureTestingModule({
-      providers: [
-        GlobalMetricsService,
-        { provide: Apollo, useValue: mockApollo },
-        { provide: ToastService, useValue: mockToast },
-      ],
-    });
-    service = TestBed.inject(GlobalMetricsService);
-    await flush();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to load metrics.');
   });
 
   it('sets loading to false after successful load', async () => {

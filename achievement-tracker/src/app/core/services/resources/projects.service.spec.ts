@@ -83,15 +83,6 @@ describe('ProjectsService', () => {
       expect(svc.loading()).toBe(false);
     });
 
-    it('shows error toast on failure', async () => {
-      mockApollo.query.mockReturnValue(of(null).pipe());
-      mockApollo.query.mockImplementation(() => {
-        throw new Error('network error');
-      });
-      await svc.load();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load projects.');
-    });
-
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockImplementation(() => {
         throw new Error('err');
@@ -200,14 +191,6 @@ describe('ProjectsService', () => {
       expect(vars.input.filter.periodId).toBe('pi-999');
     });
 
-    it('shows error toast on failure', async () => {
-      mockApollo.query.mockImplementation(() => {
-        throw new Error('err');
-      });
-      await svc.loadByPiPeriod('pi-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load projects for this PI.');
-    });
-
     it('sets loading to false after success', async () => {
       await svc.loadByPiPeriod('pi-1');
       expect(svc.loading()).toBe(false);
@@ -235,15 +218,6 @@ describe('ProjectsService', () => {
       const result = await svc.getAllProjects();
       expect(result).toEqual([]);
     });
-
-    it('returns empty array and shows error toast on failure', async () => {
-      mockApollo.query.mockImplementation(() => {
-        throw new Error('err');
-      });
-      const result = await svc.getAllProjects();
-      expect(result).toEqual([]);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to fetch projects.');
-    });
   });
 
   // ── updateBonusEligibility() ────────────────────────────────────────────────
@@ -266,14 +240,6 @@ describe('ProjectsService', () => {
       expect(svc.projects()[0].bonusEligibility).toBe('Internal Approved');
     });
 
-    it('shows error toast on mutation failure', async () => {
-      mockApollo.mutate.mockImplementation(() => {
-        throw new Error('err');
-      });
-      await svc.updateBonusEligibility('p-1', 'Client');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to update bonus eligibility.');
-    });
-
     it('does not update if mutation returns null data', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
       await svc.load();
@@ -294,14 +260,6 @@ describe('ProjectsService', () => {
     it('shows success toast after syncing', async () => {
       await svc.syncResources();
       expect(mockToast.success).toHaveBeenCalledWith('Resources synced successfully.');
-    });
-
-    it('shows error toast on sync failure', async () => {
-      mockApollo.mutate.mockImplementation(() => {
-        throw new Error('err');
-      });
-      await svc.syncResources();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to sync resources.');
     });
 
     it('sets loading to false after sync', async () => {

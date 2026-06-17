@@ -80,7 +80,7 @@ export class SonarProjectsService {
       this.lastSyncedDate.set(latest ? formatDate(latest, 'd MMM y', 'en-GB') : '');
       this._sonarProjects.set(projects);
     } catch {
-      this.toast.error('Failed to load Sonar projects.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -97,7 +97,7 @@ export class SonarProjectsService {
       await this.load();
       this.toast.success('Sonar Projects synced successfully.');
     } catch {
-      this.toast.error('Failed to sync Sonar Projects.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -116,7 +116,7 @@ export class SonarProjectsService {
         this.toast.success('Project linked successfully.');
       }
     } catch {
-      this.toast.error('Failed to link project.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -132,7 +132,7 @@ export class SonarProjectsService {
         this.updateInList(result.data.unlinkSonarProject);
       }
     } catch {
-      this.toast.error('Failed to unlink project.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -210,7 +210,7 @@ export class SonarProjectsService {
       if (!result.data) return;
       this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
     } catch {
-      this.toast.error('Failed to load Sonar projects.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }

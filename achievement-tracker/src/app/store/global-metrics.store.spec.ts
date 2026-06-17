@@ -256,14 +256,6 @@ describe('GlobalMetricsStore', () => {
       expect(store.editingRowId()).toBeNull();
     });
 
-    it('shows error toast on failure', async () => {
-      metricsSignal.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
-      mockService.update.mockRejectedValue(new Error('network error'));
-      store.setEditingRow('m-1');
-      await store.commitMetric();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to update metric.');
-    });
-
     it('still clears editingRowId after failure', async () => {
       metricsSignal.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
       mockService.update.mockRejectedValue(new Error('network error'));
@@ -292,12 +284,6 @@ describe('GlobalMetricsStore', () => {
       expect(store.showAddModal()).toBe(false);
     });
 
-    it('shows error toast on failure', async () => {
-      mockService.add.mockRejectedValue(new Error('failed'));
-      await store.add('Governance');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to create metric.');
-    });
-
     it('still closes the add modal after failure', async () => {
       store.openAddModal();
       mockService.add.mockRejectedValue(new Error('failed'));
@@ -314,12 +300,6 @@ describe('GlobalMetricsStore', () => {
       expect(mockService.deactivate).toHaveBeenCalledWith('m-1');
     });
 
-    it('shows error toast on failure', async () => {
-      mockService.deactivate.mockRejectedValue(new Error('fail'));
-      await store.deactivate('m-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to deactivate metric.');
-    });
-
     it('does not show a success toast', async () => {
       await store.deactivate('m-1');
       expect(mockToast.success).not.toHaveBeenCalled();
@@ -332,12 +312,6 @@ describe('GlobalMetricsStore', () => {
     it('calls service.activate with the given id', async () => {
       await store.activate('m-1');
       expect(mockService.activate).toHaveBeenCalledWith('m-1');
-    });
-
-    it('shows error toast on failure', async () => {
-      mockService.activate.mockRejectedValue(new Error('fail'));
-      await store.activate('m-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to activate metric.');
     });
 
     it('does not show a success toast', async () => {

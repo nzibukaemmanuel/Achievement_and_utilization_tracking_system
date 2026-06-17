@@ -296,13 +296,6 @@ describe('ConfigurationsPageStore', () => {
     expect(mockToast.success).toHaveBeenCalledWith('Framework deleted successfully');
   });
 
-  it('confirmDelete shows error toast when service throws', async () => {
-    mockService.delete.mockRejectedValue(new Error('network error'));
-    store.openDeleteConfirm('fw-1');
-    await store.confirmDelete();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to delete framework.');
-  });
-
   it('confirmDelete does nothing when pendingDeleteId is null', async () => {
     await store.confirmDelete();
     expect(mockService.delete).not.toHaveBeenCalled();
@@ -357,13 +350,6 @@ describe('ConfigurationsPageStore', () => {
     store.openActivateConfirm('fw-1');
     await store.confirmActivate();
     expect(mockToast.success).toHaveBeenCalledWith('Framework activated');
-  });
-
-  it('confirmActivate shows error toast when service throws', async () => {
-    mockService.activate.mockRejectedValue(new Error('activation failed'));
-    store.openActivateConfirm('fw-1');
-    await store.confirmActivate();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to activate framework.');
   });
 
   it('confirmActivate does nothing when pendingActivateId is null', async () => {

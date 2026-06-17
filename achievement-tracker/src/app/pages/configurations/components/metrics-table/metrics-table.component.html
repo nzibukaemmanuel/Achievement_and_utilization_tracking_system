@@ -10,9 +10,13 @@
     [value]="metric.weight === 0 ? null : metric.weight"
     [title]="'Weight for ' + metric.name"
     (input)="onWeightChange(metric.id, $event)"
-    class="no-spin-buttons w-full appearance-none rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none focus:border-brandDarkBlue"
-    [class.border-brandError-700]="offendingMetricId() === metric.id"
-    [class.border-brandDarkBlue-100]="offendingMetricId() !== metric.id"
+    class="no-spin-buttons w-full appearance-none rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm focus:outline-none"
+    [class.border-brandError-700]="weightExceedsLimit()"
+    [class.focus:border-brandError-700]="weightExceedsLimit()"
+    [class.text-brandError-700]="weightExceedsLimit()"
+    [class.border-brandDarkBlue-100]="!weightExceedsLimit()"
+    [class.focus:border-brandDarkBlue]="!weightExceedsLimit()"
+    [class.text-brandDarkBlue-400]="!weightExceedsLimit()"
   />
 </ng-template>
 

@@ -19,7 +19,6 @@ export const BonusConfigurationStore = signalStore(
           const entries = await service.getAll();
           patchState(store, { entries, loading: false });
         } catch {
-          toast.error('Failed to load bonus configurations.');
           patchState(store, { loading: false });
         }
       },
@@ -32,7 +31,7 @@ export const BonusConfigurationStore = signalStore(
           patchState(store, { entries: merged });
           toast.success('Saved bonus configuration.');
         } catch {
-          toast.error('Failed to save bonus configuration.');
+          // Apollo errorLink handles the toast
         } finally {
           actions.saving.set(false);
         }

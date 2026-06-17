@@ -1,7 +1,6 @@
 import { inject, Injectable, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { ToastService } from '@core/services/toast/toast.service';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
   AuditAction,
@@ -33,7 +32,6 @@ export class AuditLogService {
   private readonly _lastClockItSyncDate = signal<string | null>(null);
 
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   public readonly entries = this._entries.asReadonly();
   public readonly loading = this._loading.asReadonly();
@@ -55,7 +53,7 @@ export class AuditLogService {
       this._entries.set(data.auditLogs.content.map(this.parseEntry));
       this._meta.set(data.auditLogs.meta);
     } catch {
-      this.toast.error('Failed to load audit logs.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -84,7 +82,7 @@ export class AuditLogService {
       this._entries.set(data.auditLog.content.map(this.parseEntry));
       this._meta.set(data.auditLog.meta);
     } catch {
-      this.toast.error('Failed to load audit log entries.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }

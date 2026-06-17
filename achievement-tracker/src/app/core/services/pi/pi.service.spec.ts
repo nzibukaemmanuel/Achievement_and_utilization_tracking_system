@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PiService } from './pi.service';
@@ -73,28 +73,6 @@ describe('PiService', () => {
       setup(null);
       await service.load();
       expect(service.piPeriods()).toHaveLength(0);
-    });
-
-    it('shows toast error when query fails', async () => {
-      TestBed.resetTestingModule();
-      mockApollo = {
-        query: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
-        mutate: vi.fn(),
-      };
-      mockToast = { success: vi.fn(), error: vi.fn() };
-
-      TestBed.configureTestingModule({
-        providers: [
-          PiService,
-          { provide: Apollo, useValue: mockApollo },
-          { provide: ToastService, useValue: mockToast },
-        ],
-      });
-      service = TestBed.inject(PiService);
-
-      await service.load();
-
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load PI periods.');
     });
 
     it('sets loading to false after successful load', async () => {

@@ -92,7 +92,7 @@ export const ConfigurationsPageStore = signalStore(
           await service.delete(id);
           toast.success('Framework deleted successfully');
         } catch {
-          toast.error('Failed to delete framework.');
+          // Apollo errorLink handles the toast
         }
       },
       openViewModal(id: string): void {
@@ -115,7 +115,7 @@ export const ConfigurationsPageStore = signalStore(
           await service.activate(id);
           toast.success('Framework activated');
         } catch {
-          toast.error('Failed to activate framework.');
+          // Apollo errorLink handles the toast
         }
       },
     };

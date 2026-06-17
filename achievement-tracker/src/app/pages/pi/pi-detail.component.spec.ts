@@ -699,22 +699,6 @@ describe('PiDetailComponent', () => {
     expect(mockToast.success).toHaveBeenCalledWith('PI objective scores submitted successfully.');
   });
 
-  it('submitUploadedScores shows error toast on generic failure', async () => {
-    mockPiService.submitBatchProjectMetricScores = vi.fn().mockRejectedValue(new Error('network'));
-    const fixture = await create();
-    const store = fixture.debugElement.injector.get(PiDetailStore);
-    store.openUploadScores('project-scores');
-    patchState(unprotected(store), {
-      uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
-      uploadFileName: null,
-    });
-    await store.submitUploadedScores();
-    expect(mockToast.error).toHaveBeenCalledWith(
-      'Failed to submit scores. Please check the data and try again.',
-    );
-    expect(store.uploadSubmitting()).toBe(false);
-  });
-
   it('confirmDuplicateUpload project-scores calls service with force=true', async () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);

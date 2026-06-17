@@ -104,12 +104,8 @@ export const PiStore = signalStore(
         try {
           await piService.create(input);
           toast.success('PI created successfully');
-        } catch (error) {
-          const message =
-            error instanceof Error && error.message
-              ? error.message
-              : 'PI creation failed. Please try again.';
-          toast.error(message);
+        } catch {
+          // Apollo errorLink handles the toast
         }
       },
       async activate(pi: Pi): Promise<void> {
@@ -117,7 +113,7 @@ export const PiStore = signalStore(
           await piService.activate(pi.id);
           toast.success(`${pi.code} activated successfully.`);
         } catch {
-          toast.error(`Failed to activate ${pi.code}.`);
+          // Apollo errorLink handles the toast
         }
       },
       async deactivate(pi: Pi): Promise<void> {
@@ -125,7 +121,7 @@ export const PiStore = signalStore(
           await piService.deactivate(pi.id);
           toast.success(`${pi.code} deactivated successfully.`);
         } catch {
-          toast.error(`Failed to deactivate ${pi.code}.`);
+          // Apollo errorLink handles the toast
         }
       },
       async finalize(pi: Pi): Promise<void> {
@@ -133,7 +129,7 @@ export const PiStore = signalStore(
           await piService.finalize(pi.id);
           toast.success(`${pi.code} finalized successfully.`);
         } catch {
-          toast.error(`Failed to finalize ${pi.code}.`);
+          // Apollo errorLink handles the toast
         }
       },
       openDeleteConfirm(pi: Pi): void {
@@ -150,7 +146,7 @@ export const PiStore = signalStore(
           await piService.delete(pi.id);
           toast.success(`${pi.code} deleted successfully.`);
         } catch {
-          toast.error(`Failed to delete ${pi.code}.`);
+          // Apollo errorLink handles the toast
         }
       },
     };

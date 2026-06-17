@@ -1,6 +1,6 @@
 import { formatDate } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -571,12 +571,6 @@ describe('SonarProjectsService', () => {
       expect(svc.filteredProjects()[0].linkedProjectName).toBeNull();
     });
 
-    it('shows error toast on failure', async () => {
-      mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
-      await svc.load();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load Sonar projects.');
-    });
-
     it('does nothing when response data is null', async () => {
       mockApollo.query.mockReturnValue(of({ data: null }));
       await svc.load();
@@ -601,12 +595,6 @@ describe('SonarProjectsService', () => {
       expect(svc.filteredProjects()[0].linkedProjectId).toBe('p-1');
       expect(mockToast.success).toHaveBeenCalledWith('Project linked successfully.');
     });
-
-    it('shows error toast when link fails', async () => {
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('link error')));
-      await svc.linkProject('sp-1', 'p-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to link project.');
-    });
   });
 
   // ── unlinkProject() ──────────────────────────────────────────────────────────
@@ -628,12 +616,6 @@ describe('SonarProjectsService', () => {
       );
       await svc.unlinkProject('sp-1');
       expect(svc.filteredProjects()[0].linkedProjectId).toBeNull();
-    });
-
-    it('shows error toast when unlink fails', async () => {
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('unlink error')));
-      await svc.unlinkProject('sp-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to unlink project.');
     });
   });
 
@@ -673,12 +655,6 @@ describe('SonarProjectsService', () => {
       expect(mockApollo.mutate).toHaveBeenCalled();
       expect(mockApollo.query).toHaveBeenCalled();
       expect(mockToast.success).toHaveBeenCalledWith('Sonar Projects synced successfully.');
-    });
-
-    it('shows error toast when sync mutation fails', async () => {
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('sync error')));
-      await svc.sync();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to sync Sonar Projects.');
     });
   });
 
