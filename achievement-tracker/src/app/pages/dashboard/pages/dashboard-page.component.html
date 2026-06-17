@@ -1,3 +1,18 @@
+@if (barTooltipState().visible) {
+  <div
+    class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full"
+    [style.top.px]="barTooltipState().top"
+    [style.left.px]="barTooltipState().left"
+  >
+    <div
+      class="rounded border border-brandDarkBlue-50 bg-brandBase-50 px-3 py-2 text-center font-inter text-sm font-medium text-brandDarkBlue shadow-card"
+    >
+      {{ barTooltipState().name }}<br />{{ barTooltipState().value }}% performance
+    </div>
+    <img src="icons/tooltip-arrow.svg" width="34" height="8" alt="" class="mx-auto block" />
+  </div>
+}
+
 @if (store.loading()) {
   <div class="flex h-full min-h-screen items-center justify-center">
     <auts-spinner />
@@ -5,19 +20,12 @@
 } @else {
   <div class="flex flex-col gap-6 p-6">
     <!-- Page heading -->
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">Dashboard</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Dashboard</h1>
 
     <!-- Stat cards -->
     <div class="grid grid-cols-4 gap-3">
       @for (card of store.statCards(); track card.label) {
-        <div
-          class="flex flex-col gap-2 rounded-lg border border-brandDarkBlue-50 bg-white p-4 shadow-card"
-        >
-          <span class="text-xs font-light uppercase tracking-wide text-brandDarkBlue-400">
-            {{ card.label }}
-          </span>
-          <span class="font-inter text-xl font-bold text-brandDarkBlue">{{ card.value }}</span>
-        </div>
+        <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
       }
     </div>
 
@@ -25,7 +33,7 @@
     <div class="flex gap-6">
       <!-- Bar chart -->
       <div
-        class="flex flex-3 flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-white p-4"
+        class="flex flex-3 flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
       >
         <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
           Top 6 Performing Projects
@@ -35,7 +43,7 @@
           <apx-chart
             [series]="barSeries"
             [chart]="barChartConfig"
-            [xaxis]="barXAxis"
+            [xaxis]="barXAxis()"
             [yaxis]="barYAxis"
             [colors]="store.barColors()"
             [plotOptions]="barPlotOptions"
@@ -45,6 +53,7 @@
             [stroke]="barStroke"
             [fill]="barFill"
             [tooltip]="barTooltip"
+            [annotations]="barAnnotations()"
           />
           <!-- Custom legend -->
           <div class="flex flex-wrap gap-x-4 gap-y-2 px-1">
@@ -65,23 +74,39 @@
 
       <!-- Pie chart -->
       <div
-        class="flex flex-2 flex-col gap-3 rounded-lg border border-brandDarkBlue-50 bg-white p-4"
+        class="flex flex-2 flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
       >
         <div class="flex flex-col gap-0.5">
-          <h2 class="font-inter text-sm font-bold text-brandDarkBlue-900">PI Composition</h2>
-          <p class="font-inter text-xs text-brandDarkBlue-400">Share of total project type</p>
+          <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">PI Composition</h2>
+          <p class="font-poppins text-xs font-medium text-brandDarkBlue-700">
+            Share of total project type
+          </p>
         </div>
 
         @if (store.pieSeries().length) {
           <apx-chart
             [series]="pieSeries"
             [chart]="pieChartConfig"
+            [plotOptions]="piePlotOptions"
             [labels]="store.pieLabels()"
             [colors]="store.pieColors()"
             [dataLabels]="pieDataLabels"
             [legend]="pieLegend"
             [tooltip]="pieTooltip"
           />
+          <div class="flex flex-wrap justify-center gap-4">
+            @for (label of store.pieLabels(); track label; let i = $index) {
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  [style.background-color]="store.pieColors()[i]"
+                ></span>
+                <span class="font-inter text-xs font-medium text-brandDarkBlue-900">
+                  {{ label }}
+                </span>
+              </div>
+            }
+          </div>
         } @else {
           <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
             No project data available.

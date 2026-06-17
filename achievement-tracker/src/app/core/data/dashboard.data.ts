@@ -7,7 +7,7 @@ export const BAR_COLORS: readonly string[] = [
   '#a6a6a4',
 ];
 
-export const PIE_COLORS: readonly string[] = ['#08283b', '#7e3af2', '#0694a2'];
+export const PIE_COLORS: readonly string[] = ['#08283b', '#7e3af2', '#16bdca'];
 
 export const BONUS_ELIGIBILITY_LABELS: Record<string, string> = {
   CLIENT: 'Client Billable',

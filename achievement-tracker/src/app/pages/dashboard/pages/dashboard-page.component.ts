@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, HostListener, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  HostListener,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { Router } from '@angular/router';
 import { NgApexchartsModule } from 'ng-apexcharts';
 import type {
+  ApexAnnotations,
   ApexAxisChartSeries,
   ApexChart,
   ApexDataLabels,
@@ -19,6 +27,7 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
 import type { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { DashboardPiRow } from '@core/types/dashboard.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
@@ -26,7 +35,7 @@ import { formatStartDate } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-dashboard-page',
-  imports: [NgApexchartsModule, TableComponent, SpinnerComponent, IconComponent],
+  imports: [NgApexchartsModule, TableComponent, SpinnerComponent, IconComponent, CardComponent],
   providers: [DashboardStore],
   templateUrl: './dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -34,6 +43,14 @@ import { formatStartDate } from '@helpers/date.utils';
 export class DashboardPageComponent {
   private readonly router = inject(Router);
   protected readonly store = inject(DashboardStore);
+
+  protected readonly barTooltipState = signal<{
+    visible: boolean;
+    name: string;
+    value: number;
+    top: number;
+    left: number;
+  }>({ visible: false, name: '', value: 0, top: 0, left: 0 });
 
   // ── Bar chart static config ──────────────────────────────────────────────────
 
@@ -43,10 +60,36 @@ export class DashboardPageComponent {
     toolbar: { show: false },
     fontFamily: 'Inter, sans-serif',
     animations: { enabled: true },
+    events: {
+      dataPointMouseEnter: (
+        event: MouseEvent,
+        _ctx: unknown,
+        config: {
+          dataPointIndex: number;
+          seriesIndex: number;
+          w: { globals: { labels: string[]; series: number[][] } };
+        },
+      ) => {
+        const rect = (event.target as HTMLElement).getBoundingClientRect();
+        const name = config.w.globals.labels[config.dataPointIndex] ?? '';
+        const value =
+          (config.w.globals.series[config.seriesIndex] ?? [])[config.dataPointIndex] ?? 0;
+        this.barTooltipState.set({
+          visible: true,
+          name,
+          value,
+          top: rect.top,
+          left: rect.left + rect.width / 2,
+        });
+      },
+      dataPointMouseLeave: () => {
+        this.barTooltipState.update((s) => ({ ...s, visible: false }));
+      },
+    },
   };
 
   protected readonly barPlotOptions: ApexPlotOptions = {
-    bar: { distributed: true, borderRadius: 3, columnWidth: '50%' },
+    bar: { distributed: true, borderRadius: 3, columnWidth: '50%', horizontal: false },
   };
 
   protected readonly barDataLabels: ApexDataLabels = { enabled: false };
@@ -81,29 +124,40 @@ export class DashboardPageComponent {
   protected readonly barLegendConfig: ApexLegend = { show: false };
   protected readonly barStroke: ApexStroke = { show: false };
   protected readonly barFill: ApexFill = { opacity: 1 };
-  protected readonly barTooltip: ApexTooltip = {
-    y: { formatter: (val: number) => `${val}%` },
-    theme: 'light',
-    shared: false,
-    intersect: true,
-  };
+  protected readonly barTooltip: ApexTooltip = { enabled: false };
 
   // ── Pie chart static config ──────────────────────────────────────────────────
 
   protected readonly pieChartConfig: ApexChart = {
     type: 'pie',
-    height: 260,
+    height: 280,
     toolbar: { show: false },
     fontFamily: 'Inter, sans-serif',
     animations: { enabled: true },
+  };
+
+  protected readonly piePlotOptions: ApexPlotOptions = {
+    pie: {
+      dataLabels: {
+        offset: -20,
+        minAngleToShowLabel: 15,
+      },
+    },
   };
 
   protected readonly pieDataLabels: ApexDataLabels = {
     enabled: true,
     formatter: (
       _val: unknown,
-      opts: { w: { config: { series: number[] } }; seriesIndex: number },
-    ) => `${opts.w.config.series[opts.seriesIndex]}%`,
+      opts: {
+        w: { globals: { labels: string[] }; config: { series: number[] } };
+        seriesIndex: number;
+      },
+    ) => {
+      const label = opts.w.globals.labels[opts.seriesIndex] ?? '';
+      const pct = `${opts.w.config.series[opts.seriesIndex]}%`;
+      return [...label.split(' '), pct];
+    },
     style: {
       fontFamily: 'Inter, sans-serif',
       fontWeight: '600',
@@ -113,15 +167,7 @@ export class DashboardPageComponent {
     dropShadow: { enabled: false },
   };
 
-  protected readonly pieLegend: ApexLegend = {
-    show: true,
-    position: 'bottom',
-    horizontalAlign: 'center',
-    fontFamily: 'Inter, sans-serif',
-    fontSize: '12px',
-    markers: { size: 6 } as ApexLegend['markers'],
-    itemMargin: { horizontal: 8 },
-  };
+  protected readonly pieLegend: ApexLegend = { show: false };
 
   protected readonly pieTooltip: ApexTooltip = {
     y: { formatter: (val: number) => `${val}%` },
@@ -155,21 +201,30 @@ export class DashboardPageComponent {
   // ── Dynamic chart bindings ───────────────────────────────────────────────────
 
   protected get barSeries(): ApexAxisChartSeries {
-    return this.store.barSeries() as ApexAxisChartSeries;
+    return this.store.barSeries();
   }
 
   protected get pieSeries(): ApexNonAxisChartSeries {
     return this.store.pieSeries();
   }
 
-  protected get barXAxis(): ApexXAxis {
-    return {
+  protected readonly barXAxis = computed(
+    (): ApexXAxis => ({
       categories: this.store.barCategories(),
       labels: { show: false },
       axisBorder: { show: false },
       axisTicks: { show: false },
+    }),
+  );
+
+  protected readonly barAnnotations = computed((): ApexAnnotations => {
+    const data = this.store.barSeries()[0]?.data ?? [];
+    if (!data.length) return {};
+    const avg = Math.round(data.reduce((sum, v) => sum + v, 0) / data.length);
+    return {
+      yaxis: [{ y: avg, borderColor: '#16bdca', borderWidth: 2, strokeDashArray: 5 }],
     };
-  }
+  });
 
   // ── Outside-click handler ────────────────────────────────────────────────────
 

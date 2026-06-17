@@ -31,7 +31,7 @@ export const DashboardStore = signalStore(
         { name: 'Score', data: service.topProjects().map((p) => p.score) },
       ]),
 
-      barCategories: computed(() => service.topProjects().map(() => '')),
+      barCategories: computed(() => service.topProjects().map((p) => p.name)),
 
       barColors: computed(() => {
         const count = service.topProjects().length;
