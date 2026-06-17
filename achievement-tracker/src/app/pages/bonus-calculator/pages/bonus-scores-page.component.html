@@ -4,7 +4,7 @@
     <div
       class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
     >
-      {{ getInitials(bonus.employee.fullName) }}
+      {{ toInitials(bonus.employee.fullName) }}
     </div>
     <span class="font-inter text-base font-medium text-brandDarkBlue">
       {{ bonus.employee.fullName }}
@@ -56,7 +56,7 @@
     @if (store.lastComputedAt()) {
       <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
         <auts-icon name="clock" [size]="20" />
-        <span>Last calculated: {{ formatLastCalculated(store.lastComputedAt()!) }}</span>
+        <span>Last calculated: {{ lastCalculatedLabel() }}</span>
       </div>
     }
   </div>
@@ -114,7 +114,7 @@
     title=""
     dialogClass="w-120 rounded-xl"
     [bonusFullName]="store.selectedEmployee()!.fullName"
-    [bonusInitials]="bonusInitials()"
+    [bonusInitials]="toInitials(store.selectedEmployee()!.fullName)"
     [bonusSeniorityLabel]="bonusSeniorityLabel()"
     [bonusRows]="bonusRows()"
     [bonusLoading]="store.modalLoading()"

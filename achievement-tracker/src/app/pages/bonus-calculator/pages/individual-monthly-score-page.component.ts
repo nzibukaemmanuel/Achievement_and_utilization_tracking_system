@@ -7,8 +7,9 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { formatDate } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
+import { toInitials } from '@helpers/string.utils';
+import { formatDateShort } from '@helpers/date.utils';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -17,12 +18,12 @@ import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { BonusCalculatorStore } from '@store/bonus-calculator.store';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
-import { TableColumn, TableComponent, TableGroup } from '@shared/ui-kit/table/table.component';
+import { TableColumn, TableComponent } from '@shared/ui-kit/table/table.component';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
-import { SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
+import { SENIORITY_LABELS, buildMonthlyScoreTableGroups } from '@core/data/bonus-calculator.data';
 
 @Component({
   selector: 'auts-bonus-calculator-page',
@@ -65,12 +66,8 @@ export class BonusCalculatorPageComponent implements OnInit {
     });
   }
 
-  protected readonly tableGroups = computed((): TableGroup<IndividualMonthlyScoreItem>[] =>
-    this.store.filteredScores().map((g) => ({
-      groupId: g.employeeId,
-      primary: g.primary,
-      extras: g.extras,
-    })),
+  protected readonly tableGroups = computed(() =>
+    buildMonthlyScoreTableGroups(this.store.filteredScores()),
   );
 
   protected readonly columns = computed((): TableColumn<IndividualMonthlyScoreItem>[] => {
@@ -120,23 +117,22 @@ export class BonusCalculatorPageComponent implements OnInit {
   /** Finance has no Project column so the expand badge falls on the first data column (index 0). */
   protected readonly groupBadgeColumnIndex = computed(() => (this.isFinance() ? 0 : 1));
 
+  protected readonly tableTitle = computed(() => {
+    const label = this.store.piPeriodLabel();
+    return label ? `${label} Monthly Scores` : '';
+  });
+
+  protected readonly lastCalculatedLabel = computed(() => {
+    const iso = this.store.lastComputedAt();
+    return iso ? formatDateShort(iso) : '';
+  });
+
+  protected readonly toInitials = toInitials;
+
   protected viewBonusScores(): void {
     const piPeriodId = this.store.piPeriodId();
     void this.router.navigate(['/bonus-calculator/bonus-scores'], {
       queryParams: piPeriodId ? { piPeriodId } : {},
     });
-  }
-
-  protected formatLastCalculated(isoString: string): string {
-    return formatDate(isoString, 'd MMM y', 'en-GB');
-  }
-
-  protected getInitials(fullName: string): string {
-    return fullName
-      .split(' ')
-      .map((n) => n[0] ?? '')
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
   }
 }

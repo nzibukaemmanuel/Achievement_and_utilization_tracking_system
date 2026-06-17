@@ -1,4 +1,4 @@
-import { Injectable, Signal, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -11,39 +11,35 @@ import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calc
 
 @Injectable({ providedIn: 'root' })
 export class BonusScoresService {
-  public readonly piBonuses: Signal<PiEarnedBonusItem[]>;
-  public readonly piLoading: Signal<boolean>;
-  public readonly piMeta: Signal<PageMeta>;
-  public readonly monthlyGroups: Signal<EmployeeScoreGroup[]>;
-  public readonly monthlyLoading: Signal<boolean>;
-  public readonly seniorityMap: Signal<Map<string, string>>;
-  public readonly projectMap: Signal<Map<string, string>>;
-  public readonly lastComputedAt: Signal<string | null>;
-  public readonly computing: Signal<boolean>;
-
   private readonly _piBonuses = signal<PiEarnedBonusItem[]>([]);
+  public readonly piBonuses = this._piBonuses.asReadonly();
+
   private readonly _piLoading = signal(false);
+  public readonly piLoading = this._piLoading.asReadonly();
+
   private readonly _piMeta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  public readonly piMeta = this._piMeta.asReadonly();
+
   private readonly _monthlyGroups = signal<EmployeeScoreGroup[]>([]);
+  public readonly monthlyGroups = this._monthlyGroups.asReadonly();
+
   private readonly _monthlyLoading = signal(false);
+  public readonly monthlyLoading = this._monthlyLoading.asReadonly();
+
   private readonly _seniorityMap = signal<Map<string, string>>(new Map());
+  public readonly seniorityMap = this._seniorityMap.asReadonly();
+
   private readonly _projectMap = signal<Map<string, string>>(new Map());
+  public readonly projectMap = this._projectMap.asReadonly();
+
   private readonly _lastComputedAt = signal<string | null>(null);
+  public readonly lastComputedAt = this._lastComputedAt.asReadonly();
+
   private readonly _computing = signal(false);
+  public readonly computing = this._computing.asReadonly();
+
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
-
-  constructor() {
-    this.piBonuses = this._piBonuses.asReadonly();
-    this.piLoading = this._piLoading.asReadonly();
-    this.piMeta = this._piMeta.asReadonly();
-    this.monthlyGroups = this._monthlyGroups.asReadonly();
-    this.monthlyLoading = this._monthlyLoading.asReadonly();
-    this.seniorityMap = this._seniorityMap.asReadonly();
-    this.projectMap = this._projectMap.asReadonly();
-    this.lastComputedAt = this._lastComputedAt.asReadonly();
-    this.computing = this._computing.asReadonly();
-  }
 
   public async loadPiBonuses(params: PiEarnedBonusLoadParams = {}): Promise<void> {
     this._piLoading.set(true);

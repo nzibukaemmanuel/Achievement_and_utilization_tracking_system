@@ -1,5 +1,4 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   computed,
@@ -7,10 +6,11 @@ import {
   OnInit,
   signal,
   TemplateRef,
-  ViewChild,
+  viewChild,
 } from '@angular/core';
-import { formatDate } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
+import { toInitials } from '@helpers/string.utils';
+import { formatDateShort } from '@helpers/date.utils';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -25,8 +25,7 @@ import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.comp
 import { BonusScoresStore } from '@store/bonus-scores.store';
 import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
-import type { TableColumn } from '@core/types/table.types';
-import { SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
+import { buildBonusScoresColumns, SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
 import { MONTH_NAMES } from '@core/data/date.data';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 
@@ -48,32 +47,30 @@ import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.co
   templateUrl: './bonus-scores-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BonusScoresPageComponent implements OnInit, AfterViewInit {
+export class BonusScoresPageComponent implements OnInit {
   protected readonly store = inject(BonusScoresStore);
   private readonly route = inject(ActivatedRoute);
+
+  protected readonly toInitials = toInitials;
 
   protected readonly breadcrumbs = signal<BreadcrumbItem[]>([
     { label: 'Monthly Scores', routerLink: '/bonus-calculator' },
     { label: 'Bonus Scores' },
   ]);
 
-  @ViewChild('nameCellTpl') private nameCellTpl!: TemplateRef<{ $implicit: PiEarnedBonusItem }>;
-  @ViewChild('chevronCellTpl') private chevronCellTpl!: TemplateRef<{
-    $implicit: PiEarnedBonusItem;
-  }>;
+  private readonly nameCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: PiEarnedBonusItem }>>('nameCellTpl');
+  private readonly chevronCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: PiEarnedBonusItem }>>('chevronCellTpl');
 
-  protected readonly columns = signal<TableColumn<PiEarnedBonusItem>[]>([]);
-
-  protected readonly bonusInitials = computed(() => {
-    const emp = this.store.selectedEmployee();
-    if (!emp) return '';
-    return emp.fullName
-      .split(' ')
-      .map((n) => n[0] ?? '')
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
-  });
+  protected readonly columns = computed(() =>
+    buildBonusScoresColumns(
+      this.nameCellTpl(),
+      this.chevronCellTpl(),
+      this.store.projectMap(),
+      this.store.seniorityMap(),
+    ),
+  );
 
   protected readonly bonusSeniorityLabel = computed(() => {
     const emp = this.store.selectedEmployee();
@@ -82,33 +79,23 @@ export class BonusScoresPageComponent implements OnInit, AfterViewInit {
   });
 
   protected readonly bonusRows = computed<BonusDetailRow[]>(() => {
-    const allItems: IndividualMonthlyScoreItem[] = [];
-    this.store.monthlyGroups().forEach((g) => {
-      allItems.push(g.primary);
-      allItems.push(...g.extras);
-    });
+    const allItems = this.store.monthlyGroups().flatMap((g) => [g.primary, ...g.extras]);
 
-    // Group by project, sort each project's months chronologically, then flatten
     const byProject = new Map<string, IndividualMonthlyScoreItem[]>();
-    allItems.forEach((item) => {
+    for (const item of allItems) {
       const group = byProject.get(item.project.id) ?? [];
-      group.push(item);
-      byProject.set(item.project.id, group);
-    });
+      byProject.set(item.project.id, [...group, item]);
+    }
 
-    const result: IndividualMonthlyScoreItem[] = [];
-    byProject.forEach((items) => {
-      items.sort((a, b) =>
-        a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
-      );
-      result.push(...items);
-    });
-
-    return result.map((item) => ({
-      month: MONTH_NAMES[item.periodMonth - 1] ?? '',
-      project: item.project.name,
-      bonus: `${item.score.toFixed(2)}%`,
-    }));
+    return [...byProject.values()]
+      .flatMap((items) =>
+        [...items].sort((a, b) => a.periodYear - b.periodYear || a.periodMonth - b.periodMonth),
+      )
+      .map((item) => ({
+        month: MONTH_NAMES[item.periodMonth - 1] ?? '',
+        project: item.project.name,
+        bonus: `${item.score.toFixed(2)}%`,
+      }));
   });
 
   public ngOnInit(): void {
@@ -126,55 +113,12 @@ export class BonusScoresPageComponent implements OnInit, AfterViewInit {
     }
   }
 
-  public ngAfterViewInit(): void {
-    this.columns.set([
-      {
-        kind: 'template',
-        header: 'Employee Name',
-        templateRef: this.nameCellTpl,
-        colWidth: 'w-64',
-      },
-      {
-        header: 'Project',
-        cell: (b) => this.store.projectMap().get(b.employee.id) ?? '—',
-        colWidth: 'w-44',
-      },
-      {
-        header: 'Position',
-        cell: (b) => {
-          const raw = this.store.seniorityMap().get(b.employee.id) ?? '';
-          return (SENIORITY_LABELS[raw] ?? raw) || '—';
-        },
-        colWidth: 'w-44',
-      },
-      {
-        header: 'Bonus Scores',
-        cell: (b) => `${b.score.toFixed(2)}%`,
-        colWidth: 'w-40',
-      },
-      {
-        kind: 'template',
-        header: '',
-        templateRef: this.chevronCellTpl,
-        colWidth: 'w-12',
-      },
-    ]);
-  }
-
-  protected getInitials(fullName: string): string {
-    return fullName
-      .split(' ')
-      .map((n) => n[0] ?? '')
-      .slice(0, 2)
-      .join('')
-      .toUpperCase();
-  }
+  protected readonly lastCalculatedLabel = computed(() => {
+    const iso = this.store.lastComputedAt();
+    return iso ? formatDateShort(iso) : '';
+  });
 
   protected openModal(bonus: PiEarnedBonusItem): void {
     void this.store.selectEmployee(bonus);
-  }
-
-  protected formatLastCalculated(isoString: string): string {
-    return formatDate(isoString, 'd MMM y', 'en-GB');
   }
 }
