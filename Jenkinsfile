@@ -125,6 +125,27 @@ pipeline {
             }
         }
 
+        // ── 1d · Gitleaks Scan ────────────────────────────────────────────────
+        // Sweep the git history + working tree for leaked secrets. Report-only:
+        // the script always exits 0 and redacts secret values, so a finding is
+        // visible as an artifact without breaking the build (enforcement stays
+        // with the detect-private-key pre-commit hook).
+        stage('Gitleaks Scan') {
+            options {
+                timeout(time: 10, unit: 'MINUTES')
+            }
+            steps {
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    sh 'bash ci/scripts/scan-gitleaks.sh'
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
+                }
+            }
+        }
+
         // ── 2 · Code Quality ──────────────────────────────────────────────────
         // Prettier format, ESLint, and TypeScript strict check run in parallel.
         // Non-fatal so a formatter diff does not block security or test stages.
@@ -154,6 +175,9 @@ pipeline {
                         dir('achievement-tracker') {
                             sh 'yarn lint || echo "WARNING: ESLint found issues."'
                         }
+                        // Capture the same lint run as a downloadable JSON report.
+                        // Report-only — never fails the build.
+                        sh 'bash ci/scripts/eslint-report.sh'
                     }
                 }
 
@@ -165,6 +189,11 @@ pipeline {
                     }
                 }
 
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'eslint-report.json', allowEmptyArchive: true
+                }
             }
         }
 
