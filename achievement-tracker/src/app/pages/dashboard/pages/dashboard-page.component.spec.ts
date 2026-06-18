@@ -7,7 +7,13 @@ import { Apollo } from 'apollo-angular';
 import { of } from 'rxjs';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
-import type { DashboardPiRow, TopProject, ProjectTypeSlice } from '@core/types/dashboard.types';
+import {
+  DashboardPiRow,
+  DashboardPiItem,
+  TopProject,
+  ProjectTypeSlice,
+  WorkforceTrendData,
+} from '@core/types/dashboard.types';
 
 const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
   id: '1',
@@ -28,7 +34,11 @@ describe('DashboardPageComponent', () => {
     recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
     topProjects: ReturnType<typeof signal<TopProject[]>>;
     projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
+    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
+    workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
+    allocationLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    fetchWorkforceTrend: ReturnType<typeof vi.fn>;
   };
 
   const mockApollo = {
@@ -46,7 +56,11 @@ describe('DashboardPageComponent', () => {
       recentPis: signal<DashboardPiRow[]>([]),
       topProjects: signal<TopProject[]>([]),
       projectTypeSlices: signal<ProjectTypeSlice[]>([]),
+      allPiPeriods: signal<DashboardPiItem[]>([]),
+      workforceTrend: signal<WorkforceTrendData | null>(null),
+      allocationLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({

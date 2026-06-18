@@ -67,22 +67,43 @@ export const DashboardStore = signalStore(
       piStatusLabels: computed(() => PI_STATUS_LABELS),
 
       openMenuId: computed(() => store.openMenuId()),
+
+      allocationLoading: computed(() => service.allocationLoading()),
+
+      workforceTrend: computed(() => service.workforceTrend()),
+
+      allocationStatCards: computed(() => {
+        const trend = service.workforceTrend();
+        return [
+          { label: 'TOTAL HEADCOUNT', value: trend ? String(trend.piTotalHeadcount) : '—' },
+          { label: 'AVG PER MONTH', value: trend ? String(trend.avgPerMonth) : '—' },
+          { label: 'LARGEST GROUP', value: trend?.largestGroup ?? '—' },
+        ];
+      }),
+
+      allPiPeriods: computed(() => service.allPiPeriods()),
     };
   }),
-  withMethods((store) => ({
-    toggleMenu(id: string): void {
-      patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
-    },
-    closeMenu(): void {
-      patchState(store, { openMenuId: null });
-    },
-    setTab(tab: DashboardTab): void {
-      patchState(store, { activeTab: tab });
-    },
-    setAllocationViewMode(mode: AllocationViewMode): void {
-      patchState(store, { allocationViewMode: mode });
-    },
-  })),
+  withMethods((store) => {
+    const service = inject(DashboardService);
+    return {
+      toggleMenu(id: string): void {
+        patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
+      },
+      closeMenu(): void {
+        patchState(store, { openMenuId: null });
+      },
+      setTab(tab: DashboardTab): void {
+        patchState(store, { activeTab: tab });
+      },
+      setAllocationViewMode(mode: AllocationViewMode): void {
+        patchState(store, { allocationViewMode: mode });
+      },
+      loadWorkforceTrend(piPeriodId: string): void {
+        void service.fetchWorkforceTrend(piPeriodId);
+      },
+    };
+  }),
   withHooks({
     onInit() {
       void inject(DashboardService).load();

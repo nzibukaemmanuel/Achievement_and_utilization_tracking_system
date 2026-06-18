@@ -4,6 +4,8 @@ import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import type { FilterOption } from '@core/types/filter-option.types';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
 
@@ -100,12 +102,31 @@ export const DASHBOARD_TABS = [
 ] as const;
 
 export const ALLOCATION_ROLE_LABELS = [
-  'Jnr Associate',
-  'Associate',
-  'Snr Associate',
-  'Expert',
-  'Principal',
+  SeniorityLevel.JuniorAssociate,
+  SeniorityLevel.Associate,
+  SeniorityLevel.SeniorAssociate,
+  SeniorityLevel.Expert,
+  SeniorityLevel.Principal,
 ] as const;
+
+const MONTH_ABBR = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+export function formatAllocationMonth(month: number, year: number): string {
+  return `${MONTH_ABBR[month - 1] ?? ''} ${year}`;
+}
 
 export function getAllocationColors(): readonly string[] {
   return ['#0E9F6E', '#559FE0', '#5850EC', '#020769', '#7E7D7B'];
@@ -130,6 +151,29 @@ export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
     datalabels: { display: false },
   },
 };
+
+export const YEAR_FILTER_OPTIONS: FilterOption[] = [{ value: '', label: 'Year' }];
+
+export const PI_PERIOD_FILTER_OPTIONS: FilterOption[] = [{ value: '', label: 'Select PI Period' }];
+
+export interface AllocationTableRow {
+  id: string;
+  piPeriod: string;
+  jnrAssociate: number;
+  associate: number;
+  snrAssociate: number;
+  expert: number;
+  principal: number;
+}
+
+export const ALLOCATION_TABLE_COLUMNS: readonly TableColumn<AllocationTableRow>[] = [
+  { header: 'PI Period', cell: (r) => r.piPeriod, colWidth: 'w-1/4' },
+  { header: 'Jnr Associate', cell: (r) => String(r.jnrAssociate), colWidth: 'w-3/16' },
+  { header: 'Associate', cell: (r) => String(r.associate), colWidth: 'w-3/16' },
+  { header: 'Snr Associate', cell: (r) => String(r.snrAssociate), colWidth: 'w-3/16' },
+  { header: 'Expert', cell: (r) => String(r.expert), colWidth: 'w-3/16' },
+  { header: 'Principal', cell: (r) => String(r.principal), colWidth: 'w-3/16' },
+];
 
 export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   responsive: true,

@@ -6,6 +6,7 @@ import type {
   DashboardPiRow,
   TopProject,
   ProjectTypeSlice,
+  WorkforceTrendData,
   GetDashboardSummaryResponse,
   GetDashboardPiListResponse,
   GetDashboardPiListVars,
@@ -13,12 +14,15 @@ import type {
   GetDashboardProjectsVars,
   GetTopPerformingProjectsResponse,
   GetTopPerformingProjectsVars,
+  GetWorkforceTrendResponse,
+  GetWorkforceTrendVars,
 } from '@core/types/dashboard.types';
 import {
   GET_DASHBOARD_SUMMARY,
   GET_DASHBOARD_PI_LIST,
   GET_DASHBOARD_PROJECTS,
   GET_TOP_PERFORMING_PROJECTS,
+  GET_WORKFORCE_TREND,
 } from '@graphql/queries/dashboard.queries';
 import { BONUS_ELIGIBILITY_LABELS, PIE_CHART_LABEL_ORDER } from '@core/data/dashboard.data';
 
@@ -34,15 +38,19 @@ export class DashboardService {
   public readonly recentPis = signal<DashboardPiRow[]>([]);
   public readonly topProjects = signal<TopProject[]>([]);
   public readonly projectTypeSlices = signal<ProjectTypeSlice[]>([]);
+  public readonly allPiPeriods = signal<DashboardPiItem[]>([]);
+  public readonly workforceTrend = signal<WorkforceTrendData | null>(null);
+  public readonly allocationLoading = signal(false);
 
   public async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const [summary, recentPis, typeSlices, topProjects] = await Promise.all([
+      const [summary, recentPis, typeSlices, topProjects, allPiPeriods] = await Promise.all([
         this.fetchDashboardSummary(),
         this.fetchRecentPis(),
         this.fetchProjectTypeSlices(),
         this.fetchTopProjects(),
+        this.fetchAllPiPeriods(),
       ]);
 
       this.activePiCode.set(summary.activePiCode);
@@ -52,8 +60,25 @@ export class DashboardService {
       this.recentPis.set(recentPis);
       this.projectTypeSlices.set(typeSlices);
       this.topProjects.set(topProjects);
+      this.allPiPeriods.set(allPiPeriods);
     } finally {
       this.loading.set(false);
+    }
+  }
+
+  public async fetchWorkforceTrend(piPeriodId: string): Promise<void> {
+    this.allocationLoading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<GetWorkforceTrendResponse, GetWorkforceTrendVars>({
+          query: GET_WORKFORCE_TREND,
+          variables: { filter: { piPeriodId } },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      this.workforceTrend.set(data?.workforceTrend ?? null);
+    } finally {
+      this.allocationLoading.set(false);
     }
   }
 
@@ -133,6 +158,23 @@ export class DashboardService {
       // taScore is a fraction (0–1); convert to percentage
       score: Math.min(100, Math.round(p.taScore * 100)),
     }));
+  }
+
+  private async fetchAllPiPeriods(): Promise<DashboardPiItem[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetDashboardPiListResponse, GetDashboardPiListVars>({
+        query: GET_DASHBOARD_PI_LIST,
+        variables: {
+          input: {
+            name: '',
+            status: null,
+            page: { page: 0, pageSize: 100, sortBy: 'startDate', sortDirection: 'DESC' },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.piPeriods?.content ?? [];
   }
 
   private toPiRow(p: DashboardPiItem): DashboardPiRow {

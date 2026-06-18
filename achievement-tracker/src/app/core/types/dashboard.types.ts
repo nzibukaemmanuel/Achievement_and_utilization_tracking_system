@@ -85,3 +85,46 @@ export type GetTopPerformingProjectsResponse = {
 export type GetTopPerformingProjectsVars = {
   piPeriodId?: string | null;
 };
+
+export type WorkforceTrendFilterInput = {
+  piPeriodId: string;
+  periodMonth?: number | null;
+  periodYear?: number | null;
+  country?: string | null;
+  category?: string | null;
+  seniorityLevel?: string | null;
+  headcountMin?: number | null;
+  headcountMax?: number | null;
+};
+
+export type AllocationMonthTotal = {
+  periodMonth: number;
+  periodYear: number;
+  total: number;
+};
+
+export type WorkforceTrendRow = {
+  periodMonth: number;
+  periodYear: number;
+  projectCategory: string;
+  seniorityLevel: string;
+  headcount: number;
+  totalCapacity: number;
+};
+
+export type WorkforceTrendData = {
+  piPeriodId: string;
+  piTotalHeadcount: number;
+  avgPerMonth: number;
+  largestGroup: string;
+  monthlyTotals: AllocationMonthTotal[];
+  rows: WorkforceTrendRow[];
+};
+
+export type GetWorkforceTrendResponse = {
+  workforceTrend: WorkforceTrendData;
+};
+
+export type GetWorkforceTrendVars = {
+  filter: WorkforceTrendFilterInput;
+};

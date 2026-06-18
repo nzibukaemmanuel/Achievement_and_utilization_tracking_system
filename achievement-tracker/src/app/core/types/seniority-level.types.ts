@@ -1,5 +1,31 @@
 import type { GqlPage, PageInput } from '@core/types/gql-page.types';
 
+export const SeniorityLevel = {
+  JuniorAssociate: 'Junior Associate',
+  Associate: 'Associate',
+  SeniorAssociate: 'Senior Associate',
+  Expert: 'Expert',
+  Principal: 'Principal',
+} as const;
+export type SeniorityLevel = (typeof SeniorityLevel)[keyof typeof SeniorityLevel];
+
+export const SENIORITY_CODE_TO_LEVEL: Record<string, SeniorityLevel> = {
+  JA: SeniorityLevel.JuniorAssociate,
+  AS: SeniorityLevel.Associate,
+  SA: SeniorityLevel.SeniorAssociate,
+  Ex: SeniorityLevel.Expert,
+  EX: SeniorityLevel.Expert,
+  PR: SeniorityLevel.Principal,
+};
+
+export const SENIORITY_SORT_ORDER: Record<string, number> = {
+  [SeniorityLevel.JuniorAssociate]: 0,
+  [SeniorityLevel.Associate]: 1,
+  [SeniorityLevel.SeniorAssociate]: 2,
+  [SeniorityLevel.Expert]: 3,
+  [SeniorityLevel.Principal]: 4,
+};
+
 export interface GqlSeniorityLevel {
   id: string;
   name: string;

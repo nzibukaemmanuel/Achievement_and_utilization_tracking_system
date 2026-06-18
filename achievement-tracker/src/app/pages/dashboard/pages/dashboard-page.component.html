@@ -53,10 +53,10 @@
       </div>
 
       <!-- Charts row -->
-      <div class="flex gap-6">
+      <div class="grid grid-cols-5 gap-6">
         <!-- Bar chart -->
         <div
-          class="flex flex-3 flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
+          class="col-span-3 flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
         >
           <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
             Top 6 Performing Projects
@@ -85,7 +85,7 @@
 
         <!-- Pie chart -->
         <div
-          class="flex flex-2 flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+          class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
         >
           <div class="flex flex-col gap-0.5">
             <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">PI Composition</h2>
@@ -147,17 +147,19 @@
       <div class="flex flex-col gap-6">
         <!-- Filter row -->
         <div class="flex items-center gap-3">
-          <select
-            class="h-10 w-32 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
-          >
-            <option value="">Year</option>
-          </select>
+          <auts-dropdown-filter
+            [options]="yearOptions()"
+            placeholder="Year"
+            width="w-32"
+            [(selectedValue)]="selectedYear"
+          />
 
-          <select
-            class="h-10 w-44 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
-          >
-            <option value="">Select PI Period</option>
-          </select>
+          <auts-dropdown-filter
+            [options]="piPeriodOptions()"
+            placeholder="Select PI Period"
+            width="w-44"
+            [(selectedValue)]="selectedPiPeriod"
+          />
 
           <!-- By Project / By Team toggle -->
           <div class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
@@ -191,16 +193,16 @@
 
         <!-- Stat cards -->
         <div class="grid grid-cols-3 gap-3">
-          <auts-card variant="stat" title="TOTAL EMPLOYEES" subtitle="—" />
-          <auts-card variant="stat" title="ACTIVE PROJECTS" subtitle="—" />
-          <auts-card variant="stat" title="PI PERIODS" subtitle="—" />
+          @for (card of store.allocationStatCards(); track card.label) {
+            <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+          }
         </div>
 
         <!-- Charts row -->
-        <div class="flex gap-6">
+        <div class="grid grid-cols-5 gap-6">
           <!-- Allocation Trends bar chart -->
           <div
-            class="flex flex-[3] flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
+            class="col-span-3 flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
           >
             <div class="flex flex-col gap-0.5">
               <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">Allocation Trends</h2>
@@ -250,7 +252,7 @@
 
           <!-- Project distribution donut chart -->
           <div
-            class="flex flex-[2] flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+            class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
           >
             <div class="flex flex-col gap-0.5">
               <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
@@ -292,16 +294,12 @@
         </div>
 
         <!-- Allocation Trends table -->
-        <div
-          class="flex flex-col gap-3 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
-        >
-          <h2 class="font-inter text-base font-semibold text-brandDarkBlue-800">
-            Allocation Trends
-          </h2>
-          <div class="flex h-32 items-center justify-center text-sm text-brandDarkBlue-300">
-            No headcount data available.
-          </div>
-        </div>
+        <auts-table
+          title="Allocation Trends"
+          [items]="allocationTableRows()"
+          [columns]="allocationTableColumns"
+          emptyMessage="No headcount data available."
+        />
       </div>
     }
 

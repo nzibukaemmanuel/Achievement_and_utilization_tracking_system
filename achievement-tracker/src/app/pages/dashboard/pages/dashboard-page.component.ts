@@ -4,6 +4,7 @@ import {
   HostListener,
   NgZone,
   computed,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -14,6 +15,7 @@ import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
 import AnnotationPlugin from 'chartjs-plugin-annotation';
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import type { TableRowAction } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
@@ -21,6 +23,8 @@ import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { DashboardTab } from '@core/types/store.types';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
+import type { FilterOption } from '@core/types/filter-option.types';
+import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
 import {
   INITIAL_BAR_TOOLTIP_STATE,
   getBarOptions,
@@ -33,13 +37,23 @@ import {
   getDonutColors,
   DOUGHNUT_OPTIONS,
   ALLOCATION_BAR_OPTIONS,
+  ALLOCATION_TABLE_COLUMNS,
+  formatAllocationMonth,
+  type AllocationTableRow,
 } from '@core/data/dashboard.data';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
 
 @Component({
   selector: 'auts-dashboard-page',
-  imports: [NgChartsModule, TableComponent, SpinnerComponent, IconComponent, CardComponent],
+  imports: [
+    NgChartsModule,
+    TableComponent,
+    DropdownFilterComponent,
+    SpinnerComponent,
+    IconComponent,
+    CardComponent,
+  ],
   providers: [DashboardStore],
   templateUrl: './dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -48,6 +62,15 @@ export class DashboardPageComponent {
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
   protected readonly store = inject(DashboardStore);
+
+  constructor() {
+    effect(() => {
+      const piPeriodId = this.selectedPiPeriod();
+      if (piPeriodId) {
+        this.store.loadWorkforceTrend(piPeriodId);
+      }
+    });
+  }
 
   protected readonly barTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
 
@@ -121,6 +144,67 @@ export class DashboardPageComponent {
       : base;
   }
 
+  // ── Allocation Trends filters ─────────────────────────────────────────────────
+
+  protected readonly selectedYear = signal('');
+  protected readonly selectedPiPeriod = signal('');
+
+  protected readonly yearOptions = computed((): FilterOption[] => {
+    const years = new Set<string>();
+    for (const pi of this.store.allPiPeriods()) {
+      const year = pi.startDate.slice(0, 4);
+      if (year) years.add(year);
+    }
+    const sorted = [...years].sort((a, b) => b.localeCompare(a));
+    return [{ value: '', label: 'All Years' }, ...sorted.map((y) => ({ value: y, label: y }))];
+  });
+
+  protected readonly piPeriodOptions = computed((): FilterOption[] => {
+    const year = this.selectedYear();
+    const periods = this.store
+      .allPiPeriods()
+      .filter((pi) => !year || pi.startDate.startsWith(year));
+    return [
+      { value: '', label: 'Select PI Period' },
+      ...periods.map((pi) => ({ value: pi.id, label: pi.code })),
+    ];
+  });
+
+  // ── Allocation Trends table ───────────────────────────────────────────────────
+
+  protected readonly allocationTableColumns = ALLOCATION_TABLE_COLUMNS;
+
+  protected readonly allocationTableRows = computed((): AllocationTableRow[] => {
+    const trend = this.store.workforceTrend();
+    if (!trend) return [];
+
+    const monthMap = new Map<string, AllocationTableRow>();
+    for (const m of trend.monthlyTotals) {
+      monthMap.set(`${m.periodYear}-${m.periodMonth}`, {
+        id: `${m.periodYear}-${m.periodMonth}`,
+        piPeriod: formatAllocationMonth(m.periodMonth, m.periodYear),
+        jnrAssociate: 0,
+        associate: 0,
+        snrAssociate: 0,
+        expert: 0,
+        principal: 0,
+      });
+    }
+
+    for (const row of trend.rows) {
+      const entry = monthMap.get(`${row.periodYear}-${row.periodMonth}`);
+      if (!entry) continue;
+      const level = SENIORITY_CODE_TO_LEVEL[row.seniorityLevel];
+      if (level === 'Junior Associate') entry.jnrAssociate += row.headcount;
+      else if (level === 'Associate') entry.associate += row.headcount;
+      else if (level === 'Senior Associate') entry.snrAssociate += row.headcount;
+      else if (level === 'Expert') entry.expert += row.headcount;
+      else if (level === 'Principal') entry.principal += row.headcount;
+    }
+
+    return [...monthMap.values()];
+  });
+
   // ── Allocation Trends charts ──────────────────────────────────────────────────
 
   private readonly allocationColors = getAllocationColors();
@@ -130,19 +214,43 @@ export class DashboardPageComponent {
     color: (this.allocationColors[i] ?? '#000') as string,
   }));
 
-  protected readonly allocationBarData = computed(
-    (): ChartData<'bar'> => ({
-      labels: [],
-      datasets: ALLOCATION_ROLE_LABELS.map((label, i) => ({
-        label,
-        data: [],
-        backgroundColor: (this.allocationColors[i] ?? '#000') as string,
-        borderRadius: 3,
-        barPercentage: 0.8,
-        categoryPercentage: 0.7,
-      })),
-    }),
-  );
+  protected readonly allocationBarData = computed((): ChartData<'bar'> => {
+    const trend = this.store.workforceTrend();
+    const emptyDatasets = ALLOCATION_ROLE_LABELS.map((label, i) => ({
+      label,
+      data: [] as number[],
+      backgroundColor: (this.allocationColors[i] ?? '#000') as string,
+      borderRadius: 3,
+      barPercentage: 0.8,
+      categoryPercentage: 0.7,
+    }));
+
+    if (!trend) return { labels: [], datasets: emptyDatasets };
+
+    const labels = trend.monthlyTotals.map((m) =>
+      formatAllocationMonth(m.periodMonth, m.periodYear),
+    );
+
+    const datasets = ALLOCATION_ROLE_LABELS.map((label, i) => ({
+      label,
+      data: trend.monthlyTotals.map((m) =>
+        trend.rows
+          .filter(
+            (r) =>
+              r.periodMonth === m.periodMonth &&
+              r.periodYear === m.periodYear &&
+              SENIORITY_CODE_TO_LEVEL[r.seniorityLevel] === label,
+          )
+          .reduce((sum, r) => sum + r.headcount, 0),
+      ),
+      backgroundColor: (this.allocationColors[i] ?? '#000') as string,
+      borderRadius: 3,
+      barPercentage: 0.8,
+      categoryPercentage: 0.7,
+    }));
+
+    return { labels, datasets };
+  });
 
   protected readonly hasAllocationData = computed(() =>
     this.allocationBarData().datasets.some((d) => (d.data as number[]).length > 0),
