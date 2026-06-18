@@ -4,7 +4,6 @@ import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
-import type { FilterOption } from '@core/types/filter-option.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
@@ -152,28 +151,49 @@ export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
   },
 };
 
-export const YEAR_FILTER_OPTIONS: FilterOption[] = [{ value: '', label: 'Year' }];
-
-export const PI_PERIOD_FILTER_OPTIONS: FilterOption[] = [{ value: '', label: 'Select PI Period' }];
-
-export interface AllocationTableRow {
-  id: string;
-  piPeriod: string;
-  jnrAssociate: number;
-  associate: number;
-  snrAssociate: number;
-  expert: number;
-  principal: number;
+export interface AllocationDetailRow {
+  level: SeniorityLevel;
+  counts: number[];
+  piTotal: number;
 }
 
-export const ALLOCATION_TABLE_COLUMNS: readonly TableColumn<AllocationTableRow>[] = [
-  { header: 'PI Period', cell: (r) => r.piPeriod, colWidth: 'w-1/4' },
-  { header: 'Jnr Associate', cell: (r) => String(r.jnrAssociate), colWidth: 'w-3/16' },
-  { header: 'Associate', cell: (r) => String(r.associate), colWidth: 'w-3/16' },
-  { header: 'Snr Associate', cell: (r) => String(r.snrAssociate), colWidth: 'w-3/16' },
-  { header: 'Expert', cell: (r) => String(r.expert), colWidth: 'w-3/16' },
-  { header: 'Principal', cell: (r) => String(r.principal), colWidth: 'w-3/16' },
+export interface AllocationDetail {
+  monthHeaders: string[];
+  rows: AllocationDetailRow[];
+  monthlyTotals: number[];
+  grandTotal: number;
+}
+
+export const SENIORITY_ROW_ORDER: SeniorityLevel[] = [
+  SeniorityLevel.JuniorAssociate,
+  SeniorityLevel.Associate,
+  SeniorityLevel.SeniorAssociate,
+  SeniorityLevel.Expert,
+  SeniorityLevel.Principal,
 ];
+
+export const SENIORITY_BADGE_CONFIG: Record<SeniorityLevel, { label: string; classes: string }> = {
+  [SeniorityLevel.JuniorAssociate]: {
+    label: 'Jnr Associate',
+    classes: 'bg-[#f3faf7] border border-[#def7ec] text-[#03543f]',
+  },
+  [SeniorityLevel.Associate]: {
+    label: 'Associate',
+    classes: 'bg-[#eff7fe] border border-[#cde6fc] text-[#336087]',
+  },
+  [SeniorityLevel.SeniorAssociate]: {
+    label: 'Snr Associate',
+    classes: 'bg-[#f0f5ff] border border-[#e5edff] text-[#42389d]',
+  },
+  [SeniorityLevel.Expert]: {
+    label: 'Expert',
+    classes: 'bg-[#ffefe6] border border-[#ffccb0] text-[#8c3200]',
+  },
+  [SeniorityLevel.Principal]: {
+    label: 'Principal',
+    classes: 'bg-[#e6eaeb] border border-[#b2bcc2] text-[#08283b]',
+  },
+};
 
 export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   responsive: true,

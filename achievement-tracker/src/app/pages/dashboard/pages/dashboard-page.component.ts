@@ -38,10 +38,12 @@ import {
   getDonutColors,
   DOUGHNUT_OPTIONS,
   ALLOCATION_BAR_OPTIONS,
-  ALLOCATION_TABLE_COLUMNS,
+  SENIORITY_BADGE_CONFIG,
+  SENIORITY_ROW_ORDER,
   formatAllocationMonth,
-  type AllocationTableRow,
+  type AllocationDetail,
 } from '@core/data/dashboard.data';
+import type { SeniorityLevel } from '@core/types/seniority-level.types';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
 
@@ -189,38 +191,60 @@ export class DashboardPageComponent {
 
   // ── Allocation Trends table ───────────────────────────────────────────────────
 
-  protected readonly allocationTableColumns = ALLOCATION_TABLE_COLUMNS;
+  protected readonly SENIORITY_BADGE_CONFIG = SENIORITY_BADGE_CONFIG;
 
-  protected readonly allocationTableRows = computed((): AllocationTableRow[] => {
+  protected readonly allocationDetail = computed((): AllocationDetail => {
     const trend = this.store.workforceTrend();
-    if (!trend) return [];
+    if (!trend) return { monthHeaders: [], rows: [], monthlyTotals: [], grandTotal: 0 };
 
-    const monthMap = new Map<string, AllocationTableRow>();
-    for (const m of trend.monthlyTotals) {
-      monthMap.set(`${m.periodYear}-${m.periodMonth}`, {
-        id: `${m.periodYear}-${m.periodMonth}`,
-        piPeriod: formatAllocationMonth(m.periodMonth, m.periodYear),
-        jnrAssociate: 0,
-        associate: 0,
-        snrAssociate: 0,
-        expert: 0,
-        principal: 0,
-      });
-    }
+    const MONTH_ABBR = [
+      'JAN',
+      'FEB',
+      'MAR',
+      'APR',
+      'MAY',
+      'JUN',
+      'JUL',
+      'AUG',
+      'SEP',
+      'OCT',
+      'NOV',
+      'DEC',
+    ];
+    const sorted = [...trend.monthlyTotals].sort((a, b) =>
+      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+    );
+    const monthHeaders = sorted.map((m) => MONTH_ABBR[m.periodMonth - 1] ?? '');
+
+    const pivot = new Map<string, Map<string, number>>();
+    for (const level of SENIORITY_ROW_ORDER) pivot.set(level, new Map());
 
     for (const row of trend.rows) {
-      const entry = monthMap.get(`${row.periodYear}-${row.periodMonth}`);
-      if (!entry) continue;
       const level = SENIORITY_CODE_TO_LEVEL[row.seniorityLevel];
-      if (level === 'Junior Associate') entry.jnrAssociate += row.headcount;
-      else if (level === 'Associate') entry.associate += row.headcount;
-      else if (level === 'Senior Associate') entry.snrAssociate += row.headcount;
-      else if (level === 'Expert') entry.expert += row.headcount;
-      else if (level === 'Principal') entry.principal += row.headcount;
+      if (!level) continue;
+      const monthKey = `${row.periodYear}-${row.periodMonth}`;
+      const levelMap = pivot.get(level);
+      if (!levelMap) continue;
+      levelMap.set(monthKey, (levelMap.get(monthKey) ?? 0) + row.headcount);
     }
 
-    return [...monthMap.values()];
+    const rows = SENIORITY_ROW_ORDER.map((level) => {
+      const levelMap = pivot.get(level)!;
+      const counts = sorted.map((m) => levelMap.get(`${m.periodYear}-${m.periodMonth}`) ?? 0);
+      return { level, counts, piTotal: counts.reduce((a, b) => a + b, 0) };
+    });
+
+    return {
+      monthHeaders,
+      rows,
+      monthlyTotals: sorted.map((m) => m.total),
+      grandTotal: trend.piTotalHeadcount,
+    };
   });
+
+  protected badgeClass(level: SeniorityLevel): string {
+    return `inline-flex items-center justify-center rounded-md px-3 py-0.5 font-inter text-sm font-medium ${SENIORITY_BADGE_CONFIG[level].classes}`;
+  }
 
   // ── Allocation Trends charts ──────────────────────────────────────────────────
 
