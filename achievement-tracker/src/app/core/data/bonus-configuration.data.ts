@@ -13,6 +13,14 @@ export const SENIORITY_DISPLAY_NAMES: Record<string, string> = {
   PR: 'Principal',
 };
 
+export const SENIORITY_SORT_ORDER: Record<string, number> = {
+  'Junior Associate': 0,
+  Associate: 1,
+  'Senior Associate': 2,
+  Expert: 3,
+  Principal: 4,
+};
+
 export function createBonusConfigColumns(
   billableCellTpl: TemplateRef<{ $implicit: BonusConfigEntry }>,
   nonBillableCellTpl: TemplateRef<{ $implicit: BonusConfigEntry }>,

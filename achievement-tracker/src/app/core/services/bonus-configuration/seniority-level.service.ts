@@ -8,7 +8,7 @@ import type {
 } from '@core/types/seniority-level.types';
 import { GET_SENIORITY_LEVELS } from '@graphql/queries/seniority-level.queries';
 import { UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS } from '@graphql/mutations/seniority-level.mutations';
-import { SENIORITY_DISPLAY_NAMES } from '@core/data/bonus-configuration.data';
+import { SENIORITY_DISPLAY_NAMES, SENIORITY_SORT_ORDER } from '@core/data/bonus-configuration.data';
 
 @Injectable({ providedIn: 'root' })
 export class SeniorityLevelService {
@@ -26,7 +26,9 @@ export class SeniorityLevelService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (data?.seniorityLevels.content ?? []).map(this.mapEntry);
+    return (data?.seniorityLevels.content ?? [])
+      .map(this.mapEntry)
+      .sort((a, b) => (SENIORITY_SORT_ORDER[a.name] ?? 99) - (SENIORITY_SORT_ORDER[b.name] ?? 99));
   }
 
   public async updateBonusAmounts(change: SeniorityLevelUpdate): Promise<BonusConfigEntry> {
