@@ -27,7 +27,12 @@ export const appConfig: ApplicationConfig = {
       return (async () => {
         try {
           await auth.initializeAuth();
-          user.initialize();
+          // Only load the current user when a session exists. Calling this while
+          // unauthenticated triggers a 401 → failed refresh → logout loop that
+          // bounces visitors to the SSO logout page instead of the /login screen.
+          if (auth.isAuthenticated) {
+            user.initialize();
+          }
         } catch {
           await router.navigateByUrl('/error');
         }
