@@ -12,7 +12,7 @@
       >
         <div class="flex items-center gap-3">
           <div
-            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue"
+            class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandGray-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue"
           >
             {{ bonusInitials() }}
           </div>
@@ -38,7 +38,7 @@
         </button>
       </div>
 
-      <div class="flex flex-col gap-2 p-4">
+      <div class="flex flex-col gap-6 p-4">
         <p class="font-inter text-base font-semibold text-brandDarkBlue">
           Attained Bonus for {{ bonusPiPeriodLabel() ?? 'this PI Period' }}
         </p>
@@ -48,43 +48,47 @@
             <auts-spinner size="md" />
           </div>
         } @else {
-          <div class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 px-2 py-2">
+          <div class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 px-4 py-2">
             <div class="flex w-full items-center">
               <div class="flex min-w-0 flex-1 items-center p-2.5">
-                <span class="font-inter text-lg font-semibold text-brandDarkBlue-400">Month</span>
+                <span class="font-inter text-base font-semibold text-brandDarkBlue-400">Month</span>
               </div>
               <div class="flex min-w-0 flex-1 items-center p-2.5">
-                <span class="font-inter text-lg font-semibold text-brandDarkBlue-400">Project</span>
+                <span class="font-inter text-base font-semibold text-brandDarkBlue-400"
+                  >Project</span
+                >
               </div>
               <div class="flex min-w-0 flex-1 items-center justify-center p-2.5">
-                <span class="font-inter text-lg font-semibold text-brandDarkBlue-400">Bonus</span>
+                <span class="font-inter text-base font-semibold text-brandDarkBlue-400">Bonus</span>
               </div>
             </div>
-            @for (row of bonusRows(); track $index) {
-              <div class="flex w-full items-center">
-                <div class="flex min-w-0 flex-1 items-center p-2.5">
-                  <span
-                    class="font-inter text-base font-normal leading-normal text-brandDarkBlue-400"
-                  >
-                    {{ row.month }}
-                  </span>
+            <div class="max-h-[264px] overflow-y-auto">
+              @for (row of bonusRows(); track $index) {
+                <div class="flex w-full items-center">
+                  <div class="flex min-w-0 flex-1 items-center p-2.5">
+                    <span
+                      class="font-inter text-base font-normal leading-normal text-brandDarkBlue-400"
+                    >
+                      {{ row.month }}
+                    </span>
+                  </div>
+                  <div class="flex min-w-0 flex-1 items-center p-2.5">
+                    <span
+                      class="truncate font-inter text-base font-normal leading-normal text-brandDarkBlue-400"
+                    >
+                      {{ row.project }}
+                    </span>
+                  </div>
+                  <div class="flex min-w-0 flex-1 items-center justify-center p-2.5">
+                    <span
+                      class="font-inter text-base font-normal leading-normal text-brandDarkBlue-400"
+                    >
+                      {{ row.bonus }}
+                    </span>
+                  </div>
                 </div>
-                <div class="flex min-w-0 flex-1 items-center p-2.5">
-                  <span
-                    class="truncate font-inter text-base font-normal leading-normal text-brandDarkBlue-400"
-                  >
-                    {{ row.project }}
-                  </span>
-                </div>
-                <div class="flex min-w-0 flex-1 items-center justify-center p-2.5">
-                  <span
-                    class="font-inter text-base font-normal leading-normal text-brandDarkBlue-400"
-                  >
-                    {{ row.bonus }}
-                  </span>
-                </div>
-              </div>
-            }
+              }
+            </div>
           </div>
         }
       </div>

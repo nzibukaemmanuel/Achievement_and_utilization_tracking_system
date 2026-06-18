@@ -43,6 +43,60 @@ export function buildBonusScoresColumns(
   ];
 }
 
+export function buildMonthlyScoreColumns(
+  nameTpl: TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>,
+  isFinance: boolean,
+): TableColumn<IndividualMonthlyScoreItem>[] {
+  const nameColumn: TableColumn<IndividualMonthlyScoreItem> = {
+    kind: 'template',
+    header: 'Employee Name',
+    templateRef: nameTpl,
+    colWidth: 'w-64',
+  };
+
+  if (isFinance) {
+    return [
+      nameColumn,
+      {
+        header: 'Position',
+        cell: (item) => SENIORITY_LABELS[item.seniorityLevel] ?? item.seniorityLevel,
+        colWidth: 'w-44',
+      },
+      {
+        header: 'Max Bonus per Position',
+        cell: (item) => (item.maxBonus == null ? '—' : String(item.maxBonus)),
+        colWidth: 'w-44',
+      },
+      {
+        header: 'Bonus Scores',
+        cell: (item) => `${item.weightedAmount.toFixed(2)}%`,
+        colWidth: 'w-36',
+      },
+    ];
+  }
+
+  return [
+    nameColumn,
+    { header: 'Project', cell: (item) => item.project.name, colWidth: 'w-48' },
+    {
+      header: 'Position',
+      cell: (item) => SENIORITY_LABELS[item.seniorityLevel] ?? item.seniorityLevel,
+      colWidth: 'w-44',
+    },
+    { header: 'Capacity', cell: (item) => `${item.capacityPercent}%`, colWidth: 'w-32' },
+    {
+      header: 'Project Score',
+      cell: (item) => `${item.pta.taScore.toFixed(2)}%`,
+      colWidth: 'w-32',
+    },
+    {
+      header: 'Attained Bonus',
+      cell: (item) => `${item.weightedAmount.toFixed(2)}%`,
+      colWidth: 'w-36',
+    },
+  ];
+}
+
 export function buildMonthlyScoreTableGroups(
   scores: EmployeeScoreGroup[],
 ): TableGroup<IndividualMonthlyScoreItem>[] {

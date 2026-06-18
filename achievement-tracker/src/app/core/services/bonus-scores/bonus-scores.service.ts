@@ -11,38 +11,21 @@ import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calc
 
 @Injectable({ providedIn: 'root' })
 export class BonusScoresService {
-  private readonly _piBonuses = signal<PiEarnedBonusItem[]>([]);
-  public readonly piBonuses = this._piBonuses.asReadonly();
-
-  private readonly _piLoading = signal(false);
-  public readonly piLoading = this._piLoading.asReadonly();
-
-  private readonly _piMeta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
-  public readonly piMeta = this._piMeta.asReadonly();
-
-  private readonly _monthlyGroups = signal<EmployeeScoreGroup[]>([]);
-  public readonly monthlyGroups = this._monthlyGroups.asReadonly();
-
-  private readonly _monthlyLoading = signal(false);
-  public readonly monthlyLoading = this._monthlyLoading.asReadonly();
-
-  private readonly _seniorityMap = signal<Map<string, string>>(new Map());
-  public readonly seniorityMap = this._seniorityMap.asReadonly();
-
-  private readonly _projectMap = signal<Map<string, string>>(new Map());
-  public readonly projectMap = this._projectMap.asReadonly();
-
-  private readonly _lastComputedAt = signal<string | null>(null);
-  public readonly lastComputedAt = this._lastComputedAt.asReadonly();
-
-  private readonly _computing = signal(false);
-  public readonly computing = this._computing.asReadonly();
+  public readonly piBonuses = signal<PiEarnedBonusItem[]>([]);
+  public readonly piLoading = signal(false);
+  public readonly piMeta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  public readonly monthlyGroups = signal<EmployeeScoreGroup[]>([]);
+  public readonly monthlyLoading = signal(false);
+  public readonly seniorityMap = signal<Map<string, string>>(new Map());
+  public readonly projectMap = signal<Map<string, string>>(new Map());
+  public readonly lastComputedAt = signal<string | null>(null);
+  public readonly computing = signal(false);
 
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
 
   public async loadPiBonuses(params: PiEarnedBonusLoadParams = {}): Promise<void> {
-    this._piLoading.set(true);
+    this.piLoading.set(true);
     try {
       const { data } = await firstValueFrom(
         this.apollo.query({
@@ -62,13 +45,13 @@ export class BonusScoresService {
         }),
       );
       if (data) {
-        this._piBonuses.set(data.piEarnedBonuses.content);
-        this._piMeta.set(data.piEarnedBonuses.meta);
+        this.piBonuses.set(data.piEarnedBonuses.content);
+        this.piMeta.set(data.piEarnedBonuses.meta);
       }
     } catch {
       this.toast.error('Failed to load bonus scores.');
     } finally {
-      this._piLoading.set(false);
+      this.piLoading.set(false);
     }
   }
 
@@ -105,9 +88,9 @@ export class BonusScoresService {
           projectMap.set(group.employeeId, group.primary.project.name);
           if (group.primary.computedAt) latestComputedAt = group.primary.computedAt;
         });
-        this._seniorityMap.set(seniorityMap);
-        this._projectMap.set(projectMap);
-        if (latestComputedAt) this._lastComputedAt.set(latestComputedAt);
+        this.seniorityMap.set(seniorityMap);
+        this.projectMap.set(projectMap);
+        if (latestComputedAt) this.lastComputedAt.set(latestComputedAt);
       }
     } catch {
       // best-effort enrichment — silently ignore
@@ -115,7 +98,7 @@ export class BonusScoresService {
   }
 
   public async computeScores(piPeriodId: string): Promise<void> {
-    this._computing.set(true);
+    this.computing.set(true);
     try {
       await firstValueFrom(
         this.apollo.mutate({
@@ -124,7 +107,7 @@ export class BonusScoresService {
         }),
       );
     } finally {
-      this._computing.set(false);
+      this.computing.set(false);
     }
   }
 
@@ -133,7 +116,7 @@ export class BonusScoresService {
     piPeriodId?: string | null;
     employeeId?: string | null;
   }): Promise<void> {
-    this._monthlyLoading.set(true);
+    this.monthlyLoading.set(true);
     try {
       const { data } = await firstValueFrom(
         this.apollo.query({
@@ -149,12 +132,12 @@ export class BonusScoresService {
         }),
       );
       if (data) {
-        this._monthlyGroups.set(data.individualMonthlyScores.content);
+        this.monthlyGroups.set(data.individualMonthlyScores.content);
       }
     } catch {
       this.toast.error('Failed to load monthly bonus breakdown.');
     } finally {
-      this._monthlyLoading.set(false);
+      this.monthlyLoading.set(false);
     }
   }
 }
