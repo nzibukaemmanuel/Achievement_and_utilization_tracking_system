@@ -52,6 +52,8 @@ export class BonusConfigurationPageComponent implements OnInit {
   private readonly internalCellTpl =
     viewChild.required<TemplateRef<{ $implicit: BonusConfigEntry }>>('internalCell');
 
+  protected readonly AmountField = AmountField;
+
   protected readonly store = inject(BonusConfigurationStore);
   private readonly actions = inject(BonusConfigurationActionsService);
 

@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { BonusConfigurationPageComponent } from './bonus-configuration-page.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
+import { AmountField } from '@core/types/bonus-configuration.types';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 
 const ENTRY_A: BonusConfigEntry = {
@@ -113,36 +114,42 @@ describe('BonusConfigurationPageComponent', () => {
   describe('form helpers', () => {
     it('getFormValue returns empty string for an unknown id', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
-      expect(fixture.componentInstance['getFormValue']('unknown', 'clientBillableAmt')).toBe('');
+      expect(fixture.componentInstance['getFormValue']('unknown', AmountField.ClientBillable)).toBe(
+        '',
+      );
     });
 
     it('getFieldError returns null for an unknown id', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
-      expect(fixture.componentInstance['getFieldError']('unknown', 'clientBillableAmt')).toBeNull();
+      expect(
+        fixture.componentInstance['getFieldError']('unknown', AmountField.ClientBillable),
+      ).toBeNull();
     });
 
     it('updateAmountField stores the entered value', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
       const event = { target: { value: '500' } } as unknown as Event;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', event);
-      expect(comp['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('500');
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, event);
+      expect(comp['getFormValue']('lvl-1', AmountField.ClientBillable)).toBe('500');
     });
 
     it('updateAmountField sets an error for a negative number', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
       const event = { target: { value: '-5' } } as unknown as Event;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', event);
-      expect(comp['getFieldError']('lvl-1', 'clientBillableAmt')).toBe('Amount cannot be negative');
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, event);
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
+        'Amount cannot be negative',
+      );
     });
 
     it('updateAmountField sets an error for a decimal number', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
       const event = { target: { value: '1.5' } } as unknown as Event;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', event);
-      expect(comp['getFieldError']('lvl-1', 'clientBillableAmt')).toBe(
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, event);
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
         'Amount must be a whole number',
       );
     });
@@ -151,36 +158,40 @@ describe('BonusConfigurationPageComponent', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
       const event = { target: { value: 'abc' } } as unknown as Event;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', event);
-      expect(comp['getFieldError']('lvl-1', 'clientBillableAmt')).toBe('Enter a valid number');
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, event);
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
+        'Enter a valid number',
+      );
     });
 
     it('updateAmountField clears a previous error when a valid value is entered', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, {
         target: { value: '-1' },
       } as unknown as Event);
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, {
         target: { value: '200' },
       } as unknown as Event);
-      expect(comp['getFieldError']('lvl-1', 'clientBillableAmt')).toBeNull();
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBeNull();
     });
 
     it('updateAmountField sets a required error for an empty value', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
       const event = { target: { value: '' } } as unknown as Event;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', event);
-      expect(comp['getFieldError']('lvl-1', 'clientBillableAmt')).toBe('This field is required');
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, event);
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
+        'This field is required',
+      );
     });
 
     it('updateAmountField sets an error when amount exceeds maximum', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
       const event = { target: { value: '100000000' } } as unknown as Event;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', event);
-      expect(comp['getFieldError']('lvl-1', 'clientBillableAmt')).toBe(
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, event);
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
         'Amount cannot exceed 99,999,999',
       );
     });
@@ -227,14 +238,18 @@ describe('BonusConfigurationPageComponent', () => {
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       TestBed.flushEffects();
-      expect(fixture.componentInstance['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('100');
+      expect(fixture.componentInstance['getFormValue']('lvl-1', AmountField.ClientBillable)).toBe(
+        '100',
+      );
     });
 
     it('form initialisation maps null amounts to empty string', () => {
       mockStore.entries.set([{ ...ENTRY_A, clientBillableAmt: null }]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       TestBed.flushEffects();
-      expect(fixture.componentInstance['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('');
+      expect(fixture.componentInstance['getFormValue']('lvl-1', AmountField.ClientBillable)).toBe(
+        '',
+      );
     });
 
     it('resetForm restores values to the stored entries after cancelCounter increments', async () => {
@@ -242,12 +257,12 @@ describe('BonusConfigurationPageComponent', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       TestBed.flushEffects();
       const comp = fixture.componentInstance;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, {
         target: { value: '999' },
       } as unknown as Event);
       mockActions.cancelCounter.set(1);
       TestBed.flushEffects();
-      expect(comp['getFormValue']('lvl-1', 'clientBillableAmt')).toBe('100');
+      expect(comp['getFormValue']('lvl-1', AmountField.ClientBillable)).toBe('100');
     });
 
     it('handleSave calls store.saveAll when there are valid dirty changes', async () => {
@@ -255,7 +270,7 @@ describe('BonusConfigurationPageComponent', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       TestBed.flushEffects();
       const comp = fixture.componentInstance;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, {
         target: { value: '200' },
       } as unknown as Event);
       mockActions.saveCounter.set(1);
@@ -279,7 +294,7 @@ describe('BonusConfigurationPageComponent', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       TestBed.flushEffects();
       const comp = fixture.componentInstance;
-      comp['updateAmountField']('lvl-1', 'clientBillableAmt', {
+      comp['updateAmountField']('lvl-1', AmountField.ClientBillable, {
         target: { value: '' },
       } as unknown as Event);
       mockActions.saveCounter.set(1);

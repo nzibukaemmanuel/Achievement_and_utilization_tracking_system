@@ -1,10 +1,8 @@
-export const AmountField = {
-  ClientBillable: 'clientBillableAmt',
-  ClientNonBillable: 'clientNonBillableAmt',
-  InternalApproved: 'internalApprovedAmt',
-} as const;
-
-export type AmountField = (typeof AmountField)[keyof typeof AmountField];
+export enum AmountField {
+  ClientBillable = 'clientBillableAmt',
+  ClientNonBillable = 'clientNonBillableAmt',
+  InternalApproved = 'internalApprovedAmt',
+}
 
 export type FormRow = {
   clientBillableAmt: string;
