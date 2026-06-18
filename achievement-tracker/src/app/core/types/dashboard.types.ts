@@ -1,5 +1,13 @@
 import type { GqlPage, PageInput } from './gql-page.types';
 
+export type BarTooltipState = {
+  visible: boolean;
+  name: string;
+  value: number;
+  top: number;
+  left: number;
+};
+
 export type DashboardPiRow = {
   id: string;
   code: string;

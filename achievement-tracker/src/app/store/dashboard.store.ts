@@ -9,7 +9,7 @@ import {
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import type { DashboardState } from '@core/types/store.types';
-import { BAR_COLORS, PIE_COLORS } from '@core/data/dashboard.data';
+import { getBarColors, getPieColors } from '@core/data/dashboard.data';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 
 export const DashboardStore = signalStore(
@@ -34,24 +34,27 @@ export const DashboardStore = signalStore(
       barCategories: computed(() => service.topProjects().map((p) => p.name)),
 
       barColors: computed(() => {
+        const colors = getBarColors();
         const count = service.topProjects().length;
-        return count > 0 ? (BAR_COLORS.slice(0, count) as string[]) : (BAR_COLORS as string[]);
+        return count > 0 ? (colors.slice(0, count) as string[]) : (colors as string[]);
       }),
 
-      barLegendItems: computed(() =>
-        service.topProjects().map((p, i) => ({
+      barLegendItems: computed(() => {
+        const colors = getBarColors();
+        return service.topProjects().map((p, i) => ({
           name: p.name,
-          color: BAR_COLORS[i % BAR_COLORS.length] as string,
-        })),
-      ),
+          color: colors[i % colors.length] as string,
+        }));
+      }),
 
       pieSeries: computed(() => service.projectTypeSlices().map((s) => s.percentage)),
 
       pieLabels: computed(() => service.projectTypeSlices().map((s) => s.label)),
 
-      pieColors: computed(() =>
-        service.projectTypeSlices().map((_, i) => PIE_COLORS[i % PIE_COLORS.length] as string),
-      ),
+      pieColors: computed(() => {
+        const colors = getPieColors();
+        return service.projectTypeSlices().map((_, i) => colors[i % colors.length] as string);
+      }),
 
       recentPis: computed(() => service.recentPis()),
 
