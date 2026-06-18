@@ -21,6 +21,7 @@ const mockBonusService = {
   meta: vi.fn(() => ({ totalPages: 0, totalElements: 0 })),
   loading: vi.fn(() => false),
   computing: vi.fn(() => false),
+  lastComputedAt: vi.fn(() => null),
 };
 const mockUserService = { role: vi.fn(() => null) };
 

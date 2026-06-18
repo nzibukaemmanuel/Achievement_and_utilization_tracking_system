@@ -15,11 +15,13 @@ export class BonusCalculatorService {
   public readonly loading: Signal<boolean>;
   public readonly computing: Signal<boolean>;
   public readonly meta: Signal<PageMeta>;
+  public readonly lastComputedAt: Signal<string | null>;
 
   private readonly _scores = signal<EmployeeScoreGroup[]>([]);
   private readonly _loading = signal(false);
   private readonly _computing = signal(false);
   private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  private readonly _lastComputedAt = signal<string | null>(null);
   private readonly apollo = inject(Apollo);
 
   constructor() {
@@ -27,6 +29,7 @@ export class BonusCalculatorService {
     this.loading = this._loading.asReadonly();
     this.computing = this._computing.asReadonly();
     this.meta = this._meta.asReadonly();
+    this.lastComputedAt = this._lastComputedAt.asReadonly();
   }
 
   public async load(params: IndividualMonthlyScoreLoadParams = {}): Promise<void> {
@@ -62,6 +65,8 @@ export class BonusCalculatorService {
       if (data) {
         this._scores.set(data.individualMonthlyScores.content);
         this._meta.set(data.individualMonthlyScores.meta);
+        const first = data.individualMonthlyScores.content[0]?.primary.computedAt;
+        if (first) this._lastComputedAt.set(first);
       }
     } catch {
       // Apollo errorLink handles the toast

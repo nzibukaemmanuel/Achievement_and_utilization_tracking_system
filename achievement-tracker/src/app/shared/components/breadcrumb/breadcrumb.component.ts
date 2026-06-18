@@ -5,6 +5,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 export type BreadcrumbItem = {
   readonly label: string;
   readonly routerLink?: string;
+  readonly queryParams?: Record<string, string>;
 };
 
 @Component({

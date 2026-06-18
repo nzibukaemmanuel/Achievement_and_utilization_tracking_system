@@ -8,6 +8,7 @@ export type ButtonVariant =
   | 'outline'
   | 'filled'
   | 'danger'
+  | 'success'
   | 'ghost'
   | 'icon'
   | 'icon-lg'
@@ -31,6 +32,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
     'inline-flex items-center justify-center gap-2 rounded-lg bg-brandDarkBlue px-5 py-2.5 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange disabled:cursor-not-allowed disabled:opacity-50',
   danger:
     'inline-flex items-center justify-center gap-1 rounded-md bg-brandError-700 px-4 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandError-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700 disabled:cursor-not-allowed disabled:opacity-50',
+  success:
+    'inline-flex items-center justify-center gap-1 rounded-md bg-brandSuccess px-4 py-2 font-inter text-sm font-medium text-brandBase-50 transition-colors hover:bg-brandSuccess-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandSuccess disabled:cursor-not-allowed disabled:opacity-50',
 
   // ── Bordered ────────────────────────────────────────────────────────────
   secondary:
