@@ -148,46 +148,72 @@
         <!-- Filter row -->
         <div class="flex items-center gap-3">
           <auts-dropdown-filter
-            [options]="yearOptions()"
-            placeholder="Year"
-            width="w-32"
-            [(selectedValue)]="selectedYear"
-          />
-
-          <auts-dropdown-filter
             [options]="piPeriodOptions()"
-            placeholder="Select PI Period"
+            placeholder="Filter by PI"
             width="w-44"
             [(selectedValue)]="selectedPiPeriod"
           />
 
-          <!-- By Project / By Team toggle -->
+          <auts-dropdown-filter
+            [options]="countryOptions()"
+            placeholder="Filter by country"
+            width="w-44"
+            [(selectedValue)]="selectedCountry"
+          />
+
+          <!-- Project Types / Positions toggle -->
           <div class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
-            <button
-              type="button"
-              [class]="
-                store.allocationViewMode() === 'project'
-                  ? 'flex items-center gap-2 bg-brandBase-50 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue'
-                  : 'flex items-center gap-2 bg-brandDarkBlue px-4 py-2.5 font-inter text-sm font-medium text-white'
+            <auts-button
+              [variant]="
+                store.allocationViewMode() === 'project' ? 'toggle-active' : 'toggle-inactive'
               "
-              (click)="store.setAllocationViewMode('project')"
+              label="Project Types"
+              (clicked)="store.setAllocationViewMode('project')"
             >
-              <auts-icon name="folder" [size]="16" />
-              By Project
-            </button>
+              <svg
+                width="16"
+                height="14"
+                viewBox="0 0 16 14"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                class="shrink-0"
+              >
+                <path
+                  d="M1.66667 4.51204C1.4634 4.6294 1.2947 4.79835 1.17765 5.0018C1.06059 5.20524 0.999308 5.43599 1.00001 5.67071V11.6667C1.00001 12.0203 1.14048 12.3595 1.39053 12.6095C1.64058 12.8596 1.97972 13 2.33334 13H9.66667C9.90071 13 10.1306 12.9384 10.3333 12.8214C10.536 12.7044 10.7043 12.5361 10.8213 12.3334M13 2.33333C13.3536 2.33333 13.6928 2.47381 13.9428 2.72386C14.1929 2.97391 14.3333 3.31304 14.3333 3.66667V8.33333C14.3333 8.68696 14.1929 9.02609 13.9428 9.27614C13.6928 9.52619 13.3536 9.66667 13 9.66667H5.66667C5.31304 9.66667 4.97391 9.52619 4.72386 9.27614C4.47381 9.02609 4.33333 8.68696 4.33333 8.33333V2.33333C4.33333 1.97971 4.47381 1.64057 4.72386 1.39052C4.97391 1.14048 5.31304 1 5.66667 1H7.33333C7.48858 1 7.64169 1.03615 7.78055 1.10557C7.9194 1.175 8.04019 1.2758 8.13333 1.4L8.53333 1.93333C8.62648 2.05753 8.74726 2.15833 8.88612 2.22776C9.02497 2.29719 9.17809 2.33333 9.33333 2.33333H13Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </auts-button>
             <div class="w-px bg-brandDarkBlue-50"></div>
-            <button
-              type="button"
-              [class]="
-                store.allocationViewMode() === 'team'
-                  ? 'flex items-center gap-2 bg-brandBase-50 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue'
-                  : 'flex items-center gap-2 bg-brandDarkBlue px-4 py-2.5 font-inter text-sm font-medium text-white'
+            <auts-button
+              [variant]="
+                store.allocationViewMode() === 'team' ? 'toggle-active' : 'toggle-inactive'
               "
-              (click)="store.setAllocationViewMode('team')"
+              label="Positions"
+              (clicked)="store.setAllocationViewMode('team')"
             >
-              <auts-icon name="user" [size]="16" />
-              By Team
-            </button>
+              <svg
+                width="16"
+                height="14"
+                viewBox="0 0 16 14"
+                fill="none"
+                xmlns="http://www.w3.org/2000/svg"
+                aria-hidden="true"
+                class="shrink-0"
+              >
+                <path
+                  d="M10.3333 13V11.6667C10.3333 10.9594 10.0524 10.2811 9.55228 9.78105C9.05219 9.28095 8.37391 9 7.66667 9H3.66667C2.95942 9 2.28115 9.28095 1.78105 9.78105C1.28095 10.2811 1 10.9594 1 11.6667V13M10.3333 1.08529C10.9052 1.23353 11.4116 1.56746 11.7731 2.03466C12.1346 2.50186 12.3308 3.07588 12.3308 3.66662C12.3308 4.25736 12.1346 4.83138 11.7731 5.29858C11.4116 5.76578 10.9052 6.09971 10.3333 6.24795M14.3333 12.9999V11.6666C14.3329 11.0757 14.1362 10.5018 13.7742 10.0348C13.4122 9.56783 12.9054 9.2343 12.3333 9.08659M8.33333 3.66667C8.33333 5.13943 7.13943 6.33333 5.66667 6.33333C4.19391 6.33333 3 5.13943 3 3.66667C3 2.19391 4.19391 1 5.66667 1C7.13943 1 8.33333 2.19391 8.33333 3.66667Z"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </auts-button>
           </div>
         </div>
 

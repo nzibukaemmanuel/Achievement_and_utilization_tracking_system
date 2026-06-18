@@ -20,6 +20,7 @@ import type { TableRowAction } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { DashboardTab } from '@core/types/store.types';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
@@ -53,6 +54,7 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
     SpinnerComponent,
     IconComponent,
     CardComponent,
+    ButtonComponent,
   ],
   providers: [DashboardStore],
   templateUrl: './dashboard-page.component.html',
@@ -66,8 +68,9 @@ export class DashboardPageComponent {
   constructor() {
     effect(() => {
       const piPeriodId = this.selectedPiPeriod();
+      const country = this.selectedCountry();
       if (piPeriodId) {
-        this.store.loadWorkforceTrend(piPeriodId);
+        this.store.loadWorkforceTrend(piPeriodId, country || null);
       }
     });
   }
@@ -146,28 +149,42 @@ export class DashboardPageComponent {
 
   // ── Allocation Trends filters ─────────────────────────────────────────────────
 
-  protected readonly selectedYear = signal('');
   protected readonly selectedPiPeriod = signal('');
-
-  protected readonly yearOptions = computed((): FilterOption[] => {
-    const years = new Set<string>();
-    for (const pi of this.store.allPiPeriods()) {
-      const year = pi.startDate.slice(0, 4);
-      if (year) years.add(year);
-    }
-    const sorted = [...years].sort((a, b) => b.localeCompare(a));
-    return [{ value: '', label: 'All Years' }, ...sorted.map((y) => ({ value: y, label: y }))];
-  });
+  protected readonly selectedCountry = signal('');
 
   protected readonly piPeriodOptions = computed((): FilterOption[] => {
-    const year = this.selectedYear();
-    const periods = this.store
-      .allPiPeriods()
-      .filter((pi) => !year || pi.startDate.startsWith(year));
     return [
-      { value: '', label: 'Select PI Period' },
-      ...periods.map((pi) => ({ value: pi.id, label: pi.code })),
+      { value: '', label: 'Filter by PI' },
+      ...this.store.allPiPeriods().map((pi) => ({
+        value: pi.id,
+        label: `${pi.code} (${DashboardPageComponent.formatPiMonthRange(pi.startDate, pi.endDate)})`,
+      })),
     ];
+  });
+
+  private static formatPiMonthRange(startDate: string, endDate: string | null): string {
+    const MONTHS = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    const start = MONTHS[parseInt(startDate.slice(5, 7), 10) - 1] ?? '';
+    if (!endDate) return start;
+    const end = MONTHS[parseInt(endDate.slice(5, 7), 10) - 1] ?? '';
+    return `${start}-${end}`;
+  }
+
+  protected readonly countryOptions = computed((): FilterOption[] => {
+    return [{ value: '', label: 'Filter by country' }];
   });
 
   // ── Allocation Trends table ───────────────────────────────────────────────────

@@ -74,9 +74,13 @@ export const DashboardStore = signalStore(
 
       allocationStatCards: computed(() => {
         const trend = service.workforceTrend();
+        const shareLabel =
+          store.allocationViewMode() === 'project'
+            ? 'CLIENT BILLABLE SHARE'
+            : 'ASSOCIATE POSITION SHARE';
         return [
-          { label: 'TOTAL HEADCOUNT', value: trend ? String(trend.piTotalHeadcount) : '—' },
-          { label: 'AVG PER MONTH', value: trend ? String(trend.avgPerMonth) : '—' },
+          { label: 'PI TOTAL HEADCOUNT', value: trend ? String(trend.piTotalHeadcount) : '—' },
+          { label: shareLabel, value: trend ? String(trend.avgPerMonth) : '—' },
           { label: 'LARGEST GROUP', value: trend?.largestGroup ?? '—' },
         ];
       }),
@@ -99,8 +103,8 @@ export const DashboardStore = signalStore(
       setAllocationViewMode(mode: AllocationViewMode): void {
         patchState(store, { allocationViewMode: mode });
       },
-      loadWorkforceTrend(piPeriodId: string): void {
-        void service.fetchWorkforceTrend(piPeriodId);
+      loadWorkforceTrend(piPeriodId: string, country?: string | null): void {
+        void service.fetchWorkforceTrend(piPeriodId, country);
       },
     };
   }),
