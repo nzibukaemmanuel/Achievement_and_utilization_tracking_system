@@ -102,4 +102,16 @@ export type BonusCalculatorState = {
 
 export type DashboardState = {
   openMenuId: NullableString;
+export type BonusScoresSelectedEmployee = {
+  id: string;
+  fullName: string;
+  seniorityLevel: string;
+};
+
+export type BonusScoresState = {
+  piPeriodId: string | null;
+  currentPage: number;
+  selectedEmployee: BonusScoresSelectedEmployee | null;
+  search: string;
+  projectFilter: string;
 };

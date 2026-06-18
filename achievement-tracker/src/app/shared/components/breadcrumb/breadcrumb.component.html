@@ -13,6 +13,7 @@
         @if (item.routerLink && !last) {
           <a
             [routerLink]="item.routerLink"
+            [queryParams]="item.queryParams ?? {}"
             class="font-inter text-sm font-medium text-brandDarkBlue hover:underline"
           >
             {{ item.label }}

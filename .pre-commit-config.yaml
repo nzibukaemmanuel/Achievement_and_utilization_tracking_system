@@ -67,7 +67,7 @@ repos:
       - id: prettier-check
         name: Prettier (format check)
         language: system
-        entry: bash -c 'cd achievement-tracker && yarn prettier --check "src/**/*.{ts,html,scss,css}"'
+        entry: bash -c 'cd achievement-tracker && node_modules/.bin/prettier --check "src/**/*.{ts,html,scss,css}"'
         pass_filenames: false
         files: ^achievement-tracker/src/.*\.(ts|html|scss|css)$
 

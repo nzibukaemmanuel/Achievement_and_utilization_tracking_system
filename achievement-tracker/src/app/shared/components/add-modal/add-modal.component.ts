@@ -16,12 +16,14 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 
-export type AddModalVariant = 'default' | 'role-assignment' | 'add-user';
+export type AddModalVariant = 'default' | 'role-assignment' | 'add-user' | 'bonus-detail';
+export type BonusDetailRow = { month: string; project: string; bonus: string };
 
 @Component({
   selector: 'auts-add-modal',
-  imports: [ButtonComponent, IconComponent, DropdownFilterComponent],
+  imports: [ButtonComponent, IconComponent, DropdownFilterComponent, SpinnerComponent],
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -54,6 +56,14 @@ export class AddModalComponent {
   public readonly roleHint = input<string>('New role will replace the current one');
   public readonly selectedRole = model<string>('');
 
+  // bonus-detail variant inputs
+  public readonly bonusFullName = input<string>('');
+  public readonly bonusInitials = input<string>('');
+  public readonly bonusSeniorityLabel = input<string>('');
+  public readonly bonusRows = input<BonusDetailRow[]>([]);
+  public readonly bonusLoading = input<boolean>(false);
+  public readonly bonusPiPeriodLabel = input<string | null>(null);
+
   public readonly confirmed = output<string>();
   public readonly cancelled = output<void>();
 
@@ -62,6 +72,7 @@ export class AddModalComponent {
   protected readonly roleMenuOpen = signal(false);
   protected readonly isRoleAssignment = computed(() => this.variant() === 'role-assignment');
   protected readonly isAddUser = computed(() => this.variant() === 'add-user');
+  protected readonly isBonusDetail = computed(() => this.variant() === 'bonus-detail');
   protected readonly resolvedConfirmLabel = computed(() =>
     this.isRoleAssignment() ? this.roleConfirmLabel() : this.confirmLabel(),
   );
