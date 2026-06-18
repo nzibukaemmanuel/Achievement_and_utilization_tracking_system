@@ -22,13 +22,14 @@ import {
   createBonusConfigColumns,
 } from '@core/data/bonus-configuration.data';
 import { buildPageNumbers } from '@helpers/pagination.utils';
-import type {
+import {
   AmountField,
-  BonusConfigEntry,
-  FieldErrors,
-  FormRow,
-  SeniorityLevelUpdate,
+  type BonusConfigEntry,
+  type FieldErrors,
+  type FormRow,
+  type SeniorityLevelUpdate,
 } from '@core/types/bonus-configuration.types';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
 
 @Component({
   selector: 'auts-bonus-configuration-page',
@@ -179,11 +180,11 @@ export class BonusConfigurationPageComponent implements OnInit {
         const entry = entries.find((e) => e.id === id);
         const rowErrors: FieldErrors = { ...next[id] };
         for (const field of [
-          'clientBillableAmt',
-          'clientNonBillableAmt',
-          'internalApprovedAmt',
-        ] as AmountField[]) {
-          if (field === 'clientNonBillableAmt' && entry && this.isNonBillableLocked(entry))
+          AmountField.ClientBillable,
+          AmountField.ClientNonBillable,
+          AmountField.InternalApproved,
+        ]) {
+          if (field === AmountField.ClientNonBillable && entry && this.isNonBillableLocked(entry))
             continue;
           const error = BonusConfigurationPageComponent.validateAmount(row[field]);
           if (error) {
@@ -213,12 +214,12 @@ export class BonusConfigurationPageComponent implements OnInit {
   }
 
   protected isNonBillableLocked(entry: BonusConfigEntry): boolean {
-    return entry.name === 'Expert' || entry.name === 'Principal';
+    return entry.name === SeniorityLevel.Expert || entry.name === SeniorityLevel.Principal;
   }
 
   protected updateAmountField(id: string, field: AmountField, event: Event): void {
     const entry = this.store.entries().find((e) => e.id === id);
-    if (field === 'clientNonBillableAmt' && entry && this.isNonBillableLocked(entry)) return;
+    if (field === AmountField.ClientNonBillable && entry && this.isNonBillableLocked(entry)) return;
     const value = (event.target as HTMLInputElement).value;
     this.formValues.update((prev) => {
       const row: FormRow = prev[id] ?? {

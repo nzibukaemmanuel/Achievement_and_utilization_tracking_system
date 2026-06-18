@@ -4,23 +4,6 @@ import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 
 export const BONUS_CONFIG_PAGE_SIZE = 10;
 
-export const SENIORITY_DISPLAY_NAMES: Record<string, string> = {
-  SA: 'Senior Associate',
-  Ex: 'Expert',
-  EX: 'Expert',
-  AS: 'Associate',
-  JA: 'Junior Associate',
-  PR: 'Principal',
-};
-
-export const SENIORITY_SORT_ORDER: Record<string, number> = {
-  'Junior Associate': 0,
-  Associate: 1,
-  'Senior Associate': 2,
-  Expert: 3,
-  Principal: 4,
-};
-
 export function createBonusConfigColumns(
   billableCellTpl: TemplateRef<{ $implicit: BonusConfigEntry }>,
   nonBillableCellTpl: TemplateRef<{ $implicit: BonusConfigEntry }>,

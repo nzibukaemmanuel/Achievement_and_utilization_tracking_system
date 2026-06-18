@@ -1,4 +1,10 @@
-export type AmountField = 'clientBillableAmt' | 'clientNonBillableAmt' | 'internalApprovedAmt';
+export const AmountField = {
+  ClientBillable: 'clientBillableAmt',
+  ClientNonBillable: 'clientNonBillableAmt',
+  InternalApproved: 'internalApprovedAmt',
+} as const;
+
+export type AmountField = (typeof AmountField)[keyof typeof AmountField];
 
 export type FormRow = {
   clientBillableAmt: string;
