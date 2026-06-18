@@ -24,6 +24,8 @@ export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = [
   'Client Non-Billable',
 ];
 
+export const INTERNAL_BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Internal Approved'];
+
 // Maps backend BonusEligibility enum values to frontend display strings
 export const BONUS_ELIGIBILITY_FROM_BACKEND: Record<string, BonusEligibility> = {
   CLIENT: 'Client',

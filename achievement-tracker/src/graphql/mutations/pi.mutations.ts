@@ -126,7 +126,6 @@ export const FINALIZE_PROJECT_SCORES = gql<
     computeTargetAchievement(projectId: $projectId, piPeriodId: $piPeriodId) {
       id
       taScore
-      isFinalized
       computedAt
       project {
         id
@@ -146,7 +145,6 @@ export const FINALIZE_ALL_PROJECT_SCORES = gql<
     computePiTargetAchievement(piPeriodId: $piPeriodId) {
       id
       taScore
-      isFinalized
       computedAt
       project {
         id
