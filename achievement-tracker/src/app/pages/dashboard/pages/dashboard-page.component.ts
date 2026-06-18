@@ -13,17 +13,20 @@ import { Chart, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
 import AnnotationPlugin from 'chartjs-plugin-annotation';
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
-import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
-import type { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
+import type { TableRowAction } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
-import { PI_STATUS_LABELS } from '@core/data/pi.data';
-import { formatStartDate } from '@helpers/date.utils';
-import { cssVar } from '@helpers/css-var.utils';
+import {
+  INITIAL_BAR_TOOLTIP_STATE,
+  getBarOptions,
+  PIE_OPTIONS,
+  PI_TABLE_COLUMNS,
+  PI_TABLE_STATUS_CONFIG,
+} from '@core/data/dashboard.data';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
 
@@ -39,13 +42,7 @@ export class DashboardPageComponent {
   private readonly zone = inject(NgZone);
   protected readonly store = inject(DashboardStore);
 
-  protected readonly barTooltipState = signal<BarTooltipState>({
-    visible: false,
-    name: '',
-    value: 0,
-    top: 0,
-    left: 0,
-  });
+  protected readonly barTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
 
   // ── Bar chart ─────────────────────────────────────────────────────────────
 
@@ -66,52 +63,7 @@ export class DashboardPageComponent {
 
   protected readonly barOptions = computed((): ChartOptions<'bar'> => {
     const data = this.store.barSeries()[0]?.data ?? [];
-    const avg = data.length ? Math.round(data.reduce((sum, v) => sum + v, 0) / data.length) : 0;
-
-    return {
-      responsive: true,
-      maintainAspectRatio: false,
-      layout: { padding: { top: 24 } },
-      animation: { duration: 400 },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          enabled: false,
-          external: ({ chart, tooltip }) =>
-            this.onBarTooltip(chart, tooltip as TooltipModel<'bar'>),
-        },
-        datalabels: { display: false },
-        annotation: {
-          annotations: data.length
-            ? {
-                avgLine: {
-                  type: 'line' as const,
-                  yMin: avg,
-                  yMax: avg,
-                  borderColor: cssVar('--color-teal-400'),
-                  borderWidth: 2,
-                  borderDash: [5, 5],
-                },
-              }
-            : {},
-        },
-      },
-      scales: {
-        x: { display: false },
-        y: {
-          min: 0,
-          max: 100,
-          ticks: {
-            stepSize: 25,
-            callback: (val) => `${val}%`,
-            color: cssVar('--color-brandDarkBlue'),
-            font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
-          },
-          grid: { color: cssVar('--color-brandDarkBlue-50') },
-          border: { display: false },
-        },
-      },
-    };
+    return getBarOptions(data, (chart, tooltip) => this.onBarTooltip(chart, tooltip));
   });
 
   private onBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
@@ -148,54 +100,12 @@ export class DashboardPageComponent {
     }),
   );
 
-  protected readonly pieOptions: ChartOptions<'pie'> = {
-    responsive: true,
-    maintainAspectRatio: false,
-    animation: { duration: 400 },
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        callbacks: {
-          label: (ctx) => ` ${ctx.parsed}%`,
-        },
-      },
-      datalabels: {
-        color: '#ffffff',
-        anchor: 'center',
-        align: 'center',
-        font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
-        formatter: (value: number, ctx: DataLabelsContext) => {
-          const label = String(ctx.chart.data.labels?.[ctx.dataIndex] ?? '');
-          return [...label.split(' '), `${value}%`];
-        },
-        display: (ctx: DataLabelsContext): boolean => {
-          const vals = ctx.dataset.data as number[];
-          const total = vals.reduce((a, b) => a + (b as number), 0);
-          return total > 0 && ((vals[ctx.dataIndex] as number) / total) * 360 >= 15;
-        },
-      },
-    },
-  };
+  protected readonly pieOptions = PIE_OPTIONS;
 
   // ── PI table config ──────────────────────────────────────────────────────────
 
-  protected readonly columns: readonly TableColumn<DashboardPiRow>[] = [
-    { header: 'Name', cell: (pi) => pi.code },
-    { header: 'Date Created', cell: (pi) => formatStartDate(pi.createdAt || pi.startDate) },
-  ];
-
-  protected readonly statusConfig: TableStatusConfig<DashboardPiRow> = {
-    value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
-    activeValue: 'Active',
-    activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-    inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
-    classesMap: {
-      Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-      Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
-      Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-      Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
-    },
-  };
+  protected readonly columns = PI_TABLE_COLUMNS;
+  protected readonly statusConfig = PI_TABLE_STATUS_CONFIG;
 
   protected readonly rowActions = computed((): readonly TableRowAction<DashboardPiRow>[] => [
     { label: 'View', handler: (pi) => void this.router.navigate(['/pi', pi.id]) },

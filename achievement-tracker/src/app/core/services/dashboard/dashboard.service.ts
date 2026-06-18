@@ -1,4 +1,4 @@
-import { Injectable, Signal, inject, signal } from '@angular/core';
+import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import type {
@@ -26,27 +26,17 @@ import { BONUS_ELIGIBILITY_LABELS, PIE_CHART_LABEL_ORDER } from '@core/data/dash
 export class DashboardService {
   private readonly apollo = inject(Apollo);
 
-  private readonly _loading = signal(false);
-  private readonly _activePiCode = signal<string | null>(null);
-  private readonly _totalProjects = signal(0);
-  private readonly _totalInactivePis = signal(0);
-  private readonly _totalConfigurations = signal(0);
-  private readonly _recentPis = signal<DashboardPiRow[]>([]);
-  private readonly _topProjects = signal<TopProject[]>([]);
-  private readonly _projectTypeSlices = signal<ProjectTypeSlice[]>([]);
-
-  public readonly loading: Signal<boolean> = this._loading.asReadonly();
-  public readonly activePiCode: Signal<string | null> = this._activePiCode.asReadonly();
-  public readonly totalProjects: Signal<number> = this._totalProjects.asReadonly();
-  public readonly totalInactivePis: Signal<number> = this._totalInactivePis.asReadonly();
-  public readonly totalConfigurations: Signal<number> = this._totalConfigurations.asReadonly();
-  public readonly recentPis: Signal<DashboardPiRow[]> = this._recentPis.asReadonly();
-  public readonly topProjects: Signal<TopProject[]> = this._topProjects.asReadonly();
-  public readonly projectTypeSlices: Signal<ProjectTypeSlice[]> =
-    this._projectTypeSlices.asReadonly();
+  public readonly loading = signal(false);
+  public readonly activePiCode = signal<string | null>(null);
+  public readonly totalProjects = signal(0);
+  public readonly totalInactivePis = signal(0);
+  public readonly totalConfigurations = signal(0);
+  public readonly recentPis = signal<DashboardPiRow[]>([]);
+  public readonly topProjects = signal<TopProject[]>([]);
+  public readonly projectTypeSlices = signal<ProjectTypeSlice[]>([]);
 
   public async load(): Promise<void> {
-    this._loading.set(true);
+    this.loading.set(true);
     try {
       const [summary, recentPis, typeSlices, topProjects] = await Promise.all([
         this.fetchDashboardSummary(),
@@ -55,17 +45,15 @@ export class DashboardService {
         this.fetchTopProjects(),
       ]);
 
-      this._activePiCode.set(summary.activePiCode);
-      this._totalProjects.set(summary.totalProjects);
-      this._totalConfigurations.set(summary.totalScoringFrameworks);
-      this._totalInactivePis.set(summary.totalPis - (summary.activePiCode ? 1 : 0));
-      this._recentPis.set(recentPis);
-      this._projectTypeSlices.set(typeSlices);
-      this._topProjects.set(topProjects);
-    } catch {
-      // Apollo errorLink handles the toast
+      this.activePiCode.set(summary.activePiCode);
+      this.totalProjects.set(summary.totalProjects);
+      this.totalConfigurations.set(summary.totalScoringFrameworks);
+      this.totalInactivePis.set(summary.totalPis - (summary.activePiCode ? 1 : 0));
+      this.recentPis.set(recentPis);
+      this.projectTypeSlices.set(typeSlices);
+      this.topProjects.set(topProjects);
     } finally {
-      this._loading.set(false);
+      this.loading.set(false);
     }
   }
 

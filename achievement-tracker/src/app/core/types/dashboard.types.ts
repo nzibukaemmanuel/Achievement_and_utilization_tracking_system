@@ -8,14 +8,6 @@ export type BarTooltipState = {
   left: number;
 };
 
-export type DashboardPiRow = {
-  id: string;
-  code: string;
-  startDate: string;
-  createdAt: string;
-  status: string;
-};
-
 export type TopProject = {
   name: string;
   score: number;
@@ -35,6 +27,8 @@ export type DashboardPiItem = {
   status: string;
   createdAt: string;
 };
+
+export type DashboardPiRow = Omit<DashboardPiItem, 'endDate'>;
 
 export type DashboardProjectItem = {
   id: string;
