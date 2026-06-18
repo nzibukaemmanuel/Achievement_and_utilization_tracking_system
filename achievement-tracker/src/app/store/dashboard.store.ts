@@ -8,17 +8,23 @@ import {
   withState,
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
-import type { DashboardState } from '@core/types/store.types';
+import type { DashboardState, DashboardTab, AllocationViewMode } from '@core/types/store.types';
 import { getBarColors, getPieColors } from '@core/data/dashboard.data';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 
 export const DashboardStore = signalStore(
-  withState<DashboardState>({ openMenuId: null }),
+  withState<DashboardState>({
+    openMenuId: null,
+    activeTab: 'overview',
+    allocationViewMode: 'project',
+  }),
   withComputed((store) => {
     const service = inject(DashboardService);
 
     return {
       loading: computed(() => service.loading()),
+      activeTab: computed(() => store.activeTab()),
+      allocationViewMode: computed(() => store.allocationViewMode()),
 
       statCards: computed(() => [
         { label: 'ACTIVE PI', value: service.activePiCode() ?? '—' },
@@ -69,6 +75,12 @@ export const DashboardStore = signalStore(
     },
     closeMenu(): void {
       patchState(store, { openMenuId: null });
+    },
+    setTab(tab: DashboardTab): void {
+      patchState(store, { activeTab: tab });
+    },
+    setAllocationViewMode(mode: AllocationViewMode): void {
+      patchState(store, { allocationViewMode: mode });
     },
   })),
   withHooks({

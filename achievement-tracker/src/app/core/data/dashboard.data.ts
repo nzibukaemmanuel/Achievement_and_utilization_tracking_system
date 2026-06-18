@@ -93,6 +93,80 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
   },
 };
 
+export const DASHBOARD_TABS = [
+  { label: 'Overview', value: 'overview' },
+  { label: 'Allocation Trends', value: 'allocation-trends' },
+  { label: 'Bonus Expenditure', value: 'bonus-expenditure' },
+] as const;
+
+export const ALLOCATION_ROLE_LABELS = [
+  'Jnr Associate',
+  'Associate',
+  'Snr Associate',
+  'Expert',
+  'Principal',
+] as const;
+
+export function getAllocationColors(): readonly string[] {
+  return ['#0E9F6E', '#559FE0', '#5850EC', '#020769', '#7E7D7B'];
+}
+
+export function getDonutColors(): readonly string[] {
+  return ['#7DBFF8', '#FF7B33', '#31C48D'];
+}
+
+export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 400 },
+  cutout: '65%',
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => ` ${String(ctx.label)}: ${ctx.parsed}%`,
+      },
+    },
+    datalabels: { display: false },
+  },
+};
+
+export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 400 },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => ` ${ctx.dataset.label ?? ''}: ${ctx.parsed.y}`,
+      },
+    },
+    datalabels: { display: false },
+    annotation: { annotations: {} },
+  },
+  scales: {
+    x: {
+      ticks: {
+        color: cssVar('--color-brandDarkBlue'),
+        font: { family: 'Inter, sans-serif', size: 12 },
+      },
+      grid: { display: false },
+      border: { display: false },
+    },
+    y: {
+      min: 0,
+      ticks: {
+        stepSize: 5,
+        color: cssVar('--color-brandDarkBlue'),
+        font: { family: 'Inter, sans-serif', size: 12 },
+      },
+      grid: { color: cssVar('--color-brandDarkBlue-50') },
+      border: { display: false },
+    },
+  },
+};
+
 export function getBarOptions(
   data: number[],
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,

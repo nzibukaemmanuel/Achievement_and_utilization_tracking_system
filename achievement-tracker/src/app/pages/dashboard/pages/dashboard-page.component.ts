@@ -19,6 +19,7 @@ import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { DashboardStore } from '@store/dashboard.store';
+import type { DashboardTab } from '@core/types/store.types';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
 import {
   INITIAL_BAR_TOOLTIP_STATE,
@@ -26,6 +27,12 @@ import {
   PIE_OPTIONS,
   PI_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
+  DASHBOARD_TABS,
+  ALLOCATION_ROLE_LABELS,
+  getAllocationColors,
+  getDonutColors,
+  DOUGHNUT_OPTIONS,
+  ALLOCATION_BAR_OPTIONS,
 } from '@core/data/dashboard.data';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
@@ -101,6 +108,63 @@ export class DashboardPageComponent {
   );
 
   protected readonly pieOptions = PIE_OPTIONS;
+
+  // ── Tabs ──────────────────────────────────────────────────────────────────────
+
+  protected readonly tabs = DASHBOARD_TABS;
+
+  protected tabClass(tab: DashboardTab): string {
+    const base =
+      'flex flex-1 flex-col items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors';
+    return this.store.activeTab() === tab
+      ? `${base} -mb-px border-b-2 border-brandDarkBlue-800`
+      : base;
+  }
+
+  // ── Allocation Trends charts ──────────────────────────────────────────────────
+
+  private readonly allocationColors = getAllocationColors();
+
+  protected readonly allocationLegendItems = ALLOCATION_ROLE_LABELS.map((label, i) => ({
+    label,
+    color: (this.allocationColors[i] ?? '#000') as string,
+  }));
+
+  protected readonly allocationBarData = computed(
+    (): ChartData<'bar'> => ({
+      labels: [],
+      datasets: ALLOCATION_ROLE_LABELS.map((label, i) => ({
+        label,
+        data: [],
+        backgroundColor: (this.allocationColors[i] ?? '#000') as string,
+        borderRadius: 3,
+        barPercentage: 0.8,
+        categoryPercentage: 0.7,
+      })),
+    }),
+  );
+
+  protected readonly hasAllocationData = computed(() =>
+    this.allocationBarData().datasets.some((d) => (d.data as number[]).length > 0),
+  );
+
+  protected readonly allocationBarOptions = ALLOCATION_BAR_OPTIONS;
+
+  protected readonly donutData = computed(
+    (): ChartData<'doughnut'> => ({
+      labels: this.store.pieLabels(),
+      datasets: [
+        {
+          data: this.store.pieSeries(),
+          backgroundColor: getDonutColors() as string[],
+          borderWidth: 0,
+        },
+      ],
+    }),
+  );
+
+  protected readonly donutOptions = DOUGHNUT_OPTIONS;
+  protected readonly donutColors = getDonutColors() as string[];
 
   // ── PI table config ──────────────────────────────────────────────────────────
 
