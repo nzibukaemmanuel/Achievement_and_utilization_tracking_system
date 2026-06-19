@@ -1,0 +1,271 @@
+import {
+  INITIAL_BAR_TOOLTIP_STATE,
+  getBarColors,
+  getPieColors,
+  getAllocationColors,
+  getDonutColors,
+  BONUS_ELIGIBILITY_LABELS,
+  PIE_CHART_LABEL_ORDER,
+  PIE_OPTIONS,
+  PI_TABLE_COLUMNS,
+  PI_TABLE_STATUS_CONFIG,
+  DASHBOARD_TABS,
+  ALLOCATION_ROLE_LABELS,
+  formatAllocationMonth,
+  DOUGHNUT_OPTIONS,
+  SENIORITY_ROW_ORDER,
+  SENIORITY_BADGE_CONFIG,
+  ALLOCATION_BAR_OPTIONS,
+  getBarOptions,
+} from './dashboard.data';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
+import type { DashboardPiRow } from '@core/types/dashboard.types';
+import type { TableColumn } from '@core/types/table.types';
+
+// chart.js callbacks carry complex generic `this`/context types; invoking them
+// through a minimal callable signature keeps the tests readable without `any`.
+type AnyFn = (...args: unknown[]) => unknown;
+const asFn = (value: unknown): AnyFn => value as AnyFn;
+
+// PI_TABLE_COLUMNS are text columns; narrow off the TableColumn union to reach `cell`.
+type CellColumn = Extract<TableColumn<DashboardPiRow>, { cell: (item: DashboardPiRow) => string }>;
+const cellOf = (col: TableColumn<DashboardPiRow>): CellColumn['cell'] => (col as CellColumn).cell;
+
+const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
+  id: 'pi-1',
+  code: 'PI-2026-Q1',
+  startDate: '2026-01-01',
+  createdAt: '2026-01-05',
+  status: 'ACTIVE',
+  ...overrides,
+});
+
+describe('dashboard.data', () => {
+  describe('INITIAL_BAR_TOOLTIP_STATE', () => {
+    it('starts hidden with zeroed values', () => {
+      expect(INITIAL_BAR_TOOLTIP_STATE).toEqual({
+        visible: false,
+        name: '',
+        value: 0,
+        top: 0,
+        left: 0,
+      });
+    });
+  });
+
+  describe('colour palettes', () => {
+    it('getBarColors returns 6 entries', () => {
+      expect(getBarColors()).toHaveLength(6);
+    });
+
+    it('getPieColors returns 3 entries', () => {
+      expect(getPieColors()).toHaveLength(3);
+    });
+
+    it('getAllocationColors returns the fixed 5-colour ramp', () => {
+      expect(getAllocationColors()).toEqual([
+        '#0E9F6E',
+        '#559FE0',
+        '#5850EC',
+        '#020769',
+        '#7E7D7B',
+      ]);
+    });
+
+    it('getDonutColors returns the fixed 3-colour ramp', () => {
+      expect(getDonutColors()).toEqual(['#7DBFF8', '#FF7B33', '#31C48D']);
+    });
+  });
+
+  describe('BONUS_ELIGIBILITY_LABELS', () => {
+    it('maps raw eligibility codes to display labels', () => {
+      expect(BONUS_ELIGIBILITY_LABELS['CLIENT']).toBe('Client Billable');
+      expect(BONUS_ELIGIBILITY_LABELS['CLIENT_NON_BILLABLE']).toBe('Client Non-Billable');
+      expect(BONUS_ELIGIBILITY_LABELS['INTERNAL_APPROVED']).toBe('Internal Approved');
+    });
+  });
+
+  describe('PIE_CHART_LABEL_ORDER', () => {
+    it('lists the three slice labels', () => {
+      expect(PIE_CHART_LABEL_ORDER).toEqual([
+        'Client Non-Billable',
+        'Internal Approved',
+        'Client Billable',
+      ]);
+    });
+  });
+
+  describe('PIE_OPTIONS', () => {
+    it('formats the tooltip label as a padded percentage', () => {
+      const label = asFn(PIE_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      expect(label({ parsed: 42 })).toBe(' 42%');
+    });
+
+    it('datalabels formatter splits the label and appends the percentage', () => {
+      const formatter = asFn(PIE_OPTIONS.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: ['Client Billable'] } }, dataIndex: 0 };
+      expect(formatter(60, ctx)).toEqual(['Client', 'Billable', '60%']);
+    });
+
+    it('datalabels formatter tolerates a missing label', () => {
+      const formatter = asFn(PIE_OPTIONS.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [] } }, dataIndex: 3 };
+      // An absent label resolves to '', which split(' ') turns into [''].
+      expect(formatter(25, ctx)).toEqual(['', '25%']);
+    });
+
+    it('datalabels display is true for a slice spanning at least 15 degrees', () => {
+      const display = asFn(PIE_OPTIONS.plugins?.datalabels?.display);
+      // 50 of 100 -> 180deg, well above the 15deg threshold
+      expect(display({ dataset: { data: [50, 50] }, dataIndex: 0 })).toBe(true);
+    });
+
+    it('datalabels display is false for a tiny slice', () => {
+      const display = asFn(PIE_OPTIONS.plugins?.datalabels?.display);
+      // 1 of 100 -> 3.6deg, below the 15deg threshold
+      expect(display({ dataset: { data: [1, 99] }, dataIndex: 0 })).toBe(false);
+    });
+
+    it('datalabels display is false when the total is zero', () => {
+      const display = asFn(PIE_OPTIONS.plugins?.datalabels?.display);
+      expect(display({ dataset: { data: [0, 0] }, dataIndex: 0 })).toBe(false);
+    });
+  });
+
+  describe('PI_TABLE_COLUMNS', () => {
+    it('renders the code in the Name column', () => {
+      const nameCol = PI_TABLE_COLUMNS[0];
+      expect(nameCol.header).toBe('Name');
+      expect(cellOf(nameCol)(makePiRow({ code: 'PI-9' }))).toBe('PI-9');
+    });
+
+    it('renders createdAt in the Date Created column when present', () => {
+      const dateCol = PI_TABLE_COLUMNS[1];
+      expect(dateCol.header).toBe('Date Created');
+      expect(typeof cellOf(dateCol)(makePiRow())).toBe('string');
+    });
+
+    it('falls back to startDate when createdAt is empty', () => {
+      const dateCol = PI_TABLE_COLUMNS[1];
+      const result = cellOf(dateCol)(makePiRow({ createdAt: '', startDate: '2026-03-01' }));
+      expect(typeof result).toBe('string');
+    });
+  });
+
+  describe('PI_TABLE_STATUS_CONFIG', () => {
+    it('maps a known status code to its label', () => {
+      expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'ACTIVE' }))).toBe('Active');
+    });
+
+    it('passes an unknown status code through unchanged', () => {
+      expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'MYSTERY' }))).toBe('MYSTERY');
+    });
+
+    it('treats Active as the active value', () => {
+      expect(PI_TABLE_STATUS_CONFIG.activeValue).toBe('Active');
+    });
+  });
+
+  describe('DASHBOARD_TABS', () => {
+    it('exposes the three dashboard tabs in order', () => {
+      expect(DASHBOARD_TABS.map((t) => t.value)).toEqual([
+        'overview',
+        'allocation-trends',
+        'bonus-expenditure',
+      ]);
+    });
+  });
+
+  describe('ALLOCATION_ROLE_LABELS / SENIORITY_ROW_ORDER', () => {
+    it('lists seniority levels from junior to principal', () => {
+      const expected = [
+        SeniorityLevel.JuniorAssociate,
+        SeniorityLevel.Associate,
+        SeniorityLevel.SeniorAssociate,
+        SeniorityLevel.Expert,
+        SeniorityLevel.Principal,
+      ];
+      expect(ALLOCATION_ROLE_LABELS).toEqual(expected);
+      expect(SENIORITY_ROW_ORDER).toEqual(expected);
+    });
+  });
+
+  describe('formatAllocationMonth', () => {
+    it('formats a valid month/year', () => {
+      expect(formatAllocationMonth(1, 2026)).toBe('Jan 2026');
+      expect(formatAllocationMonth(12, 2025)).toBe('Dec 2025');
+    });
+
+    it('returns just the year for an out-of-range month', () => {
+      expect(formatAllocationMonth(0, 2026)).toBe(' 2026');
+      expect(formatAllocationMonth(13, 2026)).toBe(' 2026');
+    });
+  });
+
+  describe('DOUGHNUT_OPTIONS', () => {
+    it('formats the tooltip label with the slice name and percentage', () => {
+      const label = asFn(DOUGHNUT_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      expect(label({ label: 'Client Billable', parsed: 70 })).toBe(' Client Billable: 70%');
+    });
+  });
+
+  describe('SENIORITY_BADGE_CONFIG', () => {
+    it('provides a label and classes for every seniority level', () => {
+      for (const level of SENIORITY_ROW_ORDER) {
+        const badge = SENIORITY_BADGE_CONFIG[level];
+        expect(badge.label).toBeTruthy();
+        expect(badge.classes).toContain('bg-');
+      }
+    });
+
+    it('abbreviates Junior Associate', () => {
+      expect(SENIORITY_BADGE_CONFIG[SeniorityLevel.JuniorAssociate].label).toBe('Jnr Associate');
+    });
+  });
+
+  describe('ALLOCATION_BAR_OPTIONS', () => {
+    it('formats the tooltip label with the dataset label and y value', () => {
+      const label = asFn(ALLOCATION_BAR_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      expect(label({ dataset: { label: 'Expert' }, parsed: { y: 8 } })).toBe(' Expert: 8');
+    });
+
+    it('falls back to an empty dataset label', () => {
+      const label = asFn(ALLOCATION_BAR_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      expect(label({ dataset: {}, parsed: { y: 3 } })).toBe(' : 3');
+    });
+  });
+
+  describe('getBarOptions', () => {
+    it('adds an average annotation line when data is present', () => {
+      const options = getBarOptions([20, 40, 60], () => undefined);
+      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
+      expect(annotations['avgLine']).toBeDefined();
+      const avgLine = annotations['avgLine'] as { yMin: number; yMax: number };
+      expect(avgLine.yMin).toBe(40);
+      expect(avgLine.yMax).toBe(40);
+    });
+
+    it('omits the annotation line when data is empty', () => {
+      const options = getBarOptions([], () => undefined);
+      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
+      expect(annotations['avgLine']).toBeUndefined();
+    });
+
+    it('routes the external tooltip handler to the provided callback', () => {
+      const onTooltip = vi.fn();
+      const options = getBarOptions([10], onTooltip);
+      const external = asFn(options.plugins?.tooltip?.external);
+      const chart = { id: 'chart' };
+      const tooltip = { opacity: 1 };
+      external({ chart, tooltip });
+      expect(onTooltip).toHaveBeenCalledWith(chart, tooltip);
+    });
+
+    it('formats the y-axis ticks as percentages', () => {
+      const options = getBarOptions([10], () => undefined);
+      const yScale = options.scales?.['y'] as { ticks?: { callback?: AnyFn } };
+      const callback = asFn(yScale.ticks?.callback);
+      expect(callback(25)).toBe('25%');
+    });
+  });
+});
