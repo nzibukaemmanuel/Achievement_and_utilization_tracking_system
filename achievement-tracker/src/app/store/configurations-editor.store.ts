@@ -11,6 +11,7 @@ import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;
 const DEFAULT_METRIC_WEIGHT = 0;
+const PI_OBJECTIVES_NAME = 'PI Objectives';
 
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
@@ -34,6 +35,9 @@ export const ConfigurationsEditorStore = signalStore(
       availableToAdd: computed(() =>
         globalMetricsService.metrics().filter((m) => m.status === 'Active'),
       ),
+      piObjectivesMetric: computed(
+        () => globalMetricsService.metrics().find((m) => m.name === PI_OBJECTIVES_NAME) ?? null,
+      ),
       totalWeight,
       weightExceedsLimit: computed(() => totalWeight() > 1),
       currentMetricIds: computed(() => new Set(store.metrics().map((m) => m.id))),
@@ -56,11 +60,24 @@ export const ConfigurationsEditorStore = signalStore(
     const router = inject(Router);
 
     return {
+      init(): void {
+        const piMetric = store.piObjectivesMetric();
+        if (!piMetric) return;
+        const already = store.metrics().some((m) => m.id === piMetric.id);
+        if (already) return;
+        patchState(store, (s) => ({
+          metrics: [{ ...piMetric, weight: DEFAULT_METRIC_WEIGHT }, ...s.metrics],
+        }));
+      },
       onMetricsApplied(ids: Set<string>): void {
+        const piMetric = store.piObjectivesMetric();
+        const effectiveIds = new Set(ids);
+        if (piMetric) effectiveIds.add(piMetric.id);
+
         const existingById = new Map(store.metrics().map((m) => [m.id, m]));
         const next: PerformanceMetric[] = [];
         for (const available of globalMetricsService.metrics()) {
-          if (available.status !== 'Active' || !ids.has(available.id)) continue;
+          if (available.status !== 'Active' || !effectiveIds.has(available.id)) continue;
           next.push(
             existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT },
           );

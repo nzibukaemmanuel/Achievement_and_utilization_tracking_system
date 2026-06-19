@@ -4,6 +4,7 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { CombinedGraphQLErrors } from '@apollo/client';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
@@ -165,6 +166,8 @@ export const PiDetailStore = signalStore(
     showManageColumns: false,
     draftMetricColumns: [],
     metricScoresMap: {},
+    metricScoreErrors: {},
+    linkedSonarProjects: [],
     piObjectivesScore: null,
     selectedProjectIds: [],
     selectedProjectId: null,
@@ -257,32 +260,53 @@ export const PiDetailStore = signalStore(
         store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
       ),
       projectScoreColumns,
+      hasScoreErrors: computed(() =>
+        Object.values(store.metricScoreErrors()).some((e) => e !== ''),
+      ),
     };
   }),
   withMethods((store) => {
     const piService = inject(PiService);
     const projectsService = inject(ProjectsService);
+    const sonarProjectsService = inject(SonarProjectsService);
     const toast = inject(ToastService);
     const router = inject(Router);
     const excelService = inject(ExcelService);
     const uploadPreviewState = inject(UploadPreviewStateService);
 
-    const parseScore = (raw: string): number => {
+    const validateScore = (raw: string): string => {
+      const trimmed = raw.replace('%', '').trim();
+      if (trimmed === '') return '';
+      const numeric = Number(trimmed);
+      if (Number.isNaN(numeric)) return 'Score must be a number';
+      if (numeric < 0) return 'Score must be at least 0';
+      if (numeric > 100) return 'Score must not exceed 100';
+      if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return 'Score supports only up to 2 decimal places';
+      return '';
+    };
+
+    const parseScoreToNumber = (raw: string): number => {
       const value = Number(raw.replace('%', '').trim());
-      return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
+      return Number.isNaN(value) ? 0 : value;
     };
 
     const resetProjectScoresForm = (): void => {
-      patchState(store, { metricScoresMap: {}, piObjectivesScore: null });
+      patchState(store, {
+        metricScoresMap: {},
+        metricScoreErrors: {},
+        linkedSonarProjects: [],
+        piObjectivesScore: null,
+      });
     };
 
     const preFillScores = (projectId: string): void => {
       const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
       const metrics = store.metricsWithWeights();
       if (scoreRow) {
-        const newScores: Record<string, number> = {};
+        const newScores: Record<string, string> = {};
         metrics.forEach((m) => {
-          newScores[m.id] = scoreRow.scores[m.name] ?? 0;
+          const val = scoreRow.scores[m.name] ?? 0;
+          newScores[m.id] = val !== 0 ? String(val) : '';
         });
         patchState(store, {
           metricScoresMap: newScores,
@@ -630,9 +654,15 @@ export const PiDetailStore = signalStore(
         patchState(store, { showUploadModal: false });
       },
 
-      openAddScoresModal(projectId: string): void {
+      async openAddScoresModal(projectId: string): Promise<void> {
         patchState(store, { selectedProjectId: projectId, showAddScoresModal: true });
         preFillScores(projectId);
+        try {
+          const linked = await sonarProjectsService.fetchLinkedByProject(projectId);
+          patchState(store, { linkedSonarProjects: linked });
+        } catch {
+          // Apollo errorLink handles the toast
+        }
       },
 
       closeAddScoresModal(): void {
@@ -709,17 +739,15 @@ export const PiDetailStore = signalStore(
       },
 
       onScoreInput(metricId: string, raw: string): void {
-        const value = parseScore(raw);
+        const clean = raw.replace('%', '').trim();
         patchState(store, (s) => ({
-          metricScoresMap: { ...s.metricScoresMap, [metricId]: value },
+          metricScoresMap: { ...s.metricScoresMap, [metricId]: clean },
+          metricScoreErrors: { ...s.metricScoreErrors, [metricId]: validateScore(clean) },
         }));
       },
 
-      parseScore(raw: string): number {
-        return parseScore(raw);
-      },
-
       async confirmAddScores(): Promise<void> {
+        if (store.hasScoreErrors()) return;
         const projectId = store.selectedProjectId();
         const piId = store.piId();
 
@@ -728,7 +756,10 @@ export const PiDetailStore = signalStore(
           const scores = store
             .metricsWithWeights()
             .filter((m) => m.name !== 'PI Objectives')
-            .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 }));
+            .map((m) => ({
+              metricId: m.id,
+              achievedScore: parseScoreToNumber(scoresMap[m.id] ?? ''),
+            }));
 
           try {
             await piService.submitProjectMetricScores(piId, projectId, scores);

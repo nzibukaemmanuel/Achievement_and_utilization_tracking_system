@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { PiDetailStore } from './pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Pi } from '@core/types/pi.types';
 import { Project } from '@core/types/project.types';
@@ -52,6 +53,7 @@ describe('PiDetailStore', () => {
     getAllProjects: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockSonarProjectsService: { fetchLinkedByProject: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     mockPiService = {
@@ -70,6 +72,7 @@ describe('PiDetailStore', () => {
       getAllProjects: vi.fn().mockResolvedValue([]),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
+    mockSonarProjectsService = { fetchLinkedByProject: vi.fn().mockResolvedValue([]) };
 
     TestBed.configureTestingModule({
       providers: [
@@ -78,6 +81,7 @@ describe('PiDetailStore', () => {
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: ToastService, useValue: mockToast },
+        { provide: SonarProjectsService, useValue: mockSonarProjectsService },
       ],
     });
     store = TestBed.inject(PiDetailStore);
