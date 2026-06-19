@@ -42,7 +42,7 @@ export const PiObjectiveScoresStore = signalStore(
       const projectId = store.projectId();
       const piId = store.piId();
       if (!projectId || !piId) {
-        patchState(store, { rows: [createObjectiveScoreRow(`row-${nextRowId++}`)] });
+        patchState(store, { rows: [createObjectiveScoreRow(`row-${nextRowId++}`, true)] });
         return;
       }
       patchState(store, { loading: true });
@@ -52,19 +52,20 @@ export const PiObjectiveScoresStore = signalStore(
           loading: false,
           rows:
             objectives.length > 0
-              ? objectives.map((obj) => ({
+              ? objectives.map((obj, index) => ({
                   id: `row-${nextRowId++}`,
+                  isDefault: index === 0,
                   existingId: obj.id,
                   objective: obj.objective,
                   objectiveScore: `${obj.achievementScore}%`,
                   businessValue: String(obj.businessValue),
                 }))
-              : [createObjectiveScoreRow(`row-${nextRowId++}`)],
+              : [createObjectiveScoreRow(`row-${nextRowId++}`, true)],
         });
       } catch {
         patchState(store, {
           loading: false,
-          rows: [createObjectiveScoreRow(`row-${nextRowId++}`)],
+          rows: [createObjectiveScoreRow(`row-${nextRowId++}`, true)],
         });
       }
     };
@@ -88,6 +89,8 @@ export const PiObjectiveScoresStore = signalStore(
       },
 
       requestDeleteRow(rowId: string): void {
+        const row = store.rows().find((r) => r.id === rowId);
+        if (row?.isDefault) return;
         patchState(store, { pendingDeleteRowId: rowId });
       },
 
@@ -96,6 +99,10 @@ export const PiObjectiveScoresStore = signalStore(
         if (!rowId) return;
 
         const row = store.rows().find((r) => r.id === rowId);
+        if (!row || row.isDefault) {
+          patchState(store, { pendingDeleteRowId: null });
+          return;
+        }
         if (row?.existingId) {
           try {
             await piService.deletePiObjectiveScore(row.existingId);
