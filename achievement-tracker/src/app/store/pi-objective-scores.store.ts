@@ -119,11 +119,13 @@ export const PiObjectiveScoresStore = signalStore(
 
       addRow(): void {
         patchState(store, (s) => ({
-          rows: [...s.rows, createObjectiveScoreRow(`row-${nextRowId++}`)],
+          rows: [...s.rows, createObjectiveScoreRow(`row-${nextRowId++}`, false)],
         }));
       },
 
       requestDeleteRow(rowId: string): void {
+        const row = store.rows().find((r) => r.id === rowId);
+        if (row?.isDefault) return;
         patchState(store, { pendingDeleteRowId: rowId });
       },
 
