@@ -222,10 +222,6 @@ export const PiDetailStore = signalStore(
         store.draftMetricColumns().length === allMetricColumnNames().length,
     );
 
-    const hasAnyScore = computed(() => Object.keys(store.metricScoresMap()).length > 0);
-
-    const hasScoreErrors = computed(() => Object.values(store.metricScoreErrors()).some(Boolean));
-
     const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
       const visible = store.visibleMetricColumns();
       const allColumns = allMetricColumnNames();
