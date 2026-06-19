@@ -1,0 +1,145 @@
+import type { ChartOptions, TooltipModel } from 'chart.js';
+import type { Chart } from 'chart.js';
+import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
+import { cssVar } from '@helpers/css-var.utils';
+import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
+import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import { PI_STATUS_LABELS } from '@core/data/pi.data';
+import { formatStartDate } from '@helpers/date.utils';
+
+export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
+  visible: false,
+  name: '',
+  value: 0,
+  top: 0,
+  left: 0,
+};
+
+export function getBarColors(): readonly string[] {
+  return [
+    cssVar('--color-brandDarkBlue'),
+    cssVar('--color-brandDarkBlue-300'),
+    cssVar('--color-brandOrange-300'),
+    cssVar('--color-brandDarkBlue-100'),
+    cssVar('--color-brandOrange-800'),
+    cssVar('--color-brandGray-200'),
+  ];
+}
+
+export function getPieColors(): readonly string[] {
+  return [
+    cssVar('--color-brandDarkBlue'),
+    cssVar('--color-purple-600'),
+    cssVar('--color-teal-400'),
+  ];
+}
+
+export const BONUS_ELIGIBILITY_LABELS: Record<string, string> = {
+  CLIENT: 'Client Billable',
+  CLIENT_NON_BILLABLE: 'Client Non-Billable',
+  INTERNAL_APPROVED: 'Internal Approved',
+};
+
+export const PIE_CHART_LABEL_ORDER: readonly string[] = [
+  'Client Non-Billable',
+  'Internal Approved',
+  'Client Billable',
+];
+
+export const PIE_OPTIONS: ChartOptions<'pie'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 400 },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => ` ${ctx.parsed}%`,
+      },
+    },
+    datalabels: {
+      color: '#ffffff',
+      anchor: 'center',
+      align: 'center',
+      font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
+      formatter: (value: number, ctx: DataLabelsContext) => {
+        const label = String(ctx.chart.data.labels?.[ctx.dataIndex] ?? '');
+        return [...label.split(' '), `${value}%`];
+      },
+      display: (ctx: DataLabelsContext): boolean => {
+        const vals = ctx.dataset.data as number[];
+        const total = vals.reduce((a, b) => a + (b as number), 0);
+        return total > 0 && ((vals[ctx.dataIndex] as number) / total) * 360 >= 15;
+      },
+    },
+  },
+};
+
+export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
+  { header: 'Name', cell: (pi) => pi.code },
+  { header: 'Date Created', cell: (pi) => formatStartDate(pi.createdAt || pi.startDate) },
+];
+
+export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
+  value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
+  activeValue: 'Active',
+  activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+  inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+  classesMap: {
+    Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+    Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+    Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+  },
+};
+
+export function getBarOptions(
+  data: number[],
+  onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
+): ChartOptions<'bar'> {
+  const avg = data.length ? Math.round(data.reduce((sum, v) => sum + v, 0) / data.length) : 0;
+
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    layout: { padding: { top: 24 } },
+    animation: { duration: 400 },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        enabled: false,
+        external: ({ chart, tooltip }) => onTooltip(chart, tooltip as TooltipModel<'bar'>),
+      },
+      datalabels: { display: false },
+      annotation: {
+        annotations: data.length
+          ? {
+              avgLine: {
+                type: 'line' as const,
+                yMin: avg,
+                yMax: avg,
+                borderColor: cssVar('--color-teal-400'),
+                borderWidth: 2,
+                borderDash: [5, 5],
+              },
+            }
+          : {},
+      },
+    },
+    scales: {
+      x: { display: false },
+      y: {
+        min: 0,
+        max: 100,
+        ticks: {
+          stepSize: 25,
+          callback: (val) => `${val}%`,
+          color: cssVar('--color-brandDarkBlue'),
+          font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
+        },
+        grid: { color: cssVar('--color-brandDarkBlue-50') },
+        border: { display: false },
+      },
+    },
+  };
+}

@@ -1,5 +1,5 @@
 export const formatStartDate = (iso: string): string => {
-  const [year, month, day] = iso.split('-').map(Number);
+  const [year, month, day] = iso.split('T')[0].split('-').map(Number);
   return new Date(year, month - 1, day).toLocaleDateString('en-GB', {
     day: 'numeric',
     month: 'long',
@@ -8,7 +8,7 @@ export const formatStartDate = (iso: string): string => {
 };
 
 export const shortMonth = (iso: string): string => {
-  const [y, m, d] = iso.split('-').map(Number);
+  const [y, m, d] = iso.split('T')[0].split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { month: 'short' });
 };
 
