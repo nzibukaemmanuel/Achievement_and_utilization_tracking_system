@@ -101,6 +101,10 @@ export type BonusCalculatorState = {
   currentPage: number;
 };
 
+export type DashboardState = {
+  openMenuId: NullableString;
+};
+
 export type BonusScoresSelectedEmployee = {
   id: string;
   fullName: string;

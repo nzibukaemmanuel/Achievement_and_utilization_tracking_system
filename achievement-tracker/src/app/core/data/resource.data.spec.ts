@@ -282,8 +282,12 @@ describe('resource.data', () => {
       expect(SENIORITY_LEVEL_FROM_BACKEND['AS']).toBe('Associate');
     });
 
-    it('has exactly 5 entries', () => {
-      expect(Object.keys(SENIORITY_LEVEL_FROM_BACKEND)).toHaveLength(5);
+    it('maps Ex (lowercase) to Expert', () => {
+      expect(SENIORITY_LEVEL_FROM_BACKEND['Ex']).toBe('Expert');
+    });
+
+    it('has exactly 6 entries', () => {
+      expect(Object.keys(SENIORITY_LEVEL_FROM_BACKEND)).toHaveLength(6);
     });
   });
 

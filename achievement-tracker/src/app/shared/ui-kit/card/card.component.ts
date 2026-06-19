@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
-export type CardVariant = 'default' | 'detail';
+export type CardVariant = 'default' | 'detail' | 'stat';
 
 @Component({
   selector: 'auts-card',
@@ -14,4 +14,5 @@ export class CardComponent {
   public readonly subtitle = input<string>('');
 
   protected readonly isDetail = computed(() => this.variant() === 'detail');
+  protected readonly isStat = computed(() => this.variant() === 'stat');
 }
