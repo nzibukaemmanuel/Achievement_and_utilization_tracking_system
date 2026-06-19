@@ -4,6 +4,7 @@ import { FilterOption } from '@core/types/filter-option.types';
 import type { TableColumn } from '@core/types/table.types';
 import type { SonarProject } from '@core/types/sonar-project.types';
 import { toTitleCase } from '@helpers/string.utils';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
 
 export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
@@ -23,6 +24,8 @@ export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = [
   'Internal Approved',
   'Client Non-Billable',
 ];
+
+export const INTERNAL_BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Internal Approved'];
 
 // Maps backend BonusEligibility enum values to frontend display strings
 export const BONUS_ELIGIBILITY_FROM_BACKEND: Record<string, BonusEligibility> = {
@@ -61,19 +64,13 @@ export const SONAR_PROJECT_COLUMNS: TableColumn<SonarProject>[] = [
 
 // ── Employee data ─────────────────────────────────────────────────────────────
 
-export const SENIORITY_LEVEL_FROM_BACKEND: Record<string, string> = {
-  EX: 'Expert',
-  SA: 'Senior Associate',
-  PR: 'Principal',
-  JA: 'Junior Associate',
-  AS: 'Associate',
-};
+export { SENIORITY_CODE_TO_LEVEL as SENIORITY_LEVEL_FROM_BACKEND } from '@core/types/seniority-level.types';
 
 export const POSITION_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All positions' },
-  { value: 'Expert', label: 'Expert' },
-  { value: 'Senior Associate', label: 'Senior Associate' },
-  { value: 'Principal', label: 'Principal' },
-  { value: 'Junior Associate', label: 'Junior Associate' },
-  { value: 'Associate', label: 'Associate' },
+  { value: SeniorityLevel.JuniorAssociate, label: SeniorityLevel.JuniorAssociate },
+  { value: SeniorityLevel.Associate, label: SeniorityLevel.Associate },
+  { value: SeniorityLevel.SeniorAssociate, label: SeniorityLevel.SeniorAssociate },
+  { value: SeniorityLevel.Expert, label: SeniorityLevel.Expert },
+  { value: SeniorityLevel.Principal, label: SeniorityLevel.Principal },
 ];

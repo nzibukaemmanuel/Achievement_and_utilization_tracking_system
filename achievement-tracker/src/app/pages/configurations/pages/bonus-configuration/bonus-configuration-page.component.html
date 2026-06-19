@@ -44,15 +44,15 @@
       min="0"
       step="1"
       class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
-      [class.border-brandError-700]="!!getFieldError(entry.id, 'clientBillableAmt')"
-      [class.text-brandError-700]="!!getFieldError(entry.id, 'clientBillableAmt')"
-      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, 'clientBillableAmt')"
-      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'clientBillableAmt')"
+      [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
+      [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
+      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, AmountField.ClientBillable)"
+      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, AmountField.ClientBillable)"
       placeholder="—"
-      [value]="getFormValue(entry.id, 'clientBillableAmt')"
-      (input)="updateAmountField(entry.id, 'clientBillableAmt', $event)"
+      [value]="getFormValue(entry.id, AmountField.ClientBillable)"
+      (input)="updateAmountField(entry.id, AmountField.ClientBillable, $event)"
     />
-    @if (getFieldError(entry.id, 'clientBillableAmt'); as error) {
+    @if (getFieldError(entry.id, AmountField.ClientBillable); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
   </div>
@@ -65,15 +65,20 @@
       min="0"
       step="1"
       class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
-      [class.border-brandError-700]="!!getFieldError(entry.id, 'clientNonBillableAmt')"
-      [class.text-brandError-700]="!!getFieldError(entry.id, 'clientNonBillableAmt')"
-      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, 'clientNonBillableAmt')"
-      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'clientNonBillableAmt')"
+      [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
+      [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
+      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, AmountField.ClientNonBillable)"
+      [class.focus:border-brandDarkBlue-800]="
+        !getFieldError(entry.id, AmountField.ClientNonBillable)
+      "
+      [class.cursor-not-allowed]="isNonBillableLocked(entry)"
+      [class.opacity-60]="isNonBillableLocked(entry)"
+      [attr.disabled]="isNonBillableLocked(entry) ? '' : null"
       placeholder="—"
-      [value]="getFormValue(entry.id, 'clientNonBillableAmt')"
-      (input)="updateAmountField(entry.id, 'clientNonBillableAmt', $event)"
+      [value]="getFormValue(entry.id, AmountField.ClientNonBillable)"
+      (input)="updateAmountField(entry.id, AmountField.ClientNonBillable, $event)"
     />
-    @if (getFieldError(entry.id, 'clientNonBillableAmt'); as error) {
+    @if (getFieldError(entry.id, AmountField.ClientNonBillable); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
   </div>
@@ -86,15 +91,17 @@
       min="0"
       step="1"
       class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
-      [class.border-brandError-700]="!!getFieldError(entry.id, 'internalApprovedAmt')"
-      [class.text-brandError-700]="!!getFieldError(entry.id, 'internalApprovedAmt')"
-      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, 'internalApprovedAmt')"
-      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, 'internalApprovedAmt')"
+      [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
+      [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
+      [class.border-brandDarkBlue-100]="!getFieldError(entry.id, AmountField.InternalApproved)"
+      [class.focus:border-brandDarkBlue-800]="
+        !getFieldError(entry.id, AmountField.InternalApproved)
+      "
       placeholder="—"
-      [value]="getFormValue(entry.id, 'internalApprovedAmt')"
-      (input)="updateAmountField(entry.id, 'internalApprovedAmt', $event)"
+      [value]="getFormValue(entry.id, AmountField.InternalApproved)"
+      (input)="updateAmountField(entry.id, AmountField.InternalApproved, $event)"
     />
-    @if (getFieldError(entry.id, 'internalApprovedAmt'); as error) {
+    @if (getFieldError(entry.id, AmountField.InternalApproved); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
   </div>
