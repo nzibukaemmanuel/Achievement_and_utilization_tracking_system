@@ -23,6 +23,41 @@ export const PiObjectiveScoresStore = signalStore(
       { label: store.piCode() || store.piId(), routerLink: `/pi/${store.piId()}` },
       { label: 'PI Objective Scores' },
     ]),
+    rowErrors: computed(() => {
+      const errors: Record<string, { objectiveScore?: string; businessValue?: string }> = {};
+      for (const row of store.rows()) {
+        const rowError: { objectiveScore?: string; businessValue?: string } = {};
+        if (row.objectiveScore !== '') {
+          const score = Number(row.objectiveScore.replace('%', ''));
+          if (!Number.isNaN(score)) {
+            if (score <= 0) rowError.objectiveScore = 'Score must be greater than 0';
+            else if (score > 100) rowError.objectiveScore = 'Score must not exceed 100';
+          }
+        }
+        if (row.businessValue !== '') {
+          const bv = Number(row.businessValue);
+          if (!Number.isNaN(bv)) {
+            if (bv <= 0) rowError.businessValue = 'Business value must be greater than 0';
+            else if (bv > 10) rowError.businessValue = 'Business value must not exceed 10';
+          }
+        }
+        if (Object.keys(rowError).length > 0) errors[row.id] = rowError;
+      }
+      return errors;
+    }),
+    hasErrors: computed(() => {
+      for (const row of store.rows()) {
+        if (row.objectiveScore !== '') {
+          const score = Number(row.objectiveScore.replace('%', ''));
+          if (!Number.isNaN(score) && (score <= 0 || score > 100)) return true;
+        }
+        if (row.businessValue !== '') {
+          const bv = Number(row.businessValue);
+          if (!Number.isNaN(bv) && (bv <= 0 || bv > 10)) return true;
+        }
+      }
+      return false;
+    }),
   })),
   withMethods((store) => {
     const piService = inject(PiService);
@@ -33,9 +68,9 @@ export const PiObjectiveScoresStore = signalStore(
     const normalizePercent = (raw: string): string => {
       const trimmed = raw.trim();
       if (trimmed === '') return '';
-      const numeric = Number(trimmed.replace('%', ''));
-      if (Number.isNaN(numeric)) return trimmed;
-      return `${Math.min(100, Math.max(0, numeric))}%`;
+      const digitsOnly = trimmed.replace(/\D/g, '');
+      if (!digitsOnly) return '';
+      return `${digitsOnly}%`;
     };
 
     const loadObjectives = async (): Promise<void> => {
@@ -54,6 +89,7 @@ export const PiObjectiveScoresStore = signalStore(
             objectives.length > 0
               ? objectives.map((obj) => ({
                   id: `row-${nextRowId++}`,
+                  isDefault: false,
                   existingId: obj.id,
                   objective: obj.objective,
                   objectiveScore: `${obj.achievementScore}%`,
@@ -83,11 +119,13 @@ export const PiObjectiveScoresStore = signalStore(
 
       addRow(): void {
         patchState(store, (s) => ({
-          rows: [...s.rows, createObjectiveScoreRow(`row-${nextRowId++}`)],
+          rows: [...s.rows, createObjectiveScoreRow(`row-${nextRowId++}`, false)],
         }));
       },
 
       requestDeleteRow(rowId: string): void {
+        const row = store.rows().find((r) => r.id === rowId);
+        if (row?.isDefault) return;
         patchState(store, { pendingDeleteRowId: rowId });
       },
 
@@ -105,10 +143,16 @@ export const PiObjectiveScoresStore = signalStore(
           }
         }
 
-        patchState(store, (s) => ({
-          rows: s.rows.filter((r) => r.id !== rowId),
-          pendingDeleteRowId: null,
-        }));
+        patchState(store, (s) => {
+          const remaining = s.rows.filter((r) => r.id !== rowId);
+          return {
+            rows:
+              remaining.length > 0
+                ? remaining
+                : [createObjectiveScoreRow(`row-${nextRowId++}`, true)],
+            pendingDeleteRowId: null,
+          };
+        });
         toast.success('Row deleted successfully.');
       },
 
@@ -122,11 +166,15 @@ export const PiObjectiveScoresStore = signalStore(
         value: string,
       ): void {
         patchState(store, (s) => ({
-          rows: s.rows.map((row) =>
-            row.id === rowId
-              ? { ...row, [field]: field === 'objectiveScore' ? normalizePercent(value) : value }
-              : row,
-          ),
+          rows: s.rows.map((row) => {
+            if (row.id !== rowId) return row;
+            const normalized = field === 'objectiveScore' ? normalizePercent(value) : value;
+            return {
+              ...row,
+              [field]: normalized,
+              isDefault: row.isDefault && normalized.trim() === '',
+            };
+          }),
         }));
       },
 

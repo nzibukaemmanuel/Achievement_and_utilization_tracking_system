@@ -762,13 +762,9 @@ export const PiDetailStore = signalStore(
             }));
 
           if (scores.length) {
-            try {
-              await piService.submitProjectMetricScores(piId, projectId, scores);
-              await loadData(piId);
-              toast.success('Project scores saved successfully.');
-            } catch {
-              // Apollo errorLink handles the toast
-            }
+            await piService.submitProjectMetricScores(piId, projectId, scores);
+            await loadData(piId);
+            toast.success('Project scores saved successfully.');
           }
         }
         patchState(store, { showAddScoresModal: false, selectedProjectId: null });
