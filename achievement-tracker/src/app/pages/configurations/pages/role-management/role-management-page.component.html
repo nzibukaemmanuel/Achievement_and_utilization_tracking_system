@@ -62,6 +62,7 @@
     dialogClass="w-117"
     [roleOptions]="addUserRoleOptions"
     [(selectedRole)]="roleAssignmentSelectedRole"
+    [validator]="duplicateEmailValidator"
     (confirmed)="onConfirmAddUser($event)"
     (cancelled)="onCloseAddUserModal()"
   />

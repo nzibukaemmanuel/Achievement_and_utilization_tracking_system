@@ -103,6 +103,11 @@ export class RoleManagementPageComponent implements OnInit {
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
   protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
   protected readonly roleAssignmentSelectedRole = signal('');
+
+  protected readonly duplicateEmailValidator = (email: string): string | null => {
+    const emails = new Set(this.store.users().map((u) => u.userEmail.toLowerCase()));
+    return emails.has(email.toLowerCase()) ? 'Company email address already exists.' : null;
+  };
   protected lastEditedItem: RoleAssignment | null = null;
 
   public ngOnInit(): void {
