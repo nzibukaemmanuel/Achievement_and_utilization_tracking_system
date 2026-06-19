@@ -22,8 +22,8 @@ import {
   createBonusConfigColumns,
 } from '@core/data/bonus-configuration.data';
 import { buildPageNumbers } from '@helpers/pagination.utils';
+import { AmountField } from '@core/enums/amount-field.enum';
 import {
-  AmountField,
   type BonusConfigEntry,
   type FieldErrors,
   type FormRow,

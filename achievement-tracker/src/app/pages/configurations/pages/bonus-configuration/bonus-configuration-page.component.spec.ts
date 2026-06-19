@@ -4,7 +4,7 @@ import { vi } from 'vitest';
 import { BonusConfigurationPageComponent } from './bonus-configuration-page.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
-import { AmountField } from '@core/types/bonus-configuration.types';
+import { AmountField } from '@core/enums/amount-field.enum';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 
 const ENTRY_A: BonusConfigEntry = {

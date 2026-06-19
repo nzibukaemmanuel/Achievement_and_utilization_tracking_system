@@ -1,8 +1,4 @@
-export enum AmountField {
-  ClientBillable = 'clientBillableAmt',
-  ClientNonBillable = 'clientNonBillableAmt',
-  InternalApproved = 'internalApprovedAmt',
-}
+import { AmountField } from '@core/enums/amount-field.enum';
 
 export type FormRow = {
   clientBillableAmt: string;
