@@ -68,7 +68,7 @@
                   [value]="row.objectiveScore"
                   (input)="onScoreInput(row.id, 'objectiveScore', $event)"
                   class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300"
-                  [ngClass]="
+                  [class]="
                     store.rowErrors()[row.id]?.objectiveScore
                       ? 'border-amber-400'
                       : 'border-brandDarkBlue-100 focus:border-brandDarkBlue'
@@ -90,7 +90,7 @@
                   [value]="row.businessValue"
                   (input)="onScoreInput(row.id, 'businessValue', $event)"
                   class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300"
-                  [ngClass]="
+                  [class]="
                     store.rowErrors()[row.id]?.businessValue
                       ? 'border-amber-400'
                       : 'border-brandDarkBlue-100 focus:border-brandDarkBlue'
