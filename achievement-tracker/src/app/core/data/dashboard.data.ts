@@ -175,23 +175,23 @@ export const SENIORITY_ROW_ORDER: SeniorityLevel[] = [
 export const SENIORITY_BADGE_CONFIG: Record<SeniorityLevel, { label: string; classes: string }> = {
   [SeniorityLevel.JuniorAssociate]: {
     label: 'Jnr Associate',
-    classes: 'bg-[#f3faf7] border border-[#def7ec] text-[#03543f]',
+    classes: 'bg-brandSuccess-50 border border-brandSuccess-100 text-brandSuccess-800',
   },
   [SeniorityLevel.Associate]: {
     label: 'Associate',
-    classes: 'bg-[#eff7fe] border border-[#cde6fc] text-[#336087]',
+    classes: 'bg-lightBlue-50 border border-lightBlue-100 text-lightBlue-800',
   },
   [SeniorityLevel.SeniorAssociate]: {
     label: 'Snr Associate',
-    classes: 'bg-[#f0f5ff] border border-[#e5edff] text-[#42389d]',
+    classes: 'bg-indigo-50 border border-indigo-100 text-indigo-800',
   },
   [SeniorityLevel.Expert]: {
     label: 'Expert',
-    classes: 'bg-[#ffefe6] border border-[#ffccb0] text-[#8c3200]',
+    classes: 'bg-brandOrange-50 border border-brandOrange-100 text-brandOrange-800',
   },
   [SeniorityLevel.Principal]: {
     label: 'Principal',
-    classes: 'bg-[#e6eaeb] border border-[#b2bcc2] text-[#08283b]',
+    classes: 'bg-brandDarkBlue-50 border border-brandDarkBlue-100 text-brandDarkBlue',
   },
 };
 

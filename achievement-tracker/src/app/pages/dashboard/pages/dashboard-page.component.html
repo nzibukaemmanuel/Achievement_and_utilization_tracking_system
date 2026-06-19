@@ -320,7 +320,7 @@
         </div>
 
         <!-- Allocation Detail table -->
-        <div class="w-full overflow-hidden rounded-lg border border-[#e6eaeb] bg-[#fdfdfd]">
+        <div class="w-full overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
           <div class="px-6 py-4">
             <h3 class="font-poppins text-xl font-medium text-brandDarkBlue-900">
               Allocation Detail
@@ -332,19 +332,19 @@
               <thead>
                 <tr>
                   <th
-                    class="border-b border-[#e6eaeb] bg-[#e6eaeb] h-14 px-4 text-left font-poppins text-base font-medium text-[#395362]"
+                    class="border-b border-brandDarkBlue-50 bg-brandDarkBlue-50 h-14 px-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
                   >
                     Group
                   </th>
                   @for (header of allocationDetail().monthHeaders; track header) {
                     <th
-                      class="border-b border-[#e6eaeb] bg-[#e6eaeb] h-14 px-4 text-left font-poppins text-base font-medium text-[#395362]"
+                      class="border-b border-brandDarkBlue-50 bg-brandDarkBlue-50 h-14 px-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
                     >
                       {{ header }}
                     </th>
                   }
                   <th
-                    class="border-b border-[#e6eaeb] bg-[#e6eaeb] h-14 px-4 text-left font-poppins text-base font-medium text-[#395362]"
+                    class="border-b border-brandDarkBlue-50 bg-brandDarkBlue-50 h-14 px-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
                   >
                     PI TOTAL
                   </th>
@@ -353,20 +353,20 @@
               <tbody>
                 @for (row of allocationDetail().rows; track row.level) {
                   <tr>
-                    <td class="border-b border-[#e6eaeb] h-20 px-4">
+                    <td class="border-b border-brandDarkBlue-50 h-20 px-4">
                       <span [class]="badgeClass(row.level)">
                         {{ SENIORITY_BADGE_CONFIG[row.level].label }}
                       </span>
                     </td>
                     @for (count of row.counts; track $index) {
                       <td
-                        class="border-b border-[#e6eaeb] h-20 px-4 font-inter text-base text-brandDarkBlue"
+                        class="border-b border-brandDarkBlue-50 h-20 px-4 font-inter text-base text-brandDarkBlue"
                       >
                         {{ count }}
                       </td>
                     }
                     <td
-                      class="border-b border-[#e6eaeb] h-20 px-4 font-inter text-base font-semibold text-brandDarkBlue"
+                      class="border-b border-brandDarkBlue-50 h-20 px-4 font-inter text-base font-semibold text-brandDarkBlue"
                     >
                       {{ row.piTotal }}
                     </td>
@@ -375,19 +375,19 @@
                 <!-- Monthly Total footer row -->
                 <tr>
                   <td
-                    class="border-b border-[#e6eaeb] h-20 px-4 font-inter text-base text-brandDarkBlue"
+                    class="border-b border-brandDarkBlue-50 h-20 px-4 font-inter text-base text-brandDarkBlue"
                   >
                     Monthly Total
                   </td>
                   @for (total of allocationDetail().monthlyTotals; track $index) {
                     <td
-                      class="border-b border-[#e6eaeb] h-20 px-4 font-inter text-base font-semibold text-brandDarkBlue"
+                      class="border-b border-brandDarkBlue-50 h-20 px-4 font-inter text-base font-semibold text-brandDarkBlue"
                     >
                       {{ total }}
                     </td>
                   }
                   <td
-                    class="border-b border-[#e6eaeb] h-20 px-4 font-inter text-base font-semibold text-brandDarkBlue"
+                    class="border-b border-brandDarkBlue-50 h-20 px-4 font-inter text-base font-semibold text-brandDarkBlue"
                   >
                     {{ allocationDetail().grandTotal }}
                   </td>

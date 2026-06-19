@@ -86,6 +86,8 @@ export const DashboardStore = signalStore(
       }),
 
       allPiPeriods: computed(() => service.allPiPeriods()),
+
+      activePiCode: computed(() => service.activePiCode()),
     };
   }),
   withMethods((store) => {
