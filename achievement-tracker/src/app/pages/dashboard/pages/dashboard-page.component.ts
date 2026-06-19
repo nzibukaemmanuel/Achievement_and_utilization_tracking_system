@@ -71,8 +71,9 @@ export class DashboardPageComponent {
     effect(() => {
       const piPeriodId = this.selectedPiPeriod();
       const country = this.selectedCountry();
+      const category = this.store.allocationViewMode() === 'project' ? 'PROJECT' : 'TEAM';
       if (piPeriodId) {
-        this.store.loadWorkforceTrend(piPeriodId, country || null);
+        this.store.loadWorkforceTrend(piPeriodId, country || null, category);
       }
     });
   }

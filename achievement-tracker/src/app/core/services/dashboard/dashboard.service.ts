@@ -66,13 +66,19 @@ export class DashboardService {
     }
   }
 
-  public async fetchWorkforceTrend(piPeriodId: string, country?: string | null): Promise<void> {
+  public async fetchWorkforceTrend(
+    piPeriodId: string,
+    country?: string | null,
+    category?: string | null,
+  ): Promise<void> {
     this.allocationLoading.set(true);
     try {
       const { data } = await firstValueFrom(
         this.apollo.query<GetWorkforceTrendResponse, GetWorkforceTrendVars>({
           query: GET_WORKFORCE_TREND,
-          variables: { filter: { piPeriodId, country: country ?? null } },
+          variables: {
+            filter: { piPeriodId, country: country ?? null, category: category ?? null },
+          },
           fetchPolicy: 'network-only',
         }),
       );

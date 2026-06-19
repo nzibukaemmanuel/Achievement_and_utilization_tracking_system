@@ -103,8 +103,12 @@ export const DashboardStore = signalStore(
       setAllocationViewMode(mode: AllocationViewMode): void {
         patchState(store, { allocationViewMode: mode });
       },
-      loadWorkforceTrend(piPeriodId: string, country?: string | null): void {
-        void service.fetchWorkforceTrend(piPeriodId, country);
+      loadWorkforceTrend(
+        piPeriodId: string,
+        country?: string | null,
+        category?: string | null,
+      ): void {
+        void service.fetchWorkforceTrend(piPeriodId, country, category);
       },
     };
   }),
