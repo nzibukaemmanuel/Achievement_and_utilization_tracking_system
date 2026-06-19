@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CheckboxDropdownComponent } from '@shared/components/checkbox-dropdown/checkbox-dropdown.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
@@ -13,6 +13,7 @@ import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-m
 import { MetricsTableComponent } from '@pages/configurations/components/metrics-table/metrics-table.component';
 import { ConfigurationsEditorStore } from '@store/configurations-editor.store';
 import { validateFrameworkName } from '@helpers/string.validators';
+import type { PerformanceMetric } from '@core/types/configuration.types';
 
 @Component({
   selector: 'auts-configurations-editor',
@@ -31,7 +32,7 @@ import { validateFrameworkName } from '@helpers/string.validators';
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConfigurationsEditorComponent {
+export class ConfigurationsEditorComponent implements OnInit {
   protected readonly store = inject(ConfigurationsEditorStore);
   protected readonly validateFrameworkName = validateFrameworkName;
 
@@ -39,4 +40,10 @@ export class ConfigurationsEditorComponent {
     { label: 'Scoring Framework', routerLink: '/configurations' },
     { label: 'Create Framework' },
   ];
+
+  public ngOnInit(): void {
+    this.store.init();
+  }
+
+  protected readonly canRemove = (m: PerformanceMetric): boolean => m.name !== 'PI Objectives';
 }

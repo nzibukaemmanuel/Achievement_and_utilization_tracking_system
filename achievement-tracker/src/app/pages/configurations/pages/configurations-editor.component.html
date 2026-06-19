@@ -26,6 +26,7 @@
     title="Create Framework"
     [metrics]="store.paginatedMetrics()"
     [weightExceedsLimit]="store.weightExceedsLimit()"
+    [canRemove]="canRemove"
     (weightChange)="store.onWeightChange($event.id, $event.event)"
     (deleteRequest)="store.openDeleteConfirm($event)"
   >
