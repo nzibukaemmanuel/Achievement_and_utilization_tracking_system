@@ -69,18 +69,15 @@ export class DashboardPageComponent {
   protected readonly store = inject(DashboardStore);
 
   constructor() {
-    effect(
-      () => {
-        const periods = this.store.allPiPeriods();
-        if (periods.length && !this.selectedPiPeriod()) {
-          const activeCode = this.store.activePiCode();
-          const active =
-            (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
-          if (active) this.selectedPiPeriod.set(active.id);
-        }
-      },
-      { allowSignalWrites: true },
-    );
+    effect(() => {
+      const periods = this.store.allPiPeriods();
+      if (periods.length && !this.selectedPiPeriod()) {
+        const activeCode = this.store.activePiCode();
+        const active =
+          (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
+        if (active) this.selectedPiPeriod.set(active.id);
+      }
+    });
 
     effect(() => {
       const piPeriodId = this.selectedPiPeriod();
