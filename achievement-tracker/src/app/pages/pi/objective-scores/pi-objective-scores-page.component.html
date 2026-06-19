@@ -9,7 +9,7 @@
       variant="filled"
       iconPosition="left"
       [iconSize]="14"
-      [disabled]="store.saving() || store.loading()"
+      [disabled]="store.saving() || store.loading() || store.hasErrors()"
       (clicked)="store.save()"
     />
   </div>
@@ -58,7 +58,7 @@
                   class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
                 />
               </div>
-              <div>
+              <div class="flex flex-col gap-1">
                 <input
                   autsNumericOnly
                   [allowPercent]="true"
@@ -67,20 +67,40 @@
                   placeholder="e.g., 85%"
                   [value]="row.objectiveScore"
                   (input)="onScoreInput(row.id, 'objectiveScore', $event)"
-                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
+                  class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300"
+                  [ngClass]="
+                    store.rowErrors()[row.id]?.objectiveScore
+                      ? 'border-amber-400'
+                      : 'border-brandDarkBlue-100 focus:border-brandDarkBlue'
+                  "
                 />
+                @if (store.rowErrors()[row.id]?.objectiveScore) {
+                  <p class="text-xs text-amber-600">
+                    {{ store.rowErrors()[row.id]?.objectiveScore }}
+                  </p>
+                }
               </div>
-              <div>
+              <div class="flex flex-col gap-1">
                 <input
                   autsNumericOnly
                   [allowDecimal]="false"
-                  title="Enter the business value for the objective"
+                  title="Enter the business value for the objective (1–10)"
                   type="text"
-                  placeholder="e.g., 30"
+                  placeholder="e.g., 5"
                   [value]="row.businessValue"
                   (input)="onScoreInput(row.id, 'businessValue', $event)"
-                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
+                  class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300"
+                  [ngClass]="
+                    store.rowErrors()[row.id]?.businessValue
+                      ? 'border-amber-400'
+                      : 'border-brandDarkBlue-100 focus:border-brandDarkBlue'
+                  "
                 />
+                @if (store.rowErrors()[row.id]?.businessValue) {
+                  <p class="text-xs text-amber-600">
+                    {{ store.rowErrors()[row.id]?.businessValue }}
+                  </p>
+                }
               </div>
               <div class="flex justify-start">
                 @if (!row.isDefault) {

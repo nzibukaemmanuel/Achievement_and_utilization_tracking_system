@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { NgClass } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
@@ -13,6 +14,7 @@ import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
 @Component({
   selector: 'auts-pi-objective-scores-page',
   imports: [
+    NgClass,
     BreadcrumbComponent,
     ButtonComponent,
     SpinnerComponent,
