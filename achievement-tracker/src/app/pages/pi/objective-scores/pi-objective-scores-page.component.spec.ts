@@ -84,18 +84,27 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('requestDeleteRow sets pendingDeleteRowId', async () => {
+  it('requestDeleteRow sets pendingDeleteRowId for a non-default row', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
-    const rowId = store.rows()[0].id;
+    store.addRow();
+    const rowId = store.rows()[1].id;
     store.requestDeleteRow(rowId);
     expect(store.pendingDeleteRowId()).toBe(rowId);
+  });
+
+  it('requestDeleteRow does not set pendingDeleteRowId for the default row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.requestDeleteRow(store.rows()[0].id);
+    expect(store.pendingDeleteRowId()).toBeNull();
   });
 
   it('cancelDeleteRow clears pendingDeleteRowId', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
-    const rowId = store.rows()[0].id;
+    store.addRow();
+    const rowId = store.rows()[1].id;
     store.requestDeleteRow(rowId);
     store.cancelDeleteRow();
     expect(store.pendingDeleteRowId()).toBeNull();
@@ -104,12 +113,22 @@ describe('PiObjectiveScoresPageComponent', () => {
   it('confirmDeleteRow removes the pending row and shows a success toast', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
-    const rowId = store.rows()[0].id;
+    store.addRow();
+    const rowId = store.rows()[1].id;
     store.requestDeleteRow(rowId);
     await store.confirmDeleteRow();
     expect(store.rows().some((r) => r.id === rowId)).toBe(false);
     expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully.');
     expect(store.pendingDeleteRowId()).toBeNull();
+  });
+
+  it('confirmDeleteRow does not delete the default row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.requestDeleteRow(store.rows()[0].id);
+    await store.confirmDeleteRow();
+    expect(store.rows().length).toBe(1);
+    expect(store.rows()[0].isDefault).toBe(true);
   });
 
   it('confirmDeleteRow does nothing when no pending row', async () => {

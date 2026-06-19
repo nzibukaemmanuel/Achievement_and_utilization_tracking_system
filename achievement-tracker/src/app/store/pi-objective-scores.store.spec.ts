@@ -200,16 +200,18 @@ describe('PiObjectiveScoresStore', () => {
   // ── requestDeleteRow / cancelDeleteRow ────────────────────────────────────
 
   describe('requestDeleteRow / cancelDeleteRow', () => {
-    it('requestDeleteRow sets pendingDeleteRowId', async () => {
+    it('requestDeleteRow sets pendingDeleteRowId for a non-default row', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       expect(store.pendingDeleteRowId()).toBe(rowId);
     });
 
     it('cancelDeleteRow clears pendingDeleteRowId', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       store.cancelDeleteRow();
       expect(store.pendingDeleteRowId()).toBeNull();
@@ -227,7 +229,7 @@ describe('PiObjectiveScoresStore', () => {
     it('removes the row from the list', async () => {
       await store.init('pi-1', null);
       store.addRow();
-      const rowId = store.rows()[0].id;
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(store.rows().find((r) => r.id === rowId)).toBeUndefined();
@@ -235,7 +237,8 @@ describe('PiObjectiveScoresStore', () => {
 
     it('clears pendingDeleteRowId after removal', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(store.pendingDeleteRowId()).toBeNull();
@@ -243,27 +246,34 @@ describe('PiObjectiveScoresStore', () => {
 
     it('shows success toast after removal', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully.');
     });
 
     it('calls deletePiObjectiveScore when row has existingId', async () => {
-      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      mockPiService.getProjectPiObjectives.mockResolvedValue([
+        makeObjective({ id: 'obj-1' }),
+        makeObjective({ id: 'obj-2' }),
+      ]);
       await store.init('pi-1', 'proj-1');
-      const rowId = store.rows()[0].id;
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
-      expect(mockPiService.deletePiObjectiveScore).toHaveBeenCalledWith('obj-1');
+      expect(mockPiService.deletePiObjectiveScore).toHaveBeenCalledWith('obj-2');
     });
 
     it('keeps row when deletePiObjectiveScore fails', async () => {
-      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      mockPiService.getProjectPiObjectives.mockResolvedValue([
+        makeObjective({ id: 'obj-1' }),
+        makeObjective({ id: 'obj-2' }),
+      ]);
       mockPiService.deletePiObjectiveScore.mockRejectedValue(new Error('fail'));
       await store.init('pi-1', 'proj-1');
       const countBefore = store.rows().length;
-      const rowId = store.rows()[0].id;
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(store.rows().length).toBe(countBefore);
@@ -272,10 +282,46 @@ describe('PiObjectiveScoresStore', () => {
 
     it('does not call deletePiObjectiveScore for a local-only row', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(mockPiService.deletePiObjectiveScore).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── default row protection ────────────────────────────────────────────────
+
+  describe('default row protection', () => {
+    it('first row has isDefault true after init with no project', async () => {
+      await store.init('pi-1', null);
+      expect(store.rows()[0].isDefault).toBe(true);
+    });
+
+    it('first row has isDefault true when objectives are fetched from backend', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      await store.init('pi-1', 'proj-1');
+      expect(store.rows()[0].isDefault).toBe(true);
+    });
+
+    it('rows added via addRow have isDefault false', async () => {
+      await store.init('pi-1', null);
+      store.addRow();
+      expect(store.rows()[1].isDefault).toBe(false);
+    });
+
+    it('requestDeleteRow does not set pendingDeleteRowId for the default row', async () => {
+      await store.init('pi-1', null);
+      store.requestDeleteRow(store.rows()[0].id);
+      expect(store.pendingDeleteRowId()).toBeNull();
+    });
+
+    it('confirmDeleteRow does not remove the default row', async () => {
+      await store.init('pi-1', null);
+      store.requestDeleteRow(store.rows()[0].id);
+      await store.confirmDeleteRow();
+      expect(store.rows().length).toBe(1);
+      expect(store.rows()[0].isDefault).toBe(true);
     });
   });
 
