@@ -62,6 +62,7 @@ export type PiDetailStateExtended = PiDetailState & {
   showManageColumns: boolean;
   draftMetricColumns: string[];
   metricScoresMap: Record<string, number | undefined>;
+  metricScoreErrors: Record<string, string>;
   piObjectivesScore: number | null;
   selectedProjectIds: string[];
   selectedProjectId: NullableString;

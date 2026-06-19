@@ -155,14 +155,14 @@ describe('PiDetailComponent', () => {
     expect(fixture.componentInstance['store'].parseScore('85%')).toBe(85);
   });
 
-  it('parseScore clamps to 100', async () => {
+  it('parseScore returns raw value above 100 for validation', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('150')).toBe(100);
+    expect(fixture.componentInstance['store'].parseScore('150')).toBe(150);
   });
 
-  it('parseScore clamps to 0', async () => {
+  it('parseScore returns raw negative value for validation', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('-10')).toBe(0);
+    expect(fixture.componentInstance['store'].parseScore('-10')).toBe(-10);
   });
 
   it('parseScore returns 0 for NaN', async () => {

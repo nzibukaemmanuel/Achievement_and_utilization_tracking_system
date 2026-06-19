@@ -393,7 +393,7 @@
     custom
     title="Add AUTS project scores"
     confirmLabel="Save"
-    [isValid]="true"
+    [isValid]="store.hasAnyScore() && !store.hasScoreErrors()"
     (confirmed)="store.confirmAddScores()"
     (cancelled)="store.closeAddScoresModal()"
   >
@@ -419,39 +419,48 @@
 
         @for (metric of store.metricsWithWeights(); track metric.id) {
           @if (metric.name !== 'PI Objectives') {
-            <div class="flex items-center justify-between">
-              <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
-                @if (metric.name.toLowerCase().includes('sonarqube')) {
-                  <a
-                    routerLink="/resources"
-                    [queryParams]="{
-                      tab: 'sonar-projects',
-                      projectFilter: store.selectedProjectId(),
-                    }"
-                    class="underline"
-                    title="Go to Sonar Projects"
-                  >
-                    SonarQube
-                  </a>
-                } @else {
-                  {{ metric.name }}
-                }
-              </label>
-              <input
-                autsNumericOnly
-                [allowPercent]="true"
-                [id]="metric.id"
-                [title]="'Enter a percentage value for ' + metric.name"
-                placeholder="e.g., 85%"
-                type="text"
-                [value]="
-                  store.metricScoresMap()[metric.id] !== undefined
-                    ? store.metricScoresMap()[metric.id] + '%'
-                    : ''
-                "
-                (input)="store.onScoreInput(metric.id, $any($event.target).value)"
-                class="h-10 w-score-input rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 focus:border-brandDarkBlue focus:outline-none"
-              />
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
+                  @if (metric.name.toLowerCase().includes('sonarqube')) {
+                    <a
+                      routerLink="/resources"
+                      [queryParams]="{
+                        tab: 'sonar-projects',
+                        projectFilter: store.selectedProjectId(),
+                      }"
+                      class="underline"
+                      title="Go to Sonar Projects"
+                    >
+                      SonarQube
+                    </a>
+                  } @else {
+                    {{ metric.name }}
+                  }
+                </label>
+                <input
+                  autsNumericOnly
+                  [allowPercent]="true"
+                  [id]="metric.id"
+                  [title]="'Enter a percentage value for ' + metric.name"
+                  placeholder="e.g., 85%"
+                  type="text"
+                  [value]="
+                    store.metricScoresMap()[metric.id] !== undefined
+                      ? store.metricScoresMap()[metric.id] + '%'
+                      : ''
+                  "
+                  (input)="store.onScoreInput(metric.id, $any($event.target).value)"
+                  class="h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+                  [class.border-brandDarkBlue-100]="!store.metricScoreErrors()[metric.id]"
+                  [class.border-red-500]="!!store.metricScoreErrors()[metric.id]"
+                />
+              </div>
+              @if (store.metricScoreErrors()[metric.id]) {
+                <p class="text-right font-inter text-xs text-red-500">
+                  {{ store.metricScoreErrors()[metric.id] }}
+                </p>
+              }
             </div>
           }
         }

@@ -165,6 +165,7 @@ export const PiDetailStore = signalStore(
     showManageColumns: false,
     draftMetricColumns: [],
     metricScoresMap: {},
+    metricScoreErrors: {},
     piObjectivesScore: null,
     selectedProjectIds: [],
     selectedProjectId: null,
@@ -219,6 +220,10 @@ export const PiDetailStore = signalStore(
         store.draftMetricColumns().length === allMetricColumnNames().length,
     );
 
+    const hasAnyScore = computed(() => Object.keys(store.metricScoresMap()).length > 0);
+
+    const hasScoreErrors = computed(() => Object.values(store.metricScoreErrors()).some(Boolean));
+
     const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
       const visible = store.visibleMetricColumns();
       const allColumns = allMetricColumnNames();
@@ -257,6 +262,8 @@ export const PiDetailStore = signalStore(
         store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
       ),
       projectScoreColumns,
+      hasAnyScore,
+      hasScoreErrors,
     };
   }),
   withMethods((store) => {
@@ -268,12 +275,18 @@ export const PiDetailStore = signalStore(
     const uploadPreviewState = inject(UploadPreviewStateService);
 
     const parseScore = (raw: string): number => {
-      const value = Number(raw.replace('%', '').trim());
-      return Number.isNaN(value) ? 0 : Math.min(100, Math.max(0, value));
+      const value = Number(raw.replace(/%/g, '').trim());
+      return Number.isNaN(value) ? 0 : value;
+    };
+
+    const validateScore = (value: number): string => {
+      if (value > 100) return 'Score must not exceed 100%';
+      if (value <= 0) return 'Score must be greater than 0%';
+      return '';
     };
 
     const resetProjectScoresForm = (): void => {
-      patchState(store, { metricScoresMap: {}, piObjectivesScore: null });
+      patchState(store, { metricScoresMap: {}, metricScoreErrors: {}, piObjectivesScore: null });
     };
 
     const preFillScores = (projectId: string): void => {
@@ -282,7 +295,8 @@ export const PiDetailStore = signalStore(
       if (scoreRow) {
         const newScores: Record<string, number> = {};
         metrics.forEach((m) => {
-          newScores[m.id] = scoreRow.scores[m.name] ?? 0;
+          const score = scoreRow.scores[m.name];
+          if (score) newScores[m.id] = score;
         });
         patchState(store, {
           metricScoresMap: newScores,
@@ -709,10 +723,20 @@ export const PiDetailStore = signalStore(
       },
 
       onScoreInput(metricId: string, raw: string): void {
-        const value = parseScore(raw);
-        patchState(store, (s) => ({
-          metricScoresMap: { ...s.metricScoresMap, [metricId]: value },
-        }));
+        const stripped = raw.replace(/%/g, '').trim();
+        if (stripped === '') {
+          patchState(store, (s) => {
+            const { [metricId]: _, ...restMap } = s.metricScoresMap;
+            const { [metricId]: __, ...restErrors } = s.metricScoreErrors;
+            return { metricScoresMap: restMap, metricScoreErrors: restErrors };
+          });
+        } else {
+          const value = parseScore(raw);
+          patchState(store, (s) => ({
+            metricScoresMap: { ...s.metricScoresMap, [metricId]: value },
+            metricScoreErrors: { ...s.metricScoreErrors, [metricId]: validateScore(value) },
+          }));
+        }
       },
 
       parseScore(raw: string): number {
@@ -727,15 +751,17 @@ export const PiDetailStore = signalStore(
           const scoresMap = store.metricScoresMap();
           const scores = store
             .metricsWithWeights()
-            .filter((m) => m.name !== 'PI Objectives')
-            .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id] ?? 0 }));
+            .filter((m) => m.name !== 'PI Objectives' && scoresMap[m.id] !== undefined)
+            .map((m) => ({ metricId: m.id, achievedScore: scoresMap[m.id]! }));
 
-          try {
-            await piService.submitProjectMetricScores(piId, projectId, scores);
-            await loadData(piId);
-            toast.success('Project scores saved successfully.');
-          } catch {
-            // Apollo errorLink handles the toast
+          if (scores.length) {
+            try {
+              await piService.submitProjectMetricScores(piId, projectId, scores);
+              await loadData(piId);
+              toast.success('Project scores saved successfully.');
+            } catch {
+              // Apollo errorLink handles the toast
+            }
           }
         }
         patchState(store, { showAddScoresModal: false, selectedProjectId: null });
