@@ -1,3 +1,9 @@
+@if (store.loadingDuplicate()) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+    <auts-spinner size="md" />
+  </div>
+}
+
 <section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
   <auts-breadcrumb [items]="breadcrumbs" />
 

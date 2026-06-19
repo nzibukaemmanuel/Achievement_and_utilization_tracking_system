@@ -57,7 +57,7 @@
   }
 </div>
 
-@if (store.pendingDeleteId() && isAdmin()) {
+@if (store.pendingDeleteId() && isAdminOrDeliverCoach()) {
   <auts-confirm-delete-modal
     message="scoring framework?"
     (confirmed)="store.confirmDelete()"
@@ -65,7 +65,7 @@
   />
 }
 
-@if (store.pendingActivateId() && isAdmin()) {
+@if (store.pendingActivateId() && isAdminOrDeliverCoach()) {
   <auts-modal
     title="Activate Scoring Framework"
     confirmLabel="Activate"
@@ -83,6 +83,7 @@
 @if (store.viewingFrameworkId()) {
   <auts-view-framework-modal
     [frameworkId]="store.viewingFrameworkId()!"
+    [isAdminOrDeliveryCoach]="isAdminOrDeliverCoach()"
     (closed)="store.closeViewModal()"
   />
 }

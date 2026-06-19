@@ -1,4 +1,5 @@
 import { computed, inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -54,6 +55,7 @@ export const ConfigurationsPageStore = signalStore(
   withMethods((store) => {
     const service = inject(ScoringFrameworksService);
     const toast = inject(ToastService);
+    const router = inject(Router);
 
     return {
       search(value: string): void {
@@ -94,6 +96,9 @@ export const ConfigurationsPageStore = signalStore(
         } catch {
           // Apollo errorLink handles the toast
         }
+      },
+      navigateToDuplicate(id: string): void {
+        void router.navigate(['/configurations/new'], { queryParams: { duplicateFrom: id } });
       },
       openViewModal(id: string): void {
         patchState(store, { viewingFrameworkId: id });

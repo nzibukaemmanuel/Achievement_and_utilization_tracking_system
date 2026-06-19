@@ -8,6 +8,8 @@ import type {
   CreateScoringFrameworkVars,
   DeleteScoringFrameworkResponse,
   ActivateScoringFrameworkResponse,
+  UpdateScoringFrameworkResponse,
+  UpdateScoringFrameworkVars,
 } from '@core/types/configuration.types';
 import { GqlWithId } from '@core/types/gql-page.types';
 
@@ -67,6 +69,29 @@ export const DELETE_SCORING_FRAMEWORK = gql<DeleteScoringFrameworkResponse, GqlW
   mutation DeleteScoringFramework($id: ID!) {
     deleteScoringFramework(id: $id) {
       message
+    }
+  }
+`;
+
+export const UPDATE_SCORING_FRAMEWORK = gql<UpdateScoringFrameworkResponse, UpdateScoringFrameworkVars>`
+  mutation UpdateScoringFramework($id: ID!, $input: UpdateScoringFrameworkInput!) {
+    updateScoringFramework(id: $id, input: $input) {
+      id
+      name
+      isActive
+      createdAt
+      createdBy {
+        id
+        fullName
+      }
+      metricConfigurations {
+        id
+        metric {
+          id
+          name
+        }
+        weight
+      }
     }
   }
 `;

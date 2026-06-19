@@ -1,9 +1,11 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CheckboxDropdownComponent } from '@shared/components/checkbox-dropdown/checkbox-dropdown.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import {
   BreadcrumbComponent,
   BreadcrumbItem,
@@ -22,6 +24,7 @@ import { validateFrameworkName } from '@helpers/string.validators';
     IconComponent,
     PaginationComponent,
     TooltipComponent,
+    SpinnerComponent,
     BreadcrumbComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
@@ -31,12 +34,20 @@ import { validateFrameworkName } from '@helpers/string.validators';
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConfigurationsEditorComponent {
+export class ConfigurationsEditorComponent implements OnInit {
   protected readonly store = inject(ConfigurationsEditorStore);
   protected readonly validateFrameworkName = validateFrameworkName;
+  private readonly route = inject(ActivatedRoute);
 
   public readonly breadcrumbs: BreadcrumbItem[] = [
     { label: 'Scoring Framework', routerLink: '/configurations' },
     { label: 'Create Framework' },
   ];
+
+  public ngOnInit(): void {
+    const duplicateFrom = this.route.snapshot.queryParamMap.get('duplicateFrom');
+    if (duplicateFrom) {
+      void this.store.loadForDuplicate(duplicateFrom);
+    }
+  }
 }

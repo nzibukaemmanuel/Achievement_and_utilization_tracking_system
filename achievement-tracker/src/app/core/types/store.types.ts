@@ -1,4 +1,7 @@
-import { PerformanceMetric } from '@core/types/configuration.types';
+import {
+  FrameworkMetricRow,
+  PerformanceMetric,
+} from '@core/types/configuration.types';
 import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
 
@@ -39,6 +42,7 @@ export type ConfigurationsEditorState = {
   pendingDeleteId: NullableString;
   showSaveModal: boolean;
   currentPage: number;
+  loadingDuplicate: boolean;
 };
 
 export type ConfigurationsPageState = {
@@ -112,4 +116,18 @@ export type BonusScoresState = {
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
   projectFilter: string;
+};
+
+export type ViewFrameworkModalState = {
+  frameworkId: string;
+  loading: boolean;
+  saving: boolean;
+  isEditing: boolean;
+  isAdminOrDeliveryCoach: boolean;
+  frameworkName: string;
+  usage: string;
+  metricRows: FrameworkMetricRow[];
+  piCodes: string[];
+  editName: string;
+  editMetrics: FrameworkMetricRow[];
 };
