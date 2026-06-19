@@ -1,10 +1,7 @@
 import { TemplateRef } from '@angular/core';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
-import {
-  BONUS_CONFIG_PAGE_SIZE,
-  SENIORITY_DISPLAY_NAMES,
-  createBonusConfigColumns,
-} from './bonus-configuration.data';
+import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
+import { BONUS_CONFIG_PAGE_SIZE, createBonusConfigColumns } from './bonus-configuration.data';
 
 const noTpl = null as unknown as TemplateRef<{ $implicit: BonusConfigEntry }>;
 
@@ -19,29 +16,29 @@ describe('bonus-configuration.data', () => {
     });
   });
 
-  describe('SENIORITY_DISPLAY_NAMES', () => {
+  describe('SENIORITY_CODE_TO_LEVEL', () => {
     it('maps SA to Senior Associate', () => {
-      expect(SENIORITY_DISPLAY_NAMES['SA']).toBe('Senior Associate');
+      expect(SENIORITY_CODE_TO_LEVEL['SA']).toBe('Senior Associate');
     });
 
     it('maps EX to Expert', () => {
-      expect(SENIORITY_DISPLAY_NAMES['EX']).toBe('Expert');
+      expect(SENIORITY_CODE_TO_LEVEL['EX']).toBe('Expert');
     });
 
     it('maps AS to Associate', () => {
-      expect(SENIORITY_DISPLAY_NAMES['AS']).toBe('Associate');
+      expect(SENIORITY_CODE_TO_LEVEL['AS']).toBe('Associate');
     });
 
     it('maps JA to Junior Associate', () => {
-      expect(SENIORITY_DISPLAY_NAMES['JA']).toBe('Junior Associate');
+      expect(SENIORITY_CODE_TO_LEVEL['JA']).toBe('Junior Associate');
     });
 
     it('maps PR to Principal', () => {
-      expect(SENIORITY_DISPLAY_NAMES['PR']).toBe('Principal');
+      expect(SENIORITY_CODE_TO_LEVEL['PR']).toBe('Principal');
     });
 
     it('every value is a non-empty string', () => {
-      for (const name of Object.values(SENIORITY_DISPLAY_NAMES)) {
+      for (const name of Object.values(SENIORITY_CODE_TO_LEVEL)) {
         expect(name.length).toBeGreaterThan(0);
       }
     });
