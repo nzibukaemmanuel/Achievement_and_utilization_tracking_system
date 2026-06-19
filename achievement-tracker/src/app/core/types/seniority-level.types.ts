@@ -19,10 +19,10 @@ export const SENIORITY_CODE_TO_LEVEL: Record<string, SeniorityLevel> = {
   PR: SeniorityLevel.Principal,
   // Full-name pass-through (API returns full names, not codes)
   'Junior Associate': SeniorityLevel.JuniorAssociate,
-  'Associate': SeniorityLevel.Associate,
+  Associate: SeniorityLevel.Associate,
   'Senior Associate': SeniorityLevel.SeniorAssociate,
-  'Expert': SeniorityLevel.Expert,
-  'Principal': SeniorityLevel.Principal,
+  Expert: SeniorityLevel.Expert,
+  Principal: SeniorityLevel.Principal,
 };
 
 export const SENIORITY_SORT_ORDER: Record<string, number> = {
