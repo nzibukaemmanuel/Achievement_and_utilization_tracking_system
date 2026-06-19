@@ -151,7 +151,7 @@ export class RoleManagementPageComponent implements OnInit {
   }
 
   protected onEditRole(item: RoleAssignment): void {
-    this.roleAssignmentSelectedRole.set(item.role);
+    this.roleAssignmentSelectedRole.set('');
     this.editingRoleItem.set(item);
     this.lastEditedItem = item;
   }

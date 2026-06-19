@@ -391,9 +391,9 @@
 @if (store.showAddScoresModal()) {
   <auts-add-modal
     custom
-    title="Add AUTS project scores"
+    title="Add project scores"
     confirmLabel="Save"
-    [isValid]="!store.hasScoreErrors()"
+    [isValid]="store.hasScoreInput() && !store.hasScoreErrors()"
     (confirmed)="store.confirmAddScores()"
     (cancelled)="store.closeAddScoresModal()"
   >

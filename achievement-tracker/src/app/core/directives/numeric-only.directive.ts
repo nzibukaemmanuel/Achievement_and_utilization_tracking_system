@@ -45,7 +45,8 @@ export class NumericOnlyDirective {
       return;
     if (/^\d$/.test(event.key)) return;
     if (this.allowDecimal && event.key === '.') return;
-    if (this.allowPercent && event.key === '%') return;
+    if (this.allowPercent && event.key === '%' && !this.el.nativeElement.value.includes('%'))
+      return;
     event.preventDefault();
   }
 
