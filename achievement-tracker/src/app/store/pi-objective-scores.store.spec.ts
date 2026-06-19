@@ -202,14 +202,16 @@ describe('PiObjectiveScoresStore', () => {
   describe('requestDeleteRow / cancelDeleteRow', () => {
     it('requestDeleteRow sets pendingDeleteRowId', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       expect(store.pendingDeleteRowId()).toBe(rowId);
     });
 
     it('cancelDeleteRow clears pendingDeleteRowId', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       store.cancelDeleteRow();
       expect(store.pendingDeleteRowId()).toBeNull();
@@ -227,7 +229,7 @@ describe('PiObjectiveScoresStore', () => {
     it('removes the row from the list', async () => {
       await store.init('pi-1', null);
       store.addRow();
-      const rowId = store.rows()[0].id;
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(store.rows().find((r) => r.id === rowId)).toBeUndefined();
@@ -235,7 +237,8 @@ describe('PiObjectiveScoresStore', () => {
 
     it('clears pendingDeleteRowId after removal', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(store.pendingDeleteRowId()).toBeNull();
@@ -243,7 +246,8 @@ describe('PiObjectiveScoresStore', () => {
 
     it('shows success toast after removal', async () => {
       await store.init('pi-1', null);
-      const rowId = store.rows()[0].id;
+      store.addRow();
+      const rowId = store.rows()[1].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(mockToast.success).toHaveBeenCalledWith('Row deleted successfully.');
