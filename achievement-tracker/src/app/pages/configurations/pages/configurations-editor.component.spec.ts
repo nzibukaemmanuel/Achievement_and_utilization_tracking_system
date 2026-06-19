@@ -66,10 +66,10 @@ describe('ConfigurationsEditorComponent', () => {
     expect(heading.textContent?.trim()).toBe('Create Framework');
   });
 
-  it('renders no metrics in the table by default', () => {
+  it('pre-seeds PI Objectives in the table by default', () => {
     const fixture = create();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('No metrics yet');
+    expect(el.textContent).toContain('PI Objectives');
   });
 
   it('renders a "Save Configuration" button', () => {
@@ -83,11 +83,12 @@ describe('ConfigurationsEditorComponent', () => {
 
   // ─── currentMetricIds ────────────────────────────────────────────────────
 
-  it('currentMetricIds() returns the IDs of all metrics currently in the table', () => {
+  it('currentMetricIds() contains PI Objectives by default', () => {
     const fixture = create();
     const s = getStore(fixture);
     const ids = s.currentMetricIds();
-    expect(ids.size).toBe(0);
+    expect(ids.size).toBe(1);
+    expect(ids.has('pi-objectives')).toBe(true);
   });
 
   // ─── onMetricsApplied ────────────────────────────────────────────────────
