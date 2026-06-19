@@ -103,6 +103,23 @@ export class SonarProjectsService {
     }
   }
 
+  public async fetchLinkedByProject(
+    projectId: string,
+  ): Promise<Array<{ id: string; name: string; sonarKey: string }>> {
+    const result = await firstValueFrom(
+      this.apollo.query<GetSonarProjectsResponse>({
+        query: GET_SONAR_PROJECTS,
+        variables: { input: { projectId, linked: true, page: { page: 0, pageSize: 100 } } },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return (result.data?.sonarProjects.content ?? []).map((sp) => ({
+      id: sp.id,
+      name: sp.name,
+      sonarKey: sp.sonarKey,
+    }));
+  }
+
   public async linkProject(sonarProjectId: string, projectId: string): Promise<void> {
     try {
       const result = await firstValueFrom(

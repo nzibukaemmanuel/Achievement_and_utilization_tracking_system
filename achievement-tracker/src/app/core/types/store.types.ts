@@ -61,7 +61,9 @@ export type PiDetailStateExtended = PiDetailState & {
   showAddProjectModal: boolean;
   showManageColumns: boolean;
   draftMetricColumns: string[];
-  metricScoresMap: Record<string, number | undefined>;
+  metricScoresMap: Record<string, string | undefined>;
+  metricScoreErrors: Record<string, string>;
+  linkedSonarProjects: Array<{ id: string; name: string; sonarKey: string }>;
   piObjectivesScore: number | null;
   selectedProjectIds: string[];
   selectedProjectId: NullableString;

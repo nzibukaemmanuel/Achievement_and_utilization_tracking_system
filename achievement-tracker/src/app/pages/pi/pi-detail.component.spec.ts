@@ -145,36 +145,62 @@ describe('PiDetailComponent', () => {
     expect(comp['store'].selectedProjectId()).toBeNull();
   });
 
-  it('parseScore parses a plain number', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('75')).toBe(75);
-  });
-
-  it('parseScore strips percent sign', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('85%')).toBe(85);
-  });
-
-  it('parseScore clamps to 100', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('150')).toBe(100);
-  });
-
-  it('parseScore clamps to 0', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('-10')).toBe(0);
-  });
-
-  it('parseScore returns 0 for NaN', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('abc')).toBe(0);
-  });
-
-  it('onScoreInput updates metricScoresMap', async () => {
+  it('onScoreInput stores raw string in metricScoresMap', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     comp['store'].onScoreInput('m-1', '60');
-    expect(comp['store'].metricScoresMap()['m-1']).toBe(60);
+    expect(comp['store'].metricScoresMap()['m-1']).toBe('60');
+  });
+
+  it('onScoreInput sets no error for a valid score', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '75');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('');
+  });
+
+  it('onScoreInput sets error when score exceeds 100', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '150');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('Score must not exceed 100');
+  });
+
+  it('onScoreInput sets error when score is negative', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '-10');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('Score must be at least 0');
+  });
+
+  it('onScoreInput sets error for non-numeric input', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', 'abc');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('Score must be a number');
+  });
+
+  it('onScoreInput sets error for more than 2 decimal places', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '12.345');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe(
+      'Score supports only up to 2 decimal places',
+    );
+  });
+
+  it('hasScoreErrors is true when any metric has a validation error', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '150');
+    expect(comp['store'].hasScoreErrors()).toBe(true);
+  });
+
+  it('hasScoreErrors is false when all scores are valid', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '75');
+    expect(comp['store'].hasScoreErrors()).toBe(false);
   });
 
   it('toggleProjectSelection adds and then removes a project id', async () => {
