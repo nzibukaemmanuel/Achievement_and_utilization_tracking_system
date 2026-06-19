@@ -60,8 +60,10 @@ export const GET_TOP_PERFORMING_PROJECTS = gql<
 >`
   query GetTopPerformingProjects($piPeriodId: ID) {
     topPerformingProjects(piPeriodId: $piPeriodId) {
-      projectId
-      projectName
+      project {
+        id
+        name
+      }
       taScore
     }
   }

@@ -129,7 +129,7 @@ export class DashboardService {
       }),
     );
     return (data?.topPerformingProjects ?? []).slice(0, 6).map((p) => ({
-      name: p.projectName,
+      name: p.project.name,
       // taScore is a fraction (0–1); convert to percentage
       score: Math.min(100, Math.round(p.taScore * 100)),
     }));
