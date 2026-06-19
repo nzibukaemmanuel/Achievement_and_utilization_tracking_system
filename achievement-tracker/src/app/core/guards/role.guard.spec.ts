@@ -29,6 +29,8 @@ describe('roleGuard', () => {
     });
   });
 
+  afterEach(() => vi.clearAllMocks());
+
   it('returns true when no allowedRoles are defined on the route', async () => {
     const result = await TestBed.runInInjectionContext(() => roleGuard(route(), state));
     expect(result).toBe(true);
@@ -38,6 +40,28 @@ describe('roleGuard', () => {
     currentRole = 'ADMIN';
     const result = await TestBed.runInInjectionContext(() =>
       roleGuard(route(['ADMIN', 'DELIVERY_COACH']), state),
+    );
+    expect(result).toBe(true);
+  });
+
+  it('returns true when role matches second entry in allowedRoles', async () => {
+    currentRole = 'DELIVERY_COACH';
+    const result = await TestBed.runInInjectionContext(() =>
+      roleGuard(route(['ADMIN', 'DELIVERY_COACH']), state),
+    );
+    expect(result).toBe(true);
+  });
+
+  it('returns true when FINANCE_ONLY route is accessed by FINANCE user', async () => {
+    currentRole = 'FINANCE';
+    const result = await TestBed.runInInjectionContext(() => roleGuard(route(['FINANCE']), state));
+    expect(result).toBe(true);
+  });
+
+  it('returns true when STAFFING_TEAM is in allowed list', async () => {
+    currentRole = 'STAFFING_TEAM';
+    const result = await TestBed.runInInjectionContext(() =>
+      roleGuard(route(['ADMIN', 'DELIVERY_COACH', 'STAFFING_TEAM']), state),
     );
     expect(result).toBe(true);
   });
@@ -56,6 +80,25 @@ describe('roleGuard', () => {
     expect(result).not.toBe(true);
   });
 
+  it('redirects when role is correct case but allowedRoles has wrong case', async () => {
+    currentRole = 'admin';
+    const result = await TestBed.runInInjectionContext(() => roleGuard(route(['ADMIN']), state));
+    expect(routerStub.createUrlTree).toHaveBeenCalledWith(['/dashboard']);
+    expect(result).not.toBe(true);
+  });
+
+  it('redirects DELIVERY_COACH away from ADMIN_ONLY route', async () => {
+    currentRole = 'DELIVERY_COACH';
+    await TestBed.runInInjectionContext(() => roleGuard(route(['ADMIN']), state));
+    expect(routerStub.createUrlTree).toHaveBeenCalledWith(['/dashboard']);
+  });
+
+  it('redirects HR away from FINANCE_ONLY route', async () => {
+    currentRole = 'HR';
+    await TestBed.runInInjectionContext(() => roleGuard(route(['FINANCE']), state));
+    expect(routerStub.createUrlTree).toHaveBeenCalledWith(['/dashboard']);
+  });
+
   it('awaits userLoaded before checking roles', async () => {
     let resolved = false;
     userStub.userLoaded = new Promise((res) =>
@@ -68,5 +111,10 @@ describe('roleGuard', () => {
     const guardPromise = TestBed.runInInjectionContext(() => roleGuard(route(['ADMIN']), state));
     await guardPromise;
     expect(resolved).toBe(true);
+  });
+
+  it('does not call createUrlTree when route has no allowedRoles', async () => {
+    await TestBed.runInInjectionContext(() => roleGuard(route(), state));
+    expect(routerStub.createUrlTree).not.toHaveBeenCalled();
   });
 });
