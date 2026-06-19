@@ -189,6 +189,8 @@ export class ProjectsService {
   }
 
   public selectBonusEligibility(projectId: string, eligibility: BonusEligibility): void {
+    const project = this._projects().find((p) => p.id === projectId);
+    if (project?.type === 'Internal' && eligibility !== 'Internal Approved') return;
     void this.updateBonusEligibility(projectId, eligibility);
     this.openMenuProjectId.set(null);
   }

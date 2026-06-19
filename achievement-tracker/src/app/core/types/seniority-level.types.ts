@@ -7,6 +7,7 @@ export const SeniorityLevel = {
   Expert: 'Expert',
   Principal: 'Principal',
 } as const;
+
 export type SeniorityLevel = (typeof SeniorityLevel)[keyof typeof SeniorityLevel];
 
 export const SENIORITY_CODE_TO_LEVEL: Record<string, SeniorityLevel> = {

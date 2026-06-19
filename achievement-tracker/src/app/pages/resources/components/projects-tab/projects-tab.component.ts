@@ -17,8 +17,12 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { TableColumn } from '@core/types/table.types';
-import { BONUS_ELIGIBILITY_OPTIONS, PROJECT_TYPE_FILTER_OPTIONS } from '@core/data/resource.data';
-import { Project } from '@core/types/project.types';
+import {
+  BONUS_ELIGIBILITY_OPTIONS,
+  INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
+  PROJECT_TYPE_FILTER_OPTIONS,
+} from '@core/data/resource.data';
+import { BonusEligibility, Project } from '@core/types/project.types';
 
 @Component({
   selector: 'auts-projects-tab',
@@ -37,6 +41,12 @@ export class ProjectsTabComponent {
   protected readonly auditLogSvc = inject(AuditLogService);
   protected readonly bonusEligibilityOptions = BONUS_ELIGIBILITY_OPTIONS;
   protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS;
+
+  protected eligibilityOptionsFor(project: Project): BonusEligibility[] {
+    return project.type === 'Internal'
+      ? INTERNAL_BONUS_ELIGIBILITY_OPTIONS
+      : BONUS_ELIGIBILITY_OPTIONS;
+  }
 
   protected readonly bonusMenuPosition = signal<{
     top: number | null;
