@@ -68,7 +68,7 @@ export class GlobalMetricsPageComponent {
     {
       label: 'Deactivate',
       handler: (m) => void this.store.deactivate(m.id),
-      show: (m) => m.status === 'Active',
+      show: (m) => m.status === 'Active' && m.name !== 'PI Objectives',
     },
   ];
 

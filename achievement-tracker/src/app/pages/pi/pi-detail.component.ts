@@ -28,6 +28,7 @@ import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
@@ -54,7 +55,7 @@ import { Metric } from '@core/types/pi.types';
     TooltipComponent,
     RouterLink,
   ],
-  providers: [PiDetailStore, ProjectsService],
+  providers: [PiDetailStore, ProjectsService, SonarProjectsService],
   templateUrl: './pi-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

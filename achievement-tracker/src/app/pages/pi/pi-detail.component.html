@@ -393,7 +393,7 @@
     custom
     title="Add AUTS project scores"
     confirmLabel="Save"
-    [isValid]="store.hasAnyScore() && !store.hasScoreErrors()"
+    [isValid]="!store.hasScoreErrors()"
     (confirmed)="store.confirmAddScores()"
     (cancelled)="store.closeAddScoresModal()"
   >
@@ -413,7 +413,7 @@
             type="text"
             readonly
             [value]="store.piObjectivesScore() !== null ? store.piObjectivesScore() + '%' : '—'"
-            class="h-10 w-score-input cursor-not-allowed rounded-lg border border-brandDarkBlue-100 bg-brandGray-100 px-4 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+            class="h-10 w-score-input cursor-not-allowed rounded-lg border border-brandBase bg-brandGray-50 px-4 font-inter text-sm text-brandBase focus:outline-none"
           />
         </div>
 
@@ -443,27 +443,57 @@
                   [allowPercent]="true"
                   [id]="metric.id"
                   [title]="'Enter a percentage value for ' + metric.name"
-                  placeholder="e.g., 85%"
+                  placeholder="e.g., 85"
                   type="text"
                   [value]="
-                    store.metricScoresMap()[metric.id] !== undefined
+                    store.metricScoresMap()[metric.id]
                       ? store.metricScoresMap()[metric.id] + '%'
                       : ''
                   "
                   (input)="store.onScoreInput(metric.id, $any($event.target).value)"
-                  class="h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
-                  [class.border-brandDarkBlue-100]="!store.metricScoreErrors()[metric.id]"
-                  [class.border-red-500]="!!store.metricScoreErrors()[metric.id]"
+                  [class]="
+                    'h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none ' +
+                    (store.metricScoreErrors()[metric.id]
+                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue')
+                  "
                 />
               </div>
               @if (store.metricScoreErrors()[metric.id]) {
-                <p class="text-right font-inter text-xs text-red-500">
+                <p class="self-end font-inter text-xs text-brandError">
                   {{ store.metricScoreErrors()[metric.id] }}
                 </p>
               }
             </div>
           }
         }
+
+        <div class="flex flex-col gap-2 border-t border-brandDarkBlue-50 pt-4">
+          <span class="font-inter text-sm font-medium text-brandDarkBlue"
+            >Linked Sonar Projects</span
+          >
+          @if (store.linkedSonarProjects().length > 0) {
+            <div
+              [class]="
+                store.linkedSonarProjects().length > 1
+                  ? 'scrollbar-visible flex max-h-32 flex-col gap-2 overflow-y-auto'
+                  : 'flex flex-col gap-2'
+              "
+            >
+              @for (sp of store.linkedSonarProjects(); track sp.id) {
+                <div
+                  class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2"
+                >
+                  <auts-icon name="link" [size]="14" class="shrink-0 text-brandDarkBlue-400" />
+                  <span class="font-inter text-sm text-brandDarkBlue">{{ sp.name }}</span>
+                  <span class="font-inter text-xs text-brandDarkBlue-400">({{ sp.sonarKey }})</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="font-inter text-sm text-brandDarkBlue-400">No linked Sonar projects.</p>
+          }
+        </div>
       </div>
     </div>
   </auts-add-modal>
