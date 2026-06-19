@@ -45,10 +45,8 @@ export type DashboardSummaryData = {
 };
 
 export type TopPerformingProjectItem = {
-  project: {
-    id: string;
-    name: string;
-  };
+  id: string;
+  name: string;
   taScore: number;
 };
 
