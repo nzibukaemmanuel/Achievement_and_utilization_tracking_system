@@ -112,6 +112,39 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(store.pendingDeleteRowId()).toBeNull();
   });
 
+  it('confirmDeleteRow does not delete the default row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.requestDeleteRow(store.rows()[0].id);
+    await store.confirmDeleteRow();
+    expect(store.rows().length).toBe(1);
+    expect(store.rows()[0].isDefault).toBe(true);
+  });
+
+  it('restores a default row when the last row is deleted', async () => {
+    mockPiService.getProjectPiObjectives.mockResolvedValue([
+      { id: 'obj-1', achievementScore: 80, businessValue: 5, objective: 'Test' },
+    ]);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PiObjectiveScoresPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: mockRoute },
+        { provide: PiService, useValue: mockPiService },
+        { provide: ToastService, useValue: mockToast },
+        { provide: Apollo, useValue: mockApollo },
+      ],
+    });
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.requestDeleteRow(store.rows()[0].id);
+    await store.confirmDeleteRow();
+    expect(store.rows().length).toBe(1);
+    expect(store.rows()[0].isDefault).toBe(true);
+    expect(store.rows()[0].existingId).toBeUndefined();
+  });
+
   it('confirmDeleteRow does nothing when no pending row', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);

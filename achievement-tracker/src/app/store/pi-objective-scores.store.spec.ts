@@ -262,11 +262,10 @@ describe('PiObjectiveScoresStore', () => {
       mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
       mockPiService.deletePiObjectiveScore.mockRejectedValue(new Error('fail'));
       await store.init('pi-1', 'proj-1');
-      const countBefore = store.rows().length;
       const rowId = store.rows()[0].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
-      expect(store.rows().length).toBe(countBefore);
+      expect(store.rows()[0].existingId).toBe('obj-1');
       expect(store.pendingDeleteRowId()).toBeNull();
     });
 
@@ -276,6 +275,79 @@ describe('PiObjectiveScoresStore', () => {
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(mockPiService.deletePiObjectiveScore).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── default row protection ────────────────────────────────────────────────
+
+  describe('default row protection', () => {
+    it('placeholder row has isDefault true when no project is set', async () => {
+      await store.init('pi-1', null);
+      expect(store.rows()[0].isDefault).toBe(true);
+    });
+
+    it('placeholder row has isDefault true when backend returns no objectives', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([]);
+      await store.init('pi-1', 'proj-1');
+      expect(store.rows()[0].isDefault).toBe(true);
+    });
+
+    it('backend-loaded rows have isDefault false', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      await store.init('pi-1', 'proj-1');
+      expect(store.rows()[0].isDefault).toBe(false);
+    });
+
+    it('rows added via addRow have isDefault false', async () => {
+      await store.init('pi-1', null);
+      store.addRow();
+      expect(store.rows()[1].isDefault).toBe(false);
+    });
+
+    it('requestDeleteRow does not set pendingDeleteRowId for the default row', async () => {
+      await store.init('pi-1', null);
+      store.requestDeleteRow(store.rows()[0].id);
+      expect(store.pendingDeleteRowId()).toBeNull();
+    });
+
+    it('confirmDeleteRow does not remove the default row', async () => {
+      await store.init('pi-1', null);
+      store.requestDeleteRow(store.rows()[0].id);
+      await store.confirmDeleteRow();
+      expect(store.rows().length).toBe(1);
+      expect(store.rows()[0].isDefault).toBe(true);
+    });
+
+    it('typing into the default row makes it deletable', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'objective', 'Deliver feature X');
+      expect(store.rows()[0].isDefault).toBe(false);
+    });
+
+    it('default row stays protected while all fields remain empty', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'objective', '');
+      expect(store.rows()[0].isDefault).toBe(true);
+    });
+
+    it('once made deletable the row stays deletable even if field is cleared', async () => {
+      await store.init('pi-1', null);
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'objective', 'hello');
+      store.updateRow(rowId, 'objective', '');
+      expect(store.rows()[0].isDefault).toBe(false);
+    });
+
+    it('restores a default row when the last backend row is deleted', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([makeObjective({ id: 'obj-1' })]);
+      await store.init('pi-1', 'proj-1');
+      store.requestDeleteRow(store.rows()[0].id);
+      await store.confirmDeleteRow();
+      expect(store.rows().length).toBe(1);
+      expect(store.rows()[0].isDefault).toBe(true);
+      expect(store.rows()[0].existingId).toBeUndefined();
     });
   });
 
@@ -304,14 +376,14 @@ describe('PiObjectiveScoresStore', () => {
       expect(store.rows()[0].objectiveScore).toBe('90%');
     });
 
-    it('clamps values above 100 to 100%', () => {
+    it('stores values above 100 without capping', () => {
       store.updateRow(rowId, 'objectiveScore', '150');
-      expect(store.rows()[0].objectiveScore).toBe('100%');
+      expect(store.rows()[0].objectiveScore).toBe('150%');
     });
 
-    it('clamps values below 0 to 0%', () => {
+    it('strips non-digit characters from input', () => {
       store.updateRow(rowId, 'objectiveScore', '-5');
-      expect(store.rows()[0].objectiveScore).toBe('0%');
+      expect(store.rows()[0].objectiveScore).toBe('5%');
     });
 
     it('keeps empty string as empty string', () => {
@@ -319,9 +391,9 @@ describe('PiObjectiveScoresStore', () => {
       expect(store.rows()[0].objectiveScore).toBe('');
     });
 
-    it('keeps NaN string as-is', () => {
+    it('returns empty string for non-numeric input', () => {
       store.updateRow(rowId, 'objectiveScore', 'abc');
-      expect(store.rows()[0].objectiveScore).toBe('abc');
+      expect(store.rows()[0].objectiveScore).toBe('');
     });
 
     it('only updates the targeted row', async () => {
@@ -330,6 +402,109 @@ describe('PiObjectiveScoresStore', () => {
       store.updateRow(rowId, 'objectiveScore', '50');
       expect(store.rows()[1].objectiveScore).toBe('');
       expect(secondId).not.toBe(rowId);
+    });
+  });
+
+  // ── rowErrors ─────────────────────────────────────────────────────────────
+
+  describe('rowErrors', () => {
+    beforeEach(async () => {
+      await store.init('pi-1', null);
+    });
+
+    it('returns no errors for empty fields', () => {
+      expect(store.rowErrors()).toEqual({});
+    });
+
+    it('returns no errors for a valid objective score', () => {
+      store.updateRow(store.rows()[0].id, 'objectiveScore', '85');
+      expect(store.rowErrors()[store.rows()[0].id]?.objectiveScore).toBeUndefined();
+    });
+
+    it('returns error when objective score exceeds 100', () => {
+      store.updateRow(store.rows()[0].id, 'objectiveScore', '150');
+      expect(store.rowErrors()[store.rows()[0].id]?.objectiveScore).toBe(
+        'Score must not exceed 100',
+      );
+    });
+
+    it('returns error when objective score is 0', () => {
+      store.updateRow(store.rows()[0].id, 'objectiveScore', '0');
+      expect(store.rowErrors()[store.rows()[0].id]?.objectiveScore).toBe(
+        'Score must be greater than 0',
+      );
+    });
+
+    it('returns no errors for a valid business value', () => {
+      store.updateRow(store.rows()[0].id, 'businessValue', '5');
+      expect(store.rowErrors()[store.rows()[0].id]?.businessValue).toBeUndefined();
+    });
+
+    it('returns error when business value exceeds 10', () => {
+      store.updateRow(store.rows()[0].id, 'businessValue', '11');
+      expect(store.rowErrors()[store.rows()[0].id]?.businessValue).toBe(
+        'Business value must not exceed 10',
+      );
+    });
+
+    it('returns error when business value is 0', () => {
+      store.updateRow(store.rows()[0].id, 'businessValue', '0');
+      expect(store.rowErrors()[store.rows()[0].id]?.businessValue).toBe(
+        'Business value must be greater than 0',
+      );
+    });
+
+    it('can have errors on both fields simultaneously', () => {
+      const id = store.rows()[0].id;
+      store.updateRow(id, 'objectiveScore', '150');
+      store.updateRow(id, 'businessValue', '0');
+      expect(store.rowErrors()[id]?.objectiveScore).toBeDefined();
+      expect(store.rowErrors()[id]?.businessValue).toBeDefined();
+    });
+
+    it('clears the error once the value is corrected', () => {
+      const id = store.rows()[0].id;
+      store.updateRow(id, 'objectiveScore', '150');
+      expect(store.rowErrors()[id]?.objectiveScore).toBeDefined();
+      store.updateRow(id, 'objectiveScore', '85');
+      expect(store.rowErrors()[id]?.objectiveScore).toBeUndefined();
+    });
+  });
+
+  // ── hasErrors ─────────────────────────────────────────────────────────────
+
+  describe('hasErrors', () => {
+    beforeEach(async () => {
+      await store.init('pi-1', null);
+    });
+
+    it('is false when all fields are empty', () => {
+      expect(store.hasErrors()).toBe(false);
+    });
+
+    it('is false when all fields are valid', () => {
+      const id = store.rows()[0].id;
+      store.updateRow(id, 'objectiveScore', '85');
+      store.updateRow(id, 'businessValue', '5');
+      expect(store.hasErrors()).toBe(false);
+    });
+
+    it('is true when objective score exceeds 100', () => {
+      store.updateRow(store.rows()[0].id, 'objectiveScore', '150');
+      expect(store.hasErrors()).toBe(true);
+    });
+
+    it('is true when business value exceeds 10', () => {
+      store.updateRow(store.rows()[0].id, 'businessValue', '11');
+      expect(store.hasErrors()).toBe(true);
+    });
+
+    it('returns false once all violations are corrected', () => {
+      const id = store.rows()[0].id;
+      store.updateRow(id, 'objectiveScore', '150');
+      expect(store.hasErrors()).toBe(true);
+      store.updateRow(id, 'objectiveScore', '85');
+      expect(store.hasErrors()).toBe(false);
     });
   });
 
