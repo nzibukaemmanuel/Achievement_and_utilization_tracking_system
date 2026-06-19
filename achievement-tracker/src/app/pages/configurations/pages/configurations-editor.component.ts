@@ -15,6 +15,7 @@ import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-m
 import { MetricsTableComponent } from '@pages/configurations/components/metrics-table/metrics-table.component';
 import { ConfigurationsEditorStore } from '@store/configurations-editor.store';
 import { validateFrameworkName } from '@helpers/string.validators';
+import type { PerformanceMetric } from '@core/types/configuration.types';
 
 @Component({
   selector: 'auts-configurations-editor',
@@ -50,4 +51,6 @@ export class ConfigurationsEditorComponent implements OnInit {
       void this.store.loadForDuplicate(duplicateFrom);
     }
   }
+
+  protected readonly canRemove = (m: PerformanceMetric): boolean => m.name !== 'PI Objectives';
 }

@@ -176,7 +176,6 @@ export type SubmitProjectPiObjectiveScoresResponse = {
 export type ProjectTargetAchievement = {
   id: string;
   taScore: number;
-  isFinalized: boolean;
   computedAt: string;
   project: { id: string; name: string };
   createdAt: string;
