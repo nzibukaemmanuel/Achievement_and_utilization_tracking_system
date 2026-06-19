@@ -1,0 +1,13 @@
+apiVersion: 1
+
+providers:
+  - name: 'auts-dashboards'
+    orgId: 1
+    type: file
+    disableDeletion: false
+    updateIntervalSeconds: 10
+    allowUiUpdates: true
+    options:
+      # JSON files dropped here are auto-loaded on boot (and every 10s).
+      path: /var/lib/grafana/dashboards
+      foldersFromFilesStructure: true
