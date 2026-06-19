@@ -100,15 +100,7 @@ export const DASHBOARD_TABS = [
   { label: 'Bonus Expenditure', value: 'bonus-expenditure' },
 ] as const;
 
-export const ALLOCATION_ROLE_LABELS = [
-  SeniorityLevel.JuniorAssociate,
-  SeniorityLevel.Associate,
-  SeniorityLevel.SeniorAssociate,
-  SeniorityLevel.Expert,
-  SeniorityLevel.Principal,
-] as const;
-
-const MONTH_ABBR = [
+export const MONTH_ABBR = [
   'Jan',
   'Feb',
   'Mar',

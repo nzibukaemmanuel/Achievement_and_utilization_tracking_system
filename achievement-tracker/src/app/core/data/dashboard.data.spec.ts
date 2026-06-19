@@ -10,7 +10,6 @@ import {
   PI_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
   DASHBOARD_TABS,
-  ALLOCATION_ROLE_LABELS,
   formatAllocationMonth,
   DOUGHNUT_OPTIONS,
   SENIORITY_ROW_ORDER,
@@ -176,17 +175,15 @@ describe('dashboard.data', () => {
     });
   });
 
-  describe('ALLOCATION_ROLE_LABELS / SENIORITY_ROW_ORDER', () => {
+  describe('SENIORITY_ROW_ORDER', () => {
     it('lists seniority levels from junior to principal', () => {
-      const expected = [
+      expect(SENIORITY_ROW_ORDER).toEqual([
         SeniorityLevel.JuniorAssociate,
         SeniorityLevel.Associate,
         SeniorityLevel.SeniorAssociate,
         SeniorityLevel.Expert,
         SeniorityLevel.Principal,
-      ];
-      expect(ALLOCATION_ROLE_LABELS).toEqual(expected);
-      expect(SENIORITY_ROW_ORDER).toEqual(expected);
+      ]);
     });
   });
 

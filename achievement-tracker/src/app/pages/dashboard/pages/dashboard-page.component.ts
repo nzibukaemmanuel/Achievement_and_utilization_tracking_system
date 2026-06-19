@@ -33,16 +33,17 @@ import {
   PI_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
   DASHBOARD_TABS,
-  ALLOCATION_ROLE_LABELS,
   getAllocationColors,
   getDonutColors,
   DOUGHNUT_OPTIONS,
   ALLOCATION_BAR_OPTIONS,
   SENIORITY_BADGE_CONFIG,
   SENIORITY_ROW_ORDER,
+  MONTH_ABBR,
   formatAllocationMonth,
   type AllocationDetail,
 } from '@core/data/dashboard.data';
+import { shortMonth } from '@helpers/date.utils';
 import type { SeniorityLevel } from '@core/types/seniority-level.types';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
@@ -178,24 +179,9 @@ export class DashboardPageComponent {
   });
 
   private static formatPiMonthRange(startDate: string, endDate: string | null): string {
-    const MONTHS = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    const start = MONTHS[parseInt(startDate.slice(5, 7), 10) - 1] ?? '';
+    const start = shortMonth(startDate);
     if (!endDate) return start;
-    const end = MONTHS[parseInt(endDate.slice(5, 7), 10) - 1] ?? '';
-    return `${start}-${end}`;
+    return `${start}-${shortMonth(endDate)}`;
   }
 
   protected readonly countryOptions = computed((): FilterOption[] => {
@@ -210,24 +196,10 @@ export class DashboardPageComponent {
     const trend = this.store.workforceTrend();
     if (!trend) return { monthHeaders: [], rows: [], monthlyTotals: [], grandTotal: 0 };
 
-    const MONTH_ABBR = [
-      'JAN',
-      'FEB',
-      'MAR',
-      'APR',
-      'MAY',
-      'JUN',
-      'JUL',
-      'AUG',
-      'SEP',
-      'OCT',
-      'NOV',
-      'DEC',
-    ];
     const sorted = [...trend.monthlyTotals].sort((a, b) =>
       a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
     );
-    const monthHeaders = sorted.map((m) => MONTH_ABBR[m.periodMonth - 1] ?? '');
+    const monthHeaders = sorted.map((m) => (MONTH_ABBR[m.periodMonth - 1] ?? '').toUpperCase());
 
     const pivot = new Map<string, Map<string, number>>();
     for (const level of SENIORITY_ROW_ORDER) pivot.set(level, new Map());
@@ -263,14 +235,14 @@ export class DashboardPageComponent {
 
   private readonly allocationColors = getAllocationColors();
 
-  protected readonly allocationLegendItems = ALLOCATION_ROLE_LABELS.map((label, i) => ({
+  protected readonly allocationLegendItems = SENIORITY_ROW_ORDER.map((label, i) => ({
     label,
     color: (this.allocationColors[i] ?? '#000') as string,
   }));
 
   protected readonly allocationBarData = computed((): ChartData<'bar'> => {
     const trend = this.store.workforceTrend();
-    const emptyDatasets = ALLOCATION_ROLE_LABELS.map((label, i) => ({
+    const emptyDatasets = SENIORITY_ROW_ORDER.map((label, i) => ({
       label,
       data: [] as number[],
       backgroundColor: (this.allocationColors[i] ?? '#000') as string,
@@ -285,7 +257,7 @@ export class DashboardPageComponent {
       formatAllocationMonth(m.periodMonth, m.periodYear),
     );
 
-    const datasets = ALLOCATION_ROLE_LABELS.map((label, i) => ({
+    const datasets = SENIORITY_ROW_ORDER.map((label, i) => ({
       label,
       data: trend.monthlyTotals.map((m) =>
         trend.rows
