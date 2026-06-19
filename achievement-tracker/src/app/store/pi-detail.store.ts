@@ -761,12 +761,10 @@ export const PiDetailStore = signalStore(
               achievedScore: parseScoreToNumber(scoresMap[m.id] ?? ''),
             }));
 
-          try {
+          if (scores.length) {
             await piService.submitProjectMetricScores(piId, projectId, scores);
             await loadData(piId);
             toast.success('Project scores saved successfully.');
-          } catch {
-            // Apollo errorLink handles the toast
           }
         }
         patchState(store, { showAddScoresModal: false, selectedProjectId: null });

@@ -200,7 +200,7 @@ describe('PiObjectiveScoresStore', () => {
   // ── requestDeleteRow / cancelDeleteRow ────────────────────────────────────
 
   describe('requestDeleteRow / cancelDeleteRow', () => {
-    it('requestDeleteRow sets pendingDeleteRowId for a non-default row', async () => {
+    it('requestDeleteRow sets pendingDeleteRowId', async () => {
       await store.init('pi-1', null);
       store.addRow();
       const rowId = store.rows()[1].id;
@@ -275,8 +275,7 @@ describe('PiObjectiveScoresStore', () => {
 
     it('does not call deletePiObjectiveScore for a local-only row', async () => {
       await store.init('pi-1', null);
-      store.addRow();
-      const rowId = store.rows()[1].id;
+      const rowId = store.rows()[0].id;
       store.requestDeleteRow(rowId);
       await store.confirmDeleteRow();
       expect(mockPiService.deletePiObjectiveScore).not.toHaveBeenCalled();
