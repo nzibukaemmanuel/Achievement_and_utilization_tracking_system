@@ -21,7 +21,7 @@ export const SEED_FRAMEWORKS: ScoringFramework[] = [
   },
 ];
 
-export const createObjectiveScoreRow = (id: string, isDefault = false): ObjectiveScoreRow => ({
+export const createObjectiveScoreRow = (id: string, isDefault = true): ObjectiveScoreRow => ({
   id,
   isDefault,
   objective: '',

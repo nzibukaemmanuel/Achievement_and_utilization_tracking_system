@@ -103,15 +103,13 @@
                 }
               </div>
               <div class="flex justify-start">
-                @if (!row.isDefault) {
-                  <auts-button
-                    *autsHasRole="deliveryCoachOnly"
-                    variant="icon"
-                    icon="trash-2"
-                    [attr.aria-label]="'Delete row'"
-                    (clicked)="store.requestDeleteRow(row.id)"
-                  />
-                }
+                <auts-button
+                  *autsHasRole="deliveryCoachOnly"
+                  variant="icon"
+                  icon="trash-2"
+                  [attr.aria-label]="'Delete row'"
+                  (clicked)="store.requestDeleteRow(row.id)"
+                />
               </div>
             </div>
           }
