@@ -3,6 +3,7 @@ import {
   getBarColors,
   getPieColors,
   getAllocationColors,
+  getAllocationProjectColors,
   getDonutColors,
   BONUS_ELIGIBILITY_LABELS,
   PIE_CHART_LABEL_ORDER,
@@ -14,8 +15,12 @@ import {
   DOUGHNUT_OPTIONS,
   SENIORITY_ROW_ORDER,
   SENIORITY_BADGE_CONFIG,
+  PROJECT_CATEGORY_ROW_ORDER,
+  PROJECT_CATEGORY_BADGE_CONFIG,
+  BASE_BADGE_CLASSES,
   ALLOCATION_BAR_OPTIONS,
   getBarOptions,
+  COUNTRY_OPTIONS,
 } from './dashboard.data';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { DashboardPiRow } from '@core/types/dashboard.types';
@@ -263,6 +268,68 @@ describe('dashboard.data', () => {
       const yScale = options.scales?.['y'] as { ticks?: { callback?: AnyFn } };
       const callback = asFn(yScale.ticks?.callback);
       expect(callback(25)).toBe('25%');
+    });
+  });
+
+  describe('getAllocationProjectColors', () => {
+    it('returns 3 colours', () => {
+      expect(getAllocationProjectColors()).toHaveLength(3);
+    });
+  });
+
+  describe('PROJECT_CATEGORY_ROW_ORDER', () => {
+    it('lists the three project categories in order', () => {
+      expect(PROJECT_CATEGORY_ROW_ORDER).toEqual([
+        'CLIENT',
+        'CLIENT_NON_BILLABLE',
+        'INTERNAL_APPROVED',
+      ]);
+    });
+  });
+
+  describe('PROJECT_CATEGORY_BADGE_CONFIG', () => {
+    it('provides a label and bg classes for every project category', () => {
+      for (const cat of PROJECT_CATEGORY_ROW_ORDER) {
+        const badge = PROJECT_CATEGORY_BADGE_CONFIG[cat];
+        expect(badge.label).toBeTruthy();
+        expect(badge.classes).toContain('bg-');
+      }
+    });
+
+    it('labels CLIENT as "Client Billable"', () => {
+      expect(PROJECT_CATEGORY_BADGE_CONFIG['CLIENT'].label).toBe('Client Billable');
+    });
+
+    it('labels CLIENT_NON_BILLABLE as "Client Non-Billable"', () => {
+      expect(PROJECT_CATEGORY_BADGE_CONFIG['CLIENT_NON_BILLABLE'].label).toBe(
+        'Client Non-Billable',
+      );
+    });
+
+    it('labels INTERNAL_APPROVED as "Internal Approved"', () => {
+      expect(PROJECT_CATEGORY_BADGE_CONFIG['INTERNAL_APPROVED'].label).toBe('Internal Approved');
+    });
+  });
+
+  describe('BASE_BADGE_CLASSES', () => {
+    it('includes inline-flex and rounded-md', () => {
+      expect(BASE_BADGE_CLASSES).toContain('inline-flex');
+      expect(BASE_BADGE_CLASSES).toContain('rounded-md');
+    });
+  });
+
+  describe('COUNTRY_OPTIONS', () => {
+    it('has 3 options', () => {
+      expect(COUNTRY_OPTIONS).toHaveLength(3);
+    });
+
+    it('first option is the "All" catch-all with empty value', () => {
+      expect(COUNTRY_OPTIONS[0]).toEqual({ value: '', label: 'All' });
+    });
+
+    it('contains Ghana and Rwanda', () => {
+      expect(COUNTRY_OPTIONS).toContainEqual({ value: 'GHANA', label: 'Ghana' });
+      expect(COUNTRY_OPTIONS).toContainEqual({ value: 'RWANDA', label: 'Rwanda' });
     });
   });
 });
