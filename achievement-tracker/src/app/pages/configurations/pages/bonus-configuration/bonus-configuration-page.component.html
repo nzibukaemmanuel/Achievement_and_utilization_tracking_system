@@ -4,25 +4,29 @@
       <auts-spinner size="md" />
     </div>
   } @else if (hasEntries()) {
+    <div class="flex items-center justify-between">
+      <auts-dropdown-filter
+        [options]="countryOptions()"
+        placeholder="Filter by Country"
+        width="w-48"
+        [(selectedValue)]="selectedCountry"
+      />
+    </div>
+
     <div
-      class="flex w-4xl items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
+      class="flex items-center rounded-lg border border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm font-semibold text-brandWarning-800"
     >
       <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
-      <span>Editing bonus amounts. Enter a whole number of 0 or more for each position.</span>
+      <span>Editing bonus amounts. Enter a whole amount of 0 or more for each position.</span>
     </div>
-    <auts-table [items]="paginatedEntries()" [columns]="tableColumns()">
-      <auts-pagination
-        [currentPage]="currentPage()"
-        [totalPages]="totalPages()"
-        [pageRangeEnd]="pageRangeEnd()"
-        [totalItems]="totalItems()"
-        [pageSize]="pageSize"
-        [pageNumbers]="pageNumbers()"
-        (prevClicked)="onPrevPage()"
-        (nextClicked)="onNextPage()"
-        (pageClicked)="onPageClick($event)"
+
+    @for (group of entriesByCountry(); track group.country) {
+      <auts-table
+        [items]="group.entries"
+        [columns]="tableColumns()"
+        [title]="countryTitle(group.country)"
       />
-    </auts-table>
+    }
   } @else {
     <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
       <auts-empty-state
@@ -39,19 +43,25 @@
 <!-- Editable amount cell templates -->
 <ng-template #billableCell let-entry>
   <div class="flex flex-col gap-2">
-    <input
-      type="number"
-      min="0"
-      step="1"
-      class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+    <div
+      class="flex items-center gap-1.5 w-full rounded-lg border bg-brandGray-50 px-4 py-2"
       [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
-      [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
       [class.border-brandDarkBlue-100]="!getFieldError(entry.id, AmountField.ClientBillable)"
-      [class.focus:border-brandDarkBlue-800]="!getFieldError(entry.id, AmountField.ClientBillable)"
-      placeholder="—"
-      [value]="getFormValue(entry.id, AmountField.ClientBillable)"
-      (input)="updateAmountField(entry.id, AmountField.ClientBillable, $event)"
-    />
+    >
+      @if (getCurrencyCode(entry.country); as code) {
+        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+      }
+      <input
+        type="number"
+        min="0"
+        step="1"
+        class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+        [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
+        placeholder="—"
+        [value]="getFormValue(entry.id, AmountField.ClientBillable)"
+        (input)="updateAmountField(entry.id, AmountField.ClientBillable, $event)"
+      />
+    </div>
     @if (getFieldError(entry.id, AmountField.ClientBillable); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
@@ -60,24 +70,31 @@
 
 <ng-template #nonBillableCell let-entry>
   <div class="flex flex-col gap-2">
-    <input
-      type="number"
-      min="0"
-      step="1"
-      class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+    <div
+      class="flex items-center gap-1.5 w-full rounded-lg border bg-brandGray-50 px-4 py-2"
       [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
-      [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
       [class.border-brandDarkBlue-100]="!getFieldError(entry.id, AmountField.ClientNonBillable)"
-      [class.focus:border-brandDarkBlue-800]="
-        !getFieldError(entry.id, AmountField.ClientNonBillable)
-      "
       [class.cursor-not-allowed]="isNonBillableLocked(entry)"
       [class.opacity-60]="isNonBillableLocked(entry)"
-      [attr.disabled]="isNonBillableLocked(entry) ? '' : null"
-      placeholder="—"
-      [value]="getFormValue(entry.id, AmountField.ClientNonBillable)"
-      (input)="updateAmountField(entry.id, AmountField.ClientNonBillable, $event)"
-    />
+    >
+      @if (!isNonBillableLocked(entry)) {
+        @if (getCurrencyCode(entry.country); as code) {
+          <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+        }
+        <input
+          type="number"
+          min="0"
+          step="1"
+          class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+          [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
+          placeholder="—"
+          [value]="getFormValue(entry.id, AmountField.ClientNonBillable)"
+          (input)="updateAmountField(entry.id, AmountField.ClientNonBillable, $event)"
+        />
+      } @else {
+        <span class="font-inter text-sm text-brandDarkBlue-300">—</span>
+      }
+    </div>
     @if (getFieldError(entry.id, AmountField.ClientNonBillable); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
@@ -86,21 +103,25 @@
 
 <ng-template #internalCell let-entry>
   <div class="flex flex-col gap-2">
-    <input
-      type="number"
-      min="0"
-      step="1"
-      class="no-spin-buttons w-full rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+    <div
+      class="flex items-center gap-1.5 w-full rounded-lg border bg-brandGray-50 px-4 py-2"
       [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
-      [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
       [class.border-brandDarkBlue-100]="!getFieldError(entry.id, AmountField.InternalApproved)"
-      [class.focus:border-brandDarkBlue-800]="
-        !getFieldError(entry.id, AmountField.InternalApproved)
-      "
-      placeholder="—"
-      [value]="getFormValue(entry.id, AmountField.InternalApproved)"
-      (input)="updateAmountField(entry.id, AmountField.InternalApproved, $event)"
-    />
+    >
+      @if (getCurrencyCode(entry.country); as code) {
+        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+      }
+      <input
+        type="number"
+        min="0"
+        step="1"
+        class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+        [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
+        placeholder="—"
+        [value]="getFormValue(entry.id, AmountField.InternalApproved)"
+        (input)="updateAmountField(entry.id, AmountField.InternalApproved, $event)"
+      />
+    </div>
     @if (getFieldError(entry.id, AmountField.InternalApproved); as error) {
       <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }

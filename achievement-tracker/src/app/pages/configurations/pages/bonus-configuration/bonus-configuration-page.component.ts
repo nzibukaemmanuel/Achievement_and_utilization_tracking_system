@@ -11,14 +11,16 @@ import {
   viewChild,
 } from '@angular/core';
 import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.component';
-import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
 import {
   BONUS_CONFIG_PAGE_SIZE,
+  COUNTRY_CURRENCY,
+  COUNTRY_DISPLAY_NAME,
   createBonusConfigColumns,
 } from '@core/data/bonus-configuration.data';
 import { buildPageNumbers } from '@helpers/pagination.utils';
@@ -30,15 +32,16 @@ import {
   type SeniorityLevelUpdate,
 } from '@core/types/bonus-configuration.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
+import type { FilterOption } from '@core/types/filter-option.types';
 
 @Component({
   selector: 'auts-bonus-configuration-page',
   imports: [
     TableComponent,
-    PaginationComponent,
     SpinnerComponent,
     EmptyStateComponent,
     IconComponent,
+    DropdownFilterComponent,
   ],
   providers: [BonusConfigurationStore],
   templateUrl: './bonus-configuration-page.component.html',
@@ -61,6 +64,45 @@ export class BonusConfigurationPageComponent implements OnInit {
   protected readonly currentPage = signal(1);
   protected readonly formValues = signal<Record<string, FormRow>>({});
   protected readonly formErrors = signal<Record<string, FieldErrors>>({});
+
+  protected readonly selectedCountry = signal('');
+
+  protected readonly countryOptions = computed((): FilterOption[] => {
+    const countries = [
+      ...new Set(
+        this.store
+          .entries()
+          .map((e) => e.country)
+          .filter((c): c is string => c !== null),
+      ),
+    ].sort();
+    return [
+      { value: '', label: 'All Countries' },
+      ...countries.map((c) => ({ value: c, label: COUNTRY_DISPLAY_NAME[c] ?? c })),
+    ];
+  });
+
+  protected readonly entriesByCountry = computed(
+    (): { country: string; entries: BonusConfigEntry[] }[] => {
+      const entries = this.store.entries();
+      const selected = this.selectedCountry();
+
+      const countryMap = new Map<string, BonusConfigEntry[]>();
+      for (const e of entries) {
+        const key = e.country ?? 'UNKNOWN';
+        if (!countryMap.has(key)) countryMap.set(key, []);
+        countryMap.get(key)!.push(e);
+      }
+
+      const allKeys = [...countryMap.keys()].sort();
+      const visibleKeys = selected ? allKeys.filter((k) => k === selected) : allKeys;
+
+      return visibleKeys.map((country) => ({
+        country,
+        entries: countryMap.get(country) ?? [],
+      }));
+    },
+  );
 
   protected readonly tableColumns = computed((): TableColumn<BonusConfigEntry>[] =>
     createBonusConfigColumns(
@@ -250,6 +292,16 @@ export class BonusConfigurationPageComponent implements OnInit {
 
   protected getFieldError(id: string, field: AmountField): string | null {
     return this.formErrors()[id]?.[field] ?? null;
+  }
+
+  protected getCurrencyCode(country: string | null): string {
+    return country ? (COUNTRY_CURRENCY[country] ?? '') : '';
+  }
+
+  protected countryTitle(country: string): string {
+    const currency = COUNTRY_CURRENCY[country];
+    const label = COUNTRY_DISPLAY_NAME[country] ?? country;
+    return currency ? `${label}- ${currency}` : label;
   }
 
   protected onPrevPage(): void {
