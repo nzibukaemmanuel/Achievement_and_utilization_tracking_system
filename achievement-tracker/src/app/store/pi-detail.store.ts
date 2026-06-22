@@ -263,6 +263,7 @@ export const PiDetailStore = signalStore(
       hasScoreErrors: computed(() =>
         Object.values(store.metricScoreErrors()).some((e) => e !== ''),
       ),
+      hasScoreInput: computed(() => Object.values(store.metricScoresMap()).some((v) => v !== '')),
     };
   }),
   withMethods((store) => {
@@ -301,20 +302,12 @@ export const PiDetailStore = signalStore(
 
     const preFillScores = (projectId: string): void => {
       const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
-      const metrics = store.metricsWithWeights();
-      if (scoreRow) {
-        const newScores: Record<string, string> = {};
-        metrics.forEach((m) => {
-          const val = scoreRow.scores[m.name] ?? 0;
-          newScores[m.id] = val !== 0 ? String(val) : '';
-        });
-        patchState(store, {
-          metricScoresMap: newScores,
-          piObjectivesScore: scoreRow.scores['PI Objectives'] ?? null,
-        });
-      } else {
-        resetProjectScoresForm();
-      }
+      patchState(store, {
+        metricScoresMap: {},
+        metricScoreErrors: {},
+        linkedSonarProjects: [],
+        piObjectivesScore: scoreRow?.scores['PI Objectives'] ?? null,
+      });
     };
 
     const loadData = async (id: string): Promise<void> => {
@@ -739,7 +732,7 @@ export const PiDetailStore = signalStore(
       },
 
       onScoreInput(metricId: string, raw: string): void {
-        const clean = raw.replace('%', '').trim();
+        const clean = raw.replace(/%/g, '').trim();
         patchState(store, (s) => ({
           metricScoresMap: { ...s.metricScoresMap, [metricId]: clean },
           metricScoreErrors: { ...s.metricScoreErrors, [metricId]: validateScore(clean) },
