@@ -17,4 +17,4 @@ export interface BonusConfigEntry {
   internalApprovedAmt: number | null;
 }
 
-export type SeniorityLevelUpdate = Omit<BonusConfigEntry, 'name'>;
+export type SeniorityLevelUpdate = Omit<BonusConfigEntry, 'name' | 'country'>;
