@@ -53,6 +53,7 @@ export class SeniorityLevelService {
   private readonly mapEntry = (gql: GqlSeniorityLevel): BonusConfigEntry => ({
     id: gql.id,
     name: SENIORITY_CODE_TO_LEVEL[gql.name] ?? gql.name,
+    country: gql.country,
     clientBillableAmt: gql.clientBillableAmt,
     clientNonBillableAmt: gql.clientNonBillableAmt,
     internalApprovedAmt: gql.internalApprovedAmt,

@@ -29,7 +29,7 @@
           (clicked)="store.syncClockItData()"
         />
       }
-      @if (store.activeTab() === 'sonar-projects') {
+      @if (store.activeTab() === 'sonar-projects' && canWriteSonar()) {
         <auts-button
           label="Sync Sonar Projects"
           icon="refresh-cw"

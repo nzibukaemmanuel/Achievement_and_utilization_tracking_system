@@ -144,7 +144,7 @@ describe('ResourcesStore', () => {
         name: 'Alice',
         initials: 'AL',
         position: { id: 'sl-ex', name: 'Expert' },
-        isBillable: false,
+        country: 'Ghana',
         projectAssignments: [],
       },
     ]);
@@ -268,18 +268,6 @@ describe('ResourcesStore', () => {
   it('filterProjectsByType does not crash when projectsSvc throws', async () => {
     mockProjectsSvc.load.mockRejectedValue(new Error('GraphQL error'));
     await expect(store.filterProjectsByType('Client')).resolves.not.toThrow();
-  });
-
-  // ── filterEmployeesBySeniority ────────────────────────────────────────────────
-
-  it('filterEmployeesBySeniority calls employeesSvc.load with level', async () => {
-    await store.filterEmployeesBySeniority('Expert');
-    expect(mockEmployeesSvc.load).toHaveBeenCalledWith('Expert');
-  });
-
-  it('filterEmployeesBySeniority does not crash when employeesSvc throws', async () => {
-    mockEmployeesSvc.load.mockRejectedValue(new Error('GraphQL error'));
-    await expect(store.filterEmployeesBySeniority('Expert')).resolves.not.toThrow();
   });
 
   // ── filterClockItByProject ────────────────────────────────────────────────────

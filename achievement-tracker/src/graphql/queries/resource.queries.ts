@@ -22,6 +22,7 @@ export const GET_EMPLOYEES = gql<GetEmployeesResponse, EmployeePageInput>`
           id
           name
         }
+        country
       }
       meta {
         totalElements

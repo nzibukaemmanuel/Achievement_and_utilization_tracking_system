@@ -341,14 +341,40 @@
   }
 </div>
 
-@if (store.openBonusDropdownId(); as projectId) {
+@if (openBonusProject(); as project) {
   <ng-container *autsHasRole="adminAndDc">
-    <auts-dropdown-menu
-      [options]="bonusOptions"
-      [top]="store.bonusDropdownPos().top"
-      [left]="store.bonusDropdownPos().left"
-      (selected)="store.selectBonusOption(projectId, $event)"
-    />
+    <div
+      role="menu"
+      data-bonus-menu
+      class="fixed z-50 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
+      [style.top.px]="store.bonusDropdownPos().top"
+      [style.left.px]="store.bonusDropdownPos().left"
+    >
+      <div class="px-4 py-3">
+        <p class="font-inter text-sm font-semibold text-brandDarkBlue">Set Bonus Eligibility</p>
+        @if (project.type === 'Internal') {
+          <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+            Internal projects can only use "Internal Approved".
+          </p>
+        }
+      </div>
+      <hr class="border-brandDarkBlue-50" />
+      <div class="py-1">
+        @for (eligibilityOption of eligibilityOptionsFor(project.type); track eligibilityOption) {
+          <button
+            type="button"
+            role="menuitem"
+            [title]="eligibilityOption"
+            (click)="
+              $event.stopPropagation(); store.selectBonusOption(project.id, eligibilityOption)
+            "
+            class="w-full px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandGray-50"
+          >
+            {{ eligibilityOption }}
+          </button>
+        }
+      </div>
+    </div>
   </ng-container>
 }
 

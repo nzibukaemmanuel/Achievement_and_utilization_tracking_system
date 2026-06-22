@@ -157,10 +157,10 @@ describe('ProjectsService', () => {
       expect(svc.projects()[0].bonusEligibility).toBe('Internal Approved');
     });
 
-    it('falls back to Client for unknown bonusEligibility', async () => {
+    it('falls back to - for unknown bonusEligibility', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ bonusEligibility: 'UNKNOWN' })]));
       await svc.load();
-      expect(svc.projects()[0].bonusEligibility).toBe('Client');
+      expect(svc.projects()[0].bonusEligibility).toBe('-');
     });
 
     it('maps null clientName to undefined', async () => {

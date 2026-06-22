@@ -36,6 +36,7 @@ import {
   BONUS_ELIGIBILITY_TO_BACKEND,
   BONUS_ELIGIBILITY_FROM_BACKEND,
   SENIORITY_LEVEL_FROM_BACKEND,
+  COUNTRY_FROM_BACKEND,
 } from '@core/data/resource.data';
 import { Project, BonusEligibility } from '@core/types/project.types';
 
@@ -151,11 +152,11 @@ export class ResourceService {
       this._allEmployees.set(
         empResult.data.employees.content.map((e: GqlEmployee) => {
           const assignments = assignmentsByEmployee.get(e.id) ?? [];
-          const isBillable = assignments.some((a) => a.billabilityStatus === 'Billable');
           return {
             id: e.id,
             name: e.fullName,
             initials: toInitials(e.fullName),
+            country: COUNTRY_FROM_BACKEND[e.country],
             position: e.seniorityLevel
               ? {
                   id: e.seniorityLevel.id,
@@ -163,7 +164,6 @@ export class ResourceService {
                     SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
                 }
               : null,
-            isBillable,
             projectAssignments: assignments,
           };
         }),

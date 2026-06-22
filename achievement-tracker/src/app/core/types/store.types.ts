@@ -1,6 +1,7 @@
 import { PerformanceMetric } from '@core/types/configuration.types';
 import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
+import { ResourcePageTab } from './resource.types';
 
 type NullableString = string | null;
 
@@ -123,4 +124,12 @@ export type BonusScoresState = {
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
   projectFilter: string;
+};
+
+export type ResourcesState = {
+  activeTab: ResourcePageTab;
+  clockItMonth: number | null;
+  clockItYear: number | null;
+  clockItProjectId: string;
+  tabsLoaded: Record<ResourcePageTab, boolean>;
 };
