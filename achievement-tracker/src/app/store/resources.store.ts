@@ -104,14 +104,6 @@ export const ResourcesStore = signalStore(
         }
       },
 
-      async filterEmployeesBySeniority(seniorityLevel: string): Promise<void> {
-        try {
-          await employeesSvc.load(seniorityLevel);
-        } catch {
-          // Apollo errorLink handles the toast
-        }
-      },
-
       async filterClockItByProject(projectId: string): Promise<void> {
         patchState(store, { clockItProjectId: projectId });
         try {
