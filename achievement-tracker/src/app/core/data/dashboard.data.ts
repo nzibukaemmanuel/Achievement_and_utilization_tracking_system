@@ -1,5 +1,4 @@
-import type { ChartOptions, TooltipModel } from 'chart.js';
-import type { Chart } from 'chart.js';
+import type { Chart, ChartOptions, TooltipModel } from 'chart.js';
 import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
@@ -7,6 +6,7 @@ import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
+import type { FilterOption } from '@core/types/filter-option.types';
 
 export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
   visible: false,
@@ -64,7 +64,8 @@ export const PIE_OPTIONS: ChartOptions<'pie'> = {
       align: 'center',
       font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
       formatter: (value: number, ctx: DataLabelsContext) => {
-        const label = String(ctx.chart.data.labels?.[ctx.dataIndex] ?? '');
+        const raw = ctx.chart.data.labels?.[ctx.dataIndex];
+        const label = typeof raw === 'string' ? raw : '';
         return [...label.split(' '), `${value}%`];
       },
       display: (ctx: DataLabelsContext): boolean => {
@@ -293,3 +294,9 @@ export function getBarOptions(
     },
   };
 }
+
+export const COUNTRY_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'GHANA', label: 'Ghana' },
+  { value: 'RWANDA', label: 'Rwanda' },
+];

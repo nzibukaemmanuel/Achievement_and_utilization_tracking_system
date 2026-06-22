@@ -51,6 +51,7 @@ import {
   MONTH_ABBR,
   formatAllocationMonth,
   BASE_BADGE_CLASSES,
+  COUNTRY_OPTIONS,
 } from '@core/data/dashboard.data';
 import { shortMonth } from '@helpers/date.utils';
 
@@ -189,11 +190,7 @@ export class DashboardPageComponent {
     return `${start}-${shortMonth(endDate)}`;
   }
 
-  protected readonly countryOptions = computed((): FilterOption[] => [
-    { value: '', label: 'All' },
-    { value: 'GHANA', label: 'Ghana' },
-    { value: 'RWANDA', label: 'Rwanda' },
-  ]);
+  protected readonly countryOptions = COUNTRY_OPTIONS;
 
   protected readonly currentCountryLabel = computed((): string => {
     const val = this.selectedCountry();
