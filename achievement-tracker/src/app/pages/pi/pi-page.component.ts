@@ -72,14 +72,14 @@ export class PiPageComponent {
     {
       label: 'Deactivate',
       handler: (pi) => void this.store.deactivate(pi),
-      show: (pi) => pi.status === 'ACTIVE',
+      show: (pi) => pi.status === 'ONGOING',
     },
     { label: 'Delete', handler: (pi) => this.store.openDeleteConfirm(pi) },
   ];
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
     value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
-    activeValue: 'Active',
+    activeValue: 'Ongoing',
     activeClasses: 'border-green-200 bg-green-50 text-green-800',
     inactiveClasses: 'border-gray-300 bg-gray-100 text-gray-800',
   };

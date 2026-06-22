@@ -131,7 +131,7 @@ describe('ClockItService', () => {
         query: vi
           .fn()
           .mockReturnValueOnce(
-            of({ data: { piPeriods: { content: [{ id: 'pi-1', status: 'ACTIVE' }] } } }),
+            of({ data: { piPeriods: { content: [{ id: 'pi-1', status: 'ONGOING' }] } } }),
           )
           .mockReturnValue(of({ data: { clockitEntries: { content: [] } } })),
         mutate: vi.fn().mockReturnValue(of({ data: {} })),

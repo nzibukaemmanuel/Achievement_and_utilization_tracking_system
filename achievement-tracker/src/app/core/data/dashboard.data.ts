@@ -82,14 +82,14 @@ export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
 
 export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
   value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
-  activeValue: 'Active',
+  activeValue: 'Ongoing',
   activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
   inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
   classesMap: {
-    Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    Ongoing: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
     Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
     Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-    Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+    Completed: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
   },
 };
 

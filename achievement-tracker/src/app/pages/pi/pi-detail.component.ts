@@ -93,10 +93,10 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
-      ACTIVE: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      ONGOING: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
       UPCOMING: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
       COMPUTING: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-      FINALIZED: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+      COMPLETED: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     };
     return (
       classes[this.store.pi()?.status ?? ''] ??
