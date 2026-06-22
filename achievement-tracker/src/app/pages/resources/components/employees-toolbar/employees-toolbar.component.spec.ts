@@ -7,6 +7,12 @@ const MOCK_POSITION_OPTIONS = [
   { value: 'Senior Associate', label: 'Senior Associate' },
 ];
 
+const MOCK_COUNTRY_OPTIONS = [
+  { value: '', label: 'All countries' },
+  { value: 'GHANA', label: 'Ghana' },
+  { value: 'RWANDA', label: 'Rwanda' },
+];
+
 describe('EmployeesToolbarComponent', () => {
   let fixture: ComponentFixture<EmployeesToolbarComponent>;
   let component: EmployeesToolbarComponent;
@@ -19,6 +25,7 @@ describe('EmployeesToolbarComponent', () => {
     fixture = TestBed.createComponent(EmployeesToolbarComponent);
     component = fixture.componentInstance;
     fixture.componentRef.setInput('positionFilterOptions', MOCK_POSITION_OPTIONS);
+    fixture.componentRef.setInput('countryFilterOptions', MOCK_COUNTRY_OPTIONS);
     fixture.detectChanges();
   });
 
