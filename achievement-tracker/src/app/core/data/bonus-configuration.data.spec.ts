@@ -75,6 +75,7 @@ describe('bonus-configuration.data', () => {
       const entry = {
         id: '1',
         name: 'Expert',
+        country: null,
         clientBillableAmt: null,
         clientNonBillableAmt: null,
         internalApprovedAmt: null,

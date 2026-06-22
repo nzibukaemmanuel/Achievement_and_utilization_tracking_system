@@ -10,7 +10,7 @@ import type {
   Assignment,
 } from '@core/types/resource.types';
 import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
-import { SENIORITY_LEVEL_FROM_BACKEND } from '@core/data/resource.data';
+import { COUNTRY_FROM_BACKEND, SENIORITY_LEVEL_FROM_BACKEND } from '@core/data/resource.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
@@ -22,14 +22,17 @@ export class EmployeesService {
   // UI state
   public readonly searchQuery = signal('');
   public readonly positionFilter = signal('');
+  public readonly countryFilter = signal('');
   public readonly selectedEmployee = signal<Employee | null>(null);
 
   public readonly filteredEmployees = computed(() => {
     const q = this.searchQuery().toLowerCase();
     const pos = this.positionFilter().toLowerCase();
+    const country = this.countryFilter();
     return this.employees().filter((e) => {
       if (q && !e.name.toLowerCase().includes(q)) return false;
       if (pos && (e.position?.name ?? '').toLowerCase() !== pos) return false;
+      if (country && e.country !== country) return false;
       return true;
     });
   });
@@ -96,7 +99,6 @@ export class EmployeesService {
       this._employees.set(
         empResult.data.employees.content.map((e) => {
           const assignments = assignmentsByEmployee.get(e.id) ?? [];
-          const isBillable = assignments.some((a) => a.billabilityStatus === 'Billable');
           return {
             id: e.id,
             name: e.fullName,
@@ -108,7 +110,7 @@ export class EmployeesService {
                     SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
                 }
               : null,
-            isBillable,
+            country: COUNTRY_FROM_BACKEND[e.country],
             projectAssignments: assignments,
           };
         }),
@@ -127,6 +129,11 @@ export class EmployeesService {
 
   public onPositionFilter(value: string): void {
     this.positionFilter.set(value);
+    this.pagination.reset();
+  }
+
+  public onCountryFilter(value: string): void {
+    this.countryFilter.set(value);
     this.pagination.reset();
   }
 

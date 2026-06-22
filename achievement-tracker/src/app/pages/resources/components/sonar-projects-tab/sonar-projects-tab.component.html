@@ -58,7 +58,7 @@
       <auts-table
         [items]="svc.pagination.paginatedItems()"
         [columns]="columns"
-        [rowActions]="rowActions"
+        [rowActions]="rowActions()"
         [openMenuId]="openMenuId()"
         [headerBorder]="true"
         (menuToggle)="onMenuToggle($event)"

@@ -18,7 +18,6 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
-import { DropdownMenuComponent } from '@shared/ui-kit/dropdown-menu/dropdown-menu.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
@@ -33,6 +32,11 @@ import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
 import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
+import {
+  BONUS_ELIGIBILITY_OPTIONS,
+  INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
+} from '@core/data/resource.data';
+import { BonusEligibility } from '@core/types/project.types';
 import { Metric } from '@core/types/pi.types';
 
 @Component({
@@ -45,7 +49,6 @@ import { Metric } from '@core/types/pi.types';
     CardComponent,
     IconComponent,
     TableComponent,
-    DropdownMenuComponent,
     UploadScoresPreviewModalComponent,
     ModalComponent,
     AddModalComponent,
@@ -64,9 +67,17 @@ export class PiDetailComponent implements OnInit {
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
-  protected readonly bonusOptions = ['Client', 'Internal Approved', 'Client Non-Billable'] as const;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
+
+  protected readonly openBonusProject = computed(() => {
+    const id = this.store.openBonusDropdownId();
+    return id ? (this.store.projects().find((p) => p.id === id) ?? null) : null;
+  });
+
+  protected eligibilityOptionsFor(type: string): BonusEligibility[] {
+    return type === 'Internal' ? INTERNAL_BONUS_ELIGIBILITY_OPTIONS : BONUS_ELIGIBILITY_OPTIONS;
+  }
 
   private readonly isDeliveryCoach = computed(() =>
     hasRole(this.userService.role(), DELIVERY_COACH_ONLY),
@@ -111,7 +122,7 @@ export class PiDetailComponent implements OnInit {
             event.stopPropagation();
             const btn = event.currentTarget as HTMLElement;
             const rect = btn.getBoundingClientRect();
-            this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.left });
+            this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.right - 224 });
           },
         }
       : { header: 'Bonus Eligible', cell: (p) => p.bonusEligible },
@@ -161,6 +172,7 @@ export class PiDetailComponent implements OnInit {
     if (target?.closest?.('[data-manage-columns]')) return;
     if (target?.closest?.('[data-add-project-dropdown]')) return;
     if (target?.closest?.('[data-upload-dropdown]')) return;
+    if (target?.closest?.('[data-bonus-menu]')) return;
     this.store.closeAllDropdowns();
   }
 

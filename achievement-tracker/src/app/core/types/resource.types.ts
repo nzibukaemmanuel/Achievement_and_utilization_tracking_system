@@ -37,6 +37,7 @@ export type Employee = {
   id: string;
   fullName: string;
   seniorityLevel: { id: string; name: string } | null;
+  country: string;
   isActive: boolean;
 };
 
@@ -69,6 +70,7 @@ export type EmployeePageInput = {
   page: PageInput;
   role?: string;
   seniorityLevel?: string;
+  country?: string;
 };
 export type ClockitPageInput = {
   projectId?: string;

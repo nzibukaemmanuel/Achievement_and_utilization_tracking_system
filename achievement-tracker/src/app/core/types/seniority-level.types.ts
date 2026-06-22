@@ -30,6 +30,7 @@ export const SENIORITY_SORT_ORDER: Record<string, number> = {
 export interface GqlSeniorityLevel {
   id: string;
   name: string;
+  country: string | null;
   clientBillableAmt: number | null;
   clientNonBillableAmt: number | null;
   internalApprovedAmt: number | null;

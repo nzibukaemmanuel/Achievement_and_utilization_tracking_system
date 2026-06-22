@@ -10,6 +10,7 @@ import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 const ENTRY_A: BonusConfigEntry = {
   id: 'lvl-1',
   name: 'Junior',
+  country: null,
   clientBillableAmt: 100,
   clientNonBillableAmt: 50,
   internalApprovedAmt: 75,

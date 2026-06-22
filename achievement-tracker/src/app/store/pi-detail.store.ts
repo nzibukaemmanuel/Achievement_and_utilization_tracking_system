@@ -9,7 +9,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { ProjectScore } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
@@ -531,12 +531,22 @@ export const PiDetailStore = signalStore(
         }));
       },
 
-      selectBonusOption(projectId: string, option: string): void {
+      async selectBonusOption(projectId: string, option: string): Promise<void> {
+        const project = store.projects().find((p) => p.id === projectId);
+        patchState(store, { openBonusDropdownId: null });
+        if (project?.type === 'Internal' && option !== 'Internal Approved') return;
+
+        await projectsService.updateBonusEligibility(projectId, option as BonusEligibility);
+        const updated = projectsService.projects().find((p) => p.id === projectId);
+        if (!updated) return;
+        const persisted = updated.bonusEligibility ?? 'Unspecified';
         patchState(store, (s) => ({
           projects: s.projects.map((p) =>
-            p.id === projectId ? { ...p, bonusEligible: option } : p,
+            p.id === projectId ? { ...p, bonusEligible: persisted } : p,
           ),
-          openBonusDropdownId: null,
+          allAvailableProjects: s.allAvailableProjects.map((p) =>
+            p.id === projectId ? { ...p, bonusEligible: persisted } : p,
+          ),
         }));
       },
 
