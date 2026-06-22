@@ -33,7 +33,11 @@ describe('ResourcesPageComponent', () => {
     query: ReturnType<typeof vi.fn>;
     mutate: ReturnType<typeof vi.fn>;
   };
-  let mockToast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
+  let mockToast: {
+    error: ReturnType<typeof vi.fn>;
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
 
   const defaultQueryData = {
     employees: { content: [makeEmployee()] },
@@ -52,7 +56,7 @@ describe('ResourcesPageComponent', () => {
       query: overrides?.apolloQuery ?? vi.fn().mockImplementation(() => of({ data: queryData })),
       mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
-    mockToast = { error: vi.fn(), success: vi.fn() };
+    mockToast = { error: vi.fn(), success: vi.fn(), info: vi.fn() };
 
     TestBed.configureTestingModule({
       imports: [ResourcesPageComponent],

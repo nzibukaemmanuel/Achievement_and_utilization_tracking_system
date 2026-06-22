@@ -15,6 +15,10 @@ export class ToastService {
     this.add(message, 'error');
   }
 
+  public info(message: string): void {
+    this.add(message, 'info');
+  }
+
   public dismiss(id: string): void {
     this.toasts.update((current) => current.filter((t) => t.id !== id));
   }
