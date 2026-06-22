@@ -35,6 +35,8 @@ export const apolloClient = () => {
     return forward(operation);
   });
 
+  const NO_ACTIVE_PERIOD_RE = /no active.{0,10}period/i;
+
   const errorLink = new ErrorLink(({ error, operation }) => {
     if (CombinedGraphQLErrors.is(error)) {
       error.errors.forEach(({ message, extensions }) => {
@@ -70,7 +72,9 @@ export const apolloClient = () => {
               });
             break;
           case 'NOT_FOUND':
-            toastService.error(message);
+            NO_ACTIVE_PERIOD_RE.test(message ?? '')
+              ? toastService.info(message)
+              : toastService.error(message);
             break;
           case 'BAD_REQUEST':
             if (extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD') break;
