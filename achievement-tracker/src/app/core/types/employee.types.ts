@@ -3,6 +3,7 @@
 export type EmployeePosition = 'Expert' | 'Senior Associate' | 'Principal' | 'Junior Associate';
 export type ProjectAssignmentStatus = 'Active' | 'Completed';
 export type BillabilityStatus = 'Billable' | 'Not Billable';
+export type Country = 'Ghana' | 'Rwanda';
 
 export interface ProjectAssignment {
   readonly projectName: string;
@@ -18,6 +19,6 @@ export interface Employee {
   readonly name: string;
   readonly initials: string;
   readonly position: { id: string; name: string } | null;
-  readonly isBillable: boolean;
+  readonly country: Country;
   readonly projectAssignments: ProjectAssignment[];
 }

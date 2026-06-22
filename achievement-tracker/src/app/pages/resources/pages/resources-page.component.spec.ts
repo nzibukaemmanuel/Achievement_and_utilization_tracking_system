@@ -5,10 +5,11 @@ import { provideRouter } from '@angular/router';
 import { ToastService } from '@core/services/toast/toast.service';
 import { ResourcesPageComponent } from './resources-page.component';
 
-const makeEmployee = (id = 'e-1', fullName = 'Alice Boateng') => ({
+const makeEmployee = (id = 'e-1', fullName = 'Alice Boateng', country = 'GHANA') => ({
   id,
   fullName,
   seniorityLevel: { id: 'sl-1', name: 'Senior' },
+  country,
 });
 
 const makeProject = (id = 'p-1', name = 'Acme App') => ({
@@ -135,17 +136,6 @@ describe('ResourcesPageComponent', () => {
     });
   });
 
-  describe('filterEmployeesBySeniority()', () => {
-    it('triggers a reload', async () => {
-      const fixture = await setup();
-      await getStore(fixture).activateTab('employees');
-      const callsBefore = mockApollo.query.mock.calls.length;
-      await getStore(fixture).filterEmployeesBySeniority('Senior');
-      await Promise.resolve();
-      expect(mockApollo.query.mock.calls.length).toBeGreaterThan(callsBefore);
-    });
-  });
-
   describe('filterProjectsByType()', () => {
     it('triggers a reload', async () => {
       const fixture = await setup();
@@ -223,24 +213,11 @@ describe('ResourcesPageComponent', () => {
     });
   });
 
-  describe('billable assignment mapping', () => {
-    it('marks employee as billable when they have a Billable assignment', async () => {
+  describe('employee country mapping', () => {
+    it('maps backend country to the display value', async () => {
       const queryData = {
         ...defaultQueryData,
-        assignments: {
-          content: [
-            {
-              id: 'a-1',
-              employee: { id: 'e-1' },
-              project: { id: 'p-1', name: 'Acme App' },
-              status: 'ACTIVE',
-              startDate: '2025-01-01',
-              endDate: '2025-12-31',
-              capacity: '100',
-              billabilityStatus: 'BILLABLE',
-            },
-          ],
-        },
+        employees: { content: [makeEmployee('e-1', 'Alice Boateng', 'RWANDA')] },
       } as unknown as typeof defaultQueryData;
       const fixture = await setup(queryData);
       await getStore(fixture).activateTab('employees');
@@ -249,7 +226,7 @@ describe('ResourcesPageComponent', () => {
       const emp = getStore(fixture)
         .allEmployees()
         .find((e) => e.id === 'e-1');
-      expect(emp?.isBillable).toBe(true);
+      expect(emp?.country).toBe('Rwanda');
     });
   });
 });

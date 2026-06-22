@@ -208,7 +208,7 @@ export class ProjectsService {
       name: p.name,
       clientName: p.clientName ?? undefined,
       type: mappedType,
-      bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
+      bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? '-',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
   }

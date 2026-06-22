@@ -13,6 +13,13 @@
     (selectedValueChange)="positionFilterChange.emit($event)"
   />
 
+  <auts-dropdown-filter
+    [options]="countryFilterOptions()"
+    placeholder="All countries"
+    [selectedValue]="selectedCountryFilter()"
+    (selectedValueChange)="countryFilterChange.emit($event)"
+  />
+
   @if (lastSyncedDate()) {
     <div class="ml-auto flex shrink-0 items-center gap-2">
       <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />

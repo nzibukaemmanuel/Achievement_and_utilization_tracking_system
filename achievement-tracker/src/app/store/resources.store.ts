@@ -9,14 +9,7 @@ import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
-
-type ResourcesState = {
-  activeTab: ResourcePageTab;
-  clockItMonth: number | null;
-  clockItYear: number | null;
-  clockItProjectId: string;
-  tabsLoaded: Record<ResourcePageTab, boolean>;
-};
+import { ResourcesState } from '@core/types/store.types';
 
 export const ResourcesStore = signalStore(
   withState<ResourcesState>({
@@ -99,14 +92,6 @@ export const ResourcesStore = signalStore(
       async filterProjectsByType(type: string): Promise<void> {
         try {
           await projectsSvc.load(type);
-        } catch {
-          // Apollo errorLink handles the toast
-        }
-      },
-
-      async filterEmployeesBySeniority(seniorityLevel: string): Promise<void> {
-        try {
-          await employeesSvc.load(seniorityLevel);
         } catch {
           // Apollo errorLink handles the toast
         }
