@@ -82,7 +82,7 @@
             Top 6 Performing Projects
           </h2>
 
-          @if ((store.barSeries()[0]?.data ?? []).length) {
+          @if (store.barSeries()[0].data.length) {
             <div class="relative h-55">
               <canvas baseChart [data]="barData()" [options]="barOptions()" type="bar"></canvas>
             </div>

@@ -42,14 +42,14 @@ export const DashboardStore = signalStore(
       barColors: computed(() => {
         const colors = getBarColors();
         const count = service.topProjects().length;
-        return count > 0 ? (colors.slice(0, count) as string[]) : (colors as string[]);
+        return count > 0 ? colors.slice(0, count) : [...colors];
       }),
 
       barLegendItems: computed(() => {
         const colors = getBarColors();
         return service.topProjects().map((p, i) => ({
           name: p.name,
-          color: colors[i % colors.length] as string,
+          color: colors[i % colors.length],
         }));
       }),
 
@@ -59,7 +59,7 @@ export const DashboardStore = signalStore(
 
       pieColors: computed(() => {
         const colors = getPieColors();
-        return service.projectTypeSlices().map((_, i) => colors[i % colors.length] as string);
+        return service.projectTypeSlices().map((_, i) => colors[i % colors.length]);
       }),
 
       recentPis: computed(() => service.recentPis()),

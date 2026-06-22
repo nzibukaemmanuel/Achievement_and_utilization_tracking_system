@@ -228,7 +228,7 @@ export class DashboardPageComponent {
     if (!trend) return { monthHeaders: [], rows: [], monthlyTotals: [], grandTotal: 0 };
 
     const sorted = [...trend.monthlyTotals].sort((a, b) =>
-      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+      a.periodYear === b.periodYear ? a.periodMonth - b.periodMonth : a.periodYear - b.periodYear,
     );
     const monthHeaders = sorted.map((m) => (MONTH_ABBR[m.periodMonth - 1] ?? '').toUpperCase());
     const base = BASE_BADGE_CLASSES;
@@ -309,12 +309,12 @@ export class DashboardPageComponent {
     if (mode === 'project') {
       return [...PROJECT_CATEGORY_ROW_ORDER].map((cat, i) => ({
         label: PROJECT_CATEGORY_BADGE_CONFIG[cat]?.label ?? cat,
-        color: (this.allocationProjectColors[i] ?? '#000') as string,
+        color: this.allocationProjectColors[i] ?? '#000',
       }));
     }
     return SENIORITY_ROW_ORDER.map((level, i) => ({
       label: SENIORITY_BADGE_CONFIG[level].label,
-      color: (this.allocationColors[i] ?? '#000') as string,
+      color: this.allocationColors[i] ?? '#000',
     }));
   });
 
@@ -326,7 +326,7 @@ export class DashboardPageComponent {
       const emptyDatasets = [...PROJECT_CATEGORY_ROW_ORDER].map((cat, i) => ({
         label: PROJECT_CATEGORY_BADGE_CONFIG[cat]?.label ?? cat,
         data: [] as number[],
-        backgroundColor: (this.allocationProjectColors[i] ?? '#000') as string,
+        backgroundColor: this.allocationProjectColors[i] ?? '#000',
         borderRadius: 4,
         barThickness: 20,
       }));
@@ -346,7 +346,7 @@ export class DashboardPageComponent {
             )
             .reduce((sum, r) => sum + r.headcount, 0),
         ),
-        backgroundColor: (this.allocationProjectColors[i] ?? '#000') as string,
+        backgroundColor: this.allocationProjectColors[i] ?? '#000',
         borderRadius: 4,
         barThickness: 20,
       }));
@@ -356,7 +356,7 @@ export class DashboardPageComponent {
     const emptyDatasets = SENIORITY_ROW_ORDER.map((level, i) => ({
       label: SENIORITY_BADGE_CONFIG[level].label,
       data: [] as number[],
-      backgroundColor: (this.allocationColors[i] ?? '#000') as string,
+      backgroundColor: this.allocationColors[i] ?? '#000',
       borderRadius: 4,
       barThickness: 20,
     }));
@@ -378,7 +378,7 @@ export class DashboardPageComponent {
           )
           .reduce((sum, r) => sum + r.headcount, 0),
       ),
-      backgroundColor: (this.allocationColors[i] ?? '#000') as string,
+      backgroundColor: this.allocationColors[i] ?? '#000',
       borderRadius: 4,
       barThickness: 20,
     }));
@@ -418,8 +418,7 @@ export class DashboardPageComponent {
         ...ALLOCATION_BAR_OPTIONS.plugins,
         tooltip: {
           enabled: false,
-          external: ({ chart, tooltip }) =>
-            this.onAllocationBarTooltip(chart, tooltip as TooltipModel<'bar'>),
+          external: ({ chart, tooltip }) => this.onAllocationBarTooltip(chart, tooltip),
         },
       },
     }),
@@ -427,12 +426,12 @@ export class DashboardPageComponent {
 
   protected readonly donutData = computed((): ChartData<'doughnut'> => {
     const trend = this.store.workforceTrend();
-    const colors = getDonutColors() as string[];
+    const colors = getDonutColors();
     if (!trend?.monthlyTotals.length) {
       return { labels: [], datasets: [{ data: [], backgroundColor: colors, borderWidth: 0 }] };
     }
     const sorted = [...trend.monthlyTotals].sort((a, b) =>
-      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+      a.periodYear === b.periodYear ? a.periodMonth - b.periodMonth : a.periodYear - b.periodYear,
     );
     return {
       labels: sorted.map((m) => formatAllocationMonth(m.periodMonth, m.periodYear)),
@@ -442,10 +441,10 @@ export class DashboardPageComponent {
 
   protected readonly donutLegendItems = computed(() => {
     const trend = this.store.workforceTrend();
-    const colors = getDonutColors() as string[];
+    const colors = getDonutColors();
     if (!trend?.monthlyTotals.length) return [];
     const sorted = [...trend.monthlyTotals].sort((a, b) =>
-      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+      a.periodYear === b.periodYear ? a.periodMonth - b.periodMonth : a.periodYear - b.periodYear,
     );
     return sorted.map((m, i) => ({
       month: formatAllocationMonth(m.periodMonth, m.periodYear),

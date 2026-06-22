@@ -69,8 +69,8 @@ export const PIE_OPTIONS: ChartOptions<'pie'> = {
       },
       display: (ctx: DataLabelsContext): boolean => {
         const vals = ctx.dataset.data as number[];
-        const total = vals.reduce((a, b) => a + (b as number), 0);
-        return total > 0 && ((vals[ctx.dataIndex] as number) / total) * 360 >= 15;
+        const total = vals.reduce((a, b) => a + b, 0);
+        return total > 0 && (vals[ctx.dataIndex] / total) * 360 >= 15;
       },
     },
   },
@@ -199,7 +199,11 @@ export const PROJECT_CATEGORY_BADGE_CONFIG: Record<string, { label: string; clas
 };
 
 export function getAllocationProjectColors(): readonly string[] {
-  return ['#5850EC', '#05505C', '#CFCFCF'];
+  return [
+    cssVar('--color-indigo-600'),
+    cssVar('--color-teal-800'),
+    cssVar('--color-brandBase-400'),
+  ];
 }
 
 export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
@@ -254,7 +258,7 @@ export function getBarOptions(
       legend: { display: false },
       tooltip: {
         enabled: false,
-        external: ({ chart, tooltip }) => onTooltip(chart, tooltip as TooltipModel<'bar'>),
+        external: ({ chart, tooltip }) => onTooltip(chart, tooltip),
       },
       datalabels: { display: false },
       annotation: {
