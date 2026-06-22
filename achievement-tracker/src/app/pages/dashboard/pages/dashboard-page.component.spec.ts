@@ -224,12 +224,6 @@ describe('DashboardPageComponent', () => {
       expect(comp['tabClass']('overview')).toContain('border-b-2');
       expect(comp['tabClass']('allocation-trends')).not.toContain('border-b-2');
     });
-
-    it('badgeClass embeds the seniority badge classes', () => {
-      const fixture = create();
-      const comp = fixture.componentInstance;
-      expect(comp['badgeClass']('Associate')).toContain('rounded-md');
-    });
   });
 
   describe('piPeriodOptions', () => {
@@ -317,21 +311,27 @@ describe('DashboardPageComponent', () => {
 
     it('allocationDetail pivots rows by seniority and chronological month', () => {
       mockService.workforceTrend.set(trend);
-      const detail = create().componentInstance['allocationDetail']();
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'team' });
+      const detail = fixture.componentInstance['allocationDetail']();
       expect(detail.monthHeaders).toEqual(['JAN', 'FEB']);
       expect(detail.rows).toHaveLength(5); // one per seniority level
       expect(detail.monthlyTotals).toEqual([2, 3]);
       expect(detail.grandTotal).toBe(5);
 
-      const junior = detail.rows.find((r) => r.level === 'Junior Associate');
-      const associate = detail.rows.find((r) => r.level === 'Associate');
+      const junior = detail.rows.find((r) => r.key === 'Junior Associate');
+      const associate = detail.rows.find((r) => r.key === 'Associate');
       expect(junior?.counts).toEqual([2, 0]);
       expect(junior?.piTotal).toBe(2);
       expect(associate?.counts).toEqual([0, 3]);
     });
 
     it('allocationBarData builds one dataset per role with empty data when no trend', () => {
-      const data = create().componentInstance['allocationBarData']();
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'team' });
+      const data = fixture.componentInstance['allocationBarData']();
       expect(data.datasets).toHaveLength(5);
       expect(data.datasets.every((d) => (d.data as number[]).length === 0)).toBe(true);
     });

@@ -128,3 +128,20 @@ export type GetWorkforceTrendResponse = {
 export type GetWorkforceTrendVars = {
   filter: WorkforceTrendFilterInput;
 };
+
+export type AllocationDetailRow = {
+  key: string;
+  label: string;
+  badgeClasses: string;
+  counts: number[];
+  piTotal: number;
+};
+
+export type AllocationDetail = {
+  monthHeaders: string[];
+  rows: AllocationDetailRow[];
+  monthlyTotals: number[];
+  grandTotal: number;
+};
+
+export type AllocationTableItem = AllocationDetailRow & { readonly id: string };

@@ -131,7 +131,7 @@ export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
   responsive: true,
   maintainAspectRatio: false,
   animation: { duration: 400 },
-  cutout: '65%',
+  cutout: '80%',
   plugins: {
     legend: { display: false },
     tooltip: {
@@ -143,18 +143,8 @@ export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
   },
 };
 
-export interface AllocationDetailRow {
-  level: SeniorityLevel;
-  counts: number[];
-  piTotal: number;
-}
-
-export interface AllocationDetail {
-  monthHeaders: string[];
-  rows: AllocationDetailRow[];
-  monthlyTotals: number[];
-  grandTotal: number;
-}
+export const BASE_BADGE_CLASSES =
+  'inline-flex items-center justify-center rounded-md px-3 py-0.5 font-inter text-sm font-medium';
 
 export const SENIORITY_ROW_ORDER: SeniorityLevel[] = [
   SeniorityLevel.JuniorAssociate,
@@ -187,6 +177,31 @@ export const SENIORITY_BADGE_CONFIG: Record<SeniorityLevel, { label: string; cla
   },
 };
 
+export const PROJECT_CATEGORY_ROW_ORDER = [
+  'CLIENT',
+  'CLIENT_NON_BILLABLE',
+  'INTERNAL_APPROVED',
+] as const;
+
+export const PROJECT_CATEGORY_BADGE_CONFIG: Record<string, { label: string; classes: string }> = {
+  CLIENT: {
+    label: 'Client Billable',
+    classes: 'bg-brandSuccess-50 border border-brandSuccess-100 text-brandSuccess-800',
+  },
+  CLIENT_NON_BILLABLE: {
+    label: 'Client Non-Billable',
+    classes: 'bg-lightBlue-50 border border-lightBlue-100 text-lightBlue-800',
+  },
+  INTERNAL_APPROVED: {
+    label: 'Internal Approved',
+    classes: 'bg-indigo-50 border border-indigo-100 text-indigo-800',
+  },
+};
+
+export function getAllocationProjectColors(): readonly string[] {
+  return ['#5850EC', '#05505C', '#CFCFCF'];
+}
+
 export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   responsive: true,
   maintainAspectRatio: false,
@@ -204,8 +219,9 @@ export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   scales: {
     x: {
       ticks: {
-        color: cssVar('--color-brandDarkBlue'),
+        color: cssVar('--color-brandDarkBlue-300'),
         font: { family: 'Inter, sans-serif', size: 12 },
+        padding: 8,
       },
       grid: { display: false },
       border: { display: false },
@@ -214,7 +230,7 @@ export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
       min: 0,
       ticks: {
         stepSize: 5,
-        color: cssVar('--color-brandDarkBlue'),
+        color: cssVar('--color-brandDarkBlue-300'),
         font: { family: 'Inter, sans-serif', size: 12 },
       },
       grid: { color: cssVar('--color-brandDarkBlue-50') },

@@ -181,20 +181,20 @@ describe('DashboardStore', () => {
       expect(cards.map((c) => c.value)).toEqual(['—', '—', '—']);
     });
 
-    it('uses the project-mode share label by default', () => {
+    it('shows TOTAL FTE label and correct values when trend is loaded', () => {
       mockService.workforceTrend.set(trend);
       const store = create();
       const cards = store.allocationStatCards();
-      expect(cards[1].label).toBe('CLIENT BILLABLE SHARE');
+      expect(cards[1].label).toBe('TOTAL FTE');
       expect(cards[0].value).toBe('42');
       expect(cards[2].value).toBe('Associate');
     });
 
-    it('switches the share label in team mode', () => {
+    it('TOTAL FTE label does not change in team mode', () => {
       mockService.workforceTrend.set(trend);
       const store = create();
       store.setAllocationViewMode('team');
-      expect(store.allocationStatCards()[1].label).toBe('ASSOCIATE POSITION SHARE');
+      expect(store.allocationStatCards()[1].label).toBe('TOTAL FTE');
     });
 
     it('re-exposes allocationLoading and workforceTrend', () => {
