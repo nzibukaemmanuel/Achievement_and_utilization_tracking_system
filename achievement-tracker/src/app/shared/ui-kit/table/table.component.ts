@@ -107,6 +107,15 @@ export class TableComponent<T extends { id: string }> {
     this.expandedGroupId.update((c) => (c === groupId ? null : groupId));
   }
 
+  protected getGroupRowClasses(group: TableGroup<T>): string {
+    const base = 'border-t border-brandDarkBlue-50';
+    const height = this.compact() ? '' : ' h-20';
+    if (group.extras.length > 0) {
+      return `${base}${height} cursor-pointer transition-colors hover:bg-brandGray-50`;
+    }
+    return `${base}${height}`;
+  }
+
   protected columnHeaderFirst(header: string): string {
     const parts = header.split(' ');
     return parts.slice(0, Math.ceil(parts.length / 2)).join(' ');
