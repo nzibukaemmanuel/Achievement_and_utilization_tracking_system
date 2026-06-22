@@ -23,7 +23,7 @@ export type { FilterOption };
   },
 })
 export class DropdownFilterComponent {
-  public readonly options = input.required<FilterOption[]>();
+  public readonly options = input.required<readonly FilterOption[]>();
   public readonly placeholder = input<string>('Filter');
   public readonly width = input<string>('w-full sm:w-40');
   public readonly pill = input<boolean>(false);

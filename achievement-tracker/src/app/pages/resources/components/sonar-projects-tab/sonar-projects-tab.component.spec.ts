@@ -197,7 +197,7 @@ describe('SonarProjectsTabComponent', () => {
       });
 
       it('handler opens sonarUrl in a new tab', () => {
-        const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+        const openSpy = vi.spyOn(globalThis, 'open').mockImplementation(() => null);
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
         const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'View metrics',
