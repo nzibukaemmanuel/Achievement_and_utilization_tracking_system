@@ -20,11 +20,7 @@ export const PROJECT_TYPE_FILTER_OPTIONS: FilterOption[] = [
   { value: 'Internal', label: 'Internal' },
 ];
 
-export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = [
-  'Client',
-  'Internal Approved',
-  'Client Non-Billable',
-];
+export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Client', 'Client Non-Billable'];
 
 export const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All countries' },

@@ -16,6 +16,7 @@ import {
   SONAR_PROJECT_COLUMNS,
   SENIORITY_LEVEL_FROM_BACKEND,
   CLOCK_IT_PROJECT_FILTER_OPTIONS,
+  INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
 } from './resource.data';
 
 describe('resource.data', () => {
@@ -158,8 +159,8 @@ describe('resource.data', () => {
   // ── BONUS_ELIGIBILITY_OPTIONS ─────────────────────────────────────────────────
 
   describe('BONUS_ELIGIBILITY_OPTIONS', () => {
-    it('has 3 entries', () => {
-      expect(BONUS_ELIGIBILITY_OPTIONS).toHaveLength(3);
+    it('has 2 entries', () => {
+      expect(BONUS_ELIGIBILITY_OPTIONS).toHaveLength(2);
     });
 
     it('contains Client', () => {
@@ -167,7 +168,7 @@ describe('resource.data', () => {
     });
 
     it('contains Internal Approved', () => {
-      expect(BONUS_ELIGIBILITY_OPTIONS).toContain('Internal Approved');
+      expect(INTERNAL_BONUS_ELIGIBILITY_OPTIONS).toContain('Internal Approved');
     });
 
     it('contains Client Non-Billable', () => {

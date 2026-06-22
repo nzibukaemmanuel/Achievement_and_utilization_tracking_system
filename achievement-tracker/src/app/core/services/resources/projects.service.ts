@@ -142,6 +142,7 @@ export class ProjectsService {
         this._projects.update((projects) =>
           projects.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
         );
+        this.toast.success(`Bonus eligibility updated successfully to ${eligibility}.`);
       }
     } catch {
       // Apollo errorLink handles the toast
