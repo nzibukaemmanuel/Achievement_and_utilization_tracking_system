@@ -3,7 +3,7 @@ import { GqlPage, PageInput } from './gql-page.types';
 export type Metric = { id: string; name: string; weight: number };
 export type ProjectScoreMetric = { id: string; name: string };
 
-export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPUTING' | 'FINALIZED';
+export type PiStatus = 'UPCOMING' | 'ONGOING' | 'COMPUTING' | 'COMPLETED';
 export type ProjectScoresInput = {
   stakeholderSatisfaction: number;
   operationalStability: number;
@@ -59,6 +59,10 @@ export type ListPiPeriodsResponse = {
 
 export type GetPiPeriodResponse = {
   piPeriod: Pi;
+};
+
+export type GetJustEndedPiResponse = {
+  justEndedPi: Pi;
 };
 
 export type GetPiPeriodVars = {

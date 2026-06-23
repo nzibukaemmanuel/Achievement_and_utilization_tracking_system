@@ -22,7 +22,7 @@ const makeDetailedPi = (): Pi => ({
   code: 'PI-25.1',
   startDate: '2025-01-01',
   endDate: '2025-03-31',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   scoringFramework: {
     id: 'fw-1',
     name: 'Standard',

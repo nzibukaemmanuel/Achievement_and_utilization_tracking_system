@@ -20,7 +20,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   code: 'PI-25.1',
   startDate: '2025-01-01',
   createdAt: '2025-01-01',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -182,7 +182,7 @@ describe('DashboardPageComponent', () => {
     it('maps ACTIVE to "Active"', () => {
       const fixture = create();
       const comp = fixture.componentInstance;
-      expect(comp['statusConfig'].value(makePiRow({ status: 'ACTIVE' }))).toBe('Active');
+      expect(comp['statusConfig'].value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
     it('maps UPCOMING to "Upcoming"', () => {

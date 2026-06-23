@@ -611,7 +611,7 @@ export const PiDetailStore = signalStore(
 
       async exportTargetAchievement(): Promise<void> {
         const piId = store.piId();
-        if (!piId || store.pi()?.status !== 'FINALIZED') return;
+        if (!piId || store.pi()?.status !== 'COMPLETED') return;
         patchState(store, { isExporting: true });
         try {
           const data = await piService.getPiTargetAchievementExportData(piId);

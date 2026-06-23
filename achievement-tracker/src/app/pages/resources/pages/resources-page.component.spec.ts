@@ -206,7 +206,7 @@ describe('ResourcesPageComponent', () => {
 
     it('shows success toast after successful sync', async () => {
       const fixture = await setup();
-      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
+      const activePeriod = { id: 'pi-1', status: 'ONGOING' };
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
       );

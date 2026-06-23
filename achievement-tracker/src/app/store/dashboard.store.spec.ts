@@ -216,7 +216,7 @@ describe('DashboardStore', () => {
 
     it('exposes the PI status label map', () => {
       const store = create();
-      expect(store.piStatusLabels()['ACTIVE']).toBe('Active');
+      expect(store.piStatusLabels()['ONGOING']).toBe('Ongoing');
     });
   });
 

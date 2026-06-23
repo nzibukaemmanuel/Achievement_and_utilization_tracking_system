@@ -149,23 +149,23 @@ describe('PiService', () => {
   });
 
   describe('activate()', () => {
-    it('updates the matching PI status to ACTIVE', async () => {
+    it('updates the matching PI status to ONGOING', async () => {
       const gqlPi = makeGqlPi({ id: '1', status: 'UPCOMING' });
       setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
       await service.load();
 
-      const updatedGqlPi = makeGqlPi({ id: '1', status: 'ACTIVE' });
+      const updatedGqlPi = makeGqlPi({ id: '1', status: 'ONGOING' });
       mockApollo.mutate.mockReturnValue(of({ data: { updatePiPeriod: updatedGqlPi } }));
 
       await service.activate('1');
 
-      expect(service.piPeriods()[0]?.status).toBe('ACTIVE');
+      expect(service.piPeriods()[0]?.status).toBe('ONGOING');
     });
   });
 
   describe('deactivate()', () => {
     it('updates the matching PI status to UPCOMING', async () => {
-      const gqlPi = makeGqlPi({ id: '1', status: 'ACTIVE' });
+      const gqlPi = makeGqlPi({ id: '1', status: 'ONGOING' });
       setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
       await service.load();
 
