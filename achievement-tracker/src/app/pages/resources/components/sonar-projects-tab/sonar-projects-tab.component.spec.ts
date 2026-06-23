@@ -3,6 +3,7 @@ import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { SonarProjectsTabComponent } from './sonar-projects-tab.component';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { UserService } from '@core/services/user/user.service';
 import type { SonarProject } from '@core/types/sonar-project.types';
 
 const MOCK_PROJECT: SonarProject = {
@@ -59,7 +60,10 @@ describe('SonarProjectsTabComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [SonarProjectsTabComponent],
-      providers: [{ provide: SonarProjectsService, useValue: mockSvc }],
+      providers: [
+        { provide: SonarProjectsService, useValue: mockSvc },
+        { provide: UserService, useValue: { role: signal('ADMIN') } },
+      ],
     });
   });
 
@@ -108,13 +112,13 @@ describe('SonarProjectsTabComponent', () => {
   describe('rowActions', () => {
     it('has exactly 3 actions', () => {
       const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-      expect(fixture.componentInstance['rowActions']).toHaveLength(3);
+      expect(fixture.componentInstance['rowActions']()).toHaveLength(3);
     });
 
     describe('"Link project" action', () => {
       it('show returns true when the project is not linked', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'Link project',
         )!;
         expect(action.show!(MOCK_PROJECT)).toBe(true);
@@ -122,7 +126,7 @@ describe('SonarProjectsTabComponent', () => {
 
       it('show returns false when the project is already linked', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'Link project',
         )!;
         expect(action.show!({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' })).toBe(false);
@@ -130,7 +134,7 @@ describe('SonarProjectsTabComponent', () => {
 
       it('handler calls svc.startLinking with the project', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'Link project',
         )!;
         action.handler(MOCK_PROJECT);
@@ -141,7 +145,7 @@ describe('SonarProjectsTabComponent', () => {
     describe('"Unlink project" action', () => {
       it('show returns true when the project is linked', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'Unlink project',
         )!;
         expect(action.show!({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' })).toBe(true);
@@ -149,7 +153,7 @@ describe('SonarProjectsTabComponent', () => {
 
       it('show returns false when the project is not linked', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'Unlink project',
         )!;
         expect(action.show!(MOCK_PROJECT)).toBe(false);
@@ -157,7 +161,7 @@ describe('SonarProjectsTabComponent', () => {
 
       it('handler calls svc.unlinkProject with the project id', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'Unlink project',
         )!;
         action.handler({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' });
@@ -168,7 +172,7 @@ describe('SonarProjectsTabComponent', () => {
     describe('"View metrics" action', () => {
       it('show returns true when the project has a sonarUrl and is linked', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'View metrics',
         )!;
         expect(action.show!({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' })).toBe(true);
@@ -176,7 +180,7 @@ describe('SonarProjectsTabComponent', () => {
 
       it('show returns false when sonarUrl is null', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'View metrics',
         )!;
         expect(action.show!({ ...MOCK_PROJECT, sonarUrl: null, linkedProjectId: 'proj-1' })).toBe(
@@ -186,16 +190,16 @@ describe('SonarProjectsTabComponent', () => {
 
       it('show returns false when the project is not linked', () => {
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'View metrics',
         )!;
         expect(action.show!(MOCK_PROJECT)).toBe(false);
       });
 
       it('handler opens sonarUrl in a new tab', () => {
-        const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+        const openSpy = vi.spyOn(globalThis, 'open').mockImplementation(() => null);
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions'].find(
+        const action = fixture.componentInstance['rowActions']().find(
           (a) => a.label === 'View metrics',
         )!;
         action.handler({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' });

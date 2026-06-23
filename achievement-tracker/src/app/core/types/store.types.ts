@@ -1,9 +1,7 @@
-import {
-  FrameworkMetricRow,
-  PerformanceMetric,
-} from '@core/types/configuration.types';
+import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
 import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
+import { ResourcePageTab } from './resource.types';
 
 type NullableString = string | null;
 
@@ -106,8 +104,13 @@ export type BonusCalculatorState = {
   currentPage: number;
 };
 
+export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
+export type AllocationViewMode = 'project' | 'team';
+
 export type DashboardState = {
   openMenuId: NullableString;
+  activeTab: DashboardTab;
+  allocationViewMode: AllocationViewMode;
 };
 
 export type BonusScoresSelectedEmployee = {
@@ -136,4 +139,12 @@ export type ViewFrameworkModalState = {
   piCodes: string[];
   editName: string;
   editMetrics: FrameworkMetricRow[];
+};
+
+export type ResourcesState = {
+  activeTab: ResourcePageTab;
+  clockItMonth: number | null;
+  clockItYear: number | null;
+  clockItProjectId: string;
+  tabsLoaded: Record<ResourcePageTab, boolean>;
 };

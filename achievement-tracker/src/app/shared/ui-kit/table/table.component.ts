@@ -107,6 +107,15 @@ export class TableComponent<T extends { id: string }> {
     this.expandedGroupId.update((c) => (c === groupId ? null : groupId));
   }
 
+  protected getGroupRowClasses(group: TableGroup<T>): string {
+    const base = 'border-t border-brandDarkBlue-50';
+    const height = this.compact() ? '' : ' h-20';
+    if (group.extras.length > 0) {
+      return `${base}${height} cursor-pointer transition-colors hover:bg-brandGray-50`;
+    }
+    return `${base}${height}`;
+  }
+
   protected columnHeaderFirst(header: string): string {
     const parts = header.split(' ');
     return parts.slice(0, Math.ceil(parts.length / 2)).join(' ');
@@ -211,10 +220,15 @@ export class TableComponent<T extends { id: string }> {
     return col.colWidth ?? 'w-1/3';
   }
 
-  /** Reads the text value of a column. Returns '' for template columns. */
+  /** Reads the text value of a column. Returns '' for template/badge columns. */
   protected getCell(col: TableColumn<T>, item: T): string {
-    if (col.kind === 'template') return '';
+    if (col.kind === 'template' || col.kind === 'badge') return '';
     return col.cell(item);
+  }
+
+  /** Returns the badge payload for a badge column, or null for other kinds. */
+  protected getBadge(col: TableColumn<T>, item: T): { label: string; classes: string } | null {
+    return col.kind === 'badge' ? col.cell(item) : null;
   }
 
   /** Returns the TemplateRef for a template column, or null for other kinds. */

@@ -18,9 +18,12 @@
     [searchQuery]="svc.searchQuery()"
     [positionFilterOptions]="positionFilterOptions"
     [selectedPositionFilter]="svc.positionFilter()"
+    [countryFilterOptions]="countryFilterOptions"
+    [selectedCountryFilter]="svc.countryFilter()"
     [lastSyncedDate]="auditLogSvc.lastResourceSyncDate() ?? ''"
     (searchChange)="svc.onSearch($event)"
     (positionFilterChange)="svc.onPositionFilter($event)"
+    (countryFilterChange)="svc.onCountryFilter($event)"
   />
 
   @if (svc.filteredEmployees().length === 0) {
@@ -32,7 +35,7 @@
         [description]="
           svc.employees().length === 0
             ? 'Employee records will appear here once data is loaded.'
-            : 'Try adjusting your search or position filter.'
+            : 'Try adjusting your search, position, or country filter.'
         "
         illustrationSrc="/no-data-illustration.png"
       />

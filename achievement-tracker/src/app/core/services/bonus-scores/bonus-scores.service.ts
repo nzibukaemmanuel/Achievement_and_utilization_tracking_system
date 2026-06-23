@@ -56,7 +56,6 @@ export class BonusScoresService {
    * project and seniority level per employee — used to enrich the bonus scores table.
    */
   public async loadEnrichmentData(piPeriodId: string | null): Promise<void> {
-    if (!piPeriodId) return;
     const { data } = await firstValueFrom(
       this.apollo.query({
         query: GET_INDIVIDUAL_MONTHLY_SCORES,

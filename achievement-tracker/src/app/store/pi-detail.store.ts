@@ -9,7 +9,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { ProjectScore } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
@@ -263,6 +263,7 @@ export const PiDetailStore = signalStore(
       hasScoreErrors: computed(() =>
         Object.values(store.metricScoreErrors()).some((e) => e !== ''),
       ),
+      hasScoreInput: computed(() => Object.values(store.metricScoresMap()).some((v) => v !== '')),
     };
   }),
   withMethods((store) => {
@@ -301,20 +302,12 @@ export const PiDetailStore = signalStore(
 
     const preFillScores = (projectId: string): void => {
       const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
-      const metrics = store.metricsWithWeights();
-      if (scoreRow) {
-        const newScores: Record<string, string> = {};
-        metrics.forEach((m) => {
-          const val = scoreRow.scores[m.name] ?? 0;
-          newScores[m.id] = val !== 0 ? String(val) : '';
-        });
-        patchState(store, {
-          metricScoresMap: newScores,
-          piObjectivesScore: scoreRow.scores['PI Objectives'] ?? null,
-        });
-      } else {
-        resetProjectScoresForm();
-      }
+      patchState(store, {
+        metricScoresMap: {},
+        metricScoreErrors: {},
+        linkedSonarProjects: [],
+        piObjectivesScore: scoreRow?.scores['PI Objectives'] ?? null,
+      });
     };
 
     const loadData = async (id: string): Promise<void> => {
@@ -538,12 +531,22 @@ export const PiDetailStore = signalStore(
         }));
       },
 
-      selectBonusOption(projectId: string, option: string): void {
+      async selectBonusOption(projectId: string, option: string): Promise<void> {
+        const project = store.projects().find((p) => p.id === projectId);
+        patchState(store, { openBonusDropdownId: null });
+        if (project?.type === 'Internal' && option !== 'Internal Approved') return;
+
+        await projectsService.updateBonusEligibility(projectId, option as BonusEligibility);
+        const updated = projectsService.projects().find((p) => p.id === projectId);
+        if (!updated) return;
+        const persisted = updated.bonusEligibility ?? 'Unspecified';
         patchState(store, (s) => ({
           projects: s.projects.map((p) =>
-            p.id === projectId ? { ...p, bonusEligible: option } : p,
+            p.id === projectId ? { ...p, bonusEligible: persisted } : p,
           ),
-          openBonusDropdownId: null,
+          allAvailableProjects: s.allAvailableProjects.map((p) =>
+            p.id === projectId ? { ...p, bonusEligible: persisted } : p,
+          ),
         }));
       },
 
@@ -739,7 +742,7 @@ export const PiDetailStore = signalStore(
       },
 
       onScoreInput(metricId: string, raw: string): void {
-        const clean = raw.replace('%', '').trim();
+        const clean = raw.replace(/%/g, '').trim();
         patchState(store, (s) => ({
           metricScoresMap: { ...s.metricScoresMap, [metricId]: clean },
           metricScoreErrors: { ...s.metricScoreErrors, [metricId]: validateScore(clean) },
@@ -761,12 +764,10 @@ export const PiDetailStore = signalStore(
               achievedScore: parseScoreToNumber(scoresMap[m.id] ?? ''),
             }));
 
-          try {
+          if (scores.length) {
             await piService.submitProjectMetricScores(piId, projectId, scores);
             await loadData(piId);
             toast.success('Project scores saved successfully.');
-          } catch {
-            // Apollo errorLink handles the toast
           }
         }
         patchState(store, { showAddScoresModal: false, selectedProjectId: null });

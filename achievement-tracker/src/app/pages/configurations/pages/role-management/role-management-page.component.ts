@@ -27,6 +27,7 @@ import {
 } from '@core/data/role-management.data';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { RoleManagementStore } from '@store/role-management.store';
+import { createDuplicateEmailValidator } from '@helpers/email.validators';
 
 @Component({
   selector: 'auts-role-management-page',
@@ -103,6 +104,10 @@ export class RoleManagementPageComponent implements OnInit {
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
   protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
   protected readonly roleAssignmentSelectedRole = signal('');
+
+  protected readonly duplicateEmailValidator = computed(() =>
+    createDuplicateEmailValidator(this.store.users().map((u) => u.userEmail)),
+  );
   protected lastEditedItem: RoleAssignment | null = null;
 
   public ngOnInit(): void {
@@ -146,7 +151,7 @@ export class RoleManagementPageComponent implements OnInit {
   }
 
   protected onEditRole(item: RoleAssignment): void {
-    this.roleAssignmentSelectedRole.set(item.role);
+    this.roleAssignmentSelectedRole.set('');
     this.editingRoleItem.set(item);
     this.lastEditedItem = item;
   }

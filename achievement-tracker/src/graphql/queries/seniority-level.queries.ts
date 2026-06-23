@@ -10,6 +10,7 @@ export const GET_SENIORITY_LEVELS = gql<GetSeniorityLevelsResponse, GetSeniority
       content {
         id
         name
+        country
         clientBillableAmt
         clientNonBillableAmt
         internalApprovedAmt

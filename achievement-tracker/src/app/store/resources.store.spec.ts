@@ -48,6 +48,11 @@ describe('ResourcesStore', () => {
     success: ReturnType<typeof vi.fn>;
     error: ReturnType<typeof vi.fn>;
   };
+  let mockSonarSvc: {
+    loading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
+    sync: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     mockProjectsSvc = {
@@ -75,6 +80,11 @@ describe('ResourcesStore', () => {
       success: vi.fn(),
       error: vi.fn(),
     };
+    mockSonarSvc = {
+      loading: signal(false),
+      load: vi.fn().mockResolvedValue(undefined),
+      sync: vi.fn().mockResolvedValue(undefined),
+    };
 
     TestBed.configureTestingModule({
       providers: [
@@ -85,14 +95,7 @@ describe('ResourcesStore', () => {
         { provide: ClockItService, useValue: mockClockItSvc },
         { provide: AuditLogService, useValue: mockAuditLogSvc },
         { provide: ToastService, useValue: mockToast },
-        {
-          provide: SonarProjectsService,
-          useValue: {
-            loading: signal(false),
-            load: vi.fn().mockResolvedValue(undefined),
-            sync: vi.fn().mockResolvedValue(undefined),
-          },
-        },
+        { provide: SonarProjectsService, useValue: mockSonarSvc },
       ],
     });
     store = TestBed.inject(ResourcesStore);
@@ -123,6 +126,7 @@ describe('ResourcesStore', () => {
     expect(tabs['projects']).toBe(false);
     expect(tabs['clock-it']).toBe(false);
     expect(tabs['employees']).toBe(false);
+    expect(tabs['sonar-projects']).toBe(false);
   });
 
   // ── Computed ─────────────────────────────────────────────────────────────────
@@ -140,11 +144,18 @@ describe('ResourcesStore', () => {
         name: 'Alice',
         initials: 'AL',
         position: { id: 'sl-ex', name: 'Expert' },
-        isBillable: false,
+        country: 'Ghana',
         projectAssignments: [],
       },
     ]);
     expect(store.allEmployees()).toHaveLength(1);
+  });
+
+  it('allClockItEntries reflects clock-it entries signal from service', () => {
+    const entry = { id: 'ce-1', projectId: 'p-1', hours: 8 } as unknown as ClockItEntry;
+    mockClockItSvc.entries.set([entry]);
+    expect(store.allClockItEntries()).toHaveLength(1);
+    expect(store.allClockItEntries()[0].id).toBe('ce-1');
   });
 
   it('loading is true when projectsSvc is loading', () => {
@@ -162,6 +173,11 @@ describe('ResourcesStore', () => {
     expect(store.loading()).toBe(true);
   });
 
+  it('loading is true when sonarProjectsSvc is loading', () => {
+    mockSonarSvc.loading.set(true);
+    expect(store.loading()).toBe(true);
+  });
+
   it('loading is false when no service is loading', () => {
     expect(store.loading()).toBe(false);
   });
@@ -175,6 +191,10 @@ describe('ResourcesStore', () => {
     const options = store.clockItProjectOptions();
     expect(options).toHaveLength(2);
     expect(options[1]).toEqual({ value: 'p-1', label: 'Alpha' });
+  });
+
+  it('clockItProjectOptions has only "All projects" when no projects exist', () => {
+    expect(store.clockItProjectOptions()).toHaveLength(1);
   });
 
   // ── activateTab ───────────────────────────────────────────────────────────────
@@ -210,6 +230,11 @@ describe('ResourcesStore', () => {
     expect(mockClockItSvc.load).toHaveBeenCalledWith({});
   });
 
+  it('activateTab(sonar-projects) calls sonarSvc.load()', async () => {
+    await store.activateTab('sonar-projects');
+    expect(mockSonarSvc.load).toHaveBeenCalledOnce();
+  });
+
   it('activateTab marks tab as loaded', async () => {
     await store.activateTab('projects');
     expect(store.tabsLoaded()['projects']).toBe(true);
@@ -221,6 +246,18 @@ describe('ResourcesStore', () => {
     expect(mockProjectsSvc.load).toHaveBeenCalledOnce();
   });
 
+  it('activateTab rolls back tabsLoaded flag when load throws', async () => {
+    mockProjectsSvc.load.mockRejectedValue(new Error('Network error'));
+    await store.activateTab('projects');
+    expect(store.tabsLoaded()['projects']).toBe(false);
+  });
+
+  it('activateTab rolls back employees tabsLoaded flag when load throws', async () => {
+    mockEmployeesSvc.load.mockRejectedValue(new Error('Network error'));
+    await store.activateTab('employees');
+    expect(store.tabsLoaded()['employees']).toBe(false);
+  });
+
   // ── filterProjectsByType ──────────────────────────────────────────────────────
 
   it('filterProjectsByType calls projectsSvc.load with the given type', async () => {
@@ -228,11 +265,9 @@ describe('ResourcesStore', () => {
     expect(mockProjectsSvc.load).toHaveBeenCalledWith('Client');
   });
 
-  // ── filterEmployeesBySeniority ────────────────────────────────────────────────
-
-  it('filterEmployeesBySeniority calls employeesSvc.load with level', async () => {
-    await store.filterEmployeesBySeniority('Expert');
-    expect(mockEmployeesSvc.load).toHaveBeenCalledWith('Expert');
+  it('filterProjectsByType does not crash when projectsSvc throws', async () => {
+    mockProjectsSvc.load.mockRejectedValue(new Error('GraphQL error'));
+    await expect(store.filterProjectsByType('Client')).resolves.not.toThrow();
   });
 
   // ── filterClockItByProject ────────────────────────────────────────────────────
@@ -249,6 +284,22 @@ describe('ResourcesStore', () => {
       month: null,
       year: null,
     });
+  });
+
+  it('filterClockItByProject with empty string resets project filter', async () => {
+    await store.filterClockItByProject('p-1');
+    await store.filterClockItByProject('');
+    expect(store.clockItProjectId()).toBe('');
+    expect(mockClockItSvc.load).toHaveBeenLastCalledWith({
+      projectId: '',
+      month: null,
+      year: null,
+    });
+  });
+
+  it('filterClockItByProject does not crash when clockItSvc throws', async () => {
+    mockClockItSvc.load.mockRejectedValue(new Error('GraphQL error'));
+    await expect(store.filterClockItByProject('p-1')).resolves.not.toThrow();
   });
 
   // ── filterClockItByPeriod ─────────────────────────────────────────────────────
@@ -275,11 +326,31 @@ describe('ResourcesStore', () => {
     });
   });
 
+  it('filterClockItByPeriod includes active projectId in the load call', async () => {
+    await store.filterClockItByProject('p-5');
+    await store.filterClockItByPeriod({ month: 1, year: 2025 });
+    expect(mockClockItSvc.load).toHaveBeenLastCalledWith({
+      projectId: 'p-5',
+      month: 1,
+      year: 2025,
+    });
+  });
+
+  it('filterClockItByPeriod does not crash when clockItSvc throws', async () => {
+    mockClockItSvc.load.mockRejectedValue(new Error('GraphQL error'));
+    await expect(store.filterClockItByPeriod({ month: 1, year: 2025 })).resolves.not.toThrow();
+  });
+
   // ── updateProjectBonusEligibility ─────────────────────────────────────────────
 
   it('updateProjectBonusEligibility delegates to projectsSvc', async () => {
     await store.updateProjectBonusEligibility('p-1', 'Internal Approved');
     expect(mockProjectsSvc.updateBonusEligibility).toHaveBeenCalledWith('p-1', 'Internal Approved');
+  });
+
+  it('updateProjectBonusEligibility does not crash when projectsSvc throws', async () => {
+    mockProjectsSvc.updateBonusEligibility.mockRejectedValue(new Error('GraphQL error'));
+    await expect(store.updateProjectBonusEligibility('p-1', 'Client')).resolves.not.toThrow();
   });
 
   // ── syncClockItData ────────────────────────────────────────────────────────────
@@ -294,6 +365,17 @@ describe('ResourcesStore', () => {
     expect(mockAuditLogSvc.loadSyncDates).toHaveBeenCalled();
   });
 
+  it('syncClockItData does not crash when syncClockEntries throws', async () => {
+    mockClockItSvc.syncClockEntries.mockRejectedValue(new Error('Sync error'));
+    await expect(store.syncClockItData()).resolves.not.toThrow();
+  });
+
+  it('syncClockItData does not call loadSyncDates when syncClockEntries throws', async () => {
+    mockClockItSvc.syncClockEntries.mockRejectedValue(new Error('Sync error'));
+    await store.syncClockItData();
+    expect(mockAuditLogSvc.loadSyncDates).not.toHaveBeenCalled();
+  });
+
   // ── syncResources ──────────────────────────────────────────────────────────────
 
   it('syncResources calls projectsSvc.syncResources', async () => {
@@ -304,5 +386,28 @@ describe('ResourcesStore', () => {
   it('syncResources calls auditLogSvc.loadSyncDates after sync', async () => {
     await store.syncResources();
     expect(mockAuditLogSvc.loadSyncDates).toHaveBeenCalled();
+  });
+
+  it('syncResources does not crash when syncResources throws', async () => {
+    mockProjectsSvc.syncResources.mockRejectedValue(new Error('Sync error'));
+    await expect(store.syncResources()).resolves.not.toThrow();
+  });
+
+  it('syncResources does not call loadSyncDates when syncResources throws', async () => {
+    mockProjectsSvc.syncResources.mockRejectedValue(new Error('Sync error'));
+    await store.syncResources();
+    expect(mockAuditLogSvc.loadSyncDates).not.toHaveBeenCalled();
+  });
+
+  // ── syncSonarProjects ──────────────────────────────────────────────────────────
+
+  it('syncSonarProjects calls sonarSvc.sync', async () => {
+    await store.syncSonarProjects();
+    expect(mockSonarSvc.sync).toHaveBeenCalledOnce();
+  });
+
+  it('syncSonarProjects does not crash when sonarSvc.sync throws', async () => {
+    mockSonarSvc.sync.mockRejectedValue(new Error('Sync error'));
+    await expect(store.syncSonarProjects()).resolves.not.toThrow();
   });
 });

@@ -17,13 +17,23 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
     />
     <input
       [id]="inputId()"
-      type="search"
+      type="text"
       [placeholder]="placeholder()"
       [value]="value()"
       (input)="searchChange.emit($any($event.target).value)"
       (keydown.enter)="searchSubmit.emit($any($event.target).value)"
       class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
     />
+    @if (value()) {
+      <button
+        type="button"
+        aria-label="Clear search"
+        (click)="searchChange.emit('')"
+        class="shrink-0 text-brandDarkBlue transition-opacity hover:opacity-70"
+      >
+        <auts-icon name="x" [size]="14" aria-hidden="true" />
+      </button>
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

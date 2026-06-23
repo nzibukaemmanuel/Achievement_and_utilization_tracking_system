@@ -24,7 +24,7 @@ export class UserRoleService {
     const { data } = await firstValueFrom(
       this.apollo.mutate<CreateUserResponse, CreateUserVars>({
         mutation: CREATE_USER,
-        variables: { email, role },
+        variables: { email: email.toLowerCase(), role },
       }),
     );
     if (!data?.createUser) throw new Error('Failed to create user.');

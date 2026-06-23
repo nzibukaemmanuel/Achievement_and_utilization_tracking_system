@@ -20,7 +20,9 @@ export type ButtonVariant =
   | 'icon-sm'
   | 'select-trigger'
   | 'text'
-  | 'text-danger';
+  | 'text-danger'
+  | 'toggle-active'
+  | 'toggle-inactive';
 
 export type ButtonIconPosition = 'left' | 'right';
 
@@ -79,6 +81,14 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   /** select-trigger: form-like dropdown trigger — border changes on hover/focus, not bg */
   'select-trigger':
     'flex h-11.25 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors hover:border-brandDarkBlue focus:border-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50',
+
+  // ── Segmented toggle ────────────────────────────────────────────────────
+  /** toggle-active: selected tab in a segmented toggle — dark fill, white text */
+  'toggle-active':
+    'flex items-center gap-2 bg-brandDarkBlue px-4 py-2.5 font-inter text-sm font-medium text-white',
+  /** toggle-inactive: unselected tab in a segmented toggle — light fill, dark text */
+  'toggle-inactive':
+    'flex items-center gap-2 bg-brandBase-50 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue',
 };
 
 @Component({

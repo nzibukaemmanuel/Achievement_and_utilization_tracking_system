@@ -40,6 +40,14 @@ describe('toInitials', () => {
   it('returns an empty string for a whitespace-only string', () => {
     expect(toInitials('   ')).toBe('');
   });
+
+  it('handles names with leading and trailing spaces', () => {
+    expect(toInitials('  Kofi Osei  ')).toBe('KO');
+  });
+
+  it('handles a two-character single word', () => {
+    expect(toInitials('Jo')).toBe('JO');
+  });
 });
 
 describe('toTitleCase', () => {
@@ -82,6 +90,18 @@ describe('toTitleCase', () => {
   it('returns the input unchanged when the string is empty', () => {
     expect(toTitleCase('')).toBe('');
   });
+
+  it('handles a single word', () => {
+    expect(toTitleCase('hello')).toBe('Hello');
+  });
+
+  it('handles multiple consecutive underscores', () => {
+    expect(toTitleCase('foo__bar')).toBe('Foo Bar');
+  });
+
+  it('handles multiple consecutive hyphens', () => {
+    expect(toTitleCase('foo--bar')).toBe('Foo Bar');
+  });
 });
 
 describe('camelToTitle', () => {
@@ -119,5 +139,23 @@ describe('camelToTitle', () => {
 
   it('handles a single word key', () => {
     expect(camelToTitle('name')).toBe('Name');
+  });
+
+  it('handles a key that is only an acronym', () => {
+    expect(camelToTitle('id')).toBe('ID');
+    expect(camelToTitle('url')).toBe('URL');
+    expect(camelToTitle('api')).toBe('API');
+  });
+
+  it('handles digit-to-letter transition', () => {
+    expect(camelToTitle('score2Metric')).toBe('Score 2 Metric');
+  });
+
+  it('capitalises a plain lowercase word', () => {
+    expect(camelToTitle('status')).toBe('Status');
+  });
+
+  it('handles a key starting with an acronym followed by more words', () => {
+    expect(camelToTitle('piObjectiveScore')).toBe('PI Objective Score');
   });
 });

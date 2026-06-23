@@ -6,7 +6,8 @@ export type TableColumn<T> =
   | TemplateColumn<T>
   | IconTextColumn<T>
   | BoxedColumn<T>
-  | ScoreColumn<T>;
+  | ScoreColumn<T>
+  | BadgeColumn<T>;
 
 export type TextColumn<T> = {
   readonly kind?: 'text';
@@ -58,6 +59,17 @@ export type IconTextColumn<T> = {
   readonly cell: (item: T) => string;
   readonly icon: IconName;
   readonly onIconClick?: (item: T, event: MouseEvent) => void;
+  readonly splitHeader?: boolean;
+  readonly colWidth?: string;
+  readonly cellClass?: (item: T) => string;
+  readonly headerClass?: string;
+};
+
+/** Renders the cell as a styled badge `<span>` with classes and label both returned by `cell`. */
+export type BadgeColumn<T> = {
+  readonly kind: 'badge';
+  readonly header: string;
+  readonly cell: (item: T) => { label: string; classes: string };
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;

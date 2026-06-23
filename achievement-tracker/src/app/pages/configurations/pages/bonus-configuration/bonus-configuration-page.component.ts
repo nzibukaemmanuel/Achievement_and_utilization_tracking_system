@@ -11,15 +11,19 @@ import {
   viewChild,
 } from '@angular/core';
 import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.component';
-import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
 import {
   BONUS_CONFIG_PAGE_SIZE,
+  buildCountryOptions,
+  countryTitle,
   createBonusConfigColumns,
+  getCurrencyCode,
+  groupEntriesByCountry,
 } from '@core/data/bonus-configuration.data';
 import { buildPageNumbers } from '@helpers/pagination.utils';
 import { AmountField } from '@core/enums/amount-field.enum';
@@ -35,10 +39,10 @@ import { SeniorityLevel } from '@core/types/seniority-level.types';
   selector: 'auts-bonus-configuration-page',
   imports: [
     TableComponent,
-    PaginationComponent,
     SpinnerComponent,
     EmptyStateComponent,
     IconComponent,
+    DropdownFilterComponent,
   ],
   providers: [BonusConfigurationStore],
   templateUrl: './bonus-configuration-page.component.html',
@@ -61,6 +65,14 @@ export class BonusConfigurationPageComponent implements OnInit {
   protected readonly currentPage = signal(1);
   protected readonly formValues = signal<Record<string, FormRow>>({});
   protected readonly formErrors = signal<Record<string, FieldErrors>>({});
+
+  protected readonly selectedCountry = signal('');
+
+  protected readonly countryOptions = computed(() => buildCountryOptions(this.store.entries()));
+
+  protected readonly entriesByCountry = computed(() =>
+    groupEntriesByCountry(this.store.entries(), this.selectedCountry()),
+  );
 
   protected readonly tableColumns = computed((): TableColumn<BonusConfigEntry>[] =>
     createBonusConfigColumns(
@@ -251,6 +263,9 @@ export class BonusConfigurationPageComponent implements OnInit {
   protected getFieldError(id: string, field: AmountField): string | null {
     return this.formErrors()[id]?.[field] ?? null;
   }
+
+  protected readonly getCurrencyCode = getCurrencyCode;
+  protected readonly countryTitle = countryTitle;
 
   protected onPrevPage(): void {
     if (this.currentPage() > 1) this.currentPage.update((p) => p - 1);

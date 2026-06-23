@@ -142,6 +142,7 @@ export class ProjectsService {
         this._projects.update((projects) =>
           projects.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
         );
+        this.toast.success(`Bonus eligibility updated successfully to ${eligibility}.`);
       }
     } catch {
       // Apollo errorLink handles the toast
@@ -208,7 +209,7 @@ export class ProjectsService {
       name: p.name,
       clientName: p.clientName ?? undefined,
       type: mappedType,
-      bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
+      bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? '-',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
   }

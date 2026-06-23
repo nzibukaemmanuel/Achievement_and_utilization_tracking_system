@@ -1,0 +1,8 @@
+{
+  "/graphql": {
+    "target": "https://auts-backend.amalitech-dev.net",
+    "secure": true,
+    "changeOrigin": true,
+    "logLevel": "debug"
+  }
+}

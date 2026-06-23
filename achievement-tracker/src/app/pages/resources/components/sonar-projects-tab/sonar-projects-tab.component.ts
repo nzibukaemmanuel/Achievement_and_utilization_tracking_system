@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { SONAR_LINKED_FILTER_OPTIONS, SONAR_PROJECT_COLUMNS } from '@core/data/resource.data';
 import type { SonarProject } from '@core/types/sonar-project.types';
@@ -8,6 +8,8 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { LinkProjectComponent } from './link-project/link-project.component';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 
 @Component({
   selector: 'auts-sonar-projects-tab',
@@ -23,27 +25,31 @@ import { LinkProjectComponent } from './link-project/link-project.component';
 })
 export class SonarProjectsTabComponent {
   protected readonly svc = inject(SonarProjectsService);
+  private readonly userSvc = inject(UserService);
   protected readonly linkedFilterOptions = SONAR_LINKED_FILTER_OPTIONS;
   protected readonly columns = SONAR_PROJECT_COLUMNS;
   protected readonly openMenuId = signal<string | null>(null);
 
-  protected readonly rowActions: readonly TableRowAction<SonarProject>[] = [
-    {
-      label: 'Link project',
-      handler: (sp) => this.svc.startLinking(sp),
-      show: (sp) => !sp.linkedProjectId,
-    },
-    {
-      label: 'Unlink project',
-      handler: (sp) => void this.svc.unlinkProject(sp.id),
-      show: (sp) => !!sp.linkedProjectId,
-    },
-    {
-      label: 'View metrics',
-      handler: (sp) => window.open(sp.sonarUrl!, '_blank'),
-      show: (sp) => !!sp.sonarUrl && !!sp.linkedProjectId,
-    },
-  ];
+  protected readonly rowActions = computed((): readonly TableRowAction<SonarProject>[] => {
+    if (!hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH)) return [];
+    return [
+      {
+        label: 'Link project',
+        handler: (sp) => this.svc.startLinking(sp),
+        show: (sp) => !sp.linkedProjectId,
+      },
+      {
+        label: 'Unlink project',
+        handler: (sp) => void this.svc.unlinkProject(sp.id),
+        show: (sp) => !!sp.linkedProjectId,
+      },
+      {
+        label: 'View metrics',
+        handler: (sp) => window.open(sp.sonarUrl!, '_blank'),
+        show: (sp) => !!sp.sonarUrl && !!sp.linkedProjectId,
+      },
+    ];
+  });
 
   protected onMenuToggle(id: string): void {
     this.openMenuId.set(this.openMenuId() === id ? null : id);

@@ -100,6 +100,8 @@ export class AddModalComponent {
     if (!email) return 'Email is required.';
     if (!AddModalComponent.COMPANY_EMAIL_REGEX.test(email))
       return "This email isn't on the company domain";
+    const validate = this.validator();
+    if (validate) return validate(email);
     return null;
   });
 

@@ -75,7 +75,10 @@
       <tbody>
         @if (groups(); as groupList) {
           @for (group of groupList; track group.groupId) {
-            <tr class="border-t border-brandDarkBlue-50" [class.h-20]="!compact()">
+            <tr
+              [class]="getGroupRowClasses(group)"
+              (click)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
+            >
               @for (col of columns(); track col.header; let i = $index) {
                 <td [class]="getCellClass(group.primary, col)">
                   @if (i === groupBadgeColumnIndex()) {
@@ -174,6 +177,10 @@
                       [value]="getCell(col, item)"
                       class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
                     />
+                  } @else if (col.kind === 'badge') {
+                    @if (getBadge(col, item); as badge) {
+                      <span [class]="badge.classes">{{ badge.label }}</span>
+                    }
                   } @else if (col.kind === 'icon-text') {
                     <div class="flex items-center justify-between gap-1 min-w-0">
                       <span class="truncate" [title]="getCell(col, item)">{{
@@ -342,6 +349,10 @@
       [value]="getCell($any(col), $any(item))"
       class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
     />
+  } @else if ($any(col).kind === 'badge') {
+    @if ($any(col).cell($any(item)); as badge) {
+      <span [class]="badge.classes">{{ badge.label }}</span>
+    }
   } @else if ($any(col).kind === 'icon-text') {
     <div class="flex items-center justify-between gap-1 min-w-0">
       <span class="truncate" [title]="getCell($any(col), $any(item))">{{

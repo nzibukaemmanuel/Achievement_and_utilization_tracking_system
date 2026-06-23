@@ -190,6 +190,16 @@
   color: var(--color-brandSuccess-50);
 }
 
+.dark .bg-brandOrange-50 {
+  background-color: var(--color-brandOrange-800);
+}
+.dark .border-brandOrange-100 {
+  border-color: var(--color-brandOrange);
+}
+.dark .text-brandOrange-800 {
+  color: var(--color-brandOrange-50);
+}
+
 /* ── Smooth theme transition ─────────────────────────────────
    Only animate during an explicit user toggle (ThemeService
    adds .theme-transitioning for 300 ms). Respects
@@ -330,6 +340,15 @@
   }
   .text-brandGray-800 {
     color: var(--color-brandGray-800);
+  }
+  .bg-brandOrange-50 {
+    background-color: var(--color-brandOrange-50);
+  }
+  .border-brandOrange-100 {
+    border-color: var(--color-brandOrange-100);
+  }
+  .text-brandOrange-800 {
+    color: var(--color-brandOrange-800);
   }
   .bg-green-50 {
     background-color: var(--color-green-50);

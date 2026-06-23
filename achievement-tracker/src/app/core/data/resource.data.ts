@@ -5,6 +5,7 @@ import type { TableColumn } from '@core/types/table.types';
 import type { SonarProject } from '@core/types/sonar-project.types';
 import { toTitleCase } from '@helpers/string.utils';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
+import { Country } from '@core/types/employee.types';
 
 export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
@@ -19,11 +20,18 @@ export const PROJECT_TYPE_FILTER_OPTIONS: FilterOption[] = [
   { value: 'Internal', label: 'Internal' },
 ];
 
-export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = [
-  'Client',
-  'Internal Approved',
-  'Client Non-Billable',
+export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Client', 'Client Non-Billable'];
+
+export const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All countries' },
+  { value: 'GHANA', label: 'Ghana' },
+  { value: 'RWANDA', label: 'Rwanda' },
 ];
+
+export const COUNTRY_FROM_BACKEND: Record<string, Country> = {
+  GHANA: 'Ghana',
+  RWANDA: 'Rwanda',
+};
 
 export const INTERNAL_BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Internal Approved'];
 
