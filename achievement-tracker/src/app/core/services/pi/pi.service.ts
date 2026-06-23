@@ -175,7 +175,7 @@ export class PiService {
   }
 
   public async activate(id: string): Promise<void> {
-    await this.setStatus(id, 'ACTIVE');
+    await this.setStatus(id, 'ONGOING');
   }
 
   public async deactivate(id: string): Promise<void> {

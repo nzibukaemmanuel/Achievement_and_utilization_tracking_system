@@ -209,7 +209,10 @@ describe('PiPageComponent', () => {
   });
 
   it('filters PIs by status', async () => {
-    const allPis = [makePi({ id: '1', status: 'ONGOING' }), makePi({ id: '2', status: 'UPCOMING' })];
+    const allPis = [
+      makePi({ id: '1', status: 'ONGOING' }),
+      makePi({ id: '2', status: 'UPCOMING' }),
+    ];
     mockPiService.piPeriods.set(allPis);
     mockPiService.load.mockImplementation((params?: { status?: string }) => {
       const status = params?.status;
@@ -227,7 +230,10 @@ describe('PiPageComponent', () => {
   });
 
   it('shows all PIs when status filter is cleared', async () => {
-    const allPis = [makePi({ id: '1', status: 'ONGOING' }), makePi({ id: '2', status: 'UPCOMING' })];
+    const allPis = [
+      makePi({ id: '1', status: 'ONGOING' }),
+      makePi({ id: '2', status: 'UPCOMING' }),
+    ];
     mockPiService.piPeriods.set(allPis);
     mockPiService.load.mockImplementation((params?: { status?: string }) => {
       const status = params?.status;
