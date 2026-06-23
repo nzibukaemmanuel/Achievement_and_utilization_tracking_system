@@ -22,13 +22,16 @@ describe('PiListComponent', () => {
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    justEndedPi: ReturnType<typeof signal<Pi | null>>;
     meta: ReturnType<
       typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
     >;
     load: ReturnType<typeof vi.fn>;
+    loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
+    finalize: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
   let mockFrameworksService: {
@@ -57,11 +60,14 @@ describe('PiListComponent', () => {
     mockPiService = {
       piPeriods: signal<Pi[]>([]),
       loading: signal(false),
+      justEndedPi: signal<Pi | null>(null),
       meta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
       load: vi.fn().mockResolvedValue(undefined),
+      loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
+      finalize: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     };
 

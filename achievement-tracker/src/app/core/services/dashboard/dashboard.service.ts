@@ -27,7 +27,7 @@ export class DashboardService {
   private readonly apollo = inject(Apollo);
 
   public readonly loading = signal(false);
-  public readonly activePiCode = signal<string | null>(null);
+  public readonly justEndedPiCode = signal<string | null>(null);
   public readonly totalProjects = signal(0);
   public readonly totalInactivePis = signal(0);
   public readonly totalConfigurations = signal(0);
@@ -45,10 +45,10 @@ export class DashboardService {
         this.fetchTopProjects(),
       ]);
 
-      this.activePiCode.set(summary.activePiCode);
+      this.justEndedPiCode.set(summary.justEndedPiCode);
       this.totalProjects.set(summary.totalProjects);
       this.totalConfigurations.set(summary.totalScoringFrameworks);
-      this.totalInactivePis.set(summary.totalPis - (summary.activePiCode ? 1 : 0));
+      this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
       this.recentPis.set(recentPis);
       this.projectTypeSlices.set(typeSlices);
       this.topProjects.set(topProjects);
@@ -58,7 +58,7 @@ export class DashboardService {
   }
 
   private async fetchDashboardSummary(): Promise<{
-    activePiCode: string | null;
+    justEndedPiCode: string | null;
     totalProjects: number;
     totalScoringFrameworks: number;
     totalPis: number;
@@ -71,7 +71,7 @@ export class DashboardService {
     );
     const s = data?.dashboardSummary;
     return {
-      activePiCode: s?.activePiCode ?? null,
+      justEndedPiCode: s?.activePiCode ?? null,
       totalProjects: s?.totalProjects ?? 0,
       totalScoringFrameworks: s?.totalScoringFrameworks ?? 0,
       totalPis: s?.totalPis ?? 0,

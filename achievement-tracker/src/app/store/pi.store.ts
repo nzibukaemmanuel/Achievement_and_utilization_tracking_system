@@ -43,6 +43,7 @@ export const PiStore = signalStore(
     return {
       piPeriods: computed(() => piService.piPeriods()),
       loading: computed(() => piService.loading()),
+      justEndedPi: computed(() => piService.justEndedPi()),
       frameworkOptions: computed(() =>
         frameworksService.frameworks().map((f) => ({ value: f.id, label: f.name })),
       ),
@@ -155,6 +156,7 @@ export const PiStore = signalStore(
     onInit() {
       const piService = inject(PiService);
       void piService.load();
+      void piService.loadJustEndedPi();
     },
   }),
 );

@@ -21,7 +21,7 @@ export const DashboardStore = signalStore(
       loading: computed(() => service.loading()),
 
       statCards: computed(() => [
-        { label: 'ACTIVE PI', value: service.activePiCode() ?? '—' },
+        { label: 'JUST ENDED PI', value: service.justEndedPiCode() ?? '—' },
         { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
         { label: 'TOTAL CONFIGURATIONS', value: String(service.totalConfigurations()) },
         { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },

@@ -27,6 +27,7 @@ import type {
   PiLoadParams,
   GetPiPeriodResponse,
   GetPiPeriodVars,
+  GetJustEndedPiResponse,
   GetProjectScoresWithTargetAchievementResponse,
   GetProjectScoresWithTargetAchievementVars,
   ProjectPiObjective,
@@ -54,6 +55,7 @@ import type {
 import {
   LIST_PI_PERIODS,
   GET_PI_PERIOD,
+  GET_JUST_ENDED_PI,
   GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
   GET_PROJECT_PI_OBJECTIVES,
   GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
@@ -79,16 +81,37 @@ export class PiService {
   public readonly piPeriods: Signal<Pi[]>;
   public readonly loading: Signal<boolean>;
   public readonly meta: Signal<PageMeta>;
+  public readonly justEndedPi: Signal<Pi | null>;
 
   private readonly _piPeriods = signal<Pi[]>([]);
   private readonly _loading = signal(false);
   private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  private readonly _justEndedPi = signal<Pi | null>(null);
   private readonly apollo = inject(Apollo);
 
   constructor() {
     this.piPeriods = this._piPeriods.asReadonly();
     this.loading = this._loading.asReadonly();
     this.meta = this._meta.asReadonly();
+    this.justEndedPi = this._justEndedPi.asReadonly();
+  }
+
+  public async loadJustEndedPi(): Promise<Pi | null> {
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<GetJustEndedPiResponse, Record<string, never>>({
+          query: GET_JUST_ENDED_PI,
+          variables: {},
+          fetchPolicy: 'network-only',
+        }),
+      );
+      const pi = data?.justEndedPi ?? null;
+      this._justEndedPi.set(pi);
+      return pi;
+    } catch {
+      this._justEndedPi.set(null);
+      return null;
+    }
   }
 
   public async load(params: PiLoadParams = {}): Promise<void> {
@@ -175,7 +198,7 @@ export class PiService {
   }
 
   public async activate(id: string): Promise<void> {
-    await this.setStatus(id, 'ACTIVE');
+    await this.setStatus(id, 'ONGOING');
   }
 
   public async deactivate(id: string): Promise<void> {
