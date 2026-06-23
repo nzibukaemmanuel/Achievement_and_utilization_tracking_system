@@ -19,10 +19,10 @@ filtering, rate limits, or per-path rules later.
 For each environment (`develop`, `staging`, `main`), the Jenkins pipeline
 reads two new parameters in addition to the existing ones:
 
-| Parameter | Example value | Notes |
-| --- | --- | --- |
-| `/<project>/<env>/frontend_server_name` | `auts-frontend.amalitech-dev.net` | Public hostname; used as `server_name` in host nginx and as the cert subject. |
-| `/<project>/<env>/frontend_certbot_email` | `devops@amalitech.org` | Account email registered with Let's Encrypt; receives expiry warnings. |
+| Parameter                                 | Example value                     | Notes                                                                         |
+| ----------------------------------------- | --------------------------------- | ----------------------------------------------------------------------------- |
+| `/<project>/<env>/frontend_server_name`   | `auts-frontend.amalitech-dev.net` | Public hostname; used as `server_name` in host nginx and as the cert subject. |
+| `/<project>/<env>/frontend_certbot_email` | `devops@amalitech.org`            | Account email registered with Let's Encrypt; receives expiry warnings.        |
 
 Create them with:
 
@@ -39,7 +39,7 @@ aws ssm put-parameter --name /<project>/<env>/frontend_certbot_email \
 - DNS `A` record for `frontend_server_name` resolves to the host's public IP.
 - Security group allows inbound `80/tcp` and `443/tcp` from `0.0.0.0/0`
   (port 80 is required for the ACME HTTP-01 challenge — even if the app
-   only serves traffic on 443).
+  only serves traffic on 443).
 - The host has internet egress to `acme-v02.api.letsencrypt.org`.
 
 If the site is fronted by an ALB or CloudFront that terminates TLS, this setup

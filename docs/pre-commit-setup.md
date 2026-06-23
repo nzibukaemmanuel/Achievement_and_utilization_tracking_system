@@ -30,10 +30,10 @@ Pre-commit hooks are automated quality gates that run **before a commit is recor
 
 This project uses **two complementary hook layers**:
 
-| Layer | Tool | Trigger | Scope |
-|-------|------|---------|-------|
-| Local | Husky (shell script) | `git commit` | Staged achievement-tracker files |
-| CI | Python `pre-commit` | Jenkins build (Stage 4) | All files in repo |
+| Layer | Tool                 | Trigger                 | Scope                            |
+| ----- | -------------------- | ----------------------- | -------------------------------- |
+| Local | Husky (shell script) | `git commit`            | Staged achievement-tracker files |
+| CI    | Python `pre-commit`  | Jenkins build (Stage 4) | All files in repo                |
 
 Both layers run the same core checks — Prettier, ESLint, TypeScript. Running them locally means you see failures on your machine before they surface in CI, where fixing them costs a full pipeline run.
 
@@ -89,11 +89,11 @@ achievement-utilization-tracking-frontend/      ← git root
 
 Prettier enforces a single, consistent code style across all contributors. It is opinionated by design — there is no per-author variation. The key rules in this project:
 
-| Rule | Value | Effect |
-|------|-------|--------|
-| `printWidth` | 100 | Lines wrap at 100 characters |
-| `singleQuote` | true | TypeScript files use `'` not `"` |
-| HTML parser | `angular` | Angular template syntax is understood |
+| Rule          | Value     | Effect                                |
+| ------------- | --------- | ------------------------------------- |
+| `printWidth`  | 100       | Lines wrap at 100 characters          |
+| `singleQuote` | true      | TypeScript files use `'` not `"`      |
+| HTML parser   | `angular` | Angular template syntax is understood |
 
 The hook runs `--check` (read-only). It reports which files need formatting but **does not auto-fix**. Fix formatting manually and re-stage:
 
@@ -150,14 +150,14 @@ Runs the TypeScript compiler without emitting any output — pure type checking.
 
 The `tsconfig.json` enforces strict mode. Key options:
 
-| Option | Effect |
-|--------|--------|
-| `strict: true` | Enables `strictNullChecks`, `noImplicitAny`, `strictFunctionTypes`, etc. |
-| `noImplicitOverride` | Class overrides must use the `override` keyword |
-| `noImplicitReturns` | Every code path in a function must return a value |
-| `noFallthroughCasesInSwitch` | Switch cases must have `break` or `return` |
-| `strictTemplates` | Angular templates are type-checked against component inputs/outputs |
-| `strictInjectionParameters` | Injectable constructor parameters must have type annotations |
+| Option                       | Effect                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| `strict: true`               | Enables `strictNullChecks`, `noImplicitAny`, `strictFunctionTypes`, etc. |
+| `noImplicitOverride`         | Class overrides must use the `override` keyword                          |
+| `noImplicitReturns`          | Every code path in a function must return a value                        |
+| `noFallthroughCasesInSwitch` | Switch cases must have `break` or `return`                               |
+| `strictTemplates`            | Angular templates are type-checked against component inputs/outputs      |
+| `strictInjectionParameters`  | Injectable constructor parameters must have type annotations             |
 
 TypeScript errors are never auto-fixable — you must fix them manually. The error output always includes file and line number:
 
@@ -171,19 +171,19 @@ achievement-tracker/src/app/app.ts:12:5 - error TS2322: Type 'string' is not ass
 
 Validated by Jenkins Stage 4 when any branch is built. Valid branch name patterns:
 
-| Pattern | Use case | Example |
-|---------|----------|---------|
-| `feat/description` | New feature | `feat/user-dashboard` |
-| `fix/description` | Bug fix | `fix/login-redirect` |
-| `chore/description` | Maintenance | `chore/upgrade-dependencies` |
-| `docs/description` | Documentation | `docs/update-readme` |
-| `refactor/description` | Refactoring | `refactor/auth-service` |
-| `test/description` | Tests only | `test/coverage-improvements` |
-| `hotfix/description` | Critical production fix | `hotfix/session-expiry` |
-| `release/description` | Release preparation | `release/v2.1.0` |
-| `build/description` | Build system | `build/webpack-config` |
-| `ci/description` | CI/CD pipeline | `ci/add-coverage-gate` |
-| `main`, `develop`, `staging` | Protected long-lived branches | — |
+| Pattern                      | Use case                      | Example                      |
+| ---------------------------- | ----------------------------- | ---------------------------- |
+| `feat/description`           | New feature                   | `feat/user-dashboard`        |
+| `fix/description`            | Bug fix                       | `fix/login-redirect`         |
+| `chore/description`          | Maintenance                   | `chore/upgrade-dependencies` |
+| `docs/description`           | Documentation                 | `docs/update-readme`         |
+| `refactor/description`       | Refactoring                   | `refactor/auth-service`      |
+| `test/description`           | Tests only                    | `test/coverage-improvements` |
+| `hotfix/description`         | Critical production fix       | `hotfix/session-expiry`      |
+| `release/description`        | Release preparation           | `release/v2.1.0`             |
+| `build/description`          | Build system                  | `build/webpack-config`       |
+| `ci/description`             | CI/CD pipeline                | `ci/add-coverage-gate`       |
+| `main`, `develop`, `staging` | Protected long-lived branches | —                            |
 
 Branches that do not match any pattern fail the pipeline with a hard error. Rename your branch before pushing:
 
@@ -207,6 +207,7 @@ type(scope): description
 - **description** — 1–150 characters after the colon or slash
 
 Valid examples:
+
 ```
 feat: add user achievement dashboard
 fix(auth): handle expired session tokens
@@ -216,6 +217,7 @@ refactor(services): extract HTTP client to shared module
 ```
 
 Invalid examples (will fail CI):
+
 ```
 WIP                        ← no type
 Update login page           ← no type
@@ -232,15 +234,15 @@ These commit messages are permanent — write them to explain **why** the change
 
 These run in Jenkins Stage 4 via `.pre-commit-config.yaml`. They are fast, language-agnostic checks:
 
-| Hook | What it checks |
-|------|----------------|
-| `trailing-whitespace` | No trailing spaces on any line |
-| `end-of-file-fixer` | Every file ends with exactly one newline |
-| `check-yaml` | All `.yaml`/`.yml` files are valid YAML |
-| `check-json` | All `.json` files are valid JSON |
-| `check-merge-conflict` | No unresolved `<<<<<<< HEAD` markers in any file |
-| `detect-private-key` | No private keys accidentally committed |
-| `no-commit-to-branch` | Direct commits to `main`, `master`, `staging` are blocked |
+| Hook                   | What it checks                                            |
+| ---------------------- | --------------------------------------------------------- |
+| `trailing-whitespace`  | No trailing spaces on any line                            |
+| `end-of-file-fixer`    | Every file ends with exactly one newline                  |
+| `check-yaml`           | All `.yaml`/`.yml` files are valid YAML                   |
+| `check-json`           | All `.json` files are valid JSON                          |
+| `check-merge-conflict` | No unresolved `<<<<<<< HEAD` markers in any file          |
+| `detect-private-key`   | No private keys accidentally committed                    |
+| `no-commit-to-branch`  | Direct commits to `main`, `master`, `staging` are blocked |
 
 These hooks auto-fix the files they check (trailing whitespace, end-of-file newlines). Jenkins then runs `git diff` to show what was auto-fixed and `git checkout -- .` to discard the changes — they are treated as a warning, not a hard failure.
 

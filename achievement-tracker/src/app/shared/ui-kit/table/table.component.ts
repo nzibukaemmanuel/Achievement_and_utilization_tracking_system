@@ -14,13 +14,14 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 import {
+  GroupedDynamicDetail,
   TableColumn,
   TableGroup,
   TableRowAction,
   TableStatusConfig,
 } from '@core/types/table.types';
 
-export type { TableColumn, TableGroup, TableRowAction, TableStatusConfig };
+export type { GroupedDynamicDetail, TableColumn, TableGroup, TableRowAction, TableStatusConfig };
 
 @Component({
   selector: 'auts-table',
@@ -34,7 +35,11 @@ export class TableComponent<T extends { id: string }> {
   public readonly groups = input<readonly TableGroup<T>[] | null>(null);
   /** Zero-based column index where the expand/collapse badge appears in grouped mode. Defaults to 0. */
   public readonly groupBadgeColumnIndex = input<number>(0);
-  public readonly columns = input.required<readonly TableColumn<T>[]>();
+  public readonly columns = input<readonly TableColumn<T>[]>([]);
+  /** When provided, renders the grouped-dynamic variant (dynamic columns, group headers, subtotals, grand total). */
+  public readonly groupedDetail = input<GroupedDynamicDetail | null>(null);
+  /** Formats numeric cell values in the grouped-dynamic variant. */
+  public readonly groupedFormatValue = input<(v: number) => string>((v) => String(Math.round(v)));
   public readonly rowActions = input<readonly TableRowAction<T>[]>([]);
   public readonly statusConfig = input<TableStatusConfig<T> | null>(null);
   public readonly openMenuId = input<string | null>(null);
@@ -52,6 +57,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly emptyMessage = input<string>('');
   /** When provided, renders an extra footer row. Each string maps to a column cell; empty string = blank cell. */
   public readonly footerCells = input<readonly string[] | null>(null);
+  /** When true, footer row cells are rendered in bold. */
+  public readonly footerBold = input<boolean>(false);
   /** When true, wraps the table in overflow-x-auto and sizes columns from their colWidth instead of filling the container. */
   public readonly scrollable = input<boolean>(false);
   /** When provided, renders a full-width expansion row below the matching item. */
@@ -74,10 +81,13 @@ export class TableComponent<T extends { id: string }> {
   public readonly cellEditCommit = output<void>();
   public readonly rowClick = output<T>();
 
-  protected readonly totalColumnCount = computed(
-    () =>
-      this.columns().length + (this.statusConfig() ? 1 : 0) + (this.rowActions().length ? 1 : 0),
-  );
+  protected readonly totalColumnCount = computed(() => {
+    const gd = this.groupedDetail();
+    if (gd) return gd.monthHeaders.length + 2;
+    return (
+      this.columns().length + (this.statusConfig() ? 1 : 0) + (this.rowActions().length ? 1 : 0)
+    );
+  });
 
   protected readonly expandedGroupId = signal<string | null>(null);
 

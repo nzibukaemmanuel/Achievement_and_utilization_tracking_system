@@ -1,7 +1,13 @@
 import { TemplateRef } from '@angular/core';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
-import { BONUS_CONFIG_PAGE_SIZE, createBonusConfigColumns } from './bonus-configuration.data';
+import {
+  BONUS_CONFIG_PAGE_SIZE,
+  createBonusConfigColumns,
+  getCurrencyCode,
+  buildCountryOptions,
+  countryTitle,
+} from './bonus-configuration.data';
 
 const noTpl = null as unknown as TemplateRef<{ $implicit: BonusConfigEntry }>;
 
@@ -41,6 +47,75 @@ describe('bonus-configuration.data', () => {
       for (const name of Object.values(SENIORITY_CODE_TO_LEVEL)) {
         expect(name.length).toBeGreaterThan(0);
       }
+    });
+  });
+
+  describe('getCurrencyCode', () => {
+    it('returns empty string for null', () => {
+      expect(getCurrencyCode(null)).toBe('');
+    });
+
+    it('returns GHS for GHANA', () => {
+      expect(getCurrencyCode('GHANA')).toBe('GHS');
+    });
+
+    it('is case-insensitive', () => {
+      expect(getCurrencyCode('ghana')).toBe('GHS');
+    });
+
+    it('returns empty string for an unknown country', () => {
+      expect(getCurrencyCode('MARS')).toBe('');
+    });
+  });
+
+  describe('countryTitle', () => {
+    it('includes currency code when known', () => {
+      expect(countryTitle('GHANA')).toBe('GHANA- GHS');
+    });
+
+    it('returns just the uppercased name when no currency is mapped', () => {
+      expect(countryTitle('MARS')).toBe('MARS');
+    });
+  });
+
+  describe('buildCountryOptions', () => {
+    const makeEntry = (country: string | null): BonusConfigEntry => ({
+      id: '1',
+      name: 'Expert',
+      country,
+      clientBillableAmt: null,
+      clientNonBillableAmt: null,
+      internalApprovedAmt: null,
+    });
+
+    it('always starts with the All Countries option', () => {
+      const options = buildCountryOptions([]);
+      expect(options[0]).toEqual({ value: '', label: 'All Countries' });
+    });
+
+    it('adds one option per unique country', () => {
+      const options = buildCountryOptions([makeEntry('GHANA'), makeEntry('RWANDA')]);
+      expect(options).toHaveLength(3);
+    });
+
+    it('uses display name when available', () => {
+      const options = buildCountryOptions([makeEntry('GHANA')]);
+      expect(options[1]).toEqual({ value: 'GHANA', label: 'Ghana' });
+    });
+
+    it('falls back to the raw key when display name is missing', () => {
+      const options = buildCountryOptions([makeEntry('MARS')]);
+      expect(options[1]).toEqual({ value: 'MARS', label: 'MARS' });
+    });
+
+    it('deduplicates entries with the same country', () => {
+      const options = buildCountryOptions([makeEntry('GHANA'), makeEntry('ghana')]);
+      expect(options).toHaveLength(2);
+    });
+
+    it('filters out null country entries', () => {
+      const options = buildCountryOptions([makeEntry(null)]);
+      expect(options).toHaveLength(1);
     });
   });
 
