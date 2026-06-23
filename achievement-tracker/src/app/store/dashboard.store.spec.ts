@@ -22,7 +22,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
 describe('DashboardStore', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
+    justEndedPiCode: ReturnType<typeof signal<string | null>>;
     totalProjects: ReturnType<typeof signal<number>>;
     totalInactivePis: ReturnType<typeof signal<number>>;
     totalConfigurations: ReturnType<typeof signal<number>>;
@@ -46,7 +46,7 @@ describe('DashboardStore', () => {
   beforeEach(() => {
     mockService = {
       loading: signal(false),
-      activePiCode: signal<string | null>('PI-25.1'),
+      justEndedPiCode: signal<string | null>('PI-25.1'),
       totalProjects: signal(10),
       totalInactivePis: signal(3),
       totalConfigurations: signal(5),
@@ -81,7 +81,7 @@ describe('DashboardStore', () => {
     it('builds the four stat cards, formatting numbers as strings', () => {
       const store = create();
       expect(store.statCards()).toEqual([
-        { label: 'ACTIVE PI', value: 'PI-25.1' },
+        { label: 'JUST ENDED PI', value: 'PI-25.1' },
         { label: 'TOTAL PROJECTS', value: '10' },
         { label: 'TOTAL CONFIGURATIONS', value: '5' },
         { label: 'TOTAL INACTIVE PIs', value: '3' },
@@ -89,16 +89,16 @@ describe('DashboardStore', () => {
     });
 
     it('falls back to a dash when there is no active PI', () => {
-      mockService.activePiCode.set(null);
+      mockService.justEndedPiCode.set(null);
       const store = create();
       expect(store.statCards()[0].value).toBe('—');
     });
 
-    it('re-exposes activePiCode and allPiPeriods', () => {
+    it('re-exposes justEndedPiCode and allPiPeriods', () => {
       const periods = [{ id: 'p1' } as DashboardPiItem];
       mockService.allPiPeriods.set(periods);
       const store = create();
-      expect(store.activePiCode()).toBe('PI-25.1');
+      expect(store.justEndedPiCode()).toBe('PI-25.1');
       expect(store.allPiPeriods()).toBe(periods);
     });
   });
