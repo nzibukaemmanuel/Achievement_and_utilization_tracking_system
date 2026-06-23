@@ -9,6 +9,8 @@ import type {
   GetTopPerformingProjectsVars,
   GetWorkforceTrendResponse,
   GetWorkforceTrendVars,
+  GetBonusExpenditureReportResponse,
+  GetBonusExpenditureReportVars,
 } from '@core/types/dashboard.types';
 
 export const GET_DASHBOARD_SUMMARY = gql<GetDashboardSummaryResponse, Record<string, never>>`
@@ -89,6 +91,27 @@ export const GET_WORKFORCE_TREND = gql<GetWorkforceTrendResponse, GetWorkforceTr
         headcount
         totalCapacity
       }
+    }
+  }
+`;
+
+export const GET_BONUS_EXPENDITURE_REPORT = gql<
+  GetBonusExpenditureReportResponse,
+  GetBonusExpenditureReportVars
+>`
+  query GetBonusExpenditureReport($filter: BonusExpenditureFilterInput!) {
+    bonusExpenditureReport(filter: $filter) {
+      piPeriodId
+      country
+      rows {
+        periodMonth
+        periodYear
+        projectCategory
+        seniorityLevel
+        maxAmount
+      }
+      grandTotal
+      bonusFteTotal
     }
   }
 `;

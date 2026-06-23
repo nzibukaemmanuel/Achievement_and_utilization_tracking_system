@@ -1,12 +1,19 @@
 import type { Chart, ChartOptions, TooltipModel } from 'chart.js';
 import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
-import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
+import type {
+  AllocationDetail,
+  BarTooltipState,
+  BonusExpenditureDetail,
+  DashboardPiRow,
+} from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
+
+export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
 export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
   visible: false,
@@ -35,6 +42,18 @@ export function getPieColors(): readonly string[] {
   ];
 }
 
+function formatChartLabel(value: unknown): string {
+  if (typeof value === 'string' || typeof value === 'number') {
+    return String(value);
+  }
+
+  if (Array.isArray(value)) {
+    return value.join(' ');
+  }
+
+  return '';
+}
+
 export const BONUS_ELIGIBILITY_LABELS: Record<string, string> = {
   CLIENT: 'Client Billable',
   CLIENT_NON_BILLABLE: 'Client Non-Billable',
@@ -59,7 +78,7 @@ export const PIE_OPTIONS: ChartOptions<'pie'> = {
       },
     },
     datalabels: {
-      color: '#ffffff',
+      color: () => cssVar('--color-brandDarkBlue'),
       anchor: 'center',
       align: 'center',
       font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
@@ -77,6 +96,39 @@ export const PIE_OPTIONS: ChartOptions<'pie'> = {
   },
 };
 
+export function getPieOptions(
+  onTooltip: (chart: Chart, tooltip: TooltipModel<'pie'>) => void,
+): ChartOptions<'pie'> {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        enabled: false,
+        external: ({ chart, tooltip }: { chart: Chart; tooltip: TooltipModel<'pie'> }) =>
+          onTooltip(chart, tooltip),
+      },
+      datalabels: {
+        color: () => cssVar('--color-brandBase-50'),
+        anchor: 'center',
+        align: 'center',
+        font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
+        formatter: (value: number, ctx: DataLabelsContext) => {
+          const label = formatChartLabel(ctx.chart.data.labels?.[ctx.dataIndex]);
+          return [...label.split(' '), `${value}%`];
+        },
+        display: (ctx: DataLabelsContext): boolean => {
+          const vals = ctx.dataset.data as number[];
+          const total = vals.reduce((a, b) => a + b, 0);
+          return total > 0 && (vals[ctx.dataIndex] / total) * 360 >= 15;
+        },
+      },
+    },
+  };
+}
+
 export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
   { header: 'Name', cell: (pi) => pi.code },
   { header: 'Date Created', cell: (pi) => formatStartDate(pi.createdAt || pi.startDate) },
@@ -84,14 +136,14 @@ export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
 
 export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
   value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
-  activeValue: 'Ongoing',
+  activeValue: 'Active',
   activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
   inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
   classesMap: {
-    Ongoing: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
     Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
     Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-    Completed: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+    Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
   },
 };
 
@@ -124,9 +176,47 @@ export function getAllocationColors(): readonly string[] {
   return ['#0E9F6E', '#559FE0', '#5850EC', '#020769', '#7E7D7B'];
 }
 
+export const ALLOCATION_COLORS = getAllocationColors();
+
 export function getDonutColors(): readonly string[] {
-  return ['#7DBFF8', '#FF7B33', '#31C48D'];
+  return [
+    cssVar('--color-lightBlue-300'),
+    cssVar('--color-brandOrange-300'),
+    cssVar('--color-brandSuccess-400'),
+  ];
 }
+
+export function getMonthlyTotalsColors(): readonly string[] {
+  return [
+    cssVar('--color-brandSuccess-400'),
+    cssVar('--color-lightBlue-400'),
+    cssVar('--color-brandOrange-400'),
+  ];
+}
+
+export const MONTHLY_TOTALS_COLORS = getMonthlyTotalsColors();
+
+export const MONTH_ABBR_TO_FULL: Record<string, string> = {
+  JAN: 'January',
+  FEB: 'February',
+  MAR: 'March',
+  APR: 'April',
+  MAY: 'May',
+  JUN: 'June',
+  JUL: 'July',
+  AUG: 'August',
+  SEP: 'September',
+  OCT: 'October',
+  NOV: 'November',
+  DEC: 'December',
+};
+
+export const EMPTY_ALLOCATION_DETAIL: AllocationDetail = {
+  monthHeaders: [],
+  rows: [],
+  monthlyTotals: [],
+  grandTotal: 0,
+};
 
 export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
   responsive: true,
@@ -140,9 +230,29 @@ export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
         label: (ctx) => ` ${String(ctx.label)}: ${ctx.parsed}%`,
       },
     },
-    datalabels: { display: false },
+    datalabels: { display: () => false },
   },
 };
+
+export function getDoughnutOptions(
+  onTooltip: (chart: Chart, tooltip: TooltipModel<'doughnut'>) => void,
+): ChartOptions<'doughnut'> {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    cutout: '80%',
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        enabled: false,
+        external: ({ chart, tooltip }: { chart: Chart; tooltip: TooltipModel<'doughnut'> }) =>
+          onTooltip(chart, tooltip),
+      },
+      datalabels: { display: () => false },
+    },
+  };
+}
 
 export const BASE_BADGE_CLASSES =
   'inline-flex items-center justify-center rounded-md px-3 py-0.5 font-inter text-sm font-medium';
@@ -158,11 +268,11 @@ export const SENIORITY_ROW_ORDER: SeniorityLevel[] = [
 export const SENIORITY_BADGE_CONFIG: Record<SeniorityLevel, { label: string; classes: string }> = {
   [SeniorityLevel.JuniorAssociate]: {
     label: 'Jnr Associate',
-    classes: 'bg-brandSuccess-50 border border-brandSuccess-100 text-brandSuccess-800',
+    classes: 'bg-lightBlue-50 border border-lightBlue-100 text-lightBlue-800',
   },
   [SeniorityLevel.Associate]: {
     label: 'Associate',
-    classes: 'bg-lightBlue-50 border border-lightBlue-100 text-lightBlue-800',
+    classes: 'bg-brandOrange-50 border border-brandOrange-100 text-brandOrange-800',
   },
   [SeniorityLevel.SeniorAssociate]: {
     label: 'Snr Associate',
@@ -170,11 +280,11 @@ export const SENIORITY_BADGE_CONFIG: Record<SeniorityLevel, { label: string; cla
   },
   [SeniorityLevel.Expert]: {
     label: 'Expert',
-    classes: 'bg-brandOrange-50 border border-brandOrange-100 text-brandOrange-800',
+    classes: 'bg-brandDarkBlue-50 border border-brandDarkBlue-100 text-brandDarkBlue',
   },
   [SeniorityLevel.Principal]: {
     label: 'Principal',
-    classes: 'bg-brandDarkBlue-50 border border-brandDarkBlue-100 text-brandDarkBlue',
+    classes: 'bg-brandSuccess-50 border border-brandSuccess-100 text-brandSuccess-800',
   },
 };
 
@@ -244,6 +354,54 @@ export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   },
 };
 
+export function getAllocationBarOptions(
+  onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
+): ChartOptions<'bar'> {
+  return {
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: { duration: 400 },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        enabled: false,
+        callbacks: {
+          label: (ctx) => ` ${String(ctx.dataset.label ?? '')}: ${ctx.parsed.y ?? 0}`,
+        },
+        external: ({ chart, tooltip }: { chart: Chart; tooltip: TooltipModel<'bar'> }) =>
+          onTooltip(chart, tooltip),
+      },
+      datalabels: { display: () => false },
+      annotation: { annotations: {} },
+    },
+    scales: {
+      x: {
+        ticks: {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          color: () => cssVar('--color-brandDarkBlue'),
+          font: { family: 'Inter, sans-serif', size: 12 },
+        },
+        grid: { display: false },
+        border: { display: false },
+      },
+      y: {
+        min: 0,
+        ticks: {
+          precision: 0,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          color: () => cssVar('--color-brandDarkBlue'),
+          font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
+        },
+        grid: {
+          color: cssVar('--color-brandDarkBlue-50'),
+          display: true,
+        },
+        border: { display: false },
+      },
+    },
+  };
+}
+
 export function getBarOptions(
   data: number[],
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
@@ -253,7 +411,6 @@ export function getBarOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    layout: { padding: { top: 24 } },
     animation: { duration: 400 },
     plugins: {
       legend: { display: false },
@@ -285,15 +442,44 @@ export function getBarOptions(
         ticks: {
           stepSize: 25,
           callback: (val) => `${val}%`,
-          color: cssVar('--color-brandDarkBlue'),
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          color: () => cssVar('--color-brandDarkBlue'),
           font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
         },
-        grid: { color: cssVar('--color-brandDarkBlue-50') },
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        grid: { color: cssVar('--color-brandDarkBlue-50'), borderDash: [5, 5] } as any,
         border: { display: false },
       },
     },
   };
 }
+
+export function formatPiMonthRange(startDate: string, endDate: string | null): string {
+  const start = MONTH_ABBR[Number.parseInt(startDate.slice(5, 7), 10) - 1] ?? '';
+  if (!endDate) return start;
+  const end = MONTH_ABBR[Number.parseInt(endDate.slice(5, 7), 10) - 1] ?? '';
+  return `${start}-${end}`;
+}
+
+export function getAllocationLegendItems(): readonly { label: string; color: string }[] {
+  return SENIORITY_ROW_ORDER.map((level, i) => ({
+    label: SENIORITY_BADGE_CONFIG[level].label,
+    color: ALLOCATION_COLORS[i] ?? cssVar('--color-brandDarkBlue'),
+  }));
+}
+
+export const BONUS_CATEGORY_ORDER: readonly string[] = [
+  'CLIENT',
+  'CLIENT_NON_BILLABLE',
+  'INTERNAL_APPROVED',
+];
+
+export const EMPTY_BONUS_EXPENDITURE_DETAIL: BonusExpenditureDetail = {
+  monthHeaders: [],
+  groups: [],
+  grandTotalCounts: [],
+  grandTotalPiTotal: 0,
+};
 
 export const COUNTRY_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },
