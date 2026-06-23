@@ -99,7 +99,7 @@ export class DashboardPageComponent {
     effect(() => {
       const periods = this.store.allPiPeriods();
       if (periods.length) {
-        const activeCode = this.store.activePiCode();
+        const activeCode = this.store.justEndedPiCode();
         const active =
           (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
         if (active) {
@@ -466,6 +466,7 @@ export class DashboardPageComponent {
         backgroundColor: this.allocationProjectColors[i] ?? '#000',
         borderRadius: 4,
         barThickness: 20,
+        minBarLength: 2,
       }));
       if (!trend) return { labels: [], datasets: emptyDatasets };
       const labels = trend.monthlyTotals.map((m) =>
@@ -486,6 +487,7 @@ export class DashboardPageComponent {
         backgroundColor: this.allocationProjectColors[i] ?? '#000',
         borderRadius: 4,
         barThickness: 20,
+        minBarLength: 2,
       }));
       return { labels, datasets };
     }
@@ -496,6 +498,7 @@ export class DashboardPageComponent {
       backgroundColor: this.allocationColors[i] ?? '#000',
       borderRadius: 4,
       barThickness: 20,
+      minBarLength: 2,
     }));
 
     if (!trend) return { labels: [], datasets: emptyDatasets };
@@ -518,6 +521,7 @@ export class DashboardPageComponent {
       backgroundColor: this.allocationColors[i] ?? '#000',
       borderRadius: 4,
       barThickness: 20,
+      minBarLength: 2,
     }));
 
     return { labels, datasets };

@@ -26,6 +26,14 @@ import {
   getDoughnutOptions,
   formatPiMonthRange,
   getAllocationLegendItems,
+  BONUS_CATEGORY_ORDER,
+  EMPTY_BONUS_EXPENDITURE_DETAIL,
+  MONTH_ABBR,
+  MONTH_ABBR_TO_FULL,
+  getMonthlyTotalsColors,
+  MONTHLY_TOTALS_COLORS,
+  EMPTY_ALLOCATION_DETAIL,
+  ALLOCATION_COLORS,
 } from './dashboard.data';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { DashboardPiRow } from '@core/types/dashboard.types';
@@ -45,7 +53,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   code: 'PI-2026-Q1',
   startDate: '2026-01-01',
   createdAt: '2026-01-05',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -168,15 +176,15 @@ describe('dashboard.data', () => {
 
   describe('PI_TABLE_STATUS_CONFIG', () => {
     it('maps a known status code to its label', () => {
-      expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'ACTIVE' }))).toBe('Active');
+      expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
     it('passes an unknown status code through unchanged', () => {
       expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'MYSTERY' }))).toBe('MYSTERY');
     });
 
-    it('treats Active as the active value', () => {
-      expect(PI_TABLE_STATUS_CONFIG.activeValue).toBe('Active');
+    it('treats Ongoing as the active value', () => {
+      expect(PI_TABLE_STATUS_CONFIG.activeValue).toBe('Ongoing');
     });
   });
 
@@ -493,6 +501,84 @@ describe('dashboard.data', () => {
         expect(item.label).toBeTruthy();
         expect(item.color).toBeTruthy();
       }
+    });
+  });
+
+  describe('BONUS_CATEGORY_ORDER', () => {
+    it('lists the three bonus categories in order', () => {
+      expect(BONUS_CATEGORY_ORDER).toEqual(['CLIENT', 'CLIENT_NON_BILLABLE', 'INTERNAL_APPROVED']);
+    });
+  });
+
+  describe('EMPTY_BONUS_EXPENDITURE_DETAIL', () => {
+    it('has empty arrays and zero totals', () => {
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.monthHeaders).toEqual([]);
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.groups).toEqual([]);
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.grandTotalCounts).toEqual([]);
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.grandTotalPiTotal).toBe(0);
+    });
+  });
+
+  describe('MONTH_ABBR', () => {
+    it('has 12 entries starting with Jan and ending with Dec', () => {
+      expect(MONTH_ABBR).toHaveLength(12);
+      expect(MONTH_ABBR[0]).toBe('Jan');
+      expect(MONTH_ABBR[11]).toBe('Dec');
+    });
+  });
+
+  describe('MONTH_ABBR_TO_FULL', () => {
+    it('maps JAN to January and DEC to December', () => {
+      expect(MONTH_ABBR_TO_FULL['JAN']).toBe('January');
+      expect(MONTH_ABBR_TO_FULL['DEC']).toBe('December');
+    });
+
+    it('has 12 entries', () => {
+      expect(Object.keys(MONTH_ABBR_TO_FULL)).toHaveLength(12);
+    });
+  });
+
+  describe('getMonthlyTotalsColors', () => {
+    it('returns 3 colors', () => {
+      expect(getMonthlyTotalsColors()).toHaveLength(3);
+    });
+  });
+
+  describe('MONTHLY_TOTALS_COLORS', () => {
+    it('is the frozen result of getMonthlyTotalsColors', () => {
+      expect(MONTHLY_TOTALS_COLORS).toHaveLength(3);
+    });
+  });
+
+  describe('EMPTY_ALLOCATION_DETAIL', () => {
+    it('has empty arrays and zero grand total', () => {
+      expect(EMPTY_ALLOCATION_DETAIL.monthHeaders).toEqual([]);
+      expect(EMPTY_ALLOCATION_DETAIL.rows).toEqual([]);
+      expect(EMPTY_ALLOCATION_DETAIL.monthlyTotals).toEqual([]);
+      expect(EMPTY_ALLOCATION_DETAIL.grandTotal).toBe(0);
+    });
+  });
+
+  describe('ALLOCATION_COLORS', () => {
+    it('has 5 fixed hex entries', () => {
+      expect(ALLOCATION_COLORS).toHaveLength(5);
+      expect(ALLOCATION_COLORS[0]).toBe('#0E9F6E');
+    });
+  });
+
+  describe('getPieOptions — formatChartLabel edge cases', () => {
+    it('datalabels formatter handles a numeric label', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [42] } }, dataIndex: 0 };
+      expect(formatter(10, ctx)).toEqual(['42', '10%']);
+    });
+
+    it('datalabels formatter returns empty string for an object label', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [{ name: 'test' }] } }, dataIndex: 0 };
+      expect(formatter(5, ctx)).toEqual(['', '5%']);
     });
   });
 });

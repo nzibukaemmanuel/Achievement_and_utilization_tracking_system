@@ -7,6 +7,7 @@ import { Apollo } from 'apollo-angular';
 import { of } from 'rxjs';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
+import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
 import {
   DashboardPiRow,
   DashboardPiItem,
@@ -21,7 +22,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   code: 'PI-25.1',
   startDate: '2025-01-01',
   createdAt: '2025-01-01',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -52,7 +53,10 @@ describe('DashboardPageComponent', () => {
     mutate: vi.fn().mockReturnValue(of({ data: null })),
   };
 
+  const mockExportService = { export: vi.fn().mockResolvedValue(undefined) };
+
   beforeEach(() => {
+    mockExportService.export.mockResolvedValue(undefined);
     mockService = {
       loading: signal(false),
       justEndedPiCode: signal<string | null>('PI-25.1'),
@@ -80,6 +84,7 @@ describe('DashboardPageComponent', () => {
         provideRouter([]),
         { provide: Apollo, useValue: mockApollo },
         { provide: DashboardService, useValue: mockService },
+        { provide: UtilizationBonusExportService, useValue: mockExportService },
       ],
     });
   });
@@ -190,10 +195,10 @@ describe('DashboardPageComponent', () => {
   });
 
   describe('statusConfig', () => {
-    it('maps ACTIVE to "Active"', () => {
+    it('maps ONGOING to "Ongoing"', () => {
       const fixture = create();
       const comp = fixture.componentInstance;
-      expect(comp['statusConfig'].value(makePiRow({ status: 'ACTIVE' }))).toBe('Active');
+      expect(comp['statusConfig'].value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
     it('maps UPCOMING to "Upcoming"', () => {
@@ -865,6 +870,213 @@ describe('DashboardPageComponent', () => {
       fixture.componentInstance['selectedPiPeriod'].set('pi-sub');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'project' });
       expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by project');
+    });
+  });
+
+  describe('barData / pieData / barOptions', () => {
+    it('barData returns a single dataset with bar colors', () => {
+      mockService.topProjects.set([{ name: 'Alpha', score: 80 }]);
+      const fixture = create();
+      const data = fixture.componentInstance['barData']();
+      expect(data.datasets).toHaveLength(1);
+      expect(data.datasets[0].data).toEqual([80]);
+      expect(data.labels).toEqual(['Alpha']);
+    });
+
+    it('barOptions returns options with an avgLine annotation', () => {
+      mockService.topProjects.set([{ name: 'Alpha', score: 80 }]);
+      const fixture = create();
+      const options = fixture.componentInstance['barOptions']();
+      expect(options).toBeDefined();
+      expect(options.plugins?.annotation).toBeDefined();
+    });
+
+    it('pieData builds datasets from the store pieSeries and pieColors', () => {
+      mockService.projectTypeSlices.set([{ label: 'Client Billable', count: 2, percentage: 100 }]);
+      const fixture = create();
+      const data = fixture.componentInstance['pieData']();
+      expect(data.datasets[0].data).toEqual([100]);
+      expect(data.labels).toEqual(['Client Billable']);
+    });
+
+    it('pieOptions returns a valid options object', () => {
+      const options = create().componentInstance['pieOptions']();
+      expect(options).toBeDefined();
+    });
+  });
+
+  describe('piTotalHeadcount', () => {
+    it('returns 0 when no workforce trend is loaded', () => {
+      expect(create().componentInstance['piTotalHeadcount']()).toBe(0);
+    });
+
+    it('returns the trend piTotalHeadcount when loaded', () => {
+      mockService.workforceTrend.set({
+        piPeriodId: 'pi-1',
+        piTotalHeadcount: 42,
+        avgPerMonth: 14,
+        largestGroup: 'Associate',
+        monthlyTotals: [],
+        rows: [],
+      });
+      expect(create().componentInstance['piTotalHeadcount']()).toBe(42);
+    });
+  });
+
+  describe('countryOptions', () => {
+    it('starts with the All catch-all option', () => {
+      const opts = create().componentInstance['countryOptions']();
+      expect(opts[0]).toEqual({ value: '', label: 'All' });
+    });
+
+    it('includes Ghana and Rwanda', () => {
+      const opts = create().componentInstance['countryOptions']();
+      expect(opts).toContainEqual({ value: 'GHANA', label: 'Ghana' });
+      expect(opts).toContainEqual({ value: 'RWANDA', label: 'Rwanda' });
+    });
+  });
+
+  describe('selectedPiCode', () => {
+    it('returns empty string when no period is selected', () => {
+      expect(create().componentInstance['selectedPiCode']()).toBe('');
+    });
+
+    it('returns the code of the selected PI period', () => {
+      mockService.allPiPeriods.set([
+        {
+          id: 'pi-1',
+          code: 'PI-26.1',
+          startDate: '2026-01-01',
+          endDate: null,
+          status: 'ACTIVE',
+          createdAt: '2026-01-01',
+        },
+      ]);
+      const fixture = create();
+      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
+      expect(fixture.componentInstance['selectedPiCode']()).toBe('PI-26.1');
+    });
+  });
+
+  describe('monthlyTotalsData', () => {
+    it('returns a doughnut dataset with month headers as labels', () => {
+      mockService.workforceTrend.set({
+        piPeriodId: 'pi-1',
+        piTotalHeadcount: 5,
+        avgPerMonth: 5,
+        largestGroup: 'Associate',
+        monthlyTotals: [{ periodMonth: 1, periodYear: 2026, total: 5 }],
+        rows: [],
+      });
+      const fixture = create();
+      const data = fixture.componentInstance['monthlyTotalsData']();
+      expect(data.labels).toEqual(['JAN']);
+      expect(data.datasets[0].data).toEqual([5]);
+    });
+
+    it('returns empty labels when no trend is loaded', () => {
+      const data = create().componentInstance['monthlyTotalsData']();
+      expect(data.labels).toEqual([]);
+      expect(data.datasets[0].data).toEqual([]);
+    });
+  });
+
+  describe('navigateToPi', () => {
+    it('navigates to /pi', () => {
+      const fixture = create();
+      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
+      fixture.componentInstance['navigateToPi']();
+      expect(spy).toHaveBeenCalledWith(['/pi']);
+    });
+  });
+
+  describe('rowActions', () => {
+    it('returns a single View action', () => {
+      const actions = create().componentInstance['rowActions']();
+      expect(actions).toHaveLength(1);
+      expect(actions[0].label).toBe('View');
+    });
+
+    it('View handler navigates to /pi/:id', () => {
+      const fixture = create();
+      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
+      const actions = fixture.componentInstance['rowActions']();
+      actions[0].handler(makePiRow({ id: 'pi-999' }));
+      expect(spy).toHaveBeenCalledWith(['/pi', 'pi-999']);
+    });
+  });
+
+  describe('onDocumentClick', () => {
+    it('closes the menu when the click target is not inside a dropdown', () => {
+      const fixture = create();
+      const s = getStore(fixture);
+      patchState(unprotected(s), { openMenuId: 'pi-1' });
+      const outsideEl = document.createElement('div');
+      fixture.componentInstance['onDocumentClick']({ target: outsideEl } as unknown as Event);
+      expect(s.openMenuId()).toBeNull();
+    });
+
+    it('keeps the menu open when the click target is inside a dropdown', () => {
+      const fixture = create();
+      const s = getStore(fixture);
+      patchState(unprotected(s), { openMenuId: 'pi-1' });
+      const dropdownEl = document.createElement('div');
+      dropdownEl.setAttribute('data-dropdown', '');
+      fixture.componentInstance['onDocumentClick']({ target: dropdownEl } as unknown as Event);
+      expect(s.openMenuId()).toBe('pi-1');
+    });
+  });
+
+  describe('onBonusExportClicked', () => {
+    it('does nothing when no bonus PI period is selected', async () => {
+      const fixture = create();
+      await fixture.componentInstance['onBonusExportClicked']();
+      expect(mockExportService.export).not.toHaveBeenCalled();
+    });
+
+    it('calls export service and resets exporting flag on success', async () => {
+      const fixture = create();
+      fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
+      await fixture.componentInstance['onBonusExportClicked']();
+      expect(mockExportService.export).toHaveBeenCalledWith('pi-1');
+      expect(fixture.componentInstance['exporting']()).toBe(false);
+    });
+
+    it('resets exporting flag even when export throws', async () => {
+      mockExportService.export.mockRejectedValueOnce(new Error('fail'));
+      const fixture = create();
+      fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
+      await fixture.componentInstance['onBonusExportClicked']();
+      expect(fixture.componentInstance['exporting']()).toBe(false);
+    });
+  });
+
+  describe('bonus activeBonusDetail headcount mode', () => {
+    it('defaults to bonusExpenditureDetail in headcount mode', () => {
+      const fixture = create();
+      const detail = fixture.componentInstance['activeBonusDetail']();
+      expect(detail.monthHeaders).toEqual([]);
+      expect(detail.groups).toHaveLength(0);
+    });
+  });
+
+  describe('bonus empty states', () => {
+    it('bonusFteDetail returns empty when no trend', () => {
+      const detail = create().componentInstance['bonusFteDetail']();
+      expect(detail.monthHeaders).toEqual([]);
+    });
+
+    it('bonusMaxAmountDetail returns empty when trend is present but report is missing', () => {
+      mockService.bonusWorkforceTrend.set({
+        piPeriodId: 'pi-1',
+        piTotalHeadcount: 2,
+        avgPerMonth: 1,
+        largestGroup: 'Associate',
+        monthlyTotals: [],
+        rows: [],
+      });
+      const detail = create().componentInstance['bonusMaxAmountDetail']();
+      expect(detail.monthHeaders).toEqual([]);
     });
   });
 });

@@ -119,7 +119,6 @@ export const DashboardStore = signalStore(
           { label: 'BONUS FTE', value: report.bonusFteTotal.toFixed(1) },
         ];
       }),
-      activePiCode: computed(() => service.justEndedPiCode()),
     };
   }),
   withMethods((store) => {

@@ -16,7 +16,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   code: 'PI-25.1',
   startDate: '2025-01-01',
   createdAt: '2025-01-01',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -227,7 +227,7 @@ describe('DashboardStore', () => {
 
     it('exposes the PI status label map', () => {
       const store = create();
-      expect(store.piStatusLabels()['ACTIVE']).toBe('Active');
+      expect(store.piStatusLabels()['ONGOING']).toBe('Ongoing');
     });
   });
 
@@ -347,6 +347,33 @@ describe('DashboardStore', () => {
       const store = create();
       expect(store.bonusExpenditureLoading()).toBe(true);
     });
+
+    it('bonusWorkforceTrend re-exposes service signal', () => {
+      const trendValue = { piPeriodId: 'pi-1' } as WorkforceTrendData;
+      mockService.bonusWorkforceTrend.set(trendValue);
+      const store = create();
+      expect(store.bonusWorkforceTrend()).toBe(trendValue);
+    });
+
+    it('bonusExpenditureReport re-exposes service signal', () => {
+      const reportValue: BonusExpenditureReportData = {
+        piPeriodId: 'pi-1',
+        country: 'GHANA',
+        rows: [],
+        grandTotal: 100,
+        bonusFteTotal: 1.0,
+      };
+      mockService.bonusExpenditureReport.set(reportValue);
+      const store = create();
+      expect(store.bonusExpenditureReport()).toBe(reportValue);
+    });
+
+    it('bonusStatCards uses FTE 0 when countryReports present but report is null', () => {
+      mockService.bonusCountryReports.set([{ country: 'GHANA', grandTotal: 2000 }]);
+      const store = create();
+      const cards = store.bonusStatCards();
+      expect(cards[cards.length - 1]).toEqual({ label: 'BONUS FTE', value: '0.0' });
+    });
   });
 
   describe('setBonusViewMode', () => {
@@ -358,10 +385,30 @@ describe('DashboardStore', () => {
   });
 
   describe('loadBonusExpenditure', () => {
-    it('delegates to the service', () => {
+    it('delegates to the service with country', () => {
       const store = create();
       store.loadBonusExpenditure('pi-1', 'GHANA');
       expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('pi-1', 'GHANA');
+    });
+
+    it('delegates to the service with no country', () => {
+      const store = create();
+      store.loadBonusExpenditure('pi-2');
+      expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('pi-2', undefined);
+    });
+  });
+
+  describe('loadWorkforceTrend optional args', () => {
+    it('delegates with only piPeriodId', () => {
+      const store = create();
+      store.loadWorkforceTrend('pi-1');
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', undefined, undefined);
+    });
+
+    it('delegates with null country and null category', () => {
+      const store = create();
+      store.loadWorkforceTrend('pi-1', null, null);
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', null, null);
     });
   });
 });

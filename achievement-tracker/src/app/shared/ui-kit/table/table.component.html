@@ -1,61 +1,85 @@
 <div [class]="outerClass()">
-  @if (title()) {
+  @if (title() && !groupedDetail()) {
     <div class="flex items-center justify-between px-6 py-4">
       <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
       <ng-content select="[tableHeaderAction]" />
     </div>
   }
-  <div class="overflow-x-auto">
-    <table class="w-full table-fixed border-collapse">
-      @if (groupedDetail(); as gd) {
-        <thead>
-          <tr class="h-14">
-            <th
-              scope="col"
-              class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-            >
-              Position
-            </th>
-            @for (header of gd.monthHeaders; track header) {
-              <th
-                scope="col"
-                class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-              >
-                {{ header }}
-              </th>
-            }
-            <th
-              scope="col"
-              class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
-            >
-              PI TOTAL
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @if (gd.groups.length) {
-            @for (group of gd.groups; track group.category; let first = $first) {
-              @if (!first) {
-                <tr>
-                  <td [attr.colspan]="gd.monthHeaders.length + 2" class="h-6 p-0"></td>
-                </tr>
+  @if (groupedDetail(); as gd) {
+    @if (gd.groups.length) {
+      @for (group of gd.groups; track group.category; let first = $first, last = $last) {
+        <div class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 overflow-hidden">
+          @if (first && title()) {
+            <div class="flex items-center justify-between px-6 py-4">
+              <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
+              <ng-content select="[tableHeaderAction]" />
+            </div>
+          }
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed border-collapse">
+              @if (first) {
+                <thead>
+                  <tr class="h-14">
+                    <th
+                      scope="col"
+                      class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+                    >
+                      Position
+                    </th>
+                    @for (header of gd.monthHeaders; track header) {
+                      <th
+                        scope="col"
+                        class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+                      >
+                        {{ header }}
+                      </th>
+                    }
+                    <th
+                      scope="col"
+                      class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+                    >
+                      PI TOTAL
+                    </th>
+                  </tr>
+                </thead>
               }
-              <tr>
-                <td
-                  [attr.colspan]="gd.monthHeaders.length + 2"
-                  class="h-20 border-b border-brandDarkBlue-50 bg-table-group-row p-4 font-inter text-base font-normal text-brandDarkBlue"
-                >
-                  {{ group.label }}
-                </td>
-              </tr>
-              @for (row of group.rows; track row.id) {
+              <tbody>
                 <tr>
-                  <td class="h-20 border-b border-brandDarkBlue-50 p-4">
-                    <span [class]="row.badgeClasses">{{ row.badgeLabel }}</span>
+                  <td
+                    [attr.colspan]="gd.monthHeaders.length + 2"
+                    class="h-20 border-b border-brandDarkBlue-50 bg-table-group-row p-4 font-inter text-base font-normal text-brandDarkBlue"
+                  >
+                    {{ group.label }}
                   </td>
-                  @for (count of row.counts; track $index) {
+                </tr>
+                @for (row of group.rows; track row.id) {
+                  <tr>
+                    <td class="h-20 border-b border-brandDarkBlue-50 p-4">
+                      <span [class]="row.badgeClasses">{{ row.badgeLabel }}</span>
+                    </td>
+                    @for (count of row.counts; track $index) {
+                      <td
+                        class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base text-brandDarkBlue"
+                      >
+                        {{ groupedFormatValue()(count) }}
+                      </td>
+                    }
                     <td
-                      class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base text-brandDarkBlue"
+                      class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
+                    >
+                      {{ groupedFormatValue()(row.piTotal) }}
+                    </td>
+                  </tr>
+                }
+                <tr>
+                  <td
+                    class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base text-brandDarkBlue"
+                  >
+                    {{ group.label }} Subtotal
+                  </td>
+                  @for (count of group.subtotalCounts; track $index) {
+                    <td
+                      class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
                     >
                       {{ groupedFormatValue()(count) }}
                     </td>
@@ -63,55 +87,39 @@
                   <td
                     class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
                   >
-                    {{ groupedFormatValue()(row.piTotal) }}
+                    {{ groupedFormatValue()(group.subtotalPiTotal) }}
                   </td>
                 </tr>
-              }
-              <tr>
-                <td
-                  class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base text-brandDarkBlue"
-                >
-                  {{ group.label }} Subtotal
-                </td>
-                @for (count of group.subtotalCounts; track $index) {
-                  <td
-                    class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
-                  >
-                    {{ groupedFormatValue()(count) }}
-                  </td>
+                @if (last) {
+                  <tr class="bg-brandDarkBlue-50">
+                    <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
+                      Grand Total
+                    </td>
+                    @for (count of gd.grandTotalCounts; track $index) {
+                      <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
+                        {{ groupedFormatValue()(count) }}
+                      </td>
+                    }
+                    <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
+                      {{ groupedFormatValue()(gd.grandTotalPiTotal) }}
+                    </td>
+                  </tr>
                 }
-                <td
-                  class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
-                >
-                  {{ groupedFormatValue()(group.subtotalPiTotal) }}
-                </td>
-              </tr>
-            }
-            <tr class="bg-brandDarkBlue-50">
-              <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
-                Grand Total
-              </td>
-              @for (count of gd.grandTotalCounts; track $index) {
-                <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
-                  {{ groupedFormatValue()(count) }}
-                </td>
-              }
-              <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
-                {{ groupedFormatValue()(gd.grandTotalPiTotal) }}
-              </td>
-            </tr>
-          } @else if (emptyMessage()) {
-            <tr class="h-48">
-              <td
-                [attr.colspan]="totalColumnCount()"
-                class="px-4 py-5 text-center font-inter text-base text-brandDarkBlue-300"
-              >
-                {{ emptyMessage() }}
-              </td>
-            </tr>
-          }
-        </tbody>
-      } @else {
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    } @else if (emptyMessage()) {
+      <div
+        class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 px-4 py-8 text-center font-inter text-base text-brandDarkBlue-400"
+      >
+        {{ emptyMessage() }}
+      </div>
+    }
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="w-full table-fixed border-collapse">
         <colgroup>
           @for (col of columns(); track col.header) {
             <col [class]="colClass(col)" />
@@ -437,11 +445,10 @@
             }
           }
         </tbody>
-      }
-      <!-- end @else (non-grouped-dynamic mode) -->
-    </table>
-  </div>
-  <ng-content />
+      </table>
+    </div>
+    <ng-content />
+  }
 </div>
 
 <!-- Reusable cell content for grouped mode — $any() casts are intentional: ng-template context is untyped -->

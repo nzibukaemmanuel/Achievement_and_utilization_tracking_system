@@ -171,6 +171,7 @@ export class TableComponent<T extends { id: string }> {
   }
 
   protected readonly outerClass = computed(() => {
+    if (this.groupedDetail()) return 'flex flex-col gap-4';
     const base = 'rounded-lg border border-brandDarkBlue-50 bg-brandBase-50';
     return this.compact() ? `${base} max-h-80 overflow-y-auto` : `${base} overflow-hidden`;
   });
