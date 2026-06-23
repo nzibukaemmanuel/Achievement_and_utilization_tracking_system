@@ -103,8 +103,13 @@ export type BonusCalculatorState = {
   currentPage: number;
 };
 
+export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
+export type AllocationViewMode = 'project' | 'team';
+
 export type DashboardState = {
   openMenuId: NullableString;
+  activeTab: DashboardTab;
+  allocationViewMode: AllocationViewMode;
 };
 
 export type BonusScoresSelectedEmployee = {

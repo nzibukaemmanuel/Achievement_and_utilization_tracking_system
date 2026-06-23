@@ -287,8 +287,8 @@ describe('resource.data', () => {
       expect(SENIORITY_LEVEL_FROM_BACKEND['Ex']).toBe('Expert');
     });
 
-    it('has exactly 6 entries', () => {
-      expect(Object.keys(SENIORITY_LEVEL_FROM_BACKEND)).toHaveLength(6);
+    it('has exactly 11 entries', () => {
+      expect(Object.keys(SENIORITY_LEVEL_FROM_BACKEND)).toHaveLength(11);
     });
   });
 

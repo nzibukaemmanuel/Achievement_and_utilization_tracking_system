@@ -7,7 +7,13 @@ import { Apollo } from 'apollo-angular';
 import { of } from 'rxjs';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
-import type { DashboardPiRow, TopProject, ProjectTypeSlice } from '@core/types/dashboard.types';
+import {
+  DashboardPiRow,
+  DashboardPiItem,
+  TopProject,
+  ProjectTypeSlice,
+  WorkforceTrendData,
+} from '@core/types/dashboard.types';
 
 const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
   id: '1',
@@ -28,7 +34,11 @@ describe('DashboardPageComponent', () => {
     recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
     topProjects: ReturnType<typeof signal<TopProject[]>>;
     projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
+    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
+    workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
+    allocationLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    fetchWorkforceTrend: ReturnType<typeof vi.fn>;
   };
 
   const mockApollo = {
@@ -46,7 +56,11 @@ describe('DashboardPageComponent', () => {
       recentPis: signal<DashboardPiRow[]>([]),
       topProjects: signal<TopProject[]>([]),
       projectTypeSlices: signal<ProjectTypeSlice[]>([]),
+      allPiPeriods: signal<DashboardPiItem[]>([]),
+      workforceTrend: signal<WorkforceTrendData | null>(null),
+      allocationLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
@@ -199,6 +213,302 @@ describe('DashboardPageComponent', () => {
       const comp = fixture.componentInstance;
       const dateCol = comp['columns'].find((c) => c.header === 'Date Created') as CellCol;
       expect(dateCol.cell(makePiRow({ createdAt: '2025-01-15' }))).toBeTruthy();
+    });
+  });
+
+  describe('tabClass / badgeClass', () => {
+    it('marks the active tab with a bottom border', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      // default active tab is "overview"
+      expect(comp['tabClass']('overview')).toContain('border-b-2');
+      expect(comp['tabClass']('allocation-trends')).not.toContain('border-b-2');
+    });
+  });
+
+  describe('piPeriodOptions', () => {
+    it('prepends a placeholder and formats the PI month range', () => {
+      mockService.allPiPeriods.set([
+        {
+          id: 'pi-1',
+          code: 'PI-26.1',
+          startDate: '2026-01-01',
+          endDate: '2026-03-31',
+          status: 'ACTIVE',
+          createdAt: '2026-01-01',
+        },
+      ]);
+      const fixture = create();
+      const opts = fixture.componentInstance['piPeriodOptions']();
+      expect(opts[0]).toEqual({ value: '', label: 'Filter by PI' });
+      expect(opts[1].label).toBe('PI-26.1 (Jan-Mar)');
+    });
+
+    it('formats a single month when there is no end date', () => {
+      mockService.allPiPeriods.set([
+        {
+          id: 'pi-2',
+          code: 'PI-26.2',
+          startDate: '2026-06-01',
+          endDate: null,
+          status: 'UPCOMING',
+          createdAt: '2026-06-01',
+        },
+      ]);
+      const fixture = create();
+      const opts = fixture.componentInstance['piPeriodOptions']();
+      expect(opts[1].label).toBe('PI-26.2 (Jun)');
+    });
+  });
+
+  describe('allocation trends (workforce trend)', () => {
+    const trend: WorkforceTrendData = {
+      piPeriodId: 'pi-1',
+      piTotalHeadcount: 5,
+      avgPerMonth: 2,
+      largestGroup: 'Associate',
+      monthlyTotals: [
+        { periodMonth: 2, periodYear: 2026, total: 3 },
+        { periodMonth: 1, periodYear: 2026, total: 2 },
+      ],
+      rows: [
+        {
+          periodMonth: 1,
+          periodYear: 2026,
+          projectCategory: 'X',
+          seniorityLevel: 'Junior Associate',
+          headcount: 2,
+          totalCapacity: 10,
+        },
+        {
+          periodMonth: 2,
+          periodYear: 2026,
+          projectCategory: 'X',
+          seniorityLevel: 'Associate',
+          headcount: 3,
+          totalCapacity: 10,
+        },
+        {
+          periodMonth: 1,
+          periodYear: 2026,
+          projectCategory: 'X',
+          seniorityLevel: 'UNMAPPED', // exercises the skip path for unknown seniority codes
+          headcount: 9,
+          totalCapacity: 10,
+        },
+      ],
+    };
+
+    it('allocationDetail returns an empty shape when no trend is loaded', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['allocationDetail']()).toEqual({
+        monthHeaders: [],
+        rows: [],
+        monthlyTotals: [],
+        grandTotal: 0,
+      });
+    });
+
+    it('allocationDetail pivots rows by seniority and chronological month', () => {
+      mockService.workforceTrend.set(trend);
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'team' });
+      const detail = fixture.componentInstance['allocationDetail']();
+      expect(detail.monthHeaders).toEqual(['JAN', 'FEB']);
+      expect(detail.rows).toHaveLength(5); // one per seniority level
+      expect(detail.monthlyTotals).toEqual([2, 3]);
+      expect(detail.grandTotal).toBe(5);
+
+      const junior = detail.rows.find((r) => r.key === 'Junior Associate');
+      const associate = detail.rows.find((r) => r.key === 'Associate');
+      expect(junior?.counts).toEqual([2, 0]);
+      expect(junior?.piTotal).toBe(2);
+      expect(associate?.counts).toEqual([0, 3]);
+    });
+
+    it('allocationBarData builds one dataset per role with empty data when no trend', () => {
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'team' });
+      const data = fixture.componentInstance['allocationBarData']();
+      expect(data.datasets).toHaveLength(5);
+      expect(data.datasets.every((d) => (d.data as number[]).length === 0)).toBe(true);
+    });
+
+    it('allocationBarData fills datasets and hasAllocationData flips true with a trend', () => {
+      mockService.workforceTrend.set(trend);
+      const comp = create().componentInstance;
+      const data = comp['allocationBarData']();
+      expect(data.labels).toEqual(['Feb 2026', 'Jan 2026']);
+      expect(comp['hasAllocationData']()).toBe(true);
+    });
+
+    it('hasAllocationData is false without a trend', () => {
+      expect(create().componentInstance['hasAllocationData']()).toBe(false);
+    });
+
+    const catTrend: WorkforceTrendData = {
+      piPeriodId: 'pi-1',
+      piTotalHeadcount: 5,
+      avgPerMonth: 2,
+      largestGroup: 'CLIENT',
+      monthlyTotals: [{ periodMonth: 3, periodYear: 2026, total: 5 }],
+      rows: [
+        {
+          periodMonth: 3,
+          periodYear: 2026,
+          projectCategory: 'CLIENT',
+          seniorityLevel: 'JA',
+          headcount: 3,
+          totalCapacity: 10,
+        },
+        {
+          periodMonth: 3,
+          periodYear: 2026,
+          projectCategory: 'INTERNAL_APPROVED',
+          seniorityLevel: 'AS',
+          headcount: 2,
+          totalCapacity: 10,
+        },
+      ],
+    };
+
+    it('allocationDetail pivots rows by project category in project mode', () => {
+      mockService.workforceTrend.set(catTrend);
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'project' });
+      const detail = fixture.componentInstance['allocationDetail']();
+      expect(detail.monthHeaders).toEqual(['MAR']);
+      expect(detail.rows).toHaveLength(3);
+      const client = detail.rows.find((r) => r.key === 'CLIENT');
+      const internal = detail.rows.find((r) => r.key === 'INTERNAL_APPROVED');
+      expect(client?.counts).toEqual([3]);
+      expect(internal?.counts).toEqual([2]);
+      expect(detail.grandTotal).toBe(5);
+    });
+
+    it('allocationBarData builds datasets in project mode with a trend', () => {
+      mockService.workforceTrend.set(catTrend);
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'project' });
+      const data = fixture.componentInstance['allocationBarData']();
+      expect(data.datasets).toHaveLength(3);
+      expect(data.labels).toContain('Mar 2026');
+    });
+
+    it('allocationBarData returns empty project datasets when no trend', () => {
+      const fixture = create();
+      const store = getStore(fixture);
+      patchState(unprotected(store), { allocationViewMode: 'project' });
+      const data = fixture.componentInstance['allocationBarData']();
+      expect(data.datasets).toHaveLength(3);
+      expect(data.datasets.every((d) => (d.data as number[]).length === 0)).toBe(true);
+    });
+
+    it('donutData returns empty state when no trend', () => {
+      const detail = create().componentInstance['donutData']();
+      expect(detail.labels).toEqual([]);
+      expect(detail.datasets[0].data as number[]).toEqual([]);
+    });
+
+    it('donutData builds sorted labels and totals from monthlyTotals', () => {
+      mockService.workforceTrend.set(trend);
+      const data = create().componentInstance['donutData']();
+      expect(data.labels).toEqual(['Jan 2026', 'Feb 2026']);
+      expect(data.datasets[0].data).toEqual([2, 3]);
+    });
+
+    it('donutLegendItems returns empty when no trend', () => {
+      expect(create().componentInstance['donutLegendItems']()).toEqual([]);
+    });
+
+    it('donutLegendItems returns one entry per month with color', () => {
+      mockService.workforceTrend.set(trend);
+      const items = create().componentInstance['donutLegendItems']();
+      expect(items).toHaveLength(2);
+      expect(items[0].month).toBe('Jan 2026');
+      expect(items[0].total).toBe(2);
+      expect(items[0].color).toBeTruthy();
+    });
+  });
+
+  describe('allocationLegendItems', () => {
+    it('returns one item per seniority level in team mode', () => {
+      const fixture = create();
+      patchState(unprotected(getStore(fixture)), { allocationViewMode: 'team' });
+      const items = fixture.componentInstance['allocationLegendItems']();
+      expect(items).toHaveLength(5);
+      expect(items[0].label).toBe('Jnr Associate');
+    });
+
+    it('returns one item per project category in project mode', () => {
+      const fixture = create();
+      patchState(unprotected(getStore(fixture)), { allocationViewMode: 'project' });
+      const items = fixture.componentInstance['allocationLegendItems']();
+      expect(items).toHaveLength(3);
+      expect(items[0].label).toBe('Client Billable');
+    });
+  });
+
+  describe('country filter helpers', () => {
+    it('currentCountryLabel defaults to "All countries"', () => {
+      expect(create().componentInstance['currentCountryLabel']()).toBe('All countries');
+    });
+
+    it('currentCountryLabel returns "Ghana" when GHANA is selected', () => {
+      const fixture = create();
+      fixture.componentInstance['selectedCountry'].set('GHANA');
+      expect(fixture.componentInstance['currentCountryLabel']()).toBe('Ghana');
+    });
+
+    it('currentCountryLabel returns "Rwanda" when RWANDA is selected', () => {
+      const fixture = create();
+      fixture.componentInstance['selectedCountry'].set('RWANDA');
+      expect(fixture.componentInstance['currentCountryLabel']()).toBe('Rwanda');
+    });
+
+    it('isCountryFiltered is false when no country is selected', () => {
+      expect(create().componentInstance['isCountryFiltered']()).toBe(false);
+    });
+
+    it('isCountryFiltered is true when a country is selected', () => {
+      const fixture = create();
+      fixture.componentInstance['selectedCountry'].set('GHANA');
+      expect(fixture.componentInstance['isCountryFiltered']()).toBe(true);
+    });
+  });
+
+  describe('chartSubtitle', () => {
+    const piItem: DashboardPiItem = {
+      id: 'pi-sub',
+      code: 'PI-25.1',
+      startDate: '2026-01-01',
+      endDate: '2026-03-31',
+      status: 'ACTIVE',
+      createdAt: '2026-01-01',
+    };
+
+    it('returns empty string when no PI period is selected', () => {
+      expect(create().componentInstance['chartSubtitle']()).toBe('');
+    });
+
+    it('shows "Stacked by position" in team mode', () => {
+      mockService.allPiPeriods.set([piItem]);
+      const fixture = create();
+      fixture.componentInstance['selectedPiPeriod'].set('pi-sub');
+      patchState(unprotected(getStore(fixture)), { allocationViewMode: 'team' });
+      expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by position');
+    });
+
+    it('shows "Stacked by project" in project mode', () => {
+      mockService.allPiPeriods.set([piItem]);
+      const fixture = create();
+      fixture.componentInstance['selectedPiPeriod'].set('pi-sub');
+      patchState(unprotected(getStore(fixture)), { allocationViewMode: 'project' });
+      expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by project');
     });
   });
 });

@@ -7,6 +7,8 @@ import type {
   GetDashboardProjectsVars,
   GetTopPerformingProjectsResponse,
   GetTopPerformingProjectsVars,
+  GetWorkforceTrendResponse,
+  GetWorkforceTrendVars,
 } from '@core/types/dashboard.types';
 
 export const GET_DASHBOARD_SUMMARY = gql<GetDashboardSummaryResponse, Record<string, never>>`
@@ -63,6 +65,30 @@ export const GET_TOP_PERFORMING_PROJECTS = gql<
       id
       name
       taScore
+    }
+  }
+`;
+
+export const GET_WORKFORCE_TREND = gql<GetWorkforceTrendResponse, GetWorkforceTrendVars>`
+  query GetWorkforceTrend($filter: WorkforceTrendFilterInput!) {
+    workforceTrend(filter: $filter) {
+      piPeriodId
+      piTotalHeadcount
+      avgPerMonth
+      largestGroup
+      monthlyTotals {
+        periodMonth
+        periodYear
+        total
+      }
+      rows {
+        periodMonth
+        periodYear
+        projectCategory
+        seniorityLevel
+        headcount
+        totalCapacity
+      }
     }
   }
 `;

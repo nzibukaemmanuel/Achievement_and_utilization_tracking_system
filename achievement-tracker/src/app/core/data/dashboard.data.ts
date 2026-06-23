@@ -1,11 +1,12 @@
-import type { ChartOptions, TooltipModel } from 'chart.js';
-import type { Chart } from 'chart.js';
+import type { Chart, ChartOptions, TooltipModel } from 'chart.js';
 import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
+import type { FilterOption } from '@core/types/filter-option.types';
 
 export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
   visible: false,
@@ -63,13 +64,14 @@ export const PIE_OPTIONS: ChartOptions<'pie'> = {
       align: 'center',
       font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
       formatter: (value: number, ctx: DataLabelsContext) => {
-        const label = String(ctx.chart.data.labels?.[ctx.dataIndex] ?? '');
+        const raw = ctx.chart.data.labels?.[ctx.dataIndex];
+        const label = typeof raw === 'string' ? raw : '';
         return [...label.split(' '), `${value}%`];
       },
       display: (ctx: DataLabelsContext): boolean => {
         const vals = ctx.dataset.data as number[];
-        const total = vals.reduce((a, b) => a + (b as number), 0);
-        return total > 0 && ((vals[ctx.dataIndex] as number) / total) * 360 >= 15;
+        const total = vals.reduce((a, b) => a + b, 0);
+        return total > 0 && (vals[ctx.dataIndex] / total) * 360 >= 15;
       },
     },
   },
@@ -93,6 +95,155 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
   },
 };
 
+export const DASHBOARD_TABS = [
+  { label: 'Overview', value: 'overview' },
+  { label: 'Allocation Trends', value: 'allocation-trends' },
+  { label: 'Bonus Expenditure', value: 'bonus-expenditure' },
+] as const;
+
+export const MONTH_ABBR = [
+  'Jan',
+  'Feb',
+  'Mar',
+  'Apr',
+  'May',
+  'Jun',
+  'Jul',
+  'Aug',
+  'Sep',
+  'Oct',
+  'Nov',
+  'Dec',
+];
+
+export function formatAllocationMonth(month: number, year: number): string {
+  return `${MONTH_ABBR[month - 1] ?? ''} ${year}`;
+}
+
+export function getAllocationColors(): readonly string[] {
+  return ['#0E9F6E', '#559FE0', '#5850EC', '#020769', '#7E7D7B'];
+}
+
+export function getDonutColors(): readonly string[] {
+  return ['#7DBFF8', '#FF7B33', '#31C48D'];
+}
+
+export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 400 },
+  cutout: '80%',
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => ` ${String(ctx.label)}: ${ctx.parsed}%`,
+      },
+    },
+    datalabels: { display: false },
+  },
+};
+
+export const BASE_BADGE_CLASSES =
+  'inline-flex items-center justify-center rounded-md px-3 py-0.5 font-inter text-sm font-medium';
+
+export const SENIORITY_ROW_ORDER: SeniorityLevel[] = [
+  SeniorityLevel.JuniorAssociate,
+  SeniorityLevel.Associate,
+  SeniorityLevel.SeniorAssociate,
+  SeniorityLevel.Expert,
+  SeniorityLevel.Principal,
+];
+
+export const SENIORITY_BADGE_CONFIG: Record<SeniorityLevel, { label: string; classes: string }> = {
+  [SeniorityLevel.JuniorAssociate]: {
+    label: 'Jnr Associate',
+    classes: 'bg-brandSuccess-50 border border-brandSuccess-100 text-brandSuccess-800',
+  },
+  [SeniorityLevel.Associate]: {
+    label: 'Associate',
+    classes: 'bg-lightBlue-50 border border-lightBlue-100 text-lightBlue-800',
+  },
+  [SeniorityLevel.SeniorAssociate]: {
+    label: 'Snr Associate',
+    classes: 'bg-indigo-50 border border-indigo-100 text-indigo-800',
+  },
+  [SeniorityLevel.Expert]: {
+    label: 'Expert',
+    classes: 'bg-brandOrange-50 border border-brandOrange-100 text-brandOrange-800',
+  },
+  [SeniorityLevel.Principal]: {
+    label: 'Principal',
+    classes: 'bg-brandDarkBlue-50 border border-brandDarkBlue-100 text-brandDarkBlue',
+  },
+};
+
+export const PROJECT_CATEGORY_ROW_ORDER = [
+  'CLIENT',
+  'CLIENT_NON_BILLABLE',
+  'INTERNAL_APPROVED',
+] as const;
+
+export const PROJECT_CATEGORY_BADGE_CONFIG: Record<string, { label: string; classes: string }> = {
+  CLIENT: {
+    label: 'Client Billable',
+    classes: 'bg-brandSuccess-50 border border-brandSuccess-100 text-brandSuccess-800',
+  },
+  CLIENT_NON_BILLABLE: {
+    label: 'Client Non-Billable',
+    classes: 'bg-lightBlue-50 border border-lightBlue-100 text-lightBlue-800',
+  },
+  INTERNAL_APPROVED: {
+    label: 'Internal Approved',
+    classes: 'bg-indigo-50 border border-indigo-100 text-indigo-800',
+  },
+};
+
+export function getAllocationProjectColors(): readonly string[] {
+  return [
+    cssVar('--color-indigo-600'),
+    cssVar('--color-teal-800'),
+    cssVar('--color-brandBase-400'),
+  ];
+}
+
+export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
+  responsive: true,
+  maintainAspectRatio: false,
+  animation: { duration: 400 },
+  plugins: {
+    legend: { display: false },
+    tooltip: {
+      callbacks: {
+        label: (ctx) => ` ${ctx.dataset.label ?? ''}: ${ctx.parsed.y}`,
+      },
+    },
+    datalabels: { display: false },
+    annotation: { annotations: {} },
+  },
+  scales: {
+    x: {
+      ticks: {
+        color: cssVar('--color-brandDarkBlue-300'),
+        font: { family: 'Inter, sans-serif', size: 12 },
+        padding: 8,
+      },
+      grid: { display: false },
+      border: { display: false },
+    },
+    y: {
+      min: 0,
+      ticks: {
+        stepSize: 5,
+        color: cssVar('--color-brandDarkBlue-300'),
+        font: { family: 'Inter, sans-serif', size: 12 },
+      },
+      grid: { color: cssVar('--color-brandDarkBlue-50') },
+      border: { display: false },
+    },
+  },
+};
+
 export function getBarOptions(
   data: number[],
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
@@ -108,7 +259,7 @@ export function getBarOptions(
       legend: { display: false },
       tooltip: {
         enabled: false,
-        external: ({ chart, tooltip }) => onTooltip(chart, tooltip as TooltipModel<'bar'>),
+        external: ({ chart, tooltip }) => onTooltip(chart, tooltip),
       },
       datalabels: { display: false },
       annotation: {
@@ -143,3 +294,9 @@ export function getBarOptions(
     },
   };
 }
+
+export const COUNTRY_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'GHANA', label: 'Ghana' },
+  { value: 'RWANDA', label: 'Rwanda' },
+];
