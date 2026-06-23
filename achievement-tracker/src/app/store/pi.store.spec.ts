@@ -12,7 +12,7 @@ const makePi = (overrides: Partial<Pi> = {}): Pi => ({
   code: 'PI-25.1',
   startDate: '2025-01-01',
   endDate: '2025-03-31',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -40,7 +40,9 @@ describe('PiStore', () => {
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    justEndedPi: ReturnType<typeof signal<Pi | null>>;
     load: ReturnType<typeof vi.fn>;
+    loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
@@ -60,7 +62,9 @@ describe('PiStore', () => {
     mockPiService = {
       piPeriods: piPeriodsSignal,
       loading: loadingSignal,
+      justEndedPi: signal<Pi | null>(null),
       load: vi.fn().mockResolvedValue(undefined),
+      loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
@@ -163,10 +167,10 @@ describe('PiStore', () => {
     });
 
     it('passes current statusFilter to load', async () => {
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       await store.search('PI-25');
       expect(mockPiService.load).toHaveBeenLastCalledWith(
-        expect.objectContaining({ name: 'PI-25', status: 'ACTIVE' }),
+        expect.objectContaining({ name: 'PI-25', status: 'ONGOING' }),
       );
     });
   });
@@ -175,20 +179,20 @@ describe('PiStore', () => {
 
   describe('filterByStatus', () => {
     it('sets statusFilter', async () => {
-      await store.filterByStatus('ACTIVE');
-      expect(store.statusFilter()).toBe('ACTIVE');
+      await store.filterByStatus('ONGOING');
+      expect(store.statusFilter()).toBe('ONGOING');
     });
 
     it('resets currentPage to 1', async () => {
       store.goToPage(2);
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       expect(store.currentPage()).toBe(1);
     });
 
     it('calls piService.load with the status', async () => {
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       expect(mockPiService.load).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'ACTIVE' }),
+        expect.objectContaining({ status: 'ONGOING' }),
       );
     });
 
@@ -484,9 +488,9 @@ describe('PiStore', () => {
   describe('filteredPis', () => {
     beforeEach(() => {
       piPeriodsSignal.set([
-        makePi({ id: 'pi-1', code: 'PI-25.1', status: 'ACTIVE' }),
+        makePi({ id: 'pi-1', code: 'PI-25.1', status: 'ONGOING' }),
         makePi({ id: 'pi-2', code: 'PI-25.2', status: 'UPCOMING' }),
-        makePi({ id: 'pi-3', code: 'PI-24.4', status: 'ACTIVE' }),
+        makePi({ id: 'pi-3', code: 'PI-24.4', status: 'ONGOING' }),
       ]);
     });
 
@@ -507,7 +511,7 @@ describe('PiStore', () => {
 
     it('combines search and status filters', async () => {
       await store.search('PI-25');
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       expect(store.filteredPis().length).toBe(1);
       expect(store.filteredPis()[0].code).toBe('PI-25.1');
     });

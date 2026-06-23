@@ -158,7 +158,7 @@ describe('dashboard.data', () => {
 
   describe('PI_TABLE_STATUS_CONFIG', () => {
     it('maps a known status code to its label', () => {
-      expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'ACTIVE' }))).toBe('Active');
+      expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
     it('passes an unknown status code through unchanged', () => {
@@ -166,7 +166,7 @@ describe('dashboard.data', () => {
     });
 
     it('treats Active as the active value', () => {
-      expect(PI_TABLE_STATUS_CONFIG.activeValue).toBe('Active');
+      expect(PI_TABLE_STATUS_CONFIG.activeValue).toBe('Ongoing');
     });
   });
 

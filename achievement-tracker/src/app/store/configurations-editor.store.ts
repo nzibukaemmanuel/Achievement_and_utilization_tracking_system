@@ -1,6 +1,13 @@
-import { computed, inject } from '@angular/core';
+import { computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -34,7 +41,10 @@ export const ConfigurationsEditorStore = signalStore(
 
     return {
       availableToAdd: computed(() =>
-        globalMetricsService.metrics().filter((m) => m.status === 'Active'),
+        globalMetricsService
+          .metrics()
+          .filter((m) => m.status === 'Active')
+          .map((m) => ({ ...m, disabled: m.name === PI_OBJECTIVES_NAME })),
       ),
       piObjectivesMetric: computed(
         () => globalMetricsService.metrics().find((m) => m.name === PI_OBJECTIVES_NAME) ?? null,
@@ -61,15 +71,6 @@ export const ConfigurationsEditorStore = signalStore(
     const router = inject(Router);
 
     return {
-      init(): void {
-        const piMetric = store.piObjectivesMetric();
-        if (!piMetric) return;
-        const already = store.metrics().some((m) => m.id === piMetric.id);
-        if (already) return;
-        patchState(store, (s) => ({
-          metrics: [{ ...piMetric, weight: DEFAULT_METRIC_WEIGHT }, ...s.metrics],
-        }));
-      },
       onMetricsApplied(ids: Set<string>): void {
         const piMetric = store.piObjectivesMetric();
         const effectiveIds = new Set(ids);
@@ -178,4 +179,17 @@ export const ConfigurationsEditorStore = signalStore(
       },
     };
   }),
+  withHooks((store) => ({
+    onInit(): void {
+      effect(() => {
+        const piMetric = store.piObjectivesMetric();
+        if (!piMetric) return;
+        const already = store.metrics().some((m) => m.id === piMetric.id);
+        if (already) return;
+        patchState(store, (s) => ({
+          metrics: [{ ...piMetric, weight: DEFAULT_METRIC_WEIGHT }, ...s.metrics],
+        }));
+      });
+    },
+  })),
 );

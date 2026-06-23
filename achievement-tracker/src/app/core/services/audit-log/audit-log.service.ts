@@ -176,7 +176,7 @@ export class AuditLogService {
       actionLabel: ACTION_LABELS[entry.action] ?? entry.action,
       entityTypeLabel: ENTITY_TYPE_LABELS[entry.entityType] ?? toTitleCase(entry.entityType),
       initials: toInitials(entry.actor?.fullName),
-      actorName: entry.actor?.fullName ?? '—',
+      actorName: entry.actor?.fullName || 'System',
       actorEmail: entry.actor?.email ?? '',
       formattedDate: formatDateLong(entry.performedAt),
       diffFields,

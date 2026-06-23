@@ -1,98 +1,109 @@
-import { Injectable, Signal, inject, signal } from '@angular/core';
-import { Apollo } from 'apollo-angular';
-import { firstValueFrom } from 'rxjs';
+import { Injectable, inject, signal } from '@angular/core';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
-  Pi,
-  CreatePiInput,
-  PiStatus,
-  ListPiPeriodsResponse,
-  CreatePiPeriodResponse,
-  UpdatePiPeriodResponse,
-  DeletePiPeriodResponse,
-  UnassignProjectsFromPiPeriodResponse,
   AssignProjectsToPiPeriodResponse,
-  ProjectMetricScoreInput,
-  SubmitProjectMetricScoresResponse,
-  SubmitProjectPiObjectiveScoresResponse,
-  SubmitProjectPiObjectiveScoresVars,
-  PiObjectiveInput,
-  ListPiPeriodsVars,
-  CreatePiPeriodVars,
-  UpdatePiPeriodVars,
-  DeletePiPeriodVars,
-  UnassignProjectsFromPiPeriodVars,
   AssignProjectsToPiPeriodVars,
-  SubmitProjectMetricScoresVars,
-  PiLoadParams,
-  GetPiPeriodResponse,
-  GetPiPeriodVars,
-  GetProjectScoresWithTargetAchievementResponse,
-  GetProjectScoresWithTargetAchievementVars,
-  ProjectPiObjective,
-  GetProjectPiObjectivesResponse,
-  GetProjectPiObjectivesVars,
+  BatchMetricScoreImportResult,
+  BatchPiObjectiveImportResult,
+  CreatePiInput,
+  CreatePiPeriodResponse,
+  CreatePiPeriodVars,
   DeletePiObjectiveScoreResponse,
   DeletePiObjectiveScoreVars,
-  FinalizeProjectScoresResponse,
-  FinalizeProjectScoresVars,
+  DeletePiPeriodResponse,
+  DeletePiPeriodVars,
+  FileUploadMetadataInput,
   FinalizeAllProjectScoresResponse,
   FinalizeAllProjectScoresVars,
+  FinalizePiPeriodResponse,
+  FinalizePiPeriodVars,
+  FinalizeProjectScoresResponse,
+  FinalizeProjectScoresVars,
+  GetJustEndedPiResponse,
+  GetPiPeriodResponse,
+  GetPiPeriodVars,
+  GetPiTargetAchievementExportDataResponse,
+  GetPiTargetAchievementExportDataVars,
+  GetProjectPiObjectivesResponse,
+  GetProjectPiObjectivesVars,
+  GetProjectScoresWithTargetAchievementResponse,
+  GetProjectScoresWithTargetAchievementVars,
+  ListPiPeriodsResponse,
+  ListPiPeriodsVars,
+  Pi,
+  PiLoadParams,
+  PiObjectiveInput,
+  PiStatus,
+  PiTargetAchievementExportData,
+  ProjectMetricScoreInput,
+  ProjectPiObjective,
   SubmitBatchProjectMetricScoresResponse,
   SubmitBatchProjectMetricScoresVars,
   SubmitBatchProjectPiObjectiveScoresResponse,
   SubmitBatchProjectPiObjectiveScoresVars,
-  FileUploadMetadataInput,
-  PiTargetAchievementExportData,
-  GetPiTargetAchievementExportDataResponse,
-  GetPiTargetAchievementExportDataVars,
-  BatchMetricScoreImportResult,
-  BatchPiObjectiveImportResult,
-  FinalizePiPeriodResponse,
-  FinalizePiPeriodVars,
+  SubmitProjectMetricScoresResponse,
+  SubmitProjectMetricScoresVars,
+  SubmitProjectPiObjectiveScoresResponse,
+  SubmitProjectPiObjectiveScoresVars,
+  UnassignProjectsFromPiPeriodResponse,
+  UnassignProjectsFromPiPeriodVars,
+  UpdatePiPeriodResponse,
+  UpdatePiPeriodVars,
 } from '@core/types/pi.types';
 import {
-  LIST_PI_PERIODS,
-  GET_PI_PERIOD,
-  GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
-  GET_PROJECT_PI_OBJECTIVES,
-  GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
-} from '@graphql/queries/pi.queries';
-import {
-  CREATE_PI_PERIOD,
-  UPDATE_PI_PERIOD,
-  DELETE_PI_PERIOD,
-  UNASSIGN_PROJECTS_FROM_PI_PERIOD,
   ASSIGN_PROJECTS_TO_PI_PERIOD,
-  SUBMIT_PROJECT_METRIC_SCORES,
-  SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+  CREATE_PI_PERIOD,
   DELETE_PI_OBJECTIVE_SCORE,
-  FINALIZE_PROJECT_SCORES,
+  DELETE_PI_PERIOD,
   FINALIZE_ALL_PROJECT_SCORES,
+  FINALIZE_PI_PERIOD,
+  FINALIZE_PROJECT_SCORES,
   SUBMIT_BATCH_PROJECT_METRIC_SCORES,
   SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES,
-  FINALIZE_PI_PERIOD,
+  SUBMIT_PROJECT_METRIC_SCORES,
+  SUBMIT_PROJECT_PI_OBJECTIVE_SCORES,
+  UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+  UPDATE_PI_PERIOD,
 } from '@graphql/mutations/pi.mutations';
+import {
+  GET_JUST_ENDED_PI,
+  GET_PI_PERIOD,
+  GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
+  GET_PROJECT_PI_OBJECTIVES,
+  GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
+  LIST_PI_PERIODS,
+} from '@graphql/queries/pi.queries';
+import { Apollo } from 'apollo-angular';
+import { firstValueFrom } from 'rxjs';
 
 @Injectable({ providedIn: 'root' })
 export class PiService {
-  public readonly piPeriods: Signal<Pi[]>;
-  public readonly loading: Signal<boolean>;
-  public readonly meta: Signal<PageMeta>;
-
-  private readonly _piPeriods = signal<Pi[]>([]);
-  private readonly _loading = signal(false);
-  private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  public readonly piPeriods = signal<Pi[]>([]);
+  public readonly loading = signal(false);
+  public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  public readonly justEndedPi = signal<Pi | null>(null);
   private readonly apollo = inject(Apollo);
 
-  constructor() {
-    this.piPeriods = this._piPeriods.asReadonly();
-    this.loading = this._loading.asReadonly();
-    this.meta = this._meta.asReadonly();
+  public async loadJustEndedPi(): Promise<Pi | null> {
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<GetJustEndedPiResponse, Record<string, never>>({
+          query: GET_JUST_ENDED_PI,
+          variables: {},
+          fetchPolicy: 'network-only',
+        }),
+      );
+      const pi = data?.justEndedPi ?? null;
+      this.justEndedPi.set(pi);
+      return pi;
+    } catch {
+      this.justEndedPi.set(null);
+      return null;
+    }
   }
 
   public async load(params: PiLoadParams = {}): Promise<void> {
-    this._loading.set(true);
+    this.loading.set(true);
     try {
       const { data } = await firstValueFrom(
         this.apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
@@ -113,13 +124,13 @@ export class PiService {
         }),
       );
       if (data) {
-        this._piPeriods.set(data.piPeriods.content);
-        this._meta.set(data.piPeriods.meta);
+        this.piPeriods.set(data.piPeriods.content);
+        this.meta.set(data.piPeriods.meta);
       }
     } catch {
       // Apollo errorLink handles the toast
     } finally {
-      this._loading.set(false);
+      this.loading.set(false);
     }
   }
 
@@ -171,11 +182,11 @@ export class PiService {
       }),
     );
     if (!result.data?.createNewPiPeriod) throw new Error('Failed to create PI period.');
-    this._piPeriods.update((list) => [result.data!.createNewPiPeriod, ...list]);
+    this.piPeriods.update((list) => [result.data!.createNewPiPeriod, ...list]);
   }
 
   public async activate(id: string): Promise<void> {
-    await this.setStatus(id, 'ACTIVE');
+    await this.setStatus(id, 'ONGOING');
   }
 
   public async deactivate(id: string): Promise<void> {
@@ -190,7 +201,7 @@ export class PiService {
       }),
     );
     if (!result.data?.finalizePiPeriod) throw new Error('Failed to finalize PI period.');
-    this._piPeriods.update((list) =>
+    this.piPeriods.update((list) =>
       list.map((pi) => (pi.id === id ? result.data!.finalizePiPeriod : pi)),
     );
   }
@@ -202,7 +213,7 @@ export class PiService {
         variables: { id: Number.parseInt(id, 10) },
       }),
     );
-    this._piPeriods.update((list) => list.filter((pi) => pi.id !== id));
+    this.piPeriods.update((list) => list.filter((pi) => pi.id !== id));
   }
 
   public async unassignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
@@ -370,7 +381,7 @@ export class PiService {
         variables: { id: Number.parseInt(id, 10), input: { status } },
       }),
     );
-    this._piPeriods.update((list) => list.map((pi) => (pi.id === id ? { ...pi, status } : pi)));
+    this.piPeriods.update((list) => list.map((pi) => (pi.id === id ? { ...pi, status } : pi)));
   }
 
   private toDateString(date: Date): string {

@@ -16,6 +16,7 @@ import type { IconName } from '@shared/ui-kit/icon/icon.component';
 export interface CheckboxDropdownItem {
   id: string;
   name: string;
+  disabled?: boolean;
 }
 
 @Component({
@@ -39,12 +40,13 @@ export class CheckboxDropdownComponent {
   protected readonly isOpen = signal(false);
   protected readonly draft = signal<Set<string>>(new Set());
 
-  protected readonly allSelected = computed(
-    () => this.items().length > 0 && this.items().every((item) => this.draft().has(item.id)),
-  );
+  protected readonly allSelected = computed(() => {
+    const selectable = this.items().filter((item) => !item.disabled);
+    return selectable.length > 0 && selectable.every((item) => this.draft().has(item.id));
+  });
 
   protected readonly selectedCount = computed(
-    () => this.items().filter((item) => this.draft().has(item.id)).length,
+    () => this.items().filter((item) => !item.disabled && this.draft().has(item.id)).length,
   );
 
   private readonly elementRef = inject(ElementRef);
@@ -64,14 +66,25 @@ export class CheckboxDropdownComponent {
   }
 
   protected toggleAll(): void {
+    const disabledIds = new Set(
+      this.items()
+        .filter((i) => i.disabled)
+        .map((i) => i.id),
+    );
     if (this.allSelected()) {
-      this.draft.set(new Set());
+      this.draft.set(new Set([...this.draft()].filter((id) => disabledIds.has(id))));
     } else {
-      this.draft.set(new Set(this.items().map((item) => item.id)));
+      const next = new Set(this.draft());
+      this.items()
+        .filter((i) => !i.disabled)
+        .forEach((i) => next.add(i.id));
+      this.draft.set(next);
     }
   }
 
   protected toggleItem(id: string): void {
+    const item = this.items().find((i) => i.id === id);
+    if (item?.disabled) return;
     this.draft.update((set) => {
       const next = new Set(set);
       if (next.has(id)) {
@@ -84,7 +97,12 @@ export class CheckboxDropdownComponent {
   }
 
   protected clearSelection(): void {
-    this.draft.set(new Set());
+    const disabledIds = new Set(
+      this.items()
+        .filter((i) => i.disabled)
+        .map((i) => i.id),
+    );
+    this.draft.set(new Set([...this.draft()].filter((id) => disabledIds.has(id))));
   }
 
   protected applyChanges(): void {

@@ -20,14 +20,14 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   code: 'PI-25.1',
   startDate: '2025-01-01',
   createdAt: '2025-01-01',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
 describe('DashboardPageComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
+    justEndedPiCode: ReturnType<typeof signal<string | null>>;
     totalProjects: ReturnType<typeof signal<number>>;
     totalInactivePis: ReturnType<typeof signal<number>>;
     totalConfigurations: ReturnType<typeof signal<number>>;
@@ -49,7 +49,7 @@ describe('DashboardPageComponent', () => {
   beforeEach(() => {
     mockService = {
       loading: signal(false),
-      activePiCode: signal<string | null>('PI-25.1'),
+      justEndedPiCode: signal<string | null>('PI-25.1'),
       totalProjects: signal(10),
       totalInactivePis: signal(3),
       totalConfigurations: signal(5),
@@ -109,7 +109,7 @@ describe('DashboardPageComponent', () => {
   });
 
   it('stat cards reflect service signal values', () => {
-    mockService.activePiCode.set('PI-26.1');
+    mockService.justEndedPiCode.set('PI-26.1');
     mockService.totalProjects.set(42);
     mockService.totalConfigurations.set(7);
     mockService.totalInactivePis.set(12);
@@ -123,7 +123,7 @@ describe('DashboardPageComponent', () => {
   });
 
   it('shows the "—" placeholder when there is no active PI', () => {
-    mockService.activePiCode.set(null);
+    mockService.justEndedPiCode.set(null);
     const fixture = create();
     expect(fixture.nativeElement.textContent).toContain('—');
   });
@@ -182,7 +182,7 @@ describe('DashboardPageComponent', () => {
     it('maps ACTIVE to "Active"', () => {
       const fixture = create();
       const comp = fixture.componentInstance;
-      expect(comp['statusConfig'].value(makePiRow({ status: 'ACTIVE' }))).toBe('Active');
+      expect(comp['statusConfig'].value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
     it('maps UPCOMING to "Upcoming"', () => {

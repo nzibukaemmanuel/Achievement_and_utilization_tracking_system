@@ -151,7 +151,7 @@ export class ClockItService {
         variables: { input: { page: LARGE_PAGE } },
       }),
     );
-    const active = result.data?.piPeriods?.content?.find((p) => p.status === 'ACTIVE');
+    const active = result.data?.piPeriods?.content?.find((p) => p.status === 'ONGOING');
     return active?.id ?? null;
   }
 }

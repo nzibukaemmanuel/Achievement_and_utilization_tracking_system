@@ -3,18 +3,18 @@ import { PiDetailTab } from '@core/types/store.types';
 import { FilterOption } from '@core/types/filter-option.types';
 
 export const PI_STATUS_LABELS: Record<string, string> = {
-  ACTIVE: 'Active',
+  ONGOING: 'Ongoing',
   UPCOMING: 'Upcoming',
   COMPUTING: 'Computing',
-  FINALIZED: 'Finalized',
+  COMPLETED: 'Completed',
 };
 
 export const STATUS_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },
-  { value: 'ACTIVE', label: 'Active' },
+  { value: 'ONGOING', label: 'Ongoing' },
   { value: 'UPCOMING', label: 'Upcoming' },
   { value: 'COMPUTING', label: 'Computing' },
-  { value: 'FINALIZED', label: 'Finalized' },
+  { value: 'COMPLETED', label: 'Completed' },
 ];
 
 export const TABS: readonly { value: PiDetailTab; label: string }[] = [

@@ -35,7 +35,7 @@ import type { PerformanceMetric } from '@core/types/configuration.types';
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConfigurationsEditorComponent implements OnInit {
+export class ConfigurationsEditorComponent {
   protected readonly store = inject(ConfigurationsEditorStore);
   protected readonly validateFrameworkName = validateFrameworkName;
   private readonly route = inject(ActivatedRoute);
