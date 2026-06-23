@@ -34,7 +34,12 @@
         </thead>
         <tbody>
           @if (gd.groups.length) {
-            @for (group of gd.groups; track group.category) {
+            @for (group of gd.groups; track group.category; let first = $first) {
+              @if (!first) {
+                <tr>
+                  <td [attr.colspan]="gd.monthHeaders.length + 2" class="h-6 p-0"></td>
+                </tr>
+              }
               <tr>
                 <td
                   [attr.colspan]="gd.monthHeaders.length + 2"
