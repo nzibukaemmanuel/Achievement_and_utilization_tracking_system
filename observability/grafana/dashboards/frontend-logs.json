@@ -29,8 +29,8 @@
         "label": "Container",
         "type": "query",
         "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-        "query": { "label": "container", "stream": "{container=~\".*auts-frontend.*\"}", "type": 1, "refId": "LokiVariableQueryEditor-VariableQuery" },
-        "definition": "label_values({container=~\".*auts-frontend.*\"}, container)",
+        "query": { "label": "container", "stream": "{service=\"auts\", container=~\".*auts-frontend.*\"}", "type": 1, "refId": "LokiVariableQueryEditor-VariableQuery" },
+        "definition": "label_values({service=\"auts\", container=~\".*auts-frontend.*\"}, container)",
         "current": { "text": ["All"], "value": ["$__all"] },
         "includeAll": true,
         "multi": true,
@@ -60,7 +60,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum(count_over_time({container=~\"$container\"} |~ `(?i)$search` [$__range]))",
+          "expr": "sum(count_over_time({service=\"auts\", container=~\"$container\"} |~ `(?i)$search` [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -85,7 +85,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum(count_over_time({container=~\"$container\"} |~ `(?i)(error|exception|fatal|err!|uncaught)` [$__range]))",
+          "expr": "sum(count_over_time({service=\"auts\", container=~\"$container\"} |~ `(?i)(error|exception|fatal|err!|uncaught)` [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -113,7 +113,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum(count_over_time({container=~\"$container\"} |~ `(?i)(warn|warning|deprecat)` [$__range]))",
+          "expr": "sum(count_over_time({service=\"auts\", container=~\"$container\"} |~ `(?i)(warn|warning|deprecat)` [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -141,7 +141,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "count(count by (container) (count_over_time({container=~\"$container\"} [$__range])))",
+          "expr": "count(count by (container) (count_over_time({service=\"auts\", container=~\"$container\"} [$__range])))",
           "queryType": "instant"
         }
       ],
@@ -166,7 +166,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum by (stream, container) (count_over_time({container=~\"$container\"} |~ `(?i)$search` [$__interval]))",
+          "expr": "sum by (stream, container) (count_over_time({service=\"auts\", container=~\"$container\"} |~ `(?i)$search` [$__interval]))",
           "legendFormat": "{{stream}}"
         }
       ],
@@ -197,7 +197,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum by (container) (count_over_time({container=~\"$container\"} |~ `(?i)(error|exception|fatal|uncaught)` [$__interval]))",
+          "expr": "sum by (container) (count_over_time({service=\"auts\", container=~\"$container\"} |~ `(?i)(error|exception|fatal|uncaught)` [$__interval]))",
           "legendFormat": "{{container}}"
         }
       ],
@@ -223,7 +223,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "{container=~\"$container\"} |~ `(?i)$search`"
+          "expr": "{service=\"auts\", container=~\"$container\"} |~ `(?i)$search`"
         }
       ],
       "options": {
