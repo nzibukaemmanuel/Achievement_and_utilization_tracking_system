@@ -6,12 +6,17 @@ import type {
   AuditAction,
   AuditEntityType,
   AuditLogEntry,
+  ClockItSyncAfterState,
   EnrichedAuditEntry,
   GetAuditLogByEntityResponse,
   GetAuditLogByEntityVars,
   GetAuditLogsResponse,
   GetAuditLogsVars,
+  GetLastSyncResponse,
+  GetLastSyncVars,
   ParsedAuditLogEntry,
+  ResourceSyncAfterState,
+  SonarSyncAfterState,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
 import {
@@ -21,7 +26,11 @@ import {
   isJavaDateArray,
 } from '@helpers/date.utils';
 import { camelToTitle, toInitials, toTitleCase } from '@helpers/string.utils';
-import { GET_AUDIT_LOG_BY_ENTITY, GET_AUDIT_LOGS } from '@graphql/queries/audit-log.queries';
+import {
+  GET_AUDIT_LOG_BY_ENTITY,
+  GET_AUDIT_LOGS,
+  GET_LAST_SYNC,
+} from '@graphql/queries/audit-log.queries';
 
 @Injectable({ providedIn: 'root' })
 export class AuditLogService {
@@ -30,6 +39,10 @@ export class AuditLogService {
   private readonly _meta = signal<PageMeta | null>(null);
   private readonly _lastResourceSyncDate = signal<string | null>(null);
   private readonly _lastClockItSyncDate = signal<string | null>(null);
+  private readonly _lastSonarSyncDate = signal<string | null>(null);
+  private readonly _resourceSyncSummary = signal<ResourceSyncAfterState | null>(null);
+  private readonly _clockItSyncSummary = signal<ClockItSyncAfterState | null>(null);
+  private readonly _sonarSyncSummary = signal<SonarSyncAfterState | null>(null);
 
   private readonly apollo = inject(Apollo);
 
@@ -38,6 +51,10 @@ export class AuditLogService {
   public readonly meta = this._meta.asReadonly();
   public readonly lastResourceSyncDate = this._lastResourceSyncDate.asReadonly();
   public readonly lastClockItSyncDate = this._lastClockItSyncDate.asReadonly();
+  public readonly lastSonarSyncDate = this._lastSonarSyncDate.asReadonly();
+  public readonly resourceSyncSummary = this._resourceSyncSummary.asReadonly();
+  public readonly clockItSyncSummary = this._clockItSyncSummary.asReadonly();
+  public readonly sonarSyncSummary = this._sonarSyncSummary.asReadonly();
 
   public async loadAuditLogs(page = 0, pageSize = 20): Promise<void> {
     this._loading.set(true);
@@ -89,37 +106,43 @@ export class AuditLogService {
   }
 
   public async loadSyncDates(): Promise<void> {
-    const [resourceResult, clockItResult] = await Promise.allSettled([
+    const query = (entityType: GetLastSyncVars['entityType']) =>
       firstValueFrom(
-        this.apollo.query<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>({
-          query: GET_AUDIT_LOG_BY_ENTITY,
-          variables: {
-            entityType: 'RESOURCE_SYNC',
-            input: { page: 0, pageSize: 1, sortBy: 'performedAt', sortDirection: 'DESC' },
-          },
+        this.apollo.query<GetLastSyncResponse, GetLastSyncVars>({
+          query: GET_LAST_SYNC,
+          variables: { entityType },
           fetchPolicy: 'network-only',
         }),
-      ),
-      firstValueFrom(
-        this.apollo.query<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>({
-          query: GET_AUDIT_LOG_BY_ENTITY,
-          variables: {
-            entityType: 'CLOCKIT_SYNC',
-            input: { page: 0, pageSize: 1, sortBy: 'performedAt', sortDirection: 'DESC' },
-          },
-          fetchPolicy: 'network-only',
-        }),
-      ),
+      );
+
+    const [resourceResult, clockItResult, sonarResult] = await Promise.allSettled([
+      query('RESOURCE_SYNC'),
+      query('CLOCKIT_SYNC'),
+      query('SONAR_SYNC'),
     ]);
 
     if (resourceResult.status === 'fulfilled') {
-      const date = resourceResult.value.data?.auditLog?.content[0]?.performedAt ?? null;
-      this._lastResourceSyncDate.set(date ? formatDateShort(date) : null);
+      const entry = resourceResult.value.data?.lastSync ?? null;
+      this._lastResourceSyncDate.set(entry ? formatDateShort(entry.performedAt) : null);
+      this._resourceSyncSummary.set(
+        entry?.afterState ? (JSON.parse(entry.afterState) as ResourceSyncAfterState) : null,
+      );
     }
 
     if (clockItResult.status === 'fulfilled') {
-      const date = clockItResult.value.data?.auditLog?.content[0]?.performedAt ?? null;
-      this._lastClockItSyncDate.set(date ? formatDateShort(date) : null);
+      const entry = clockItResult.value.data?.lastSync ?? null;
+      this._lastClockItSyncDate.set(entry ? formatDateShort(entry.performedAt) : null);
+      this._clockItSyncSummary.set(
+        entry?.afterState ? (JSON.parse(entry.afterState) as ClockItSyncAfterState) : null,
+      );
+    }
+
+    if (sonarResult.status === 'fulfilled') {
+      const entry = sonarResult.value.data?.lastSync ?? null;
+      this._lastSonarSyncDate.set(entry ? formatDateShort(entry.performedAt) : null);
+      this._sonarSyncSummary.set(
+        entry?.afterState ? (JSON.parse(entry.afterState) as SonarSyncAfterState) : null,
+      );
     }
   }
 

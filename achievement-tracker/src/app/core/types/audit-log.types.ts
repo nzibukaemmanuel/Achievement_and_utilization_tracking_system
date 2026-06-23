@@ -12,6 +12,7 @@ export type AuditAction =
 export type AuditEntityType =
   | 'RESOURCE_SYNC'
   | 'CLOCKIT_SYNC'
+  | 'SONAR_SYNC'
   | 'PI_PERIOD'
   | 'PI_OBJECTIVE'
   | 'PROJECT_METRIC_SCORE'
@@ -20,6 +21,39 @@ export type AuditEntityType =
   | 'METRIC_CONFIGURATION'
   | 'SCORING_FRAMEWORK'
   | 'USER';
+
+export type SyncEntityType = 'RESOURCE_SYNC' | 'CLOCKIT_SYNC' | 'SONAR_SYNC';
+
+export type ResourceSyncAfterState = {
+  employeeCount: number;
+  projectCount: number;
+  assignmentCount: number;
+  errors: string[];
+};
+
+export type ClockItSyncAfterState = {
+  entryCount: number;
+};
+
+export type SonarSyncAfterState = {
+  projectCount: number;
+};
+
+export type LastSyncEntry = {
+  id: string;
+  performedAt: string;
+  afterState: string | null;
+  stateDiff: string | null;
+  actor: { id: string } | null;
+};
+
+export type GetLastSyncResponse = {
+  lastSync: LastSyncEntry | null;
+};
+
+export type GetLastSyncVars = {
+  entityType: SyncEntityType;
+};
 
 export type AuditActor = {
   id: string;
