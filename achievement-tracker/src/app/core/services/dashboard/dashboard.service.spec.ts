@@ -114,7 +114,7 @@ describe('DashboardService', () => {
   describe('initial state', () => {
     it('exposes zeroed signals before loading', () => {
       expect(service.loading()).toBe(false);
-      expect(service.activePiCode()).toBeNull();
+      expect(service.justEndedPiCode()).toBeNull();
       expect(service.totalProjects()).toBe(0);
       expect(service.recentPis()).toEqual([]);
       expect(service.workforceTrend()).toBeNull();
@@ -124,7 +124,7 @@ describe('DashboardService', () => {
   describe('load()', () => {
     it('populates summary signals from the GraphQL response', async () => {
       await service.load();
-      expect(service.activePiCode()).toBe('PI-2026-Q1');
+      expect(service.justEndedPiCode()).toBe('PI-2026-Q1');
       expect(service.totalProjects()).toBe(12);
       expect(service.totalConfigurations()).toBe(4);
     });
@@ -201,7 +201,7 @@ describe('DashboardService', () => {
         args.query === GET_DASHBOARD_SUMMARY ? of({ data: null }) : routeQuery(args),
       );
       await service.load();
-      expect(service.activePiCode()).toBeNull();
+      expect(service.justEndedPiCode()).toBeNull();
       expect(service.totalProjects()).toBe(0);
       expect(service.totalInactivePis()).toBe(0);
     });

@@ -27,7 +27,7 @@ export const DashboardStore = signalStore(
       allocationViewMode: computed(() => store.allocationViewMode()),
 
       statCards: computed(() => [
-        { label: 'ACTIVE PI', value: service.activePiCode() ?? '—' },
+        { label: 'JUST ENDED PI', value: service.justEndedPiCode() ?? '—' },
         { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
         { label: 'TOTAL CONFIGURATIONS', value: String(service.totalConfigurations()) },
         { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },
@@ -83,7 +83,7 @@ export const DashboardStore = signalStore(
 
       allPiPeriods: computed(() => service.allPiPeriods()),
 
-      activePiCode: computed(() => service.activePiCode()),
+      justEndedPiCode: computed(() => service.justEndedPiCode()),
     };
   }),
   withMethods((store) => {

@@ -10,6 +10,7 @@ import type {
   GetProjectPiObjectivesVars,
   GetPiTargetAchievementExportDataResponse,
   GetPiTargetAchievementExportDataVars,
+  GetJustEndedPiResponse,
 } from '@core/types/pi.types';
 
 export const LIST_PI_PERIODS = gql<ListPiPeriodsResponse, ListPiPeriodsVars>`
@@ -28,6 +29,18 @@ export const LIST_PI_PERIODS = gql<ListPiPeriodsResponse, ListPiPeriodsVars>`
         totalElements
         totalPages
       }
+    }
+  }
+`;
+
+export const GET_JUST_ENDED_PI = gql<GetJustEndedPiResponse, Record<string, never>>`
+  query GetJustEndedPi {
+    justEndedPi {
+      id
+      code
+      startDate
+      endDate
+      status
     }
   }
 `;
