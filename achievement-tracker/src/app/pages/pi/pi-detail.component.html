@@ -302,7 +302,7 @@
         >
           <div tableHeaderAction class="flex items-center gap-2">
             <ng-container *autsHasRole="deliveryCoachOnly">
-              @if (store.pi()?.status !== 'FINALIZED') {
+              @if (store.pi()?.status !== 'COMPLETED') {
                 <auts-tooltip text="Export is only available for finalized PIs">
                   <auts-button
                     label="Export"
@@ -325,15 +325,6 @@
                 />
               }
             </ng-container>
-            <auts-button
-              *autsHasRole="deliveryCoachOnly"
-              label="Compute All"
-              icon="check"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (clicked)="store.finalizeAll()"
-            />
             <auts-button
               label="Manage Columns"
               icon="columns-2"
