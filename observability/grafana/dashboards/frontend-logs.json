@@ -25,46 +25,16 @@
         "regex": ""
       },
       {
-        "name": "namespace",
-        "label": "Namespace",
-        "type": "query",
-        "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-        "query": { "label": "namespace", "stream": "", "type": 1, "refId": "LokiVariableQueryEditor-VariableQuery" },
-        "definition": "label_values(namespace)",
-        "current": {},
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2,
-        "sort": 1,
-        "hide": 0
-      },
-      {
-        "name": "pod",
-        "label": "Pod",
-        "type": "query",
-        "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-        "query": { "label": "pod", "stream": "{namespace=~\"$namespace\", container=~\".+\"}", "type": 1, "refId": "LokiVariableQueryEditor-VariableQuery" },
-        "definition": "label_values({namespace=~\"$namespace\", container=~\".+\"}, pod)",
-        "current": {},
-        "includeAll": true,
-        "multi": true,
-        "allValue": ".*",
-        "refresh": 2,
-        "sort": 1,
-        "hide": 0
-      },
-      {
         "name": "container",
         "label": "Container",
         "type": "query",
         "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-        "query": { "label": "container", "type": 1 },
-        "definition": "label_values(container)",
-        "current": {},
+        "query": { "label": "container", "stream": "{container=~\".*auts-frontend.*\"}", "type": 1, "refId": "LokiVariableQueryEditor-VariableQuery" },
+        "definition": "label_values({container=~\".*auts-frontend.*\"}, container)",
+        "current": { "text": ["All"], "value": ["$__all"] },
         "includeAll": true,
         "multi": true,
-        "regex": "/.*auts.*/",
+        "allValue": ".*auts-frontend.*",
         "refresh": 2,
         "sort": 1,
         "hide": 0
@@ -90,7 +60,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ `(?i)$search` [$__range]))",
+          "expr": "sum(count_over_time({container=~\"$container\"} |~ `(?i)$search` [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -115,7 +85,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ `(?i)(error|exception|fatal|err!|uncaught)` [$__range]))",
+          "expr": "sum(count_over_time({container=~\"$container\"} |~ `(?i)(error|exception|fatal|err!|uncaught)` [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -143,7 +113,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum(count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ `(?i)(warn|warning|deprecat)` [$__range]))",
+          "expr": "sum(count_over_time({container=~\"$container\"} |~ `(?i)(warn|warning|deprecat)` [$__range]))",
           "queryType": "instant"
         }
       ],
@@ -163,7 +133,7 @@
     },
     {
       "id": 4,
-      "title": "Active pods",
+      "title": "Active containers",
       "type": "stat",
       "gridPos": { "h": 4, "w": 6, "x": 18, "y": 0 },
       "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
@@ -171,7 +141,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "count(count by (pod, container) (count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} [$__range])))",
+          "expr": "count(count by (container) (count_over_time({container=~\"$container\"} [$__range])))",
           "queryType": "instant"
         }
       ],
@@ -196,7 +166,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum by (stream, container) (count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ `(?i)$search` [$__interval]))",
+          "expr": "sum by (stream, container) (count_over_time({container=~\"$container\"} |~ `(?i)$search` [$__interval]))",
           "legendFormat": "{{stream}}"
         }
       ],
@@ -219,7 +189,7 @@
     },
     {
       "id": 6,
-      "title": "Error rate by pod",
+      "title": "Error rate by container",
       "type": "timeseries",
       "gridPos": { "h": 8, "w": 12, "x": 12, "y": 4 },
       "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
@@ -227,8 +197,8 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "sum by (pod, container) (count_over_time({namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ `(?i)(error|exception|fatal|uncaught)` [$__interval]))",
-          "legendFormat": "{{pod}}"
+          "expr": "sum by (container) (count_over_time({container=~\"$container\"} |~ `(?i)(error|exception|fatal|uncaught)` [$__interval]))",
+          "legendFormat": "{{container}}"
         }
       ],
       "fieldConfig": {
@@ -253,7 +223,7 @@
         {
           "refId": "A",
           "datasource": { "type": "loki", "uid": "${DS_LOKI}" },
-          "expr": "{namespace=~\"$namespace\", pod=~\"$pod\", container=~\"$container\"} |~ `(?i)$search`"
+          "expr": "{container=~\"$container\"} |~ `(?i)$search`"
         }
       ],
       "options": {
