@@ -35,11 +35,20 @@
 } @else {
   <div class="flex flex-col gap-6 p-6">
     <!-- Page heading -->
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-4">
       <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Dashboard</h1>
-      <auts-button variant="filled" label="Export report">
-        <auts-icon name="download" [size]="16" aria-hidden="true" class="shrink-0" />
-      </auts-button>
+
+      @if (store.activeTab() === 'bonus-expenditure') {
+        <auts-button
+          variant="filled"
+          label="Export report"
+          icon="download"
+          iconPosition="left"
+          [iconSize]="14"
+          [disabled]="!selectedBonusPiPeriod() || exporting()"
+          (clicked)="onBonusExportClicked()"
+        />
+      }
     </div>
 
     <!-- Tab bar -->
@@ -56,7 +65,7 @@
           [attr.aria-controls]="'tab-panel-' + tab.value"
           [id]="'tab-' + tab.value"
           [class]="tabClass(tab.value)"
-          (click)="store.setTab(tab.value)"
+          (click)="selectTab(tab.value)"
         >
           {{ tab.label }}
         </button>
@@ -83,16 +92,26 @@
           </h2>
 
           @if (store.barSeries()[0].data.length) {
-            <div class="relative h-55">
+            <div class="relative h-78">
               <canvas baseChart [data]="barData()" [options]="barOptions()" type="bar"></canvas>
+              <auts-tooltip
+                [text]="barTooltipState().name"
+                [subtitle]="barTooltipState().value + '% performance'"
+                [externalVisible]="barTooltipState().visible"
+                [externalPosition]="{ top: barTooltipState().top, left: barTooltipState().left }"
+              />
             </div>
             <!-- Custom legend -->
-            <div class="flex flex-wrap gap-x-4 gap-y-2 px-1">
+            <div class="flex shrink-0 gap-1.5 overflow-x-auto">
               @for (item of store.barLegendItems(); track item.name) {
-                <div class="flex items-center gap-1.5">
-                  <span class="size-3 shrink-0 rounded-full" [style.background-color]="item.color">
-                  </span>
-                  <span class="font-inter text-xs text-brandDarkBlue">{{ item.name }}</span>
+                <div class="flex shrink-0 items-center gap-1">
+                  <span
+                    class="size-5 shrink-0 rounded-full"
+                    [style.background-color]="item.color"
+                  ></span>
+                  <span class="font-inter text-2xs font-normal text-brandDarkBlue">{{
+                    item.name
+                  }}</span>
                 </div>
               }
             </div>
@@ -116,7 +135,13 @@
 
           @if (store.pieSeries().length) {
             <div class="relative h-70">
-              <canvas baseChart [data]="pieData()" [options]="pieOptions" type="pie"></canvas>
+              <canvas baseChart [data]="pieData()" [options]="pieOptions()" type="pie"></canvas>
+              <auts-tooltip
+                [text]="pieTooltipState().name"
+                [subtitle]="pieTooltipState().value + '%'"
+                [externalVisible]="pieTooltipState().visible"
+                [externalPosition]="{ top: pieTooltipState().top, left: pieTooltipState().left }"
+              />
             </div>
             <div class="flex flex-wrap justify-center gap-4">
               @for (label of store.pieLabels(); track label; let i = $index) {
@@ -175,7 +200,7 @@
           />
 
           <auts-dropdown-filter
-            [options]="countryOptions"
+            [options]="countryOptions()"
             placeholder="Filter by country"
             width="w-44"
             [(selectedValue)]="selectedCountry"
@@ -218,116 +243,115 @@
           <div
             class="col-span-3 flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
           >
-            <div class="flex items-start gap-4">
+            <!-- Header: title + subtitle + country badge -->
+            <div class="flex items-center gap-4">
               <div class="flex flex-1 flex-col gap-0.5">
                 <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
                   Headcount by month
                 </h2>
-                <p class="font-inter text-base text-brandDarkBlue-700">{{ chartSubtitle() }}</p>
+                <p class="font-inter text-base text-brandDarkBlue-400">
+                  {{ allocationChartSubtitle() }}
+                </p>
               </div>
-              @if (isCountryFiltered()) {
-                <span
-                  class="inline-flex shrink-0 items-center rounded-md border border-brandOrange-100 bg-brandOrange-50 px-2.5 py-0.5 text-xs font-medium text-brandOrange-800"
-                >
-                  {{ currentCountryLabel() }}
-                </span>
-              } @else {
-                <span
-                  class="inline-flex shrink-0 items-center rounded-md border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-700"
-                >
-                  All countries
-                </span>
-              }
+              <span
+                class="inline-flex shrink-0 items-center justify-end rounded-md border border-purple-200 bg-purple-50 px-2.5 py-0.5 font-inter text-xs font-medium whitespace-nowrap text-purple-800"
+              >
+                {{ allocationCountryLabel() }}
+              </span>
             </div>
 
-            @if (hasAllocationData()) {
-              <div class="relative h-55">
-                <canvas
-                  baseChart
-                  [data]="allocationBarData()"
-                  [options]="allocationBarOptions()"
-                  type="bar"
-                ></canvas>
-              </div>
-              <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
-                @for (item of allocationLegendItems(); track item.label) {
-                  <div class="flex items-center gap-1.5">
-                    <span
-                      class="size-3 shrink-0 rounded-full"
-                      [style.background-color]="item.color"
-                    ></span>
-                    <span class="font-inter text-xs text-brandDarkBlue">{{ item.label }}</span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <!-- Always-visible legend even on empty state -->
-              <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
-                @for (item of allocationLegendItems(); track item.label) {
-                  <div class="flex items-center gap-1.5">
-                    <span
-                      class="size-3 shrink-0 rounded-full"
-                      [style.background-color]="item.color"
-                    ></span>
-                    <span class="font-inter text-xs text-brandDarkBlue">{{ item.label }}</span>
-                  </div>
-                }
-              </div>
-              <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-                No allocation data available.
-              </div>
-            }
+            <!-- Bar chart -->
+            <div class="relative h-55">
+              <canvas
+                baseChart
+                [data]="allocationBarData()"
+                [options]="allocationBarOptions()"
+                type="bar"
+              ></canvas>
+              <auts-tooltip
+                [text]="allocationBarTooltipState().name"
+                [subtitle]="allocationBarTooltipState().value + ' headcount'"
+                [externalVisible]="allocationBarTooltipState().visible"
+                [externalPosition]="{
+                  top: allocationBarTooltipState().top,
+                  left: allocationBarTooltipState().left,
+                }"
+              />
+            </div>
+
+            <!-- Legend — always visible, centered -->
+            <div class="flex flex-wrap justify-center gap-x-4 gap-y-2">
+              @for (item of allocationLegendItems(); track item.label) {
+                <div class="flex items-center gap-1.5">
+                  <span
+                    class="size-5 shrink-0 rounded-full"
+                    [style.background-color]="item.color"
+                  ></span>
+                  <span class="font-inter text-2xs text-brandDarkBlue">{{ item.label }}</span>
+                </div>
+              }
+            </div>
           </div>
 
           <!-- Monthly Totals donut chart -->
           <div
-            class="col-span-2 flex flex-col justify-between rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+            class="col-span-2 flex flex-col items-center justify-between rounded-lg bg-brandBase-50 p-6 shadow-dropdown"
           >
-            <div class="flex flex-col gap-0.5">
-              <h2 class="font-inter text-xl font-bold leading-tight text-brandDarkBlue-800">
+            <!-- Header -->
+            <div class="flex flex-col gap-3 self-stretch">
+              <h2 class="font-inter text-xl font-bold leading-tight text-brandGray-900">
                 Monthly Totals
               </h2>
-              <p class="font-inter text-sm font-medium text-brandDarkBlue-700">
-                {{ selectedPiCode() }}
-              </p>
+              @if (monthlyTotalsSubtitle()) {
+                <p class="font-inter text-sm font-medium text-brandGray-900">
+                  {{ monthlyTotalsSubtitle() }}
+                </p>
+              }
             </div>
 
-            @if (store.workforceTrend()) {
-              <div class="relative h-55">
-                <canvas
-                  baseChart
-                  [data]="donutData()"
-                  [options]="donutOptions"
-                  type="doughnut"
-                ></canvas>
-                <div
-                  class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
-                >
-                  <span class="font-inter text-3xl font-bold leading-none text-brandDarkBlue-900">
-                    {{ piTotalHeadcount() }}
-                  </span>
-                  <span class="font-inter text-base text-brandDarkBlue-400">PI Total</span>
+            <!-- Donut chart -->
+            <div class="relative mx-auto h-55 w-55">
+              <canvas
+                baseChart
+                [data]="monthlyTotalsData()"
+                [options]="donutOptions()"
+                type="doughnut"
+              ></canvas>
+              <!-- Center label -->
+              <div
+                class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5"
+              >
+                <span class="font-inter text-2xl font-bold leading-tight text-brandDarkBlue">{{
+                  allocationDetail().grandTotal
+                }}</span>
+                <span class="font-inter text-xs text-brandGray-500">PI Total</span>
+              </div>
+              <auts-tooltip
+                [text]="donutTooltipState().name"
+                [subtitle]="donutTooltipState().value + ' headcount'"
+                [externalVisible]="donutTooltipState().visible"
+                [externalPosition]="{
+                  top: donutTooltipState().top,
+                  left: donutTooltipState().left,
+                }"
+              />
+            </div>
+
+            <!-- Legend: Month bold-count pairs -->
+            <div class="flex flex-wrap justify-center gap-1.5">
+              @for (item of monthlyTotalsLegendItems(); track item.month) {
+                <div class="flex items-center gap-1">
+                  <span
+                    class="size-2 shrink-0 rounded-full"
+                    [style.background-color]="item.color"
+                  ></span>
+                  <span class="font-inter text-xs text-brandGray">{{ item.month }}&nbsp;</span
+                  ><span class="font-inter text-xs font-semibold text-brandDarkBlue">{{
+                    item.total
+                  }}</span>
                 </div>
-              </div>
-              <div class="flex flex-wrap justify-center gap-1.5">
-                @for (item of donutLegendItems(); track item.month) {
-                  <div class="flex items-center gap-1">
-                    <span
-                      class="size-2 shrink-0 rounded-full"
-                      [style.background-color]="item.color"
-                    ></span>
-                    <span class="font-inter text-xs text-brandDarkBlue-700">
-                      {{ item.month }}
-                      <span class="font-semibold text-brandDarkBlue-900">{{ item.total }}</span>
-                    </span>
-                  </div>
-                }
-              </div>
-            } @else {
-              <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-                Select a PI period to view monthly totals.
-              </div>
-            }
+              }
+            </div>
           </div>
         </div>
 
@@ -344,10 +368,64 @@
 
     <!-- Bonus Expenditure tab -->
     @if (store.activeTab() === 'bonus-expenditure') {
-      <div
-        class="flex h-64 items-center justify-center rounded-lg border border-brandDarkBlue-50 bg-brandBase-50"
-      >
-        <p class="font-inter text-sm text-brandDarkBlue-300">Bonus Expenditure view coming soon.</p>
+      <div class="flex flex-col gap-6">
+        <!-- Filter row -->
+        <div class="flex items-center gap-3">
+          <auts-dropdown-filter
+            [options]="piPeriodOptions()"
+            placeholder="Filter by PI"
+            width="w-44"
+            [(selectedValue)]="selectedBonusPiPeriod"
+          />
+          <auts-dropdown-filter
+            [options]="countryOptions()"
+            placeholder="Filter by country"
+            width="w-44"
+            [(selectedValue)]="selectedBonusCountry"
+          />
+          <!-- View mode toggle -->
+          <div class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
+            @for (mode of bonusViewModes; track mode.value; let last = $last) {
+              <auts-button
+                [variant]="
+                  store.bonusViewMode() === mode.value ? 'toggle-active' : 'toggle-inactive'
+                "
+                [label]="mode.label"
+                (clicked)="store.setBonusViewMode(mode.value)"
+              >
+                <auts-icon [name]="mode.icon" [size]="16" />
+              </auts-button>
+              @if (!last) {
+                <div class="w-px bg-brandDarkBlue-50"></div>
+              }
+            }
+          </div>
+        </div>
+
+        <!-- Stat cards -->
+        @if (store.bonusStatCards().length) {
+          <div class="grid grid-cols-3 gap-3">
+            @for (card of store.bonusStatCards(); track card.label) {
+              <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+            }
+          </div>
+        }
+
+        <!-- Bonus expenditure combined table -->
+        @if (store.bonusExpenditureLoading()) {
+          <div
+            class="flex h-48 items-center justify-center rounded-lg border border-brandDarkBlue-50 bg-brandBase-50"
+          >
+            <auts-spinner />
+          </div>
+        } @else {
+          <auts-table
+            [title]="bonusTableTitle()"
+            [groupedDetail]="activeBonusTableDetail()"
+            [groupedFormatValue]="bonusValueFormatter()"
+            emptyMessage="Select a PI period to view bonus expenditure detail."
+          />
+        }
       </div>
     }
   </div>

@@ -8,52 +8,61 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { NgChartsModule } from 'ng2-charts';
 import { Chart, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
 import AnnotationPlugin from 'chartjs-plugin-annotation';
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
-import type { TableColumn } from '@shared/ui-kit/table/table.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
-import type { TableRowAction } from '@core/types/table.types';
+import type { GroupedDynamicDetail, TableColumn, TableRowAction } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { DashboardStore } from '@store/dashboard.store';
-import type { DashboardTab } from '@core/types/store.types';
+import type { DashboardTab, BonusViewMode } from '@core/types/store.types';
 import type {
-  BarTooltipState,
-  DashboardPiRow,
   AllocationDetail,
   AllocationTableItem,
+  BarTooltipState,
+  BonusExpenditureDetail,
+  BonusTableRow,
+  DashboardPiRow,
 } from '@core/types/dashboard.types';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
 import {
   INITIAL_BAR_TOOLTIP_STATE,
   getBarOptions,
-  PIE_OPTIONS,
+  getPieOptions,
   PI_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
   DASHBOARD_TABS,
+  MONTHLY_TOTALS_COLORS,
+  MONTH_ABBR_TO_FULL,
   getAllocationColors,
   getAllocationProjectColors,
   getDonutColors,
-  DOUGHNUT_OPTIONS,
-  ALLOCATION_BAR_OPTIONS,
-  SENIORITY_BADGE_CONFIG,
+  getDoughnutOptions,
+  getAllocationBarOptions,
   SENIORITY_ROW_ORDER,
-  PROJECT_CATEGORY_ROW_ORDER,
-  PROJECT_CATEGORY_BADGE_CONFIG,
+  SENIORITY_BADGE_CONFIG,
   MONTH_ABBR,
   formatAllocationMonth,
+  formatPiMonthRange,
+  BONUS_ELIGIBILITY_LABELS,
+  BONUS_CATEGORY_ORDER,
+  EMPTY_BONUS_EXPENDITURE_DETAIL,
+  PROJECT_CATEGORY_ROW_ORDER,
+  PROJECT_CATEGORY_BADGE_CONFIG,
   BASE_BADGE_CLASSES,
   COUNTRY_OPTIONS,
 } from '@core/data/dashboard.data';
-import { shortMonth } from '@helpers/date.utils';
+import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
 
@@ -67,6 +76,7 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
     IconComponent,
     CardComponent,
     ButtonComponent,
+    TooltipComponent,
   ],
   providers: [DashboardStore],
   templateUrl: './dashboard-page.component.html',
@@ -74,17 +84,28 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
 })
 export class DashboardPageComponent {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly zone = inject(NgZone);
   protected readonly store = inject(DashboardStore);
+  private readonly exportService = inject(UtilizationBonusExportService);
 
   constructor() {
+    const tabParam = this.route.snapshot.queryParamMap.get('tab');
+    const validTabs: DashboardTab[] = ['overview', 'allocation-trends', 'bonus-expenditure'];
+    if (tabParam && (validTabs as string[]).includes(tabParam)) {
+      this.store.setTab(tabParam as DashboardTab);
+    }
+
     effect(() => {
       const periods = this.store.allPiPeriods();
-      if (periods.length && !this.selectedPiPeriod()) {
-        const activeCode = this.store.justEndedPiCode();
+      if (periods.length) {
+        const activeCode = this.store.activePiCode();
         const active =
           (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
-        if (active) this.selectedPiPeriod.set(active.id);
+        if (active) {
+          if (!this.selectedPiPeriod()) this.selectedPiPeriod.set(active.id);
+          if (!this.selectedBonusPiPeriod()) this.selectedBonusPiPeriod.set(active.id);
+        }
       }
     });
 
@@ -95,9 +116,21 @@ export class DashboardPageComponent {
         this.store.loadWorkforceTrend(piPeriodId, country || null, null);
       }
     });
+
+    effect(() => {
+      const piPeriodId = this.selectedBonusPiPeriod();
+      const country = this.selectedBonusCountry();
+      if (piPeriodId) {
+        this.store.loadBonusExpenditure(piPeriodId, country || null);
+      }
+    });
   }
 
   protected readonly barTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
+  protected readonly allocationBarTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
+  protected readonly pieTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
+  protected readonly donutTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
+  protected readonly exporting = signal(false);
 
   // ── Bar chart ─────────────────────────────────────────────────────────────
 
@@ -108,8 +141,8 @@ export class DashboardPageComponent {
         {
           data: this.store.barSeries()[0]?.data ?? [],
           backgroundColor: this.store.barColors(),
-          borderRadius: 3,
-          barPercentage: 0.5,
+          borderRadius: 0,
+          barPercentage: 0.55,
           categoryPercentage: 1,
         },
       ],
@@ -140,6 +173,63 @@ export class DashboardPageComponent {
     });
   }
 
+  private onAllocationBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
+    if (tooltip.opacity === 0) {
+      this.zone.run(() => this.allocationBarTooltipState.update((s) => ({ ...s, visible: false })));
+      return;
+    }
+    const dp = tooltip.dataPoints?.[0];
+    if (!dp) return;
+    const rect = chart.canvas.getBoundingClientRect();
+    this.zone.run(() => {
+      this.allocationBarTooltipState.set({
+        visible: true,
+        name: String(dp.dataset.label ?? dp.label),
+        value: dp.parsed.y ?? 0,
+        top: rect.top + tooltip.caretY,
+        left: rect.left + tooltip.caretX,
+      });
+    });
+  }
+
+  private onPieTooltip(chart: Chart, tooltip: TooltipModel<'pie'>): void {
+    if (tooltip.opacity === 0) {
+      this.zone.run(() => this.pieTooltipState.update((s) => ({ ...s, visible: false })));
+      return;
+    }
+    const dp = tooltip.dataPoints?.[0];
+    if (!dp) return;
+    const rect = chart.canvas.getBoundingClientRect();
+    this.zone.run(() => {
+      this.pieTooltipState.set({
+        visible: true,
+        name: String(dp.label),
+        value: dp.parsed ?? 0,
+        top: rect.top + tooltip.caretY,
+        left: rect.left + tooltip.caretX,
+      });
+    });
+  }
+
+  private onDonutTooltip(chart: Chart, tooltip: TooltipModel<'doughnut'>): void {
+    if (tooltip.opacity === 0) {
+      this.zone.run(() => this.donutTooltipState.update((s) => ({ ...s, visible: false })));
+      return;
+    }
+    const dp = tooltip.dataPoints?.[0];
+    if (!dp) return;
+    const rect = chart.canvas.getBoundingClientRect();
+    this.zone.run(() => {
+      this.donutTooltipState.set({
+        visible: true,
+        name: String(dp.label),
+        value: dp.parsed ?? 0,
+        top: rect.top + tooltip.caretY,
+        left: rect.left + tooltip.caretX,
+      });
+    });
+  }
+
   // ── Pie chart ─────────────────────────────────────────────────────────────
 
   protected readonly pieData = computed(
@@ -155,11 +245,22 @@ export class DashboardPageComponent {
     }),
   );
 
-  protected readonly pieOptions = PIE_OPTIONS;
+  protected readonly pieOptions = computed(
+    (): ChartOptions<'pie'> => getPieOptions((chart, tooltip) => this.onPieTooltip(chart, tooltip)),
+  );
 
   // ── Tabs ──────────────────────────────────────────────────────────────────────
 
   protected readonly tabs = DASHBOARD_TABS;
+
+  protected selectTab(tab: DashboardTab): void {
+    this.store.setTab(tab);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { tab },
+      replaceUrl: true,
+    });
+  }
 
   protected tabClass(tab: DashboardTab): string {
     const base =
@@ -179,24 +280,29 @@ export class DashboardPageComponent {
       { value: '', label: 'Filter by PI' },
       ...this.store.allPiPeriods().map((pi) => ({
         value: pi.id,
-        label: `${pi.code} (${DashboardPageComponent.formatPiMonthRange(pi.startDate, pi.endDate)})`,
+        label: `${pi.code} (${formatPiMonthRange(pi.startDate, pi.endDate)})`,
       })),
     ];
   });
 
-  private static formatPiMonthRange(startDate: string, endDate: string | null): string {
-    const start = shortMonth(startDate);
-    if (!endDate) return start;
-    return `${start}-${shortMonth(endDate)}`;
-  }
+  protected readonly countryOptions = computed((): FilterOption[] => {
+    const options = this.store.bonusCountryOptions() ?? [];
+    return [{ value: '', label: 'All' }, ...options];
+  });
 
-  protected readonly countryOptions = COUNTRY_OPTIONS;
+  protected readonly allocationChartSubtitle = computed((): string => {
+    const piId = this.selectedPiPeriod();
+    if (!piId) return 'Stacked by position';
+    const pi = this.store.allPiPeriods().find((p) => p.id === piId);
+    if (!pi) return 'Stacked by position';
+    const range = formatPiMonthRange(pi.startDate, pi.endDate);
+    return `Stacked by position. ${pi.code} (${range})`;
+  });
 
-  protected readonly currentCountryLabel = computed((): string => {
-    const val = this.selectedCountry();
-    if (val === 'GHANA') return 'Ghana';
-    if (val === 'RWANDA') return 'Rwanda';
-    return 'All countries';
+  protected readonly allocationCountryLabel = computed((): string => {
+    const country = this.selectedCountry();
+    if (!country) return 'All countries';
+    return COUNTRY_OPTIONS.find((o) => o.value === country)?.label ?? country;
   });
 
   protected readonly isCountryFiltered = computed(() => !!this.selectedCountry());
@@ -210,10 +316,10 @@ export class DashboardPageComponent {
   protected readonly chartSubtitle = computed((): string => {
     const pi = this.selectedPiPeriodInfo();
     if (!pi) return '';
-    const range = DashboardPageComponent.formatPiMonthRange(pi.startDate, pi.endDate);
+    const range = formatPiMonthRange(pi.startDate, pi.endDate);
     const mode = this.store.allocationViewMode();
     return mode === 'project'
-      ? `Stacked by project.${pi.code} (${range})`
+      ? `Stacked by project. ${pi.code} (${range})`
       : `Stacked by position. ${pi.code} (${range})`;
   });
 
@@ -294,6 +400,40 @@ export class DashboardPageComponent {
       monthlyTotals: sorted.map((m) => m.total),
       grandTotal: trend.piTotalHeadcount,
     };
+  });
+
+  // ── Allocation Detail table (auts-table) ─────────────────────────────────────
+
+  protected readonly allocationTableItems = computed(() =>
+    this.allocationDetail().rows.map((row) => ({ ...row, id: row.key })),
+  );
+
+  protected readonly allocationTableColumns = computed((): TableColumn<AllocationTableItem>[] => {
+    const detail = this.allocationDetail();
+    return [
+      {
+        kind: 'badge' as const,
+        header: 'Group',
+        cell: (row) => ({ label: row.label, classes: row.badgeClasses }),
+      },
+      ...detail.monthHeaders.map((month, i) => ({
+        kind: 'text' as const,
+        header: month,
+        cell: (row: AllocationTableItem) => String(row.counts[i] ?? 0),
+      })),
+      {
+        kind: 'text' as const,
+        header: 'PI TOTAL',
+        cell: (row: AllocationTableItem) => String(row.piTotal),
+        cellClass: () => 'font-semibold',
+      },
+    ];
+  });
+
+  protected readonly allocationTableFooter = computed((): string[] | null => {
+    const detail = this.allocationDetail();
+    if (!detail.monthHeaders.length) return null;
+    return ['Monthly Total', ...detail.monthlyTotals.map(String), String(detail.grandTotal)];
   });
 
   // ── Allocation Trends charts ──────────────────────────────────────────────────
@@ -387,38 +527,14 @@ export class DashboardPageComponent {
     this.allocationBarData().datasets.some((d) => (d.data as number[]).length > 0),
   );
 
-  protected readonly allocationBarTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
-
-  private onAllocationBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
-    if (tooltip.opacity === 0) {
-      this.zone.run(() => this.allocationBarTooltipState.update((s) => ({ ...s, visible: false })));
-      return;
-    }
-    const dp = tooltip.dataPoints?.[0];
-    if (!dp) return;
-    const rect = chart.canvas.getBoundingClientRect();
-    this.zone.run(() => {
-      this.allocationBarTooltipState.set({
-        visible: true,
-        name: String(dp.dataset.label ?? dp.label),
-        value: dp.parsed.y ?? 0,
-        top: rect.top + tooltip.caretY,
-        left: rect.left + tooltip.caretX,
-      });
-    });
-  }
-
   protected readonly allocationBarOptions = computed(
-    (): ChartOptions<'bar'> => ({
-      ...ALLOCATION_BAR_OPTIONS,
-      plugins: {
-        ...ALLOCATION_BAR_OPTIONS.plugins,
-        tooltip: {
-          enabled: false,
-          external: ({ chart, tooltip }) => this.onAllocationBarTooltip(chart, tooltip),
-        },
-      },
-    }),
+    (): ChartOptions<'bar'> =>
+      getAllocationBarOptions((chart, tooltip) => this.onAllocationBarTooltip(chart, tooltip)),
+  );
+
+  protected readonly donutOptions = computed(
+    (): ChartOptions<'doughnut'> =>
+      getDoughnutOptions((chart, tooltip) => this.onDonutTooltip(chart, tooltip)),
   );
 
   protected readonly donutData = computed((): ChartData<'doughnut'> => {
@@ -446,7 +562,7 @@ export class DashboardPageComponent {
     return sorted.map((m, i) => ({
       month: formatAllocationMonth(m.periodMonth, m.periodYear),
       total: m.total,
-      color: colors[i % colors.length] ?? '#000',
+      color: colors[i % colors.length] || '#000',
     }));
   });
 
@@ -454,41 +570,196 @@ export class DashboardPageComponent {
     () => this.store.workforceTrend()?.piTotalHeadcount ?? 0,
   );
 
-  protected readonly donutOptions = DOUGHNUT_OPTIONS;
-  protected readonly donutColors = getDonutColors() as string[];
-
-  // ── Allocation Detail table ──────────────────────────────────────────────────
-
-  protected readonly allocationTableItems = computed(() =>
-    this.allocationDetail().rows.map((row) => ({ ...row, id: row.key })),
+  protected readonly monthlyTotalsData = computed(
+    (): ChartData<'doughnut'> => ({
+      labels: this.allocationDetail().monthHeaders,
+      datasets: [
+        {
+          data: this.allocationDetail().monthlyTotals,
+          backgroundColor: MONTHLY_TOTALS_COLORS,
+          borderWidth: 0,
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          datalabels: { display: () => false } as any,
+        },
+      ],
+    }),
   );
 
-  protected readonly allocationTableColumns = computed((): TableColumn<AllocationTableItem>[] => {
+  protected readonly monthlyTotalsLegendItems = computed(() => {
     const detail = this.allocationDetail();
-    return [
-      {
-        kind: 'badge' as const,
-        header: 'Group',
-        cell: (row) => ({ label: row.label, classes: row.badgeClasses }),
-      },
-      ...detail.monthHeaders.map((month, i) => ({
-        kind: 'text' as const,
-        header: month,
-        cell: (row: AllocationTableItem) => String(row.counts[i] ?? 0),
-      })),
-      {
-        kind: 'text' as const,
-        header: 'PI TOTAL',
-        cell: (row: AllocationTableItem) => String(row.piTotal),
-        cellClass: () => 'font-semibold',
-      },
-    ];
+    return detail.monthHeaders.map((abbr, i) => ({
+      month: MONTH_ABBR_TO_FULL[abbr] ?? abbr,
+      total: detail.monthlyTotals[i] ?? 0,
+      color: MONTHLY_TOTALS_COLORS[i] ?? '#000',
+    }));
   });
 
-  protected readonly allocationTableFooter = computed((): string[] | null => {
-    const detail = this.allocationDetail();
-    if (!detail.monthHeaders.length) return null;
-    return ['Monthly Total', ...detail.monthlyTotals.map(String), String(detail.grandTotal)];
+  protected readonly monthlyTotalsSubtitle = computed((): string => {
+    const piId = this.selectedPiPeriod();
+    if (!piId) return '';
+    const pi = this.store.allPiPeriods().find((p) => p.id === piId);
+    return pi?.code ?? '';
+  });
+
+  // ── Bonus Expenditure filters ─────────────────────────────────────────────────
+
+  protected readonly selectedBonusPiPeriod = signal('');
+  protected readonly selectedBonusCountry = signal('');
+
+  protected readonly bonusViewModes: readonly {
+    label: string;
+    value: BonusViewMode;
+    icon: IconName;
+  }[] = [
+    { label: 'Headcount', value: 'headcount', icon: 'users' },
+    { label: 'Bonus FTE', value: 'bonus-fte', icon: 'bar-chart-3' },
+    { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
+  ];
+
+  protected async onBonusExportClicked(): Promise<void> {
+    const piPeriodId = this.selectedBonusPiPeriod();
+    if (!piPeriodId || this.exporting()) return;
+
+    this.exporting.set(true);
+    try {
+      await this.exportService.export(piPeriodId);
+    } catch {
+      // Toast handled by the service.
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
+  // ── Bonus Expenditure table ───────────────────────────────────────────────────
+
+  private buildBonusDetailFromRows<
+    T extends {
+      periodMonth: number;
+      periodYear: number;
+      projectCategory: string;
+      seniorityLevel: string;
+    },
+  >(
+    sortedMonths: { periodMonth: number; periodYear: number; total: number }[],
+    rows: T[],
+    getValue: (row: T) => number,
+  ): BonusExpenditureDetail {
+    const monthHeaders = sortedMonths.map((m) =>
+      (MONTH_ABBR[m.periodMonth - 1] ?? '').toUpperCase(),
+    );
+
+    const groups = BONUS_CATEGORY_ORDER.map((cat) => {
+      const categoryLabel = BONUS_ELIGIBILITY_LABELS[cat] ?? cat;
+      const tableRows: BonusTableRow[] = SENIORITY_ROW_ORDER.map((level) => {
+        const counts = sortedMonths.map((month) =>
+          rows
+            .filter(
+              (r) =>
+                r.projectCategory === cat &&
+                r.periodMonth === month.periodMonth &&
+                r.periodYear === month.periodYear &&
+                SENIORITY_CODE_TO_LEVEL[r.seniorityLevel] === level,
+            )
+            .reduce((sum, r) => sum + getValue(r), 0),
+        );
+        return { id: `${cat}-${level}`, level, counts, piTotal: counts.reduce((a, b) => a + b, 0) };
+      });
+      const subtotalCounts = sortedMonths.map((_, i) =>
+        tableRows.reduce((sum, r) => sum + (r.counts[i] ?? 0), 0),
+      );
+      return {
+        category: cat,
+        categoryLabel,
+        rows: tableRows,
+        subtotalCounts,
+        subtotalPiTotal: tableRows.reduce((sum, r) => sum + r.piTotal, 0),
+      };
+    });
+
+    const grandTotalCounts = sortedMonths.map((_, i) =>
+      groups.reduce((sum, g) => sum + (g.subtotalCounts[i] ?? 0), 0),
+    );
+    const grandTotalPiTotal = groups.reduce((sum, g) => sum + g.subtotalPiTotal, 0);
+
+    return { monthHeaders, groups, grandTotalCounts, grandTotalPiTotal };
+  }
+
+  protected readonly bonusExpenditureDetail = computed((): BonusExpenditureDetail => {
+    const trend = this.store.bonusWorkforceTrend();
+    if (!trend) return EMPTY_BONUS_EXPENDITURE_DETAIL;
+    const sorted = [...trend.monthlyTotals].sort((a, b) =>
+      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+    );
+    return this.buildBonusDetailFromRows(sorted, trend.rows, (r) => r.headcount);
+  });
+
+  protected readonly bonusFteDetail = computed((): BonusExpenditureDetail => {
+    const trend = this.store.bonusWorkforceTrend();
+    if (!trend) return EMPTY_BONUS_EXPENDITURE_DETAIL;
+    const sorted = [...trend.monthlyTotals].sort((a, b) =>
+      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+    );
+    return this.buildBonusDetailFromRows(sorted, trend.rows, (r) => r.totalCapacity);
+  });
+
+  protected readonly bonusMaxAmountDetail = computed((): BonusExpenditureDetail => {
+    const report = this.store.bonusExpenditureReport();
+    const trend = this.store.bonusWorkforceTrend();
+    if (!report || !trend) return EMPTY_BONUS_EXPENDITURE_DETAIL;
+    const sorted = [...trend.monthlyTotals].sort((a, b) =>
+      a.periodYear !== b.periodYear ? a.periodYear - b.periodYear : a.periodMonth - b.periodMonth,
+    );
+    return this.buildBonusDetailFromRows(sorted, report.rows, (r) => r.maxAmount);
+  });
+
+  protected readonly activeBonusDetail = computed((): BonusExpenditureDetail => {
+    const mode = this.store.bonusViewMode();
+    if (mode === 'bonus-fte') return this.bonusFteDetail();
+    if (mode === 'max-amount') return this.bonusMaxAmountDetail();
+    return this.bonusExpenditureDetail();
+  });
+
+  protected readonly bonusValueFormatter = computed((): ((v: number) => string) => {
+    const mode = this.store.bonusViewMode();
+    if (mode === 'bonus-fte') return (v) => v.toFixed(1);
+    if (mode === 'max-amount') return (v) => v.toLocaleString();
+    return (v) => String(Math.round(v));
+  });
+
+  protected readonly activeBonusTableDetail = computed((): GroupedDynamicDetail => {
+    const detail = this.activeBonusDetail();
+    return {
+      monthHeaders: detail.monthHeaders,
+      grandTotalCounts: detail.grandTotalCounts,
+      grandTotalPiTotal: detail.grandTotalPiTotal,
+      groups: detail.groups.map((g) => ({
+        category: g.category,
+        label: g.categoryLabel,
+        subtotalCounts: g.subtotalCounts,
+        subtotalPiTotal: g.subtotalPiTotal,
+        rows: g.rows.map((r) => ({
+          id: r.id,
+          badgeLabel: SENIORITY_BADGE_CONFIG[r.level].label,
+          badgeClasses: `${BASE_BADGE_CLASSES} ${SENIORITY_BADGE_CONFIG[r.level].classes}`,
+          counts: r.counts,
+          piTotal: r.piTotal,
+        })),
+      })),
+    };
+  });
+
+  protected readonly bonusCountryLabel = computed((): string => {
+    const country = this.selectedBonusCountry();
+    if (!country) return 'All Countries';
+    return country.charAt(0).toUpperCase() + country.slice(1).toLowerCase();
+  });
+
+  protected readonly bonusTableTitle = computed((): string => {
+    const mode = this.store.bonusViewMode();
+    const country = this.bonusCountryLabel();
+    if (mode === 'bonus-fte') return `Bonus FTE by Position. ${country}`;
+    if (mode === 'max-amount') return `Max Bonus Amount by Position. ${country}`;
+    return `Headcount by Position. ${country}`;
   });
 
   // ── PI table config ──────────────────────────────────────────────────────────

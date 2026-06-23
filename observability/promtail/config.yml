@@ -6,41 +6,23 @@ server:
 positions:
   filename: /tmp/positions.yaml
 
-# Ship every container's stdout/stderr on this host to the CENTRAL Loki.
-# This host runs no local Loki — logs live only in the shared central stack
-# (loki.amalitech-dev.net), behind TLS + basic auth. Credentials come from the
-# environment (see ../.env.example) and are expanded by -config.expand-env.
-# We use basic_auth fields rather than inline URL creds so the password never
-# lands in this committed file.
 clients:
-  - url: https://loki.amalitech-dev.net/loki/api/v1/push
-    basic_auth:
-      username: ${LOKI_USERNAME}
-      password: ${LOKI_PASSWORD}
-    external_labels:
-      service: auts
+  - url: http://loki:3100/loki/api/v1/push
 
 scrape_configs:
-  # Discover all Docker containers on the host. Each is queryable in the
-  # central Grafana under {service="auts", container="<name>", env="..."}.
+  # Scrape stdout/stderr from every Docker container running on the host.
+  # Anything you `docker run` or `docker compose up` becomes queryable in
+  # Grafana under {container="<name>"}.
   - job_name: docker
     docker_sd_configs:
       - host: unix:///var/run/docker.sock
         refresh_interval: 5s
     relabel_configs:
-      - source_labels: ['__meta_docker_container_name']
-        regex: '/(.*)'
-        target_label: 'container'
-      - source_labels: ['__meta_docker_container_log_stream']
-        target_label: 'stream'
-      # Derive env from the container-name suffix. This host runs BOTH dev and
-      # staging containers, so env can't be a single host-wide label. (No regex
-      # capture groups / `$` here on purpose — they'd collide with expand-env.)
-      - source_labels: ['__meta_docker_container_name']
-        regex: '/.*-dev'
-        target_label: 'env'
-        replacement: 'dev'
-      - source_labels: ['__meta_docker_container_name']
-        regex: '/.*-staging'
-        target_label: 'env'
-        replacement: 'staging'
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: "container"
+      - source_labels: ["__meta_docker_container_log_stream"]
+        target_label: "stream"
+      - source_labels:
+          ["__meta_docker_container_label_com_docker_compose_service"]
+        target_label: "service"
