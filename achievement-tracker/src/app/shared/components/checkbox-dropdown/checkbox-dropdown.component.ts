@@ -66,12 +66,18 @@ export class CheckboxDropdownComponent {
   }
 
   protected toggleAll(): void {
-    const disabledIds = new Set(this.items().filter((i) => i.disabled).map((i) => i.id));
+    const disabledIds = new Set(
+      this.items()
+        .filter((i) => i.disabled)
+        .map((i) => i.id),
+    );
     if (this.allSelected()) {
       this.draft.set(new Set([...this.draft()].filter((id) => disabledIds.has(id))));
     } else {
       const next = new Set(this.draft());
-      this.items().filter((i) => !i.disabled).forEach((i) => next.add(i.id));
+      this.items()
+        .filter((i) => !i.disabled)
+        .forEach((i) => next.add(i.id));
       this.draft.set(next);
     }
   }
@@ -91,7 +97,11 @@ export class CheckboxDropdownComponent {
   }
 
   protected clearSelection(): void {
-    const disabledIds = new Set(this.items().filter((i) => i.disabled).map((i) => i.id));
+    const disabledIds = new Set(
+      this.items()
+        .filter((i) => i.disabled)
+        .map((i) => i.id),
+    );
     this.draft.set(new Set([...this.draft()].filter((id) => disabledIds.has(id))));
   }
 

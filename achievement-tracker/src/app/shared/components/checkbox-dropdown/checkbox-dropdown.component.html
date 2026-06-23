@@ -71,7 +71,12 @@
 
       <!-- Footer -->
       <div class="flex w-full items-center justify-between">
-        <auts-button variant="text-danger" label="Clear selected" [disabled]="selectedCount() === 0" (clicked)="clearSelection()" />
+        <auts-button
+          variant="text-danger"
+          label="Clear selected"
+          [disabled]="selectedCount() === 0"
+          (clicked)="clearSelection()"
+        />
         <auts-button variant="text" label="Apply Changes" (clicked)="applyChanges()" />
       </div>
     </div>
