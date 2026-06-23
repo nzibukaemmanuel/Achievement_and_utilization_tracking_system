@@ -37,7 +37,9 @@ describe('RoleManagementPageComponent', () => {
 
   it('renders the search input and role filter', () => {
     const fixture = create();
-    const input = fixture.nativeElement.querySelector('input[type="search"]') as HTMLInputElement;
+    const input = fixture.nativeElement.querySelector(
+      '#role-management-search',
+    ) as HTMLInputElement;
     const filterButton = fixture.nativeElement.querySelector('button[aria-haspopup="menu"]');
 
     expect(input?.placeholder).toBe('Search by user name');

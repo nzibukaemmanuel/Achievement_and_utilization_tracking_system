@@ -177,6 +177,10 @@
                       [value]="getCell(col, item)"
                       class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
                     />
+                  } @else if (col.kind === 'badge') {
+                    @if (getBadge(col, item); as badge) {
+                      <span [class]="badge.classes">{{ badge.label }}</span>
+                    }
                   } @else if (col.kind === 'icon-text') {
                     <div class="flex items-center justify-between gap-1 min-w-0">
                       <span class="truncate" [title]="getCell(col, item)">{{
@@ -345,6 +349,10 @@
       [value]="getCell($any(col), $any(item))"
       class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
     />
+  } @else if ($any(col).kind === 'badge') {
+    @if ($any(col).cell($any(item)); as badge) {
+      <span [class]="badge.classes">{{ badge.label }}</span>
+    }
   } @else if ($any(col).kind === 'icon-text') {
     <div class="flex items-center justify-between gap-1 min-w-0">
       <span class="truncate" [title]="getCell($any(col), $any(item))">{{
