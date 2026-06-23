@@ -5,7 +5,9 @@
 #
 # Required env vars:
 #   OBS_BUNDLE       base64-encoded tarball of the observability/ directory
-#   BACKEND_HOST     private IP of the backend (substituted into prometheus.yml)
+#   LOKI_USERNAME    basic-auth user for pushing logs to the central Loki
+#   LOKI_PASSWORD    basic-auth password for the central Loki
+#   BACKEND_HOST     private IP of the backend (nginx reverse-proxy upstream)
 #   BACKEND_PORT     backend app port
 #   REGISTRY         ECR registry hostname
 #   DEPLOY_IMAGE     full image:tag to deploy
@@ -42,8 +44,15 @@ cd "$WORKDIR"
 echo "Updating observability configurations..."
 echo "$OBS_BUNDLE" | base64 -d | tar -xzf -
 
-# Inject real backend IP into Prometheus config
-sed -i "s/BACKEND_IP/${BACKEND_HOST}/g" observability/prometheus/prometheus.yml
+# Promtail ships logs to the central Loki, which is behind basic auth. Write the
+# credentials into the env file the compose stack reads (gitignored, never
+# baked into the bundle).
+umask 077
+cat > observability/.env <<EOF
+LOKI_USERNAME=${LOKI_USERNAME}
+LOKI_PASSWORD=${LOKI_PASSWORD}
+EOF
+umask 022
 
 if command -v docker-compose >/dev/null 2>&1; then
   COMPOSE="docker-compose"

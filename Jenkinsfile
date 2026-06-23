@@ -518,6 +518,16 @@ pipeline {
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_certbot_email --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true).trim()
 
+                        // Central Loki push credentials (SecureString). Fetched here
+                        // because the EC2 instance role can't decrypt SSM SecureStrings.
+                        def lokiUsername = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_username --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
+                        def lokiPassword = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_password --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
                         def registry  = env.DEPLOY_IMAGE.split('/')[0]
                         def container = "auts-frontend-${targetEnv}"
 
@@ -528,6 +538,8 @@ pipeline {
                         def remoteBody = readFile('ci/scripts/deploy-remote.sh')
                         def remoteScript = """\
 export OBS_BUNDLE='${obsBundle}'
+export LOKI_USERNAME='${lokiUsername}'
+export LOKI_PASSWORD='${lokiPassword}'
 export BACKEND_HOST='${env.BACKEND_HOST}'
 export BACKEND_PORT='${env.BACKEND_PORT}'
 export REGISTRY='${registry}'
