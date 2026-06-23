@@ -42,7 +42,8 @@ export const ConfigurationsEditorStore = signalStore(
       availableToAdd: computed(() =>
         globalMetricsService
           .metrics()
-          .filter((m) => m.status === 'Active' && m.name !== PI_OBJECTIVES_NAME),
+          .filter((m) => m.status === 'Active')
+          .map((m) => ({ ...m, disabled: m.name === PI_OBJECTIVES_NAME })),
       ),
       piObjectivesMetric: computed(
         () => globalMetricsService.metrics().find((m) => m.name === PI_OBJECTIVES_NAME) ?? null,
