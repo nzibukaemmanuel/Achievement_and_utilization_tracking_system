@@ -11,6 +11,7 @@
 # are fast and language-agnostic; Node-based checks run last.
 
 repos:
+
   # ── File hygiene (language-agnostic) ────────────────────────────────────────
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0

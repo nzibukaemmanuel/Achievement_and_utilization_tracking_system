@@ -61,12 +61,6 @@
   background-color: var(--color-brandGray-900);
 }
 
-/* Table group-category / Grand Total rows: #ececeb light / #2c2b29 dark.
-   Matches Figma token background/table/cell/hover. */
-.bg-table-group-row {
-  background-color: var(--color-brandGray-50);
-}
-
 /* brandBase-50 remapped to #222220 for bg uses (bg-brandBase-50 → dark card).
    But text-brandBase-50 must stay white — icons and labels on dark buttons
    use it and inherit it via currentColor.                                  */
