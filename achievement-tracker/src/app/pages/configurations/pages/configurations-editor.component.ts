@@ -49,6 +49,8 @@ export class ConfigurationsEditorComponent implements OnInit {
     const duplicateFrom = this.route.snapshot.queryParamMap.get('duplicateFrom');
     if (duplicateFrom) {
       void this.store.loadForDuplicate(duplicateFrom);
+    } else {
+      this.store.init();
     }
   }
 
