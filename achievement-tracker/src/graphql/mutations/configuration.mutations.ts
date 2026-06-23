@@ -73,7 +73,10 @@ export const DELETE_SCORING_FRAMEWORK = gql<DeleteScoringFrameworkResponse, GqlW
   }
 `;
 
-export const UPDATE_SCORING_FRAMEWORK = gql<UpdateScoringFrameworkResponse, UpdateScoringFrameworkVars>`
+export const UPDATE_SCORING_FRAMEWORK = gql<
+  UpdateScoringFrameworkResponse,
+  UpdateScoringFrameworkVars
+>`
   mutation UpdateScoringFramework($id: ID!, $input: UpdateScoringFrameworkInput!) {
     updateScoringFramework(id: $id, input: $input) {
       id
