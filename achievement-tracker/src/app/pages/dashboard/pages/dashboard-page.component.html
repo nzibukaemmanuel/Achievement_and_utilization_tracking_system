@@ -352,6 +352,15 @@
                   [options]="donutOptions()"
                   type="doughnut"
                 ></canvas>
+                <auts-tooltip
+                  [text]="donutTooltipState().name"
+                  [subtitle]="donutTooltipState().value + ' headcount'"
+                  [externalVisible]="donutTooltipState().visible"
+                  [externalPosition]="{
+                    top: donutTooltipState().top,
+                    left: donutTooltipState().left,
+                  }"
+                />
                 <div
                   class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
                 >
