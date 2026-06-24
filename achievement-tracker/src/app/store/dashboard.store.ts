@@ -76,7 +76,7 @@ export const DashboardStore = signalStore(
         const trend = service.workforceTrend();
         const totalFTE = trend
           ? trend.rows.reduce((sum, r) => sum + r.totalCapacity, 0).toFixed(2)
-          : '-';
+          : '—';
         return [
           { label: 'PI TOTAL HEADCOUNT', value: trend ? String(trend.piTotalHeadcount) : '—' },
           {
