@@ -81,8 +81,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ENTITY_TYPE_LABELS', () => {
-    it('has 10 entries', () => {
-      expect(Object.keys(ENTITY_TYPE_LABELS)).toHaveLength(10);
+    it('has 11 entries', () => {
+      expect(Object.keys(ENTITY_TYPE_LABELS)).toHaveLength(11);
     });
 
     it('maps RESOURCE_SYNC to Resource Sync', () => {
@@ -128,8 +128,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ENTITY_TYPE_OPTIONS', () => {
-    it('has 11 options (All + 10 entity types)', () => {
-      expect(ENTITY_TYPE_OPTIONS).toHaveLength(11);
+    it('has 12 options (All + 11 entity types)', () => {
+      expect(ENTITY_TYPE_OPTIONS).toHaveLength(12);
     });
 
     it('first option is the catch-all with empty value', () => {

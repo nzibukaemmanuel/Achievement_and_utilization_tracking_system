@@ -26,6 +26,7 @@ export const ACTION_BADGE_STYLES: Record<AuditAction, string> = {
 export const ENTITY_TYPE_LABELS: Record<AuditEntityType, string> = {
   RESOURCE_SYNC: 'Resource Sync',
   CLOCKIT_SYNC: 'ClockIt Sync',
+  SONAR_SYNC: 'Sonar Sync',
   PI_PERIOD: 'PI Period',
   PI_OBJECTIVE: 'PI Objective',
   PROJECT_METRIC_SCORE: 'Project Metric Score',
