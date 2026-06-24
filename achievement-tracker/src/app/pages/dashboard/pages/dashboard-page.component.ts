@@ -112,6 +112,13 @@ export class DashboardPageComponent {
 
     effect(() => {
       const piPeriodId = this.selectedPiPeriod();
+      if (piPeriodId) {
+        this.store.loadTopProjects(piPeriodId);
+      }
+    });
+
+    effect(() => {
+      const piPeriodId = this.selectedPiPeriod();
       const country = this.selectedCountry();
       if (piPeriodId) {
         this.store.loadWorkforceTrend(piPeriodId, country || null, null);
