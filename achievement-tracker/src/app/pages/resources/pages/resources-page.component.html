@@ -1,7 +1,7 @@
 <div class="flex flex-col">
   <div class="flex items-center px-6 pt-6">
     <h1 class="flex-1 font-poppins text-2xl font-bold text-brandDarkBlue">Resources</h1>
-    @if (sonarSvc.linkingProject()) {
+    @if (sonarSvc.isLinking()) {
       <div class="flex items-center gap-2">
         <auts-button label="Cancel" variant="outline" (clicked)="sonarSvc.cancelLinking()" />
         <auts-button
@@ -30,12 +30,21 @@
         />
       }
       @if (store.activeTab() === 'sonar-projects' && canWriteSonar()) {
-        <auts-button
-          label="Sync Sonar Projects"
-          icon="refresh-cw"
-          variant="primary"
-          (clicked)="store.syncSonarProjects()"
-        />
+        <div class="flex items-center gap-2">
+          <auts-button
+            label="Sync Sonar Projects"
+            icon="refresh-cw"
+            variant="outline"
+            (clicked)="store.syncSonarProjects()"
+          />
+          <auts-button
+            label="Link Sonar Projects"
+            icon="link"
+            variant="primary"
+            [disabled]="sonarSvc.selectedSonarProjectIds().length === 0"
+            (clicked)="sonarSvc.startLinking()"
+          />
+        </div>
       }
     }
   </div>

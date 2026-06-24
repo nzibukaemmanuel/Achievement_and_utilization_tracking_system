@@ -121,6 +121,9 @@
     <div class="overflow-x-auto">
       <table class="w-full table-fixed border-collapse">
         <colgroup>
+          @if (selectable()) {
+            <col class="w-12" />
+          }
           @for (col of columns(); track col.header) {
             <col [class]="colClass(col)" />
           }
@@ -139,6 +142,40 @@
           [class.z-10]="compact()"
         >
           <tr class="min-h-14">
+            @if (selectable()) {
+              <th
+                scope="col"
+                class="px-4 py-4"
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              >
+                <label class="flex cursor-pointer items-center">
+                  <input
+                    type="checkbox"
+                    [checked]="allPageSelected()"
+                    [indeterminate]="somePageSelected()"
+                    (change)="onSelectAll()"
+                    class="sr-only"
+                    aria-label="Select all rows"
+                  />
+                  <span
+                    class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    [class]="
+                      allPageSelected() || somePageSelected()
+                        ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                        : 'border-brandDarkBlue-100 bg-brandGray-50'
+                    "
+                    aria-hidden="true"
+                  >
+                    @if (allPageSelected()) {
+                      <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+                    } @else if (somePageSelected()) {
+                      <span class="h-0.5 w-2.5 rounded-sm bg-brandBase-50"></span>
+                    }
+                  </span>
+                </label>
+              </th>
+            }
             @for (col of columns(); track col.header) {
               <th
                 scope="col"
@@ -272,6 +309,32 @@
                 (keydown.enter)="(clickable() || expandRowTemplate()) && onRowClick(item)"
                 (keydown.space)="(clickable() || expandRowTemplate()) && onRowClick(item)"
               >
+                @if (selectable()) {
+                  <td class="px-4 py-4" (click)="$event.stopPropagation()">
+                    <label class="flex cursor-pointer items-center">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedIdsSet().has(item.id)"
+                        (change)="onSelectionToggle(item.id, $event)"
+                        class="sr-only"
+                        [attr.aria-label]="'Select row'"
+                      />
+                      <span
+                        class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                        [class]="
+                          selectedIdsSet().has(item.id)
+                            ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                            : 'border-brandDarkBlue-100 bg-brandGray-50'
+                        "
+                        aria-hidden="true"
+                      >
+                        @if (selectedIdsSet().has(item.id)) {
+                          <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+                        }
+                      </span>
+                    </label>
+                  </td>
+                }
                 @for (col of columns(); track col.header) {
                   <td [class]="getCellClass(item, col)">
                     @if (col.kind === 'template') {

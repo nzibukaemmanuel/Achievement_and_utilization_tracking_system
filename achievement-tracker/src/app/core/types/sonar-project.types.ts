@@ -31,12 +31,12 @@ export type GetSonarProjectsResponse = {
 // ── Mutation types ────────────────────────────────────────────────────────────
 
 export type LinkSonarProjectVars = {
-  sonarProjectId: string;
+  sonarProjectIds: string[];
   projectId: string;
 };
 
 export type LinkSonarProjectResponse = {
-  linkSonarProject: GqlSonarProject;
+  linkSonarProject: GqlSonarProject[];
 };
 
 export type UnlinkSonarProjectVars = {

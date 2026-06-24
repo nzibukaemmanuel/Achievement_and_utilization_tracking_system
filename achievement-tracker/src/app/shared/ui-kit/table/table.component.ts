@@ -75,18 +75,42 @@ export class TableComponent<T extends { id: string }> {
   /** When provided, rows returning true get success (green) styling — useful for highlighting valid rows alongside error rows. */
   public readonly rowSuccessConfig = input<((item: T) => boolean) | null>(null);
 
+  /** When true, prepends a checkbox column for multi-row selection. */
+  public readonly selectable = input<boolean>(false);
+  /** The currently selected item IDs (full set, across all pages). */
+  public readonly selectedIds = input<readonly string[]>([]);
+
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
   public readonly cellEdit = output<{ id: string; value: string }>();
   public readonly cellEditCommit = output<void>();
   public readonly rowClick = output<T>();
+  /** Emits the full new selected-IDs array after any checkbox interaction. */
+  public readonly selectionChange = output<string[]>();
 
   protected readonly totalColumnCount = computed(() => {
     const gd = this.groupedDetail();
     if (gd) return gd.monthHeaders.length + 2;
     return (
-      this.columns().length + (this.statusConfig() ? 1 : 0) + (this.rowActions().length ? 1 : 0)
+      this.columns().length +
+      (this.statusConfig() ? 1 : 0) +
+      (this.rowActions().length ? 1 : 0) +
+      (this.selectable() ? 1 : 0)
     );
+  });
+
+  protected readonly selectedIdsSet = computed(() => new Set(this.selectedIds()));
+
+  protected readonly allPageSelected = computed(() => {
+    const ids = this.selectedIdsSet();
+    const pageItems = this.items();
+    return pageItems.length > 0 && pageItems.every((item) => ids.has(item.id));
+  });
+
+  protected readonly somePageSelected = computed(() => {
+    const ids = this.selectedIdsSet();
+    const pageItems = this.items();
+    return pageItems.some((item) => ids.has(item.id)) && !this.allPageSelected();
   });
 
   protected readonly expandedGroupId = signal<string | null>(null);
@@ -110,6 +134,29 @@ export class TableComponent<T extends { id: string }> {
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
+
+  protected onSelectionToggle(id: string, event: Event): void {
+    event.stopPropagation();
+    const current = this.selectedIds();
+    const newSelected = current.includes(id)
+      ? current.filter((i) => i !== id)
+      : [...current, id];
+    this.selectionChange.emit(newSelected);
+  }
+
+  protected onSelectAll(): void {
+    const pageIds = this.items().map((i) => i.id);
+    const current = this.selectedIds();
+    if (this.allPageSelected()) {
+      this.selectionChange.emit(current.filter((id) => !pageIds.includes(id)));
+    } else {
+      const newSelected = [...current];
+      for (const id of pageIds) {
+        if (!newSelected.includes(id)) newSelected.push(id);
+      }
+      this.selectionChange.emit(newSelected);
+    }
   }
 
   protected toggleGroup(groupId: string, event: Event): void {
