@@ -139,9 +139,7 @@ export class TableComponent<T extends { id: string }> {
   protected onSelectionToggle(id: string, event: Event): void {
     event.stopPropagation();
     const current = this.selectedIds();
-    const newSelected = current.includes(id)
-      ? current.filter((i) => i !== id)
-      : [...current, id];
+    const newSelected = current.includes(id) ? current.filter((i) => i !== id) : [...current, id];
     this.selectionChange.emit(newSelected);
   }
 

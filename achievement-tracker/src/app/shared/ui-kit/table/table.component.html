@@ -168,7 +168,12 @@
                     aria-hidden="true"
                   >
                     @if (allPageSelected()) {
-                      <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+                      <auts-icon
+                        name="check"
+                        [size]="14"
+                        aria-hidden="true"
+                        class="text-brandBase-50"
+                      />
                     } @else if (somePageSelected()) {
                       <span class="h-0.5 w-2.5 rounded-sm bg-brandBase-50"></span>
                     }
@@ -329,7 +334,12 @@
                         aria-hidden="true"
                       >
                         @if (selectedIdsSet().has(item.id)) {
-                          <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+                          <auts-icon
+                            name="check"
+                            [size]="14"
+                            aria-hidden="true"
+                            class="text-brandBase-50"
+                          />
                         }
                       </span>
                     </label>

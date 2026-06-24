@@ -4,18 +4,6 @@ import { vi } from 'vitest';
 import { Apollo } from 'apollo-angular';
 import { SonarProjectsService } from './sonar-projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { SonarProject } from '@core/types/sonar-project.types';
-
-const MOCK_PROJECT: SonarProject = {
-  id: 'sp-1',
-  name: 'Sonar Project 1',
-  sonarKey: 'key-1',
-  sonarUrl: 'https://sonar.example.com/sp-1',
-  visibility: 'Public',
-  lastSyncedAt: null,
-  linkedProjectId: null,
-  linkedProjectName: null,
-};
 
 describe('SonarProjectsService', () => {
   let svc: SonarProjectsService;
@@ -53,8 +41,12 @@ describe('SonarProjectsService', () => {
     expect(svc.searchQuery()).toBe('');
   });
 
-  it('linkingProject starts null', () => {
-    expect(svc.linkingProject()).toBeNull();
+  it('isLinking starts false', () => {
+    expect(svc.isLinking()).toBe(false);
+  });
+
+  it('selectedSonarProjectIds starts empty', () => {
+    expect(svc.selectedSonarProjectIds()).toEqual([]);
   });
 
   it('selectedLinkProjectId starts null', () => {
@@ -79,35 +71,35 @@ describe('SonarProjectsService', () => {
   });
 
   describe('startLinking', () => {
-    it('sets linkingProject to the given SonarProject', () => {
-      svc.startLinking(MOCK_PROJECT);
-      expect(svc.linkingProject()).toEqual(MOCK_PROJECT);
+    it('sets isLinking to true', () => {
+      svc.startLinking();
+      expect(svc.isLinking()).toBe(true);
     });
 
     it('clears selectedLinkProjectId', () => {
       svc.selectedLinkProjectId.set('proj-99');
-      svc.startLinking(MOCK_PROJECT);
+      svc.startLinking();
       expect(svc.selectedLinkProjectId()).toBeNull();
     });
 
     it('clears linkProjectSearch', () => {
       svc.linkProjectSearch.set('old search');
-      svc.startLinking(MOCK_PROJECT);
+      svc.startLinking();
       expect(svc.linkProjectSearch()).toBe('');
     });
 
     it('clears linkProjectTypeFilter', () => {
       svc.linkProjectTypeFilter.set('some-type');
-      svc.startLinking(MOCK_PROJECT);
+      svc.startLinking();
       expect(svc.linkProjectTypeFilter()).toBe('');
     });
   });
 
   describe('cancelLinking', () => {
-    it('clears linkingProject', () => {
-      svc.startLinking(MOCK_PROJECT);
+    it('clears isLinking', () => {
+      svc.startLinking();
       svc.cancelLinking();
-      expect(svc.linkingProject()).toBeNull();
+      expect(svc.isLinking()).toBe(false);
     });
 
     it('clears selectedLinkProjectId', () => {
@@ -124,10 +116,12 @@ describe('SonarProjectsService', () => {
   });
 
   describe('confirmLinking', () => {
-    it('does nothing when linkingProject is null', async () => {
+    it('does nothing when selectedSonarProjectIds is empty', async () => {
       const spy = vi
         .spyOn(
-          svc as SonarProjectsService & { linkProject: (a: string, b: string) => Promise<void> },
+          svc as SonarProjectsService & {
+            linkProject: (ids: string[], b: string) => Promise<void>;
+          },
           'linkProject',
         )
         .mockResolvedValue(undefined);
@@ -136,10 +130,12 @@ describe('SonarProjectsService', () => {
     });
 
     it('does nothing when selectedLinkProjectId is null', async () => {
-      svc.linkingProject.set(MOCK_PROJECT);
+      svc.selectedSonarProjectIds.set(['sp-1']);
       const spy = vi
         .spyOn(
-          svc as SonarProjectsService & { linkProject: (a: string, b: string) => Promise<void> },
+          svc as SonarProjectsService & {
+            linkProject: (ids: string[], b: string) => Promise<void>;
+          },
           'linkProject',
         )
         .mockResolvedValue(undefined);
@@ -147,28 +143,30 @@ describe('SonarProjectsService', () => {
       expect(spy).not.toHaveBeenCalled();
     });
 
-    it('calls linkProject with the sp id and selected project id', async () => {
-      svc.linkingProject.set(MOCK_PROJECT);
+    it('calls linkProject with the sp ids and selected project id', async () => {
+      svc.selectedSonarProjectIds.set(['sp-1']);
       svc.selectedLinkProjectId.set('proj-42');
       const spy = vi
         .spyOn(
-          svc as SonarProjectsService & { linkProject: (a: string, b: string) => Promise<void> },
+          svc as SonarProjectsService & {
+            linkProject: (ids: string[], b: string) => Promise<void>;
+          },
           'linkProject',
         )
         .mockResolvedValue(undefined);
       await svc.confirmLinking();
-      expect(spy).toHaveBeenCalledWith('sp-1', 'proj-42');
+      expect(spy).toHaveBeenCalledWith(['sp-1'], 'proj-42');
     });
 
-    it('clears linkingProject after linking', async () => {
-      svc.linkingProject.set(MOCK_PROJECT);
+    it('clears isLinking after linking', async () => {
+      svc.selectedSonarProjectIds.set(['sp-1']);
       svc.selectedLinkProjectId.set('proj-42');
       vi.spyOn(
-        svc as SonarProjectsService & { linkProject: (a: string, b: string) => Promise<void> },
+        svc as SonarProjectsService & { linkProject: (ids: string[], b: string) => Promise<void> },
         'linkProject',
       ).mockResolvedValue(undefined);
       await svc.confirmLinking();
-      expect(svc.linkingProject()).toBeNull();
+      expect(svc.isLinking()).toBe(false);
     });
   });
 
