@@ -35,7 +35,7 @@ import type { PerformanceMetric } from '@core/types/configuration.types';
   templateUrl: './configurations-editor.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConfigurationsEditorComponent {
+export class ConfigurationsEditorComponent implements OnInit {
   protected readonly store = inject(ConfigurationsEditorStore);
   protected readonly validateFrameworkName = validateFrameworkName;
   private readonly route = inject(ActivatedRoute);
@@ -49,8 +49,6 @@ export class ConfigurationsEditorComponent {
     const duplicateFrom = this.route.snapshot.queryParamMap.get('duplicateFrom');
     if (duplicateFrom) {
       void this.store.loadForDuplicate(duplicateFrom);
-    } else {
-      this.store.init();
     }
   }
 
