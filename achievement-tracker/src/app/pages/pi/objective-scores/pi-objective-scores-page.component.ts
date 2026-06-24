@@ -8,6 +8,7 @@ import { PiObjectiveScoresStore } from '@store/pi-objective-scores.store';
 import type { ObjectiveScoreRow } from '@core/types/project.types';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
+import { AlphanumericDirective } from '@core/directives/alphanumeric.directive';
 import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
 
 @Component({
@@ -19,6 +20,7 @@ import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
     ConfirmDeleteModalComponent,
     HasRoleDirective,
     NumericOnlyDirective,
+    AlphanumericDirective,
   ],
   providers: [PiObjectiveScoresStore],
   templateUrl: './pi-objective-scores-page.component.html',

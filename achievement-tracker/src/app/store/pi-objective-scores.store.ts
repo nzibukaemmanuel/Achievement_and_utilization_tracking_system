@@ -58,6 +58,16 @@ export const PiObjectiveScoresStore = signalStore(
       }
       return false;
     }),
+    allRowsFilled: computed(
+      () =>
+        store.rows().length > 0 &&
+        store
+          .rows()
+          .every(
+            (row) =>
+              row.objective.trim() !== '' && row.objectiveScore !== '' && row.businessValue !== '',
+          ),
+    ),
   })),
   withMethods((store) => {
     const piService = inject(PiService);
@@ -91,9 +101,9 @@ export const PiObjectiveScoresStore = signalStore(
                   id: `row-${nextRowId++}`,
                   isDefault: false,
                   existingId: obj.id,
-                  objective: obj.objective,
-                  objectiveScore: `${obj.achievementScore}%`,
-                  businessValue: String(obj.businessValue),
+                  objective: '',
+                  objectiveScore: '',
+                  businessValue: '',
                 }))
               : [createObjectiveScoreRow(`row-${nextRowId++}`)],
         });
