@@ -102,7 +102,7 @@ export class TableComponent<T extends { id: string }> {
     this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
   }
 
-  protected toggleGroup(groupId: string, event: MouseEvent): void {
+  protected toggleGroup(groupId: string, event: Event): void {
     event.stopPropagation();
     this.expandedGroupId.update((c) => (c === groupId ? null : groupId));
   }
@@ -246,5 +246,24 @@ export class TableComponent<T extends { id: string }> {
     if (col.kind === 'icon-text' && col.onIconClick) {
       col.onIconClick(item, event);
     }
+  }
+
+  /** Returns the onInput handler for a score column, or null for readonly/other columns. */
+  protected getScoreInput(col: TableColumn<T>): ((item: T, value: string) => void) | null {
+    return col.kind === 'score' && col.onInput ? col.onInput : null;
+  }
+
+  /** Returns the validation error message for a score column cell, or null if none. */
+  protected getScoreError(col: TableColumn<T>, item: T): string | null {
+    return col.kind === 'score' && col.error ? col.error(item) : null;
+  }
+
+  /** Returns the full class string for an editable score input, switching to error colours when invalid. */
+  protected getScoreInputClass(col: TableColumn<T>, item: T): string {
+    const hasError = !!this.getScoreError(col, item);
+    const border = hasError ? 'border-brandError-700' : 'border-brandDarkBlue-100';
+    const text = hasError ? 'text-brandError-700' : 'text-brandDarkBlue-400';
+    const focus = hasError ? 'focus:border-brandError-700' : 'focus:border-brandDarkBlue';
+    return `w-26 rounded-lg border ${border} bg-brandGray-50 px-4 py-2 font-inter text-sm ${text} ${focus} focus:outline-none`;
   }
 }
