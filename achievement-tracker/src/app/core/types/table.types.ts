@@ -46,6 +46,10 @@ export type ScoreColumn<T> = {
   readonly kind: 'score';
   readonly header: string;
   readonly cell: (item: T) => string;
+  /** When provided, renders an editable input and calls this handler on every keystroke. */
+  readonly onInput?: (item: T, value: string) => void;
+  /** When provided, returns a validation error message for the given row (null = no error). */
+  readonly error?: (item: T) => string | null;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;

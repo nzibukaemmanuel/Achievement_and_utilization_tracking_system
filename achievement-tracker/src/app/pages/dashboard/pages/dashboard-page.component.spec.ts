@@ -411,7 +411,7 @@ describe('DashboardPageComponent', () => {
     it('donutData returns empty state when no trend', () => {
       const detail = create().componentInstance['donutData']();
       expect(detail.labels).toEqual([]);
-      expect(detail.datasets[0].data as number[]).toEqual([]);
+      expect(detail.datasets[0].data).toEqual([]);
     });
 
     it('donutData builds sorted labels and totals from monthlyTotals', () => {

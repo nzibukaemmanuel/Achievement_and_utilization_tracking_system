@@ -184,6 +184,10 @@ export const PiDetailStore = signalStore(
     uploadSubmitting: false,
     duplicateFileUploadError: null,
     isExporting: false,
+    isSavingScores: false,
+    isEditingScores: false,
+    scoreEdits: {},
+    scoreEditErrors: {},
     uploadRowErrors: null,
     uploadSavedCount: null,
     uploadValidRowCount: null,
@@ -227,17 +231,34 @@ export const PiDetailStore = signalStore(
       const allColumns = allMetricColumnNames();
       const metricNames =
         visible.length > 0 ? allColumns.filter((m) => visible.includes(m)) : allColumns;
+      const isEditing = store.isEditingScores();
+
       return [
         { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
-        ...metricNames.map((m) => ({
-          header: m,
-          splitHeader: m.includes(' '),
-          cell: (row: ProjectScore) => {
-            const val = row.scores?.[m];
-            return val === null || val === undefined ? '-' : String(val);
-          },
-          colWidth: 'w-36',
-        })),
+        ...metricNames.map((m): TableColumn<ProjectScore> => {
+          const val = (row: ProjectScore): string => {
+            const v = row.scores?.[m];
+            return v === null || v === undefined ? '' : String(v);
+          };
+          if (isEditing && m !== 'Target Achievement' && m !== 'PI Objectives') {
+            return {
+              kind: 'score' as const,
+              header: m,
+              splitHeader: m.includes(' '),
+              cell: val,
+              colWidth: 'w-36',
+            };
+          }
+          return {
+            header: m,
+            splitHeader: m.includes(' '),
+            cell: (row: ProjectScore) => {
+              const v = row.scores?.[m];
+              return v === null || v === undefined ? '-' : String(v);
+            },
+            colWidth: 'w-36',
+          };
+        }),
       ];
     });
 
@@ -517,7 +538,12 @@ export const PiDetailStore = signalStore(
       },
 
       setTab(tab: PiDetailTab): void {
-        patchState(store, { activeTab: tab });
+        patchState(store, {
+          activeTab: tab,
+          isEditingScores: false,
+          scoreEdits: {},
+          scoreEditErrors: {},
+        });
         void router.navigate([], {
           queryParams: { tab },
           queryParamsHandling: 'merge',
@@ -812,6 +838,80 @@ export const PiDetailStore = signalStore(
 
       closeUploadDropdown(): void {
         patchState(store, { uploadDropdownOpen: false });
+      },
+
+      onScoreEdit(projectId: string, metricName: string, value: string): void {
+        const clean = value.replace(/%/g, '').trim();
+        const error = validateScore(clean) || null;
+        patchState(store, (s) => {
+          const projectErrors = { ...(s.scoreEditErrors[projectId] ?? {}) };
+          if (error) {
+            projectErrors[metricName] = error;
+          } else {
+            delete projectErrors[metricName];
+          }
+          return {
+            scoreEdits: {
+              ...s.scoreEdits,
+              [projectId]: { ...(s.scoreEdits[projectId] ?? {}), [metricName]: clean },
+            },
+            scoreEditErrors: { ...s.scoreEditErrors, [projectId]: projectErrors },
+          };
+        });
+      },
+
+      enterEditScores(): void {
+        patchState(store, { isEditingScores: true, scoreEdits: {}, scoreEditErrors: {} });
+      },
+
+      cancelEditScores(): void {
+        patchState(store, { isEditingScores: false, scoreEdits: {}, scoreEditErrors: {} });
+      },
+
+      async saveAllScores(): Promise<void> {
+        const piId = store.piId();
+        if (!piId) return;
+
+        const errors = store.scoreEditErrors();
+        const hasErrors = Object.values(errors).some((row) => Object.keys(row).length > 0);
+        if (hasErrors) {
+          toast.error('Please fix the highlighted errors before saving.');
+          return;
+        }
+
+        const edits = store.scoreEdits();
+        const projectsToUpdate = Object.entries(edits).filter(
+          ([, metricEdits]) => Object.keys(metricEdits).length > 0,
+        );
+
+        if (projectsToUpdate.length === 0) {
+          patchState(store, { isEditingScores: false, scoreEdits: {}, scoreEditErrors: {} });
+          return;
+        }
+
+        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+        patchState(store, { isSavingScores: true });
+
+        try {
+          for (const [projectId, metricEdits] of projectsToUpdate) {
+            const scores = metrics
+              .filter((m) => metricEdits[m.name] !== undefined && metricEdits[m.name] !== '')
+              .map((m) => ({
+                metricId: m.id,
+                achievedScore: parseScoreToNumber(metricEdits[m.name] ?? '0'),
+              }));
+            if (scores.length > 0) {
+              await piService.submitProjectMetricScores(piId, projectId, scores);
+            }
+          }
+          toast.success('Project scores saved successfully.');
+          await loadData(piId);
+          patchState(store, { isEditingScores: false, scoreEdits: {}, scoreEditErrors: {} });
+        } catch {
+          // Apollo errorLink handles the toast
+        } finally {
+          patchState(store, { isSavingScores: false });
+        }
       },
 
       downloadProjectScoresTemplate(): void {
