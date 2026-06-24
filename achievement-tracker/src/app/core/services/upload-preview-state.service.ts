@@ -14,6 +14,7 @@ export class UploadPreviewStateService {
   public readonly rows = signal<Record<string, string>[]>([]);
   public readonly fileName = signal<string | null>(null);
   public readonly metrics = signal<Array<{ id: string; name: string }>>([]);
+  public readonly projects = signal<Array<{ id: string; name: string }>>([]);
 
   public readonly submittedPiId = signal('');
   public readonly submittedPiCode = signal('');
@@ -32,6 +33,7 @@ export class UploadPreviewStateService {
     this.rows.set(data.rows);
     this.fileName.set(data.fileName);
     this.metrics.set(data.metrics);
+    this.projects.set(data.projects ?? []);
     sessionStorage.setItem(PREVIEW_KEY, JSON.stringify(data));
   }
 
@@ -51,6 +53,7 @@ export class UploadPreviewStateService {
     this.rows.set([]);
     this.fileName.set(null);
     this.metrics.set([]);
+    this.projects.set([]);
     sessionStorage.removeItem(PREVIEW_KEY);
   }
 
@@ -66,6 +69,7 @@ export class UploadPreviewStateService {
         this.rows.set(data.rows);
         this.fileName.set(data.fileName ?? null);
         this.metrics.set(data.metrics ?? []);
+        this.projects.set(data.projects ?? []);
       }
 
       const submitted = sessionStorage.getItem(SUBMITTED_KEY);

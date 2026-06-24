@@ -71,11 +71,25 @@ export class PiListComponent {
     if (!start || !end) return null;
     if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
     if (start > end) return 'Start date must be before the end date.';
+    const monthSpan =
+      (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
+    if (monthSpan !== 3) return 'PI period must span exactly 3 months (e.g. Jan 1 – Apr 1).';
+    return null;
+  });
+
+  protected readonly frameworkError = computed<string | null>(() => {
+    if (!this.startDate() || !this.endDate() || this.dateError()) return null;
+    if (!this.selectedFramework()) return 'Please select a scoring framework.';
     return null;
   });
 
   protected readonly isCreatePiValid = computed(
-    () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework() && !this.dateError(),
+    () =>
+      !!this.startDate() &&
+      !!this.endDate() &&
+      !!this.selectedFramework() &&
+      !this.dateError() &&
+      !this.frameworkError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
@@ -107,7 +121,7 @@ export class PiListComponent {
     {
       label: 'Delete',
       handler: (pi) => this.store.openDeleteConfirm(pi),
-      show: () => this.canManagePi(),
+      show: (pi) => pi.status === 'UPCOMING' && this.canManagePi(),
     },
   ]);
 

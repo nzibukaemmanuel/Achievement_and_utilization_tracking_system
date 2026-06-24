@@ -102,19 +102,32 @@
       <div class="flex flex-col gap-3">
         <!-- PI period -->
         <div class="flex flex-col gap-2">
-          <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
+          <div class="flex items-baseline gap-2">
+            <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
+            <span class="font-inter text-xs text-brandDarkBlue-300"
+              >Must span exactly 3 months</span
+            >
+          </div>
           <div class="flex items-center gap-2">
             <auts-date-picker
               class="flex-1"
               placeholder="Start date"
               [selectedDate]="startDate()"
+              [hasError]="!!dateError()"
               (selectedDateChange)="onStartDateChange($event)"
             />
-            <auts-icon name="arrow-right" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+            <auts-icon
+              name="arrow-right"
+              [size]="16"
+              class="shrink-0"
+              [class.text-brandError]="!!dateError()"
+              [class.text-brandDarkBlue-300]="!dateError()"
+            />
             <auts-date-picker
               class="flex-1"
               placeholder="End date"
               [selectedDate]="endDate()"
+              [hasError]="!!dateError()"
               (selectedDateChange)="onEndDateChange($event)"
             />
           </div>
@@ -130,8 +143,12 @@
             [options]="store.frameworkOptions()"
             placeholder="Select framework"
             width="w-full"
+            [hasError]="!!frameworkError()"
             [(selectedValue)]="selectedFramework"
           />
+          @if (frameworkError()) {
+            <p class="font-inter text-xs text-brandError">{{ frameworkError() }}</p>
+          }
         </div>
       </div>
     </div>

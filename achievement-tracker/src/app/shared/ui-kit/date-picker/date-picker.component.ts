@@ -18,18 +18,20 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
   imports: [IconComponent],
   templateUrl: './date-picker.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { class: 'block' },
+  host: { class: 'block min-w-fit' },
 })
 export class DatePickerComponent {
   public readonly placeholder = input<string>('Select date');
   public readonly selectedDate = input<Date | null>(null);
   public readonly mode = input<'day' | 'month'>('day');
+  public readonly hasError = input<boolean>(false);
 
   public readonly selectedDateChange = output<Date | null>();
 
   protected readonly DAY_HEADERS = DAY_HEADERS;
   protected readonly isOpen = signal(false);
   protected readonly viewDate = signal(new Date());
+  protected readonly searchText = signal('');
 
   protected readonly yearLabel = computed(() => `${this.viewDate().getFullYear()}`);
 
@@ -123,8 +125,31 @@ export class DatePickerComponent {
     if (!this.isOpen()) {
       const current = this.selectedDate();
       this.viewDate.set(current ? new Date(current) : new Date());
+      this.searchText.set('');
     }
     this.isOpen.update((v) => !v);
+  }
+
+  protected clearDate(event: Event): void {
+    event.stopPropagation();
+    this.selectedDateChange.emit(null);
+  }
+
+  protected onSearchInput(value: string): void {
+    this.searchText.set(value);
+    const parsed = new Date(value);
+    if (!isNaN(parsed.getTime())) {
+      this.viewDate.set(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+    }
+  }
+
+  protected onSearchKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Enter') return;
+    const parsed = new Date(this.searchText());
+    if (isNaN(parsed.getTime())) return;
+    this.selectedDateChange.emit(parsed);
+    this.searchText.set('');
+    this.isOpen.set(false);
   }
 
   protected prevMonth(): void {
