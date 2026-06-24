@@ -46,6 +46,10 @@ export type ScoreColumn<T> = {
   readonly kind: 'score';
   readonly header: string;
   readonly cell: (item: T) => string;
+  /** When provided, renders an editable input and calls this handler on every keystroke. */
+  readonly onInput?: (item: T, value: string) => void;
+  /** When provided, returns a validation error message for the given row (null = no error). */
+  readonly error?: (item: T) => string | null;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
@@ -95,4 +99,29 @@ export type TableGroup<T extends { id: string }> = {
   readonly groupId: string;
   readonly primary: T;
   readonly extras: readonly T[];
+};
+
+/** A pre-resolved row for the grouped-dynamic table variant. Badge classes are resolved by the caller. */
+export type GroupedDynamicRow = {
+  readonly id: string;
+  readonly badgeLabel: string;
+  readonly badgeClasses: string;
+  readonly counts: readonly number[];
+  readonly piTotal: number;
+};
+
+export type GroupedDynamicGroup = {
+  readonly category: string;
+  readonly label: string;
+  readonly rows: readonly GroupedDynamicRow[];
+  readonly subtotalCounts: readonly number[];
+  readonly subtotalPiTotal: number;
+};
+
+/** Drives the grouped-dynamic variant of auts-table: dynamic column count, group-header rows, subtotals, grand total. */
+export type GroupedDynamicDetail = {
+  readonly monthHeaders: readonly string[];
+  readonly groups: readonly GroupedDynamicGroup[];
+  readonly grandTotalCounts: readonly number[];
+  readonly grandTotalPiTotal: number;
 };

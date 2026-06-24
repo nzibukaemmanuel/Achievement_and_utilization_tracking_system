@@ -29,7 +29,7 @@ import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
-import type { PiProject } from '@core/types/project.types';
+import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
 import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
 import {
@@ -73,6 +73,21 @@ export class PiDetailComponent implements OnInit {
   protected readonly openBonusProject = computed(() => {
     const id = this.store.openBonusDropdownId();
     return id ? (this.store.projects().find((p) => p.id === id) ?? null) : null;
+  });
+
+  protected readonly displayScoreColumns = computed((): readonly TableColumn<ProjectScore>[] => {
+    const cols = this.store.projectScoreColumns();
+    if (!this.store.isEditingScores()) return cols;
+    return cols.map((col): TableColumn<ProjectScore> => {
+      if (col.kind !== 'score') return col;
+      const metricName = col.header;
+      return {
+        ...col,
+        onInput: (row: ProjectScore, value: string) =>
+          this.store.onScoreEdit(row.id, metricName, value),
+        error: (row: ProjectScore) => this.store.scoreEditErrors()[row.id]?.[metricName] ?? null,
+      };
+    });
   });
 
   protected eligibilityOptionsFor(type: string): BonusEligibility[] {

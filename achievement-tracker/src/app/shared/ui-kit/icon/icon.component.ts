@@ -33,6 +33,7 @@ export type IconName =
   | 'arrow-right'
   | 'upload'
   | 'theme'
+  | 'chart-no-axes-column-increasing'
   | 'pencil'
   | 'sun'
   | 'moon'

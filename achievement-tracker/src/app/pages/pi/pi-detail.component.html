@@ -23,66 +23,96 @@
       }
     </div>
     <div class="flex items-center gap-2">
-      <auts-button
-        *autsHasRole="adminAndDc"
-        label="Add Project"
-        icon="plus"
-        variant="outline"
-        iconPosition="left"
-        [iconSize]="14"
-        (clicked)="store.openAddProjectModal()"
-      />
-
-      <!-- Submit Scores dropdown -->
-      <div *autsHasRole="deliveryCoachOnly" class="relative" data-upload-dropdown>
+      @if (store.activeTab() !== 'project-scores') {
         <auts-button
-          label="Submit Scores"
-          icon="chevron-down"
-          iconPosition="right"
-          variant="filled"
+          *autsHasRole="adminAndDc"
+          label="Add Project"
+          icon="plus"
+          variant="outline"
+          iconPosition="left"
           [iconSize]="14"
-          [disabled]="store.projects().length === 0"
-          (click)="toggleUploadDropdown($event)"
-          (keydown.enter)="toggleUploadDropdown($event)"
+          (clicked)="store.openAddProjectModal()"
         />
-        @if (store.uploadDropdownOpen()) {
-          <div
-            class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
-            [style.top.px]="uploadMenuPosition().top"
-            [style.left.px]="uploadMenuPosition().left"
-          >
+      }
+
+      <ng-container *autsHasRole="deliveryCoachOnly">
+        @if (store.activeTab() === 'project-scores') {
+          @if (store.isEditingScores()) {
+            <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
+          } @else {
             <auts-button
-              variant="menu-item"
-              label="Upload PI Objective scores"
-              icon="upload"
+              label="Edit Scores"
+              icon="pencil"
+              variant="outline"
+              iconPosition="left"
               [iconSize]="14"
-              (clicked)="store.openUploadScores('pi-objectives')"
+              (clicked)="store.enterEditScores()"
             />
+          }
+        }
+      </ng-container>
+
+      <!-- Save Scores (edit mode) or Submit Scores dropdown (normal mode) -->
+      <ng-container *autsHasRole="deliveryCoachOnly">
+        @if (store.isEditingScores()) {
+          <auts-button
+            label="Save Scores"
+            variant="filled"
+            [disabled]="store.isSavingScores()"
+            (clicked)="store.saveAllScores()"
+          />
+        } @else {
+          <div class="relative" data-upload-dropdown>
             <auts-button
-              variant="menu-item"
-              label="Download PI Objective template"
-              icon="download"
+              label="Submit Scores"
+              icon="chevron-down"
+              iconPosition="right"
+              variant="filled"
               [iconSize]="14"
-              (clicked)="store.downloadPiObjectivesTemplate()"
+              [disabled]="store.projects().length === 0"
+              (click)="toggleUploadDropdown($event)"
+              (keydown.enter)="toggleUploadDropdown($event)"
             />
-            <div class="border-t border-brandDarkBlue-50"></div>
-            <auts-button
-              variant="menu-item"
-              label="Upload project scores"
-              icon="upload"
-              [iconSize]="14"
-              (clicked)="store.openUploadScores('project-scores')"
-            />
-            <auts-button
-              variant="menu-item"
-              label="Download project scores template"
-              icon="download"
-              [iconSize]="14"
-              (clicked)="store.downloadProjectScoresTemplate()"
-            />
+            @if (store.uploadDropdownOpen()) {
+              <div
+                class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+                [style.top.px]="uploadMenuPosition().top"
+                [style.left.px]="uploadMenuPosition().left"
+              >
+                <auts-button
+                  variant="menu-item"
+                  label="Upload PI Objective scores"
+                  icon="upload"
+                  [iconSize]="14"
+                  (clicked)="store.openUploadScores('pi-objectives')"
+                />
+                <auts-button
+                  variant="menu-item"
+                  label="Download PI Objective template"
+                  icon="download"
+                  [iconSize]="14"
+                  (clicked)="store.downloadPiObjectivesTemplate()"
+                />
+                <div class="border-t border-brandDarkBlue-50"></div>
+                <auts-button
+                  variant="menu-item"
+                  label="Upload project scores"
+                  icon="upload"
+                  [iconSize]="14"
+                  (clicked)="store.openUploadScores('project-scores')"
+                />
+                <auts-button
+                  variant="menu-item"
+                  label="Download project scores template"
+                  icon="download"
+                  [iconSize]="14"
+                  (clicked)="store.downloadProjectScoresTemplate()"
+                />
+              </div>
+            }
           </div>
         }
-      </div>
+      </ng-container>
     </div>
   </div>
 
@@ -297,7 +327,7 @@
         <auts-table
           [title]="'Projects in ' + (store.pi()?.code ?? '—')"
           [items]="store.projectScores()"
-          [columns]="store.projectScoreColumns()"
+          [columns]="displayScoreColumns()"
           [emptyMessage]="'No project scores available for this PI.'"
           [scrollable]="true"
         >
@@ -326,6 +356,15 @@
                 />
               }
             </ng-container>
+            <auts-button
+              *autsHasRole="deliveryCoachOnly"
+              label="Compute All"
+              icon="check"
+              variant="outline"
+              iconPosition="left"
+              [iconSize]="16"
+              (clicked)="store.finalizeAll()"
+            />
             <auts-button
               label="Manage Columns"
               icon="columns-2"

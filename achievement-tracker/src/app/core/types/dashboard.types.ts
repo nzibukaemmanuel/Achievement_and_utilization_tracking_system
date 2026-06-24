@@ -1,4 +1,5 @@
 import type { GqlPage, PageInput } from './gql-page.types';
+import type { SeniorityLevel } from './seniority-level.types';
 
 export type BarTooltipState = {
   visible: boolean;
@@ -75,6 +76,7 @@ export type GetDashboardProjectsVars = {
     page: PageInput;
     type?: string;
     status?: string;
+    filter?: { periodId?: string | null };
   };
 };
 
@@ -145,3 +147,55 @@ export type AllocationDetail = {
 };
 
 export type AllocationTableItem = AllocationDetailRow & { readonly id: string };
+
+export type BonusTableRow = {
+  id: string;
+  level: SeniorityLevel;
+  counts: number[];
+  piTotal: number;
+};
+
+export type BonusExpenditureGroup = {
+  category: string;
+  categoryLabel: string;
+  rows: BonusTableRow[];
+  subtotalCounts: number[];
+  subtotalPiTotal: number;
+};
+
+export type BonusExpenditureDetail = {
+  monthHeaders: string[];
+  groups: BonusExpenditureGroup[];
+  grandTotalCounts: number[];
+  grandTotalPiTotal: number;
+};
+
+export type BonusExpenditureReportRow = {
+  periodMonth: number;
+  periodYear: number;
+  projectCategory: string;
+  seniorityLevel: string;
+  headcount: number;
+  totalCapacity: number;
+  maxAmount: number;
+  bonusAmount: number;
+};
+
+export type BonusExpenditureReportData = {
+  piPeriodId: string;
+  country: string | null;
+  rows: BonusExpenditureReportRow[];
+  grandTotal: number;
+  bonusFteTotal: number;
+};
+
+export type GetBonusExpenditureReportResponse = {
+  bonusExpenditureReport: BonusExpenditureReportData;
+};
+
+export type GetBonusExpenditureReportVars = {
+  filter: {
+    piPeriodId: string;
+    country?: string | null;
+  };
+};

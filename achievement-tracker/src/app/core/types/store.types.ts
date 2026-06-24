@@ -82,6 +82,10 @@ export type PiDetailStateExtended = PiDetailState & {
   uploadSubmitting: boolean;
   duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
   isExporting: boolean;
+  isSavingScores: boolean;
+  isEditingScores: boolean;
+  scoreEdits: Record<string, Record<string, string>>;
+  scoreEditErrors: Record<string, Record<string, string>>;
   uploadRowErrors: Record<number, string[]> | null;
   uploadSavedCount: number | null;
   uploadValidRowCount: number | null;
@@ -106,11 +110,13 @@ export type BonusCalculatorState = {
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
 export type AllocationViewMode = 'project' | 'team';
+export type BonusViewMode = 'headcount' | 'bonus-fte' | 'max-amount';
 
 export type DashboardState = {
   openMenuId: NullableString;
   activeTab: DashboardTab;
   allocationViewMode: AllocationViewMode;
+  bonusViewMode: BonusViewMode;
 };
 
 export type BonusScoresSelectedEmployee = {

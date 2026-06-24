@@ -85,7 +85,16 @@ describe('ClockItTabComponent', () => {
         { provide: ProjectsService, useValue: mockProjectsSvc },
         {
           provide: AuditLogService,
-          useValue: { lastClockItSyncDate: signal(null), lastResourceSyncDate: signal(null) },
+          useValue: {
+            syncState: signal({
+              lastResourceSyncDate: null,
+              lastClockItSyncDate: null,
+              lastSonarSyncDate: null,
+              resourceSyncSummary: null,
+              clockItSyncSummary: null,
+              sonarSyncSummary: null,
+            }),
+          },
         },
       ],
     });
