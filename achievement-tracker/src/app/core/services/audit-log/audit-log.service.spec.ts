@@ -144,7 +144,7 @@ describe('AuditLogService', () => {
         .mockReturnValueOnce(makeLastSyncResult(null))
         .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastResourceSyncDate()).not.toBeNull();
+      expect(service.syncState().lastResourceSyncDate).not.toBeNull();
     });
 
     it('sets lastClockItSyncDate from the clock-it sync entry', async () => {
@@ -153,7 +153,7 @@ describe('AuditLogService', () => {
         .mockReturnValueOnce(makeLastSyncResult('2025-05-15T08:00:00Z'))
         .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastClockItSyncDate()).not.toBeNull();
+      expect(service.syncState().lastClockItSyncDate).not.toBeNull();
     });
 
     it('sets lastSonarSyncDate from the sonar sync entry', async () => {
@@ -162,7 +162,7 @@ describe('AuditLogService', () => {
         .mockReturnValueOnce(makeLastSyncResult(null))
         .mockReturnValueOnce(makeLastSyncResult('2025-04-10T06:00:00Z'));
       await service.loadSyncDates();
-      expect(service.lastSonarSyncDate()).not.toBeNull();
+      expect(service.syncState().lastSonarSyncDate).not.toBeNull();
     });
 
     it('leaves dates as null when all sync entries are absent', async () => {
@@ -171,9 +171,9 @@ describe('AuditLogService', () => {
         .mockReturnValueOnce(makeLastSyncResult(null))
         .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastResourceSyncDate()).toBeNull();
-      expect(service.lastClockItSyncDate()).toBeNull();
-      expect(service.lastSonarSyncDate()).toBeNull();
+      expect(service.syncState().lastResourceSyncDate).toBeNull();
+      expect(service.syncState().lastClockItSyncDate).toBeNull();
+      expect(service.syncState().lastSonarSyncDate).toBeNull();
     });
   });
 

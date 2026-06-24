@@ -17,6 +17,7 @@ import type {
   ParsedAuditLogEntry,
   ResourceSyncAfterState,
   SonarSyncAfterState,
+  SyncState,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
 import {
@@ -37,24 +38,21 @@ export class AuditLogService {
   private readonly _entries = signal<ParsedAuditLogEntry[]>([]);
   private readonly _loading = signal(false);
   private readonly _meta = signal<PageMeta | null>(null);
-  private readonly _lastResourceSyncDate = signal<string | null>(null);
-  private readonly _lastClockItSyncDate = signal<string | null>(null);
-  private readonly _lastSonarSyncDate = signal<string | null>(null);
-  private readonly _resourceSyncSummary = signal<ResourceSyncAfterState | null>(null);
-  private readonly _clockItSyncSummary = signal<ClockItSyncAfterState | null>(null);
-  private readonly _sonarSyncSummary = signal<SonarSyncAfterState | null>(null);
+  private readonly _syncState = signal<SyncState>({
+    lastResourceSyncDate: null,
+    lastClockItSyncDate: null,
+    lastSonarSyncDate: null,
+    resourceSyncSummary: null,
+    clockItSyncSummary: null,
+    sonarSyncSummary: null,
+  });
 
   private readonly apollo = inject(Apollo);
 
   public readonly entries = this._entries.asReadonly();
   public readonly loading = this._loading.asReadonly();
   public readonly meta = this._meta.asReadonly();
-  public readonly lastResourceSyncDate = this._lastResourceSyncDate.asReadonly();
-  public readonly lastClockItSyncDate = this._lastClockItSyncDate.asReadonly();
-  public readonly lastSonarSyncDate = this._lastSonarSyncDate.asReadonly();
-  public readonly resourceSyncSummary = this._resourceSyncSummary.asReadonly();
-  public readonly clockItSyncSummary = this._clockItSyncSummary.asReadonly();
-  public readonly sonarSyncSummary = this._sonarSyncSummary.asReadonly();
+  public readonly syncState = this._syncState.asReadonly();
 
   public async loadAuditLogs(page = 0, pageSize = 20): Promise<void> {
     this._loading.set(true);
@@ -121,29 +119,27 @@ export class AuditLogService {
       query('SONAR_SYNC'),
     ]);
 
-    if (resourceResult.status === 'fulfilled') {
-      const entry = resourceResult.value.data?.lastSync ?? null;
-      this._lastResourceSyncDate.set(entry ? formatDateShort(entry.performedAt) : null);
-      this._resourceSyncSummary.set(
-        entry?.afterState ? (JSON.parse(entry.afterState) as ResourceSyncAfterState) : null,
-      );
-    }
+    const resource =
+      resourceResult.status === 'fulfilled' ? (resourceResult.value.data?.lastSync ?? null) : null;
+    const clockIt =
+      clockItResult.status === 'fulfilled' ? (clockItResult.value.data?.lastSync ?? null) : null;
+    const sonar =
+      sonarResult.status === 'fulfilled' ? (sonarResult.value.data?.lastSync ?? null) : null;
 
-    if (clockItResult.status === 'fulfilled') {
-      const entry = clockItResult.value.data?.lastSync ?? null;
-      this._lastClockItSyncDate.set(entry ? formatDateShort(entry.performedAt) : null);
-      this._clockItSyncSummary.set(
-        entry?.afterState ? (JSON.parse(entry.afterState) as ClockItSyncAfterState) : null,
-      );
-    }
-
-    if (sonarResult.status === 'fulfilled') {
-      const entry = sonarResult.value.data?.lastSync ?? null;
-      this._lastSonarSyncDate.set(entry ? formatDateShort(entry.performedAt) : null);
-      this._sonarSyncSummary.set(
-        entry?.afterState ? (JSON.parse(entry.afterState) as SonarSyncAfterState) : null,
-      );
-    }
+    this._syncState.set({
+      lastResourceSyncDate: resource ? formatDateShort(resource.performedAt) : null,
+      resourceSyncSummary: resource?.afterState
+        ? (JSON.parse(resource.afterState) as ResourceSyncAfterState)
+        : null,
+      lastClockItSyncDate: clockIt ? formatDateShort(clockIt.performedAt) : null,
+      clockItSyncSummary: clockIt?.afterState
+        ? (JSON.parse(clockIt.afterState) as ClockItSyncAfterState)
+        : null,
+      lastSonarSyncDate: sonar ? formatDateShort(sonar.performedAt) : null,
+      sonarSyncSummary: sonar?.afterState
+        ? (JSON.parse(sonar.afterState) as SonarSyncAfterState)
+        : null,
+    });
   }
 
   public matchesFilters(

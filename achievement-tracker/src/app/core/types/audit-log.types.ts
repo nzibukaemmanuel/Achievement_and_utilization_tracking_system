@@ -39,6 +39,15 @@ export type SonarSyncAfterState = {
   projectCount: number;
 };
 
+export type SyncState = {
+  lastResourceSyncDate: string | null;
+  lastClockItSyncDate: string | null;
+  lastSonarSyncDate: string | null;
+  resourceSyncSummary: ResourceSyncAfterState | null;
+  clockItSyncSummary: ClockItSyncAfterState | null;
+  sonarSyncSummary: SonarSyncAfterState | null;
+};
+
 export type LastSyncEntry = {
   id: string;
   performedAt: string;
