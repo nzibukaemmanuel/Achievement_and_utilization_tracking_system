@@ -65,6 +65,24 @@
 
     <!-- Overview tab -->
     @if (store.activeTab() === 'overview') {
+      <!-- No active PI inline notice -->
+      @if (!hasActivePi()) {
+        <output
+          class="flex w-4xl items-center gap-3 rounded-lg border border-lightBlue-100 bg-lightBlue-50 px-4 py-3"
+        >
+          <auts-icon
+            name="info"
+            [size]="16"
+            class="shrink-0 text-lightBlue-800"
+            aria-hidden="true"
+          />
+          <p class="font-inter text-sm font-medium text-lightBlue-800">
+            There is currently no ongoing Program Increment (PI). Charts and scores below reflect
+            the most recently ended PI where available.
+          </p>
+        </output>
+      }
+
       <!-- Stat cards -->
       <div class="grid grid-cols-4 gap-3">
         @for (card of store.statCards(); track card.label) {

@@ -202,6 +202,7 @@
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
         [centerActions]="true"
+        [emptyMessage]="'No projects have been added to this PI yet. Use the Add Project button above to get started.'"
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
       />

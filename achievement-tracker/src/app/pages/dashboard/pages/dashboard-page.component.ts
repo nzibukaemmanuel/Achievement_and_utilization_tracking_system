@@ -76,6 +76,7 @@ export class DashboardPageComponent {
   private readonly router = inject(Router);
   private readonly zone = inject(NgZone);
   protected readonly store = inject(DashboardStore);
+  protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
   constructor() {
     effect(() => {
