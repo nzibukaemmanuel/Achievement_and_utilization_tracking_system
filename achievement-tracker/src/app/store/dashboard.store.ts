@@ -80,9 +80,15 @@ export const DashboardStore = signalStore(
 
       allocationStatCards: computed(() => {
         const trend = service.workforceTrend();
+        const totalFTE = trend
+          ? trend.rows.reduce((sum, r) => sum + r.totalCapacity, 0).toFixed(2)
+          : '—';
         return [
           { label: 'PI TOTAL HEADCOUNT', value: trend ? String(trend.piTotalHeadcount) : '—' },
-          { label: 'TOTAL FTE', value: trend ? String(trend.avgPerMonth) : '—' },
+          {
+            label: 'TOTAL FTE',
+            value: totalFTE,
+          },
           { label: 'LARGEST GROUP', value: trend?.largestGroup ?? '—' },
         ];
       }),
