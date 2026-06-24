@@ -106,6 +106,8 @@ export class PiDetailComponent implements OnInit {
     return status ? (PI_STATUS_LABELS[status] ?? status) : '';
   });
 
+  protected readonly isOngoingPi = computed(() => this.store.pi()?.status === 'ONGOING');
+
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
       ONGOING: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',

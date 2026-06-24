@@ -39,7 +39,7 @@
         @if (store.activeTab() === 'project-scores') {
           @if (store.isEditingScores()) {
             <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
-          } @else {
+          } @else if (!isOngoingPi()) {
             <auts-button
               label="Edit Scores"
               icon="pencil"
@@ -61,7 +61,7 @@
             [disabled]="store.isSavingScores()"
             (clicked)="store.saveAllScores()"
           />
-        } @else {
+        } @else if (!isOngoingPi()) {
           <div class="relative" data-upload-dropdown>
             <auts-button
               label="Submit Scores"
@@ -355,15 +355,17 @@
                 />
               }
             </ng-container>
-            <auts-button
-              *autsHasRole="deliveryCoachOnly"
-              label="Compute All"
-              icon="check"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (clicked)="store.finalizeAll()"
-            />
+            @if (!isOngoingPi()) {
+              <auts-button
+                *autsHasRole="deliveryCoachOnly"
+                label="Compute All"
+                icon="check"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                (clicked)="store.finalizeAll()"
+              />
+            }
             <auts-button
               label="Manage Columns"
               icon="columns-2"
