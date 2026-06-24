@@ -5,6 +5,8 @@ import {
   DELIVERY_COACH_ONLY,
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
+  ADMIN_DC_STAFFING_AND_HR,
+  ADMIN_STAFFING_AND_FINANCE,
   MANAGEMENT_ONLY,
   FINANCE_ONLY,
 } from './permissions';
@@ -108,6 +110,37 @@ describe('role constants', () => {
     expect(hasRole('DELIVERY_COACH', FINANCE_ONLY)).toBe(false);
     expect(hasRole('HR', FINANCE_ONLY)).toBe(false);
     expect(hasRole('STAFFING_TEAM', FINANCE_ONLY)).toBe(false);
+  });
+
+  it('ADMIN_DC_STAFFING_AND_HR allows ADMIN, DELIVERY_COACH, STAFFING_TEAM, and HR', () => {
+    expect(hasRole('ADMIN', ADMIN_DC_STAFFING_AND_HR)).toBe(true);
+    expect(hasRole('DELIVERY_COACH', ADMIN_DC_STAFFING_AND_HR)).toBe(true);
+    expect(hasRole('STAFFING_TEAM', ADMIN_DC_STAFFING_AND_HR)).toBe(true);
+    expect(hasRole('HR', ADMIN_DC_STAFFING_AND_HR)).toBe(true);
+  });
+
+  it('ADMIN_DC_STAFFING_AND_HR blocks FINANCE and EMPLOYEE', () => {
+    expect(hasRole('FINANCE', ADMIN_DC_STAFFING_AND_HR)).toBe(false);
+    expect(hasRole('EMPLOYEE', ADMIN_DC_STAFFING_AND_HR)).toBe(false);
+  });
+
+  it('ADMIN_DC_STAFFING_AND_HR has 4 members', () => {
+    expect(ADMIN_DC_STAFFING_AND_HR).toHaveLength(4);
+  });
+
+  it('ADMIN_STAFFING_AND_FINANCE allows ADMIN, STAFFING_TEAM, and FINANCE', () => {
+    expect(hasRole('ADMIN', ADMIN_STAFFING_AND_FINANCE)).toBe(true);
+    expect(hasRole('STAFFING_TEAM', ADMIN_STAFFING_AND_FINANCE)).toBe(true);
+    expect(hasRole('FINANCE', ADMIN_STAFFING_AND_FINANCE)).toBe(true);
+  });
+
+  it('ADMIN_STAFFING_AND_FINANCE blocks DELIVERY_COACH and HR', () => {
+    expect(hasRole('DELIVERY_COACH', ADMIN_STAFFING_AND_FINANCE)).toBe(false);
+    expect(hasRole('HR', ADMIN_STAFFING_AND_FINANCE)).toBe(false);
+  });
+
+  it('ADMIN_STAFFING_AND_FINANCE has 3 members', () => {
+    expect(ADMIN_STAFFING_AND_FINANCE).toHaveLength(3);
   });
 
   it('MANAGEMENT_ONLY includes all management roles', () => {

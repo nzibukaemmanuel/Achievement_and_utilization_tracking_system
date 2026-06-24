@@ -17,6 +17,8 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
 import {
   BONUS_CONFIG_PAGE_SIZE,
   buildCountryOptions,
@@ -60,6 +62,9 @@ export class BonusConfigurationPageComponent implements OnInit {
 
   protected readonly store = inject(BonusConfigurationStore);
   private readonly actions = inject(BonusConfigurationActionsService);
+  private readonly userService = inject(UserService);
+
+  protected readonly isReadOnly = computed(() => !hasRole(this.userService.role(), ADMIN_AND_STAFFING));
 
   protected readonly pageSize = BONUS_CONFIG_PAGE_SIZE;
   protected readonly currentPage = signal(1);

@@ -1,25 +1,25 @@
-import { ADMIN_DC_AND_STAFFING, MANAGEMENT_ONLY } from '@helpers/permissions';
+import { ADMIN_AND_DELIVERY_COACH, ADMIN_DC_STAFFING_AND_HR, ADMIN_STAFFING_AND_FINANCE } from '@helpers/permissions';
 import type { NavItem } from '../app-shell.interfaces';
 
 export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
-  { label: 'Dashboard', route: '/dashboard', iconSrc: 'icons/dashboard.svg' },
+  { label: 'Dashboard', route: '/dashboard', iconSrc: 'icons/dashboard.svg', allowedRoles: ADMIN_AND_DELIVERY_COACH },
   {
     label: 'Resources',
     route: '/resources',
     iconSrc: 'icons/projects.svg',
-    allowedRoles: MANAGEMENT_ONLY,
+    allowedRoles: ADMIN_DC_STAFFING_AND_HR,
   },
-  { label: 'PI', route: '/pi', iconSrc: 'icons/pi.svg', allowedRoles: MANAGEMENT_ONLY },
+  { label: 'PI', route: '/pi', iconSrc: 'icons/pi.svg', allowedRoles: ADMIN_DC_STAFFING_AND_HR },
   {
     label: 'Bonus Calculator',
     route: '/bonus-calculator',
     iconName: 'calculator',
-    allowedRoles: MANAGEMENT_ONLY,
+    allowedRoles: ADMIN_STAFFING_AND_FINANCE,
   },
   {
     label: 'Configurations',
     route: '/configurations',
     iconName: 'settings-2',
-    allowedRoles: ADMIN_DC_AND_STAFFING,
+    allowedRoles: ADMIN_DC_STAFFING_AND_HR,
   },
 ];
