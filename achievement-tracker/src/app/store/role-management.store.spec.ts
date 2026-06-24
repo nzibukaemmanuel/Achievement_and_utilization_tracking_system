@@ -100,10 +100,10 @@ describe('RoleManagementStore', () => {
       expect(store.users()[0].userName).toBe('kofi');
     });
 
-    it('defaults role to EMPLOYEE when role is null', async () => {
+    it('defaults role to STAFFING_TEAM when role is null', async () => {
       mockService.getUsers.mockResolvedValue([makeGqlUser({ role: null })]);
       await store.load();
-      expect(store.users()[0].role).toBe('EMPLOYEE');
+      expect(store.users()[0].role).toBe('STAFFING_TEAM');
     });
 
     it('formats assignedAt date when present', async () => {
@@ -150,33 +150,33 @@ describe('RoleManagementStore', () => {
   describe('addUser', () => {
     it('calls service.createUser with email and role', async () => {
       mockService.getUsers.mockResolvedValue([makeGqlUser()]);
-      await store.addUser('newuser@test.com', 'HR');
-      expect(mockService.createUser).toHaveBeenCalledWith('newuser@test.com', 'HR');
+      await store.addUser('newuser@test.com', 'FINANCE');
+      expect(mockService.createUser).toHaveBeenCalledWith('newuser@test.com', 'FINANCE');
     });
 
     it('reloads users after successful creation', async () => {
       const newUser = makeGqlUser({ id: '2', fullName: 'New User', email: 'new@test.com' });
       mockService.getUsers.mockResolvedValue([newUser]);
-      await store.addUser('new@test.com', 'HR');
+      await store.addUser('new@test.com', 'FINANCE');
       expect(store.users().length).toBe(1);
       expect(store.users()[0].userEmail).toBe('new@test.com');
     });
 
     it('shows success toast on successful creation', async () => {
       mockService.getUsers.mockResolvedValue([]);
-      await store.addUser('new@test.com', 'HR');
+      await store.addUser('new@test.com', 'FINANCE');
       expect(mockToast.success).toHaveBeenCalledWith('User created successfully.');
     });
 
     it('shows error toast when createUser fails', async () => {
       mockService.createUser.mockRejectedValue(new Error('already exists'));
-      await store.addUser('dup@test.com', 'HR');
+      await store.addUser('dup@test.com', 'FINANCE');
       expect(mockToast.error).toHaveBeenCalledWith('Failed to create user.');
     });
 
     it('does not crash when createUser throws', async () => {
       mockService.createUser.mockRejectedValue(new Error('network error'));
-      await expect(store.addUser('x@test.com', 'HR')).resolves.not.toThrow();
+      await expect(store.addUser('x@test.com', 'FINANCE')).resolves.not.toThrow();
     });
   });
 
@@ -187,11 +187,11 @@ describe('RoleManagementStore', () => {
       mockService.getUsers.mockResolvedValue([makeGqlUser()]);
       await store.load();
 
-      const updated = makeGqlUser({ role: 'HR' });
+      const updated = makeGqlUser({ role: 'FINANCE' });
       mockService.updateUserRole.mockResolvedValue(updated);
-      await store.updateRole('1', 'HR');
+      await store.updateRole('1', 'FINANCE');
 
-      expect(store.users()[0].role).toBe('HR');
+      expect(store.users()[0].role).toBe('FINANCE');
       expect(mockToast.success).toHaveBeenCalledWith('Role updated successfully.');
     });
 
@@ -202,9 +202,9 @@ describe('RoleManagementStore', () => {
       ]);
       await store.load();
 
-      const updated = makeGqlUser({ id: '1', role: 'HR' });
+      const updated = makeGqlUser({ id: '1', role: 'FINANCE' });
       mockService.updateUserRole.mockResolvedValue(updated);
-      await store.updateRole('1', 'HR');
+      await store.updateRole('1', 'FINANCE');
 
       expect(store.users().find((u) => u.id === '2')?.role).toBe('DELIVERY_COACH');
     });
@@ -213,13 +213,13 @@ describe('RoleManagementStore', () => {
       mockService.getUsers.mockResolvedValue([makeGqlUser()]);
       await store.load();
       mockService.updateUserRole.mockRejectedValue(new Error('fail'));
-      await store.updateRole('1', 'HR');
+      await store.updateRole('1', 'FINANCE');
       expect(mockToast.error).toHaveBeenCalledWith('Failed to update role.');
     });
 
     it('does not crash when updateUserRole throws', async () => {
       mockService.updateUserRole.mockRejectedValue(new Error('network error'));
-      await expect(store.updateRole('1', 'HR')).resolves.not.toThrow();
+      await expect(store.updateRole('1', 'FINANCE')).resolves.not.toThrow();
     });
   });
 
@@ -230,11 +230,11 @@ describe('RoleManagementStore', () => {
       mockService.getUsers.mockResolvedValue([makeGqlUser({ role: 'ADMIN' })]);
       await store.load();
 
-      const removed = makeGqlUser({ role: 'EMPLOYEE' });
+      const removed = makeGqlUser({ role: null });
       mockService.removeUserRole.mockResolvedValue(removed);
       await store.removeRole('1');
 
-      expect(store.users()[0].role).toBe('EMPLOYEE');
+      expect(store.users()[0].role).toBe('STAFFING_TEAM');
       expect(mockToast.success).toHaveBeenCalledWith('Role removed successfully.');
     });
 

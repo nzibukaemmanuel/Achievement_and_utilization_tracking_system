@@ -6,6 +6,7 @@ import { UserService } from '@core/services/user/user.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
+  ADMIN_DC_AND_STAFFING,
   ADMIN_ONLY,
   hasRole,
 } from '@helpers/permissions';
@@ -45,9 +46,16 @@ export class ConfigurationsShellComponent {
   protected readonly canAccessScoringFrameworks = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+  protected readonly canAccessAuditLog = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
   protected readonly canAccessStaffingTabs = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_STAFFING),
   );
+  protected readonly canSeeBonusTab = computed(() =>
+    hasRole(this.userService.role(), ADMIN_DC_AND_STAFFING),
+  );
+  protected readonly canEditBonusConfig = this.canAccessStaffingTabs;
 
   protected readonly isScoringFrameworks = computed(() =>
     this.activeUrl().includes('/scoring-frameworks'),
@@ -74,11 +82,14 @@ export class ConfigurationsShellComponent {
       if (tab.route === 'scoring-frameworks') {
         return { ...tab, visible: this.canAccessScoringFrameworks() };
       }
-      if (tab.route === 'role-management' || tab.route === 'bonus-configuration') {
+      if (tab.route === 'role-management') {
         return { ...tab, visible: this.canAccessStaffingTabs() };
       }
+      if (tab.route === 'bonus-configuration') {
+        return { ...tab, visible: this.canSeeBonusTab() };
+      }
       if (tab.route === 'audit-log') {
-        return { ...tab, visible: this.isAdmin() };
+        return { ...tab, visible: this.canAccessAuditLog() };
       }
       return tab;
     }),

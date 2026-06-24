@@ -1,4 +1,4 @@
-export type UserRole = 'ADMIN' | 'DELIVERY_COACH' | 'STAFFING_TEAM' | 'HR' | 'FINANCE' | 'EMPLOYEE';
+export type UserRole = 'ADMIN' | 'DELIVERY_COACH' | 'STAFFING_TEAM' | 'FINANCE';
 
 export type CurrentUser = {
   id: string;

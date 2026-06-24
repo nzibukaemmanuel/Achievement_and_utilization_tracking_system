@@ -7,8 +7,7 @@ import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
-  ADMIN_ONLY,
-  MANAGEMENT_ONLY,
+  ADMIN_STAFFING_AND_FINANCE,
   hasRole,
 } from '@helpers/permissions';
 import { AppShellComponent } from '@shared/layouts/app-shell/app-shell.component';
@@ -27,6 +26,8 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         title: 'Dashboard – AUTS',
+        canActivate: [roleGuard],
+        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
         loadComponent: () =>
           import('@pages/dashboard/pages/dashboard-page.component').then(
             (m) => m.DashboardPageComponent,
@@ -36,7 +37,7 @@ export const routes: Routes = [
         path: 'resources',
         title: 'Resources – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: MANAGEMENT_ONLY },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         loadComponent: () =>
           import('@pages/resources/pages/resources-page.component').then(
             (m) => m.ResourcesPageComponent,
@@ -45,7 +46,7 @@ export const routes: Routes = [
       {
         path: 'pi',
         canActivate: [roleGuard],
-        data: { allowedRoles: MANAGEMENT_ONLY },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         children: [
           {
             path: '',
@@ -88,7 +89,7 @@ export const routes: Routes = [
       {
         path: 'bonus-calculator',
         canActivate: [roleGuard],
-        data: { allowedRoles: MANAGEMENT_ONLY },
+        data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
         children: [
           {
             path: '',
@@ -147,9 +148,10 @@ export const routes: Routes = [
                 pathMatch: 'full',
                 redirectTo: () => {
                   const userService = inject(UserService);
-                  return hasRole(userService.role(), ADMIN_AND_DELIVERY_COACH)
-                    ? 'scoring-frameworks'
-                    : 'role-management';
+                  const role = userService.role();
+                  if (hasRole(role, ADMIN_AND_DELIVERY_COACH)) return 'scoring-frameworks';
+                  if (hasRole(role, ADMIN_AND_STAFFING)) return 'role-management';
+                  return 'bonus-configuration';
                 },
               },
               {
@@ -176,7 +178,7 @@ export const routes: Routes = [
                 path: 'bonus-configuration',
                 title: 'Bonus Configuration – AUTS',
                 canActivate: [roleGuard],
-                data: { allowedRoles: ADMIN_AND_STAFFING },
+                data: { allowedRoles: ADMIN_DC_AND_STAFFING },
                 loadComponent: () =>
                   import('@pages/configurations/pages/bonus-configuration/bonus-configuration-page.component').then(
                     (m) => m.BonusConfigurationPageComponent,
@@ -186,7 +188,7 @@ export const routes: Routes = [
                 path: 'audit-log',
                 title: 'Audit Log – AUTS',
                 canActivate: [roleGuard],
-                data: { allowedRoles: ADMIN_ONLY },
+                data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
                 loadComponent: () =>
                   import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
                     (m) => m.AuditLogPageComponent,

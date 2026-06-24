@@ -43,7 +43,7 @@
   <!-- Tabs -->
   <div class="mt-4 border-b border-brandDarkBlue-100">
     <nav class="flex" aria-label="Resource tabs">
-      @for (tab of resourcePageTabs; track tab.id) {
+      @for (tab of visibleTabs(); track tab.id) {
         <button
           type="button"
           [title]="tab.label"
