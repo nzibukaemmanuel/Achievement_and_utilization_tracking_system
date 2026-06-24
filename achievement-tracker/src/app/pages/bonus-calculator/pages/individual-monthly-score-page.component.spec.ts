@@ -13,7 +13,11 @@ const mockApollo = {
   mutate: vi.fn().mockReturnValue(of({})),
 };
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockPiService = { load: vi.fn().mockResolvedValue(undefined), piPeriods: vi.fn(() => []) };
+const mockPiService = {
+  load: vi.fn().mockResolvedValue(undefined),
+  loadJustEndedPi: vi.fn().mockResolvedValue(null),
+  piPeriods: vi.fn(() => []),
+};
 const mockBonusService = {
   load: vi.fn().mockResolvedValue(undefined),
   compute: vi.fn().mockResolvedValue(undefined),
