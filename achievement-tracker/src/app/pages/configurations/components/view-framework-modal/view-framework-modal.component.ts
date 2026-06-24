@@ -1,47 +1,23 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  inject,
-  input,
-  output,
-  signal,
-  OnInit,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, input, OnInit, output } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
-import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
-import { roundWeight } from '@helpers/math.utils';
+import { ViewFrameworkModalStore } from '@store/view-framework-modal.store';
 
 @Component({
   selector: 'auts-view-framework-modal',
-  imports: [ButtonComponent],
+  imports: [ButtonComponent, FormsModule],
   templateUrl: './view-framework-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [ViewFrameworkModalStore],
 })
 export class ViewFrameworkModalComponent implements OnInit {
   public readonly frameworkId = input.required<string>();
+  public readonly isAdminOrDeliveryCoach = input<boolean>(false);
   public readonly closed = output<void>();
 
-  protected readonly loading = signal(true);
-  protected readonly frameworkName = signal('');
-  protected readonly usage = signal('');
-  protected readonly metricRows = signal<{ name: string; weight: number }[]>([]);
-
-  protected readonly totalWeight = computed(() => {
-    const sum = this.metricRows().reduce((acc, r) => acc + r.weight, 0);
-    return roundWeight(sum);
-  });
-
-  private readonly service = inject(ScoringFrameworksService);
+  protected readonly store = inject(ViewFrameworkModalStore);
 
   public ngOnInit(): void {
-    this.service
-      .getById(this.frameworkId())
-      .then((framework) => {
-        this.frameworkName.set(framework.name);
-        this.usage.set(framework.piCodes.join(', ') || 'None');
-        this.metricRows.set(framework.metrics);
-      })
-      .finally(() => this.loading.set(false));
+    void this.store.load(this.frameworkId(), this.isAdminOrDeliveryCoach());
   }
 }

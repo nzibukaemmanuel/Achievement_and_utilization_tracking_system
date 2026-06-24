@@ -2,7 +2,11 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { CombinedGraphQLErrors } from '@apollo/client';
 import { firstValueFrom } from 'rxjs';
-import { ScoringFramework, ScoringFrameworkDetail } from '@core/types/configuration.types';
+import {
+  MetricWeightInput,
+  ScoringFramework,
+  ScoringFrameworkDetail,
+} from '@core/types/configuration.types';
 import {
   GET_SCORING_FRAMEWORKS,
   GET_SCORING_FRAMEWORK,
@@ -11,6 +15,7 @@ import {
   CREATE_SCORING_FRAMEWORK,
   DELETE_SCORING_FRAMEWORK,
   ACTIVATE_SCORING_FRAMEWORK,
+  UPDATE_SCORING_FRAMEWORK,
 } from '@graphql/mutations/configuration.mutations';
 import {
   type GetScoringFrameworksResponse,
@@ -18,6 +23,8 @@ import {
   type CreateScoringFrameworkResponse,
   type DeleteScoringFrameworkResponse,
   type ActivateScoringFrameworkResponse,
+  type UpdateScoringFrameworkResponse,
+  type UpdateScoringFrameworkVars,
   type CreateScoringFrameworkVars,
   type GqlScoringFramework,
 } from '@core/types/configuration.types';
@@ -101,11 +108,26 @@ export class ScoringFrameworksService {
       name: gql.name,
       status: gql.isActive ? 'Active' : 'Deactivated',
       metrics: (gql.metricConfigurations ?? []).map((mc) => ({
+        id: mc.metric.id,
+        configId: mc.id,
         name: mc.metric.name,
         weight: mc.weight,
       })),
       piCodes: (gql.piPeriods ?? []).map((p) => p.code),
     };
+  }
+
+  public async update(id: string, name: string, metrics: MetricWeightInput[]): Promise<void> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<UpdateScoringFrameworkResponse, UpdateScoringFrameworkVars>({
+        mutation: UPDATE_SCORING_FRAMEWORK,
+        variables: { id, input: { name, metrics } },
+      }),
+    );
+    if (result.data?.updateScoringFramework) {
+      const updated = this.mapFramework(result.data.updateScoringFramework);
+      this._frameworks.update((list) => list.map((f) => (f.id === id ? updated : f)));
+    }
   }
 
   public async activate(id: string): Promise<void> {
