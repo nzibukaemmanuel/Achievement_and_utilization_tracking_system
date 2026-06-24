@@ -149,10 +149,9 @@ export class DashboardPageComponent {
     }),
   );
 
-  protected readonly barOptions = computed((): ChartOptions<'bar'> => {
-    const data = this.store.barSeries()[0]?.data ?? [];
-    return getBarOptions(data, (chart, tooltip) => this.onBarTooltip(chart, tooltip));
-  });
+  protected readonly barOptions = computed(
+    (): ChartOptions<'bar'> => getBarOptions((chart, tooltip) => this.onBarTooltip(chart, tooltip)),
+  );
 
   private onBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
     if (tooltip.opacity === 0) {

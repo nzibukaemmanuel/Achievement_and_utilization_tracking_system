@@ -307,24 +307,9 @@ describe('dashboard.data', () => {
   });
 
   describe('getBarOptions', () => {
-    it('adds an average annotation line when data is present', () => {
-      const options = getBarOptions([20, 40, 60], () => undefined);
-      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
-      expect(annotations['avgLine']).toBeDefined();
-      const avgLine = annotations['avgLine'] as { yMin: number; yMax: number };
-      expect(avgLine.yMin).toBe(40);
-      expect(avgLine.yMax).toBe(40);
-    });
-
-    it('omits the annotation line when data is empty', () => {
-      const options = getBarOptions([], () => undefined);
-      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
-      expect(annotations['avgLine']).toBeUndefined();
-    });
-
     it('routes the external tooltip handler to the provided callback', () => {
       const onTooltip = vi.fn();
-      const options = getBarOptions([10], onTooltip);
+      const options = getBarOptions(onTooltip);
       const external = asFn(options.plugins?.tooltip?.external);
       const chart = { id: 'chart' };
       const tooltip = { opacity: 1 };
@@ -333,14 +318,14 @@ describe('dashboard.data', () => {
     });
 
     it('formats the y-axis ticks as percentages', () => {
-      const options = getBarOptions([10], () => undefined);
+      const options = getBarOptions(() => undefined);
       const yScale = options.scales?.['y'] as { ticks?: { callback?: AnyFn } };
       const callback = asFn(yScale.ticks?.callback);
       expect(callback(25)).toBe('25%');
     });
 
     it('y-axis ticks color returns a string', () => {
-      const options = getBarOptions([10], () => undefined);
+      const options = getBarOptions(() => undefined);
       const colorFn = asFn(
         (options.scales?.['y'] as { ticks?: { color?: unknown } })?.ticks?.color,
       );

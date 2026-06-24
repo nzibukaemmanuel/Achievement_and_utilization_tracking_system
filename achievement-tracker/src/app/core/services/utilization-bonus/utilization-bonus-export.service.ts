@@ -9,23 +9,7 @@ import {
   UtilizationBonusExportVars,
 } from '@core/types/utilization-bonus.types';
 import { firstValueFrom } from 'rxjs';
-
-const HEADERS = [
-  'Employee ID',
-  'Full name',
-  'Start date',
-  'End date',
-  'Max % of salary',
-  'Utilization month 1',
-  'Utilization score 1',
-  'Utilization cap amount 1',
-  'Utilization month 2',
-  'Utilization score 2',
-  'Utilization cap amount 2',
-  'Utilization month 3',
-  'Utilization score 3',
-  'Utilization cap amount 3',
-];
+import { UTILIZATION_BONUS_EXPORT_HEADERS } from '@core/data/utilization-bonus.data';
 
 @Injectable({ providedIn: 'root' })
 export class UtilizationBonusExportService {
@@ -68,7 +52,7 @@ export class UtilizationBonusExportService {
 
     const ws = wb.addWorksheet('Utilization bonus');
 
-    ws.addRow(HEADERS);
+    ws.addRow(UTILIZATION_BONUS_EXPORT_HEADERS);
     items.forEach((it) => {
       ws.addRow([
         it.employeeId,

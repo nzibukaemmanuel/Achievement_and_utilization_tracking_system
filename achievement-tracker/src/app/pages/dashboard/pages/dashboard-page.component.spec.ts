@@ -883,12 +883,13 @@ describe('DashboardPageComponent', () => {
       expect(data.labels).toEqual(['Alpha']);
     });
 
-    it('barOptions returns options with an avgLine annotation', () => {
+    it('barOptions returns options with empty annotations', () => {
       mockService.topProjects.set([{ name: 'Alpha', score: 80 }]);
       const fixture = create();
       const options = fixture.componentInstance['barOptions']();
       expect(options).toBeDefined();
-      expect(options.plugins?.annotation).toBeDefined();
+      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
+      expect(annotations).toEqual({});
     });
 
     it('pieData builds datasets from the store pieSeries and pieColors', () => {

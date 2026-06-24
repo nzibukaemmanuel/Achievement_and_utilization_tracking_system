@@ -403,11 +403,8 @@ export function getAllocationBarOptions(
 }
 
 export function getBarOptions(
-  data: number[],
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
 ): ChartOptions<'bar'> {
-  const avg = data.length ? Math.round(data.reduce((sum, v) => sum + v, 0) / data.length) : 0;
-
   return {
     responsive: true,
     maintainAspectRatio: false,
@@ -419,20 +416,7 @@ export function getBarOptions(
         external: ({ chart, tooltip }) => onTooltip(chart, tooltip),
       },
       datalabels: { display: false },
-      annotation: {
-        annotations: data.length
-          ? {
-              avgLine: {
-                type: 'line' as const,
-                yMin: avg,
-                yMax: avg,
-                borderColor: cssVar('--color-teal-400'),
-                borderWidth: 2,
-                borderDash: [5, 5],
-              },
-            }
-          : {},
-      },
+      annotation: { annotations: {} },
     },
     scales: {
       x: { display: false },
