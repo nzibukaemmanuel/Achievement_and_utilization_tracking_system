@@ -64,6 +64,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }, { 'Project ID': 'p2' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(store.piCode()).toBe('PI-25.1');
       expect(store.type()).toBe('project-scores');
@@ -85,6 +86,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
     });
 
@@ -107,6 +109,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1', 'Business Value': 'bad' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(store.errorCount()).toBe(0);
     });
@@ -122,6 +125,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const rows = store.tableRows();
       expect(rows[0].id).toBe('0');
@@ -140,6 +144,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const rows = store.tableRows();
       expect(rows[0]['_status']).toBe('Ready');
@@ -157,6 +162,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const cols = store.tableColumns();
       expect(cols[0].header).toBe('Project ID');
@@ -175,6 +181,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(store.statusConfig()).toBeNull();
     });
@@ -188,6 +195,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const config = store.statusConfig();
       expect(config).not.toBeNull();
@@ -213,6 +221,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
       store.changeFile();
@@ -232,6 +241,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }],
         fileName: 'f.xlsx',
         metrics: [{ id: 'm-1', name: 'Quality' }],
+        projects: [],
       });
       vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -264,6 +274,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       mockPiService.submitBatchProjectMetricScores.mockRejectedValue(new Error('Network error'));
 
@@ -289,6 +300,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
 
       await store.save();
@@ -313,6 +325,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       mockPiService.submitBatchProjectPiObjectiveScores.mockResolvedValue({
         saved: [],
@@ -349,6 +362,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       mockPiService.submitBatchProjectPiObjectiveScores.mockResolvedValue({
         saved: [
@@ -395,6 +409,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: 'scores.xlsx',
         metrics: [],
+        projects: [],
       });
       mockPiService.submitBatchProjectPiObjectiveScores.mockResolvedValue({
         saved: [
@@ -419,7 +434,9 @@ describe('PiUploadPreviewStore', () => {
         undefined,
       );
       expect(mockToast.success).toHaveBeenCalledWith('PI objective scores submitted successfully.');
-      expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'objectives-submitted']);
+      expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1'], {
+        queryParams: { tab: 'project-scores' },
+      });
     });
   });
 });

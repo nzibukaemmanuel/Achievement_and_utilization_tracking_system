@@ -146,8 +146,8 @@ describe('PiListComponent', () => {
   it('isCreatePiValid is true when all fields are set', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
-    comp['startDate'].set(new Date('2025-04-01'));
-    comp['endDate'].set(new Date('2025-06-30'));
+    comp['startDate'].set(new Date('2025-01-01'));
+    comp['endDate'].set(new Date('2025-04-01'));
     comp['selectedFramework'].set('fw-1');
     expect(comp['isCreatePiValid']()).toBe(true);
   });
