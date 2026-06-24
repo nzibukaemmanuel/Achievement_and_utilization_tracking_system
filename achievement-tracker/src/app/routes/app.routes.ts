@@ -6,7 +6,7 @@ import { UserService } from '@core/services/user/user.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
-  ADMIN_DC_STAFFING_AND_HR,
+  ADMIN_DC_AND_STAFFING,
   ADMIN_STAFFING_AND_FINANCE,
   hasRole,
 } from '@helpers/permissions';
@@ -37,7 +37,7 @@ export const routes: Routes = [
         path: 'resources',
         title: 'Resources – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_STAFFING_AND_HR },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         loadComponent: () =>
           import('@pages/resources/pages/resources-page.component').then(
             (m) => m.ResourcesPageComponent,
@@ -46,7 +46,7 @@ export const routes: Routes = [
       {
         path: 'pi',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_STAFFING_AND_HR },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         children: [
           {
             path: '',
@@ -113,7 +113,7 @@ export const routes: Routes = [
       {
         path: 'configurations',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_STAFFING_AND_HR },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         children: [
           {
             path: 'new',
@@ -178,7 +178,7 @@ export const routes: Routes = [
                 path: 'bonus-configuration',
                 title: 'Bonus Configuration – AUTS',
                 canActivate: [roleGuard],
-                data: { allowedRoles: ADMIN_DC_STAFFING_AND_HR },
+                data: { allowedRoles: ADMIN_DC_AND_STAFFING },
                 loadComponent: () =>
                   import('@pages/configurations/pages/bonus-configuration/bonus-configuration-page.component').then(
                     (m) => m.BonusConfigurationPageComponent,

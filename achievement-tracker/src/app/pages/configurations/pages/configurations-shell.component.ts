@@ -6,7 +6,7 @@ import { UserService } from '@core/services/user/user.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
-  ADMIN_DC_STAFFING_AND_HR,
+  ADMIN_DC_AND_STAFFING,
   ADMIN_ONLY,
   hasRole,
 } from '@helpers/permissions';
@@ -53,7 +53,7 @@ export class ConfigurationsShellComponent {
     hasRole(this.userService.role(), ADMIN_AND_STAFFING),
   );
   protected readonly canSeeBonusTab = computed(() =>
-    hasRole(this.userService.role(), ADMIN_DC_STAFFING_AND_HR),
+    hasRole(this.userService.role(), ADMIN_DC_AND_STAFFING),
   );
   protected readonly canEditBonusConfig = this.canAccessStaffingTabs;
 

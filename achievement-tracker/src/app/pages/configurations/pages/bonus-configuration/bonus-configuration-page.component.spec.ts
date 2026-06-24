@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { BonusConfigurationPageComponent } from './bonus-configuration-page.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
+import { UserService } from '@core/services/user/user.service';
 import { AmountField } from '@core/enums/amount-field.enum';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 
@@ -46,7 +47,10 @@ describe('BonusConfigurationPageComponent', () => {
 
     TestBed.configureTestingModule({
       imports: [BonusConfigurationPageComponent],
-      providers: [{ provide: BonusConfigurationActionsService, useValue: mockActions }],
+      providers: [
+        { provide: BonusConfigurationActionsService, useValue: mockActions },
+        { provide: UserService, useValue: { role: signal('ADMIN') } },
+      ],
     });
     TestBed.overrideComponent(BonusConfigurationPageComponent, {
       set: { providers: [{ provide: BonusConfigurationStore, useValue: mockStore }] },

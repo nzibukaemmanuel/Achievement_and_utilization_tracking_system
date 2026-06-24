@@ -18,7 +18,7 @@ function mapUser(u: GqlUser): RoleAssignment {
     userName: displayName,
     userEmail: u.email,
     userInitials: initials,
-    role: u.role ?? 'EMPLOYEE',
+    role: u.role ?? 'STAFFING_TEAM',
     assignedAt: u.roleAssignedAt
       ? new Date(u.roleAssignedAt).toLocaleDateString('en-GB', {
           day: 'numeric',

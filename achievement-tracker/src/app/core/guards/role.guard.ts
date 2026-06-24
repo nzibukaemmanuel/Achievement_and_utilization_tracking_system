@@ -5,7 +5,6 @@ import { hasRole } from '@helpers/permissions';
 
 function getHomeRoute(role: string): string {
   if (role === 'STAFFING_TEAM' || role === 'FINANCE') return '/bonus-calculator';
-  if (role === 'HR') return '/resources';
   return '/dashboard';
 }
 

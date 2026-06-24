@@ -64,7 +64,9 @@ export class BonusConfigurationPageComponent implements OnInit {
   private readonly actions = inject(BonusConfigurationActionsService);
   private readonly userService = inject(UserService);
 
-  protected readonly isReadOnly = computed(() => !hasRole(this.userService.role(), ADMIN_AND_STAFFING));
+  protected readonly isReadOnly = computed(
+    () => !hasRole(this.userService.role(), ADMIN_AND_STAFFING),
+  );
 
   protected readonly pageSize = BONUS_CONFIG_PAGE_SIZE;
   protected readonly currentPage = signal(1);

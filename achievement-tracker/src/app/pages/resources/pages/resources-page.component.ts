@@ -14,7 +14,7 @@ import { SonarProjectsService } from '@core/services/resources/sonar-projects.se
 import { RESOURCE_PAGE_TABS } from '@core/data/resource.data';
 import type { ResourcePageTab } from '@core/types/resource.types';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_DELIVERY_COACH, ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
 
 const ALL_TABS = new Set<ResourcePageTab>(['projects', 'clock-it', 'employees', 'sonar-projects']);
 
@@ -48,16 +48,25 @@ export class ResourcesPageComponent implements OnInit {
   protected readonly canSeeSonarTab = computed(() =>
     hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
   );
+  protected readonly canSeeClockItTab = computed(() =>
+    hasRole(this.userSvc.role(), ADMIN_AND_STAFFING),
+  );
   protected readonly canWriteSonar = this.canSeeSonarTab;
   protected readonly visibleTabs = computed(() =>
-    RESOURCE_PAGE_TABS.filter((t) => t.id !== 'sonar-projects' || this.canSeeSonarTab()),
+    RESOURCE_PAGE_TABS.filter(
+      (t) =>
+        (t.id !== 'sonar-projects' || this.canSeeSonarTab()) &&
+        (t.id !== 'clock-it' || this.canSeeClockItTab()),
+    ),
   );
 
   public ngOnInit(): void {
     const params = this.route.snapshot.queryParamMap;
     const tabParam = params.get('tab') as ResourcePageTab | null;
     const isVisible = (tab: ResourcePageTab) =>
-      ALL_TABS.has(tab) && (tab !== 'sonar-projects' || this.canSeeSonarTab());
+      ALL_TABS.has(tab) &&
+      (tab !== 'sonar-projects' || this.canSeeSonarTab()) &&
+      (tab !== 'clock-it' || this.canSeeClockItTab());
     const initialTab = tabParam && isVisible(tabParam) ? tabParam : this.store.activeTab();
     const projectFilter = params.get('projectFilter');
     void this.store.activateTab(initialTab).then(() => {
