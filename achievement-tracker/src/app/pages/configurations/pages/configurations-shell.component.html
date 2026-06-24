@@ -40,7 +40,7 @@
       />
     }
 
-    @if (isBonusConfiguration()) {
+    @if (isBonusConfiguration() && canEditBonusConfig()) {
       <div class="flex items-center gap-2">
         <auts-button
           label="Cancel"

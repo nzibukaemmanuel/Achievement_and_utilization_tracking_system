@@ -65,18 +65,18 @@ describe('UserRoleService', () => {
         id: '1',
         fullName: 'Alice',
         email: 'a@t.com',
-        role: 'HR',
+        role: 'FINANCE',
         roleAssignedAt: null,
         roleAssignedBy: null,
       };
       setup(undefined, { data: { updateUserRole: updated } });
-      const result = await service.updateUserRole('1', 'HR');
+      const result = await service.updateUserRole('1', 'FINANCE');
       expect(result).toEqual(updated);
     });
 
     it('throws when updateUserRole data is null', async () => {
       setup(undefined, { data: { updateUserRole: null } });
-      await expect(service.updateUserRole('1', 'HR')).rejects.toThrow(
+      await expect(service.updateUserRole('1', 'FINANCE')).rejects.toThrow(
         'Failed to update user role.',
       );
     });
