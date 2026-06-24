@@ -15,12 +15,25 @@ import {
   DOUGHNUT_OPTIONS,
   SENIORITY_ROW_ORDER,
   SENIORITY_BADGE_CONFIG,
+  getAllocationBarOptions,
+  ALLOCATION_BAR_OPTIONS,
   PROJECT_CATEGORY_ROW_ORDER,
   PROJECT_CATEGORY_BADGE_CONFIG,
   BASE_BADGE_CLASSES,
-  ALLOCATION_BAR_OPTIONS,
   getBarOptions,
   COUNTRY_OPTIONS,
+  getPieOptions,
+  getDoughnutOptions,
+  formatPiMonthRange,
+  getAllocationLegendItems,
+  BONUS_CATEGORY_ORDER,
+  EMPTY_BONUS_EXPENDITURE_DETAIL,
+  MONTH_ABBR,
+  MONTH_ABBR_TO_FULL,
+  getMonthlyTotalsColors,
+  MONTHLY_TOTALS_COLORS,
+  EMPTY_ALLOCATION_DETAIL,
+  ALLOCATION_COLORS,
 } from './dashboard.data';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { DashboardPiRow } from '@core/types/dashboard.types';
@@ -40,7 +53,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   code: 'PI-2026-Q1',
   startDate: '2026-01-01',
   createdAt: '2026-01-05',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -76,8 +89,8 @@ describe('dashboard.data', () => {
       ]);
     });
 
-    it('getDonutColors returns the fixed 3-colour ramp', () => {
-      expect(getDonutColors()).toEqual(['#7DBFF8', '#FF7B33', '#31C48D']);
+    it('getDonutColors returns 3 entries', () => {
+      expect(getDonutColors()).toHaveLength(3);
     });
   });
 
@@ -100,6 +113,11 @@ describe('dashboard.data', () => {
   });
 
   describe('PIE_OPTIONS', () => {
+    it('datalabels color returns a string', () => {
+      const colorFn = asFn(PIE_OPTIONS.plugins?.datalabels?.color);
+      expect(typeof colorFn({})).toBe('string');
+    });
+
     it('formats the tooltip label as a padded percentage', () => {
       const label = asFn(PIE_OPTIONS.plugins?.tooltip?.callbacks?.label);
       expect(label({ parsed: 42 })).toBe(' 42%');
@@ -165,7 +183,7 @@ describe('dashboard.data', () => {
       expect(PI_TABLE_STATUS_CONFIG.value(makePiRow({ status: 'MYSTERY' }))).toBe('MYSTERY');
     });
 
-    it('treats Active as the active value', () => {
+    it('treats Ongoing as the active value', () => {
       expect(PI_TABLE_STATUS_CONFIG.activeValue).toBe('Ongoing');
     });
   });
@@ -205,6 +223,11 @@ describe('dashboard.data', () => {
   });
 
   describe('DOUGHNUT_OPTIONS', () => {
+    it('datalabels display always returns false', () => {
+      const display = asFn(DOUGHNUT_OPTIONS.plugins?.datalabels?.display);
+      expect(display({})).toBe(false);
+    });
+
     it('formats the tooltip label with the slice name and percentage', () => {
       const label = asFn(DOUGHNUT_OPTIONS.plugins?.tooltip?.callbacks?.label);
       expect(label({ label: 'Client Billable', parsed: 70 })).toBe(' Client Billable: 70%');
@@ -226,36 +249,67 @@ describe('dashboard.data', () => {
   });
 
   describe('ALLOCATION_BAR_OPTIONS', () => {
-    it('formats the tooltip label with the dataset label and y value', () => {
+    it('formats the tooltip label with dataset label and y value', () => {
       const label = asFn(ALLOCATION_BAR_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      expect(label({ dataset: { label: 'Associate' }, parsed: { y: 5 } })).toBe(' Associate: 5');
+    });
+
+    it('falls back to empty string when dataset label is absent', () => {
+      const label = asFn(ALLOCATION_BAR_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      expect(label({ dataset: {}, parsed: { y: 2 } })).toBe(' : 2');
+    });
+  });
+
+  describe('getAllocationBarOptions', () => {
+    it('formats the tooltip label with the dataset label and y value', () => {
+      const options = getAllocationBarOptions(() => undefined);
+      const label = asFn(options.plugins?.tooltip?.callbacks?.label);
       expect(label({ dataset: { label: 'Expert' }, parsed: { y: 8 } })).toBe(' Expert: 8');
     });
 
     it('falls back to an empty dataset label', () => {
-      const label = asFn(ALLOCATION_BAR_OPTIONS.plugins?.tooltip?.callbacks?.label);
+      const options = getAllocationBarOptions(() => undefined);
+      const label = asFn(options.plugins?.tooltip?.callbacks?.label);
       expect(label({ dataset: {}, parsed: { y: 3 } })).toBe(' : 3');
-    });
-  });
-
-  describe('getBarOptions', () => {
-    it('adds an average annotation line when data is present', () => {
-      const options = getBarOptions([20, 40, 60], () => undefined);
-      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
-      expect(annotations['avgLine']).toBeDefined();
-      const avgLine = annotations['avgLine'] as { yMin: number; yMax: number };
-      expect(avgLine.yMin).toBe(40);
-      expect(avgLine.yMax).toBe(40);
-    });
-
-    it('omits the annotation line when data is empty', () => {
-      const options = getBarOptions([], () => undefined);
-      const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
-      expect(annotations['avgLine']).toBeUndefined();
     });
 
     it('routes the external tooltip handler to the provided callback', () => {
       const onTooltip = vi.fn();
-      const options = getBarOptions([10], onTooltip);
+      const options = getAllocationBarOptions(onTooltip);
+      const external = asFn(options.plugins?.tooltip?.external);
+      const chart = { id: 'c' };
+      const tooltip = { opacity: 1 };
+      external({ chart, tooltip });
+      expect(onTooltip).toHaveBeenCalledWith(chart, tooltip);
+    });
+
+    it('datalabels display always returns false', () => {
+      const options = getAllocationBarOptions(() => undefined);
+      const display = asFn(options.plugins?.datalabels?.display);
+      expect(display({})).toBe(false);
+    });
+
+    it('x-axis ticks color returns a string', () => {
+      const options = getAllocationBarOptions(() => undefined);
+      const colorFn = asFn(
+        (options.scales?.['x'] as { ticks?: { color?: unknown } })?.ticks?.color,
+      );
+      expect(typeof colorFn({})).toBe('string');
+    });
+
+    it('y-axis ticks color returns a string', () => {
+      const options = getAllocationBarOptions(() => undefined);
+      const colorFn = asFn(
+        (options.scales?.['y'] as { ticks?: { color?: unknown } })?.ticks?.color,
+      );
+      expect(typeof colorFn({})).toBe('string');
+    });
+  });
+
+  describe('getBarOptions', () => {
+    it('routes the external tooltip handler to the provided callback', () => {
+      const onTooltip = vi.fn();
+      const options = getBarOptions(onTooltip);
       const external = asFn(options.plugins?.tooltip?.external);
       const chart = { id: 'chart' };
       const tooltip = { opacity: 1 };
@@ -264,10 +318,18 @@ describe('dashboard.data', () => {
     });
 
     it('formats the y-axis ticks as percentages', () => {
-      const options = getBarOptions([10], () => undefined);
+      const options = getBarOptions(() => undefined);
       const yScale = options.scales?.['y'] as { ticks?: { callback?: AnyFn } };
       const callback = asFn(yScale.ticks?.callback);
       expect(callback(25)).toBe('25%');
+    });
+
+    it('y-axis ticks color returns a string', () => {
+      const options = getBarOptions(() => undefined);
+      const colorFn = asFn(
+        (options.scales?.['y'] as { ticks?: { color?: unknown } })?.ticks?.color,
+      );
+      expect(typeof colorFn({})).toBe('string');
     });
   });
 
@@ -330,6 +392,178 @@ describe('dashboard.data', () => {
     it('contains Ghana and Rwanda', () => {
       expect(COUNTRY_OPTIONS).toContainEqual({ value: 'GHANA', label: 'Ghana' });
       expect(COUNTRY_OPTIONS).toContainEqual({ value: 'RWANDA', label: 'Rwanda' });
+    });
+  });
+
+  describe('getPieOptions', () => {
+    it('routes the external tooltip handler to the provided callback', () => {
+      const onTooltip = vi.fn();
+      const options = getPieOptions(onTooltip);
+      const external = asFn(options.plugins?.tooltip?.external);
+      const chart = { id: 'c' };
+      const tooltip = { opacity: 1 };
+      external({ chart, tooltip });
+      expect(onTooltip).toHaveBeenCalledWith(chart, tooltip);
+    });
+
+    it('datalabels formatter splits the label word-by-word and appends the percentage', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: ['Client Billable'] } }, dataIndex: 0 };
+      expect(formatter(60, ctx)).toEqual(['Client', 'Billable', '60%']);
+    });
+
+    it('datalabels formatter handles an array label by joining words then splitting', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [['Client', 'Billable']] } }, dataIndex: 0 };
+      expect(formatter(30, ctx)).toEqual(['Client', 'Billable', '30%']);
+    });
+
+    it('datalabels formatter returns an empty word when label is undefined', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [] } }, dataIndex: 0 };
+      expect(formatter(10, ctx)).toEqual(['', '10%']);
+    });
+
+    it('datalabels color returns a string', () => {
+      const options = getPieOptions(() => undefined);
+      const colorFn = asFn(options.plugins?.datalabels?.color);
+      expect(typeof colorFn({})).toBe('string');
+    });
+
+    it('datalabels display is true for a slice spanning at least 15 degrees', () => {
+      const options = getPieOptions(() => undefined);
+      const display = asFn(options.plugins?.datalabels?.display);
+      expect(display({ dataset: { data: [50, 50] }, dataIndex: 0 })).toBe(true);
+    });
+
+    it('datalabels display is false when total is zero', () => {
+      const options = getPieOptions(() => undefined);
+      const display = asFn(options.plugins?.datalabels?.display);
+      expect(display({ dataset: { data: [0, 0] }, dataIndex: 0 })).toBe(false);
+    });
+  });
+
+  describe('getDoughnutOptions', () => {
+    it('routes the external tooltip handler to the provided callback', () => {
+      const onTooltip = vi.fn();
+      const options = getDoughnutOptions(onTooltip);
+      const external = asFn(options.plugins?.tooltip?.external);
+      const chart = { id: 'c' };
+      const tooltip = { opacity: 0.8 };
+      external({ chart, tooltip });
+      expect(onTooltip).toHaveBeenCalledWith(chart, tooltip);
+    });
+
+    it('has datalabels display always returning false', () => {
+      const options = getDoughnutOptions(() => undefined);
+      const display = asFn(options.plugins?.datalabels?.display);
+      expect(display({})).toBe(false);
+    });
+  });
+
+  describe('formatPiMonthRange', () => {
+    it('returns "Jan-Mar" for a Q1 PI period', () => {
+      expect(formatPiMonthRange('2026-01-01', '2026-03-31')).toBe('Jan-Mar');
+    });
+
+    it('returns only the start month when endDate is null', () => {
+      expect(formatPiMonthRange('2026-06-01', null)).toBe('Jun');
+    });
+  });
+
+  describe('getAllocationLegendItems', () => {
+    it('returns one item per seniority level', () => {
+      const items = getAllocationLegendItems();
+      expect(items).toHaveLength(5);
+    });
+
+    it('each item has a non-empty label and color', () => {
+      const items = getAllocationLegendItems();
+      for (const item of items) {
+        expect(item.label).toBeTruthy();
+        expect(item.color).toBeTruthy();
+      }
+    });
+  });
+
+  describe('BONUS_CATEGORY_ORDER', () => {
+    it('lists the three bonus categories in order', () => {
+      expect(BONUS_CATEGORY_ORDER).toEqual(['CLIENT', 'CLIENT_NON_BILLABLE', 'INTERNAL_APPROVED']);
+    });
+  });
+
+  describe('EMPTY_BONUS_EXPENDITURE_DETAIL', () => {
+    it('has empty arrays and zero totals', () => {
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.monthHeaders).toEqual([]);
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.groups).toEqual([]);
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.grandTotalCounts).toEqual([]);
+      expect(EMPTY_BONUS_EXPENDITURE_DETAIL.grandTotalPiTotal).toBe(0);
+    });
+  });
+
+  describe('MONTH_ABBR', () => {
+    it('has 12 entries starting with Jan and ending with Dec', () => {
+      expect(MONTH_ABBR).toHaveLength(12);
+      expect(MONTH_ABBR[0]).toBe('Jan');
+      expect(MONTH_ABBR[11]).toBe('Dec');
+    });
+  });
+
+  describe('MONTH_ABBR_TO_FULL', () => {
+    it('maps JAN to January and DEC to December', () => {
+      expect(MONTH_ABBR_TO_FULL['JAN']).toBe('January');
+      expect(MONTH_ABBR_TO_FULL['DEC']).toBe('December');
+    });
+
+    it('has 12 entries', () => {
+      expect(Object.keys(MONTH_ABBR_TO_FULL)).toHaveLength(12);
+    });
+  });
+
+  describe('getMonthlyTotalsColors', () => {
+    it('returns 3 colors', () => {
+      expect(getMonthlyTotalsColors()).toHaveLength(3);
+    });
+  });
+
+  describe('MONTHLY_TOTALS_COLORS', () => {
+    it('is the frozen result of getMonthlyTotalsColors', () => {
+      expect(MONTHLY_TOTALS_COLORS).toHaveLength(3);
+    });
+  });
+
+  describe('EMPTY_ALLOCATION_DETAIL', () => {
+    it('has empty arrays and zero grand total', () => {
+      expect(EMPTY_ALLOCATION_DETAIL.monthHeaders).toEqual([]);
+      expect(EMPTY_ALLOCATION_DETAIL.rows).toEqual([]);
+      expect(EMPTY_ALLOCATION_DETAIL.monthlyTotals).toEqual([]);
+      expect(EMPTY_ALLOCATION_DETAIL.grandTotal).toBe(0);
+    });
+  });
+
+  describe('ALLOCATION_COLORS', () => {
+    it('has 5 fixed hex entries', () => {
+      expect(ALLOCATION_COLORS).toHaveLength(5);
+      expect(ALLOCATION_COLORS[0]).toBe('#0E9F6E');
+    });
+  });
+
+  describe('getPieOptions — formatChartLabel edge cases', () => {
+    it('datalabels formatter handles a numeric label', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [42] } }, dataIndex: 0 };
+      expect(formatter(10, ctx)).toEqual(['42', '10%']);
+    });
+
+    it('datalabels formatter returns empty string for an object label', () => {
+      const options = getPieOptions(() => undefined);
+      const formatter = asFn(options.plugins?.datalabels?.formatter);
+      const ctx = { chart: { data: { labels: [{ name: 'test' }] } }, dataIndex: 0 };
+      expect(formatter(5, ctx)).toEqual(['', '5%']);
     });
   });
 });

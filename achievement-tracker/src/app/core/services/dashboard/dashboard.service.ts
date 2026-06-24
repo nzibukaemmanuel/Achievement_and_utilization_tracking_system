@@ -7,6 +7,7 @@ import type {
   TopProject,
   ProjectTypeSlice,
   WorkforceTrendData,
+  BonusExpenditureReportData,
   GetDashboardSummaryResponse,
   GetDashboardPiListResponse,
   GetDashboardPiListVars,
@@ -16,6 +17,8 @@ import type {
   GetTopPerformingProjectsVars,
   GetWorkforceTrendResponse,
   GetWorkforceTrendVars,
+  GetBonusExpenditureReportResponse,
+  GetBonusExpenditureReportVars,
 } from '@core/types/dashboard.types';
 import {
   GET_DASHBOARD_SUMMARY,
@@ -23,6 +26,7 @@ import {
   GET_DASHBOARD_PROJECTS,
   GET_TOP_PERFORMING_PROJECTS,
   GET_WORKFORCE_TREND,
+  GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
 import { BONUS_ELIGIBILITY_LABELS, PIE_CHART_LABEL_ORDER } from '@core/data/dashboard.data';
 
@@ -41,17 +45,23 @@ export class DashboardService {
   public readonly allPiPeriods = signal<DashboardPiItem[]>([]);
   public readonly workforceTrend = signal<WorkforceTrendData | null>(null);
   public readonly allocationLoading = signal(false);
+  public readonly bonusWorkforceTrend = signal<WorkforceTrendData | null>(null);
+  public readonly bonusExpenditureReport = signal<BonusExpenditureReportData | null>(null);
+  public readonly bonusCountryReports = signal<{ country: string; grandTotal: number }[]>([]);
+  public readonly bonusExpenditureLoading = signal(false);
 
   public async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const [summary, recentPis, typeSlices, topProjects, allPiPeriods] = await Promise.all([
+      const [summary, recentPis, topProjects, allPiPeriods] = await Promise.all([
         this.fetchDashboardSummary(),
         this.fetchRecentPis(),
-        this.fetchProjectTypeSlices(),
         this.fetchTopProjects(),
         this.fetchAllPiPeriods(),
       ]);
+
+      const activePiId = allPiPeriods.find((pi) => pi.code === summary.justEndedPiCode)?.id ?? null;
+      const typeSlices = await this.fetchProjectTypeSlices(activePiId);
 
       this.justEndedPiCode.set(summary.justEndedPiCode);
       this.totalProjects.set(summary.totalProjects);
@@ -85,6 +95,57 @@ export class DashboardService {
       this.workforceTrend.set(data?.workforceTrend ?? null);
     } finally {
       this.allocationLoading.set(false);
+    }
+  }
+
+  public async fetchBonusExpenditure(piPeriodId: string, country?: string | null): Promise<void> {
+    this.bonusExpenditureLoading.set(true);
+    try {
+      const fetchReport = (filterCountry: string | null) =>
+        firstValueFrom(
+          this.apollo.query<GetBonusExpenditureReportResponse, GetBonusExpenditureReportVars>({
+            query: GET_BONUS_EXPENDITURE_REPORT,
+            variables: { filter: { piPeriodId, country: filterCountry } },
+            fetchPolicy: 'network-only',
+          }),
+        );
+
+      const selectedCountry = country ?? null;
+      const fetchAllCountries = !selectedCountry;
+
+      const [trendResult, reportResult, ghanaResult, rwandaResult] = await Promise.all([
+        firstValueFrom(
+          this.apollo.query<GetWorkforceTrendResponse, GetWorkforceTrendVars>({
+            query: GET_WORKFORCE_TREND,
+            variables: {
+              filter: { piPeriodId, country: selectedCountry, category: null },
+            },
+            fetchPolicy: 'network-only',
+          }),
+        ),
+        fetchReport(selectedCountry),
+        fetchAllCountries ? fetchReport('GHANA') : Promise.resolve(null),
+        fetchAllCountries ? fetchReport('RWANDA') : Promise.resolve(null),
+      ]);
+
+      this.bonusWorkforceTrend.set(trendResult.data?.workforceTrend ?? null);
+      this.bonusExpenditureReport.set(reportResult.data?.bonusExpenditureReport ?? null);
+      this.bonusCountryReports.set(
+        fetchAllCountries
+          ? [
+              {
+                country: 'GHANA',
+                grandTotal: ghanaResult?.data?.bonusExpenditureReport?.grandTotal ?? 0,
+              },
+              {
+                country: 'RWANDA',
+                grandTotal: rwandaResult?.data?.bonusExpenditureReport?.grandTotal ?? 0,
+              },
+            ]
+          : [],
+      );
+    } finally {
+      this.bonusExpenditureLoading.set(false);
     }
   }
 
@@ -126,11 +187,16 @@ export class DashboardService {
     return (data?.piPeriods?.content ?? []).map((p) => this.toPiRow(p));
   }
 
-  private async fetchProjectTypeSlices(): Promise<ProjectTypeSlice[]> {
+  private async fetchProjectTypeSlices(piPeriodId: string | null): Promise<ProjectTypeSlice[]> {
     const { data } = await firstValueFrom(
       this.apollo.query<GetDashboardProjectsResponse, GetDashboardProjectsVars>({
         query: GET_DASHBOARD_PROJECTS,
-        variables: { input: { page: { page: 0, pageSize: 1000 } } },
+        variables: {
+          input: {
+            page: { page: 0, pageSize: 1000 },
+            ...(piPeriodId ? { filter: { periodId: piPeriodId } } : {}),
+          },
+        },
         fetchPolicy: 'network-only',
       }),
     );
@@ -143,8 +209,9 @@ export class DashboardService {
       countMap[label] = (countMap[label] ?? 0) + 1;
     }
 
-    const total = projects.length || 1;
-    return PIE_CHART_LABEL_ORDER.filter((label) => label in countMap).map((label) => ({
+    const knownLabels = PIE_CHART_LABEL_ORDER.filter((label) => label in countMap);
+    const total = knownLabels.reduce((sum, label) => sum + countMap[label], 0) || 1;
+    return knownLabels.map((label) => ({
       label,
       count: countMap[label],
       percentage: Math.round((countMap[label] / total) * 100),
