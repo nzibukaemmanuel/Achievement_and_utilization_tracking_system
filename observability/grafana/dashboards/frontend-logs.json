@@ -4,7 +4,7 @@
   "tags": ["auts", "frontend", "loki", "prometheus", "node-exporter", "cadvisor"],
   "timezone": "browser",
   "schemaVersion": 39,
-  "version": 3,
+  "version": 4,
   "editable": true,
   "graphTooltip": 1,
   "refresh": "10s",
@@ -71,8 +71,24 @@
         "query": "label_values(container_last_seen, job)",
         "definition": "label_values(container_last_seen, job)",
         "current": {},
-        "includeAll": false,
+        "includeAll": true,
         "multi": false,
+        "allValue": ".*",
+        "refresh": 2,
+        "sort": 1,
+        "hide": 0
+      },
+      {
+        "name": "cadvisor_container",
+        "label": "cAdvisor Container",
+        "type": "query",
+        "datasource": { "type": "prometheus", "uid": "${DS_PROMETHEUS}" },
+        "query": "label_values(container_cpu_usage_seconds_total{job=~\"$cadvisor_job\", name!=\"\"}, name)",
+        "definition": "label_values(container_cpu_usage_seconds_total{job=~\"$cadvisor_job\", name!=\"\"}, name)",
+        "current": { "text": ["All"], "value": ["$__all"] },
+        "includeAll": true,
+        "multi": true,
+        "allValue": ".+",
         "refresh": 2,
         "sort": 1,
         "hide": 0
@@ -600,7 +616,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"}[5m])) * 100",
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"}[5m])) * 100",
           "legendFormat": "{{name}}"
         }
       ],
@@ -628,7 +644,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (name) (container_memory_working_set_bytes{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"})",
+          "expr": "sum by (name) (container_memory_working_set_bytes{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"})",
           "legendFormat": "{{name}}"
         }
       ],
@@ -654,12 +670,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (name) (rate(container_network_receive_bytes_total{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"}[5m]))",
+          "expr": "sum by (name) (rate(container_network_receive_bytes_total{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"}[5m]))",
           "legendFormat": "rx {{name}}"
         },
         {
           "refId": "B",
-          "expr": "sum by (name) (rate(container_network_transmit_bytes_total{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"}[5m]))",
+          "expr": "sum by (name) (rate(container_network_transmit_bytes_total{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"}[5m]))",
           "legendFormat": "tx {{name}}"
         }
       ],
@@ -685,7 +701,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(increase(container_oom_events_total{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"}[$__range]))",
+          "expr": "sum(increase(container_oom_events_total{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"}[$__range]))",
           "legendFormat": "OOM events"
         }
       ],
@@ -712,7 +728,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(rate(container_cpu_cfs_throttled_seconds_total{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"}[5m])) / sum(rate(container_cpu_cfs_periods_total{job=\"$cadvisor_job\", name=~\".*auts.*\", name!=\"\"}[5m])) * 100",
+          "expr": "sum(rate(container_cpu_cfs_throttled_seconds_total{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"}[5m])) / sum(rate(container_cpu_cfs_periods_total{job=\"$cadvisor_job\", name=~\"$cadvisor_container\", name!=\"\"}[5m])) * 100",
           "legendFormat": "throttled %"
         }
       ],
