@@ -23,6 +23,7 @@ import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.ty
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
+import { PiService } from '@core/services/pi/pi.service';
 import {
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
@@ -51,14 +52,22 @@ export class BonusCalculatorPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
+  private readonly piService = inject(PiService);
   private readonly employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
 
   protected readonly isFinance = computed(() => hasRole(this.userService.role(), FINANCE_ONLY));
 
-  public ngOnInit(): void {
+  public ngOnInit() {
     const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
-    void this.store.initialize(piPeriodId);
+    if (piPeriodId) {
+      void this.store.initialize(piPeriodId);
+      return;
+    }
+
+    this.piService.loadJustEndedPi().then((pi) => {
+      void this.store.initialize(pi?.id ?? null);
+    });
   }
 
   protected onPiPeriodSelect(id: string): void {
