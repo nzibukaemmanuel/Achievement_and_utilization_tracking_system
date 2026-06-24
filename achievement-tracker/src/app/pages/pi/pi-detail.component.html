@@ -39,7 +39,18 @@
         @if (store.activeTab() === 'project-scores') {
           @if (store.isEditingScores()) {
             <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
-          } @else if (!isOngoingPi()) {
+          } @else if (isOngoingPi()) {
+            <auts-tooltip text="Not available for an ongoing PI">
+              <auts-button
+                label="Edit Scores"
+                icon="pencil"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="14"
+                [disabled]="true"
+              />
+            </auts-tooltip>
+          } @else {
             <auts-button
               label="Edit Scores"
               icon="pencil"
@@ -61,7 +72,18 @@
             [disabled]="store.isSavingScores()"
             (clicked)="store.saveAllScores()"
           />
-        } @else if (!isOngoingPi()) {
+        } @else if (isOngoingPi()) {
+          <auts-tooltip text="Not available for an ongoing PI">
+            <auts-button
+              label="Submit Scores"
+              icon="chevron-down"
+              iconPosition="right"
+              variant="filled"
+              [iconSize]="14"
+              [disabled]="true"
+            />
+          </auts-tooltip>
+        } @else {
           <div class="relative" data-upload-dropdown>
             <auts-button
               label="Submit Scores"
@@ -355,7 +377,19 @@
                 />
               }
             </ng-container>
-            @if (!isOngoingPi()) {
+            @if (isOngoingPi()) {
+              <auts-tooltip text="Not available for an ongoing PI">
+                <auts-button
+                  *autsHasRole="deliveryCoachOnly"
+                  label="Compute All"
+                  icon="check"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="true"
+                />
+              </auts-tooltip>
+            } @else {
               <auts-button
                 *autsHasRole="deliveryCoachOnly"
                 label="Compute All"
