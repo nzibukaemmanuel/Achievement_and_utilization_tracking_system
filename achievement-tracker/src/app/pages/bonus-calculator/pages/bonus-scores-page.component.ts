@@ -8,7 +8,7 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
@@ -23,6 +23,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 import { BonusScoresStore } from '@store/bonus-scores.store';
+import { PiService } from '@core/services/pi/pi.service';
 import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
 import { buildBonusScoresColumns, SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
@@ -50,6 +51,8 @@ import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.co
 export class BonusScoresPageComponent implements OnInit {
   protected readonly store = inject(BonusScoresStore);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly piService = inject(PiService);
 
   protected readonly toInitials = toInitials;
 
@@ -98,9 +101,8 @@ export class BonusScoresPageComponent implements OnInit {
       }));
   });
 
-  public ngOnInit(): void {
+  public ngOnInit() {
     const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
-    void this.store.initialize(piPeriodId);
     if (piPeriodId) {
       this.breadcrumbs.set([
         {
@@ -110,7 +112,28 @@ export class BonusScoresPageComponent implements OnInit {
         },
         { label: 'Bonus Scores' },
       ]);
+      void this.store.initialize(piPeriodId);
+      return;
     }
+    this.piService.loadJustEndedPi().then((pi) => {
+      void this.store.initialize(pi?.id ?? null);
+    });
+  }
+
+  protected onPiPeriodSelect(id: string): void {
+    void this.store.selectPiPeriod(id);
+    void this.router.navigate([], {
+      queryParams: id ? { piPeriodId: id } : {},
+      queryParamsHandling: 'replace',
+    });
+    this.breadcrumbs.set([
+      {
+        label: 'Monthly Scores',
+        routerLink: '/bonus-calculator',
+        queryParams: id ? { piPeriodId: id } : undefined,
+      },
+      { label: 'Bonus Scores' },
+    ]);
   }
 
   protected readonly lastCalculatedLabel = computed(() => {
