@@ -39,13 +39,13 @@ describe('ViewFrameworkModalComponent', () => {
 
   it('displays PI codes as usage', async () => {
     const fixture = await create();
-    expect(fixture.componentInstance['usage']()).toBe('PI-1, PI-2');
+    expect(fixture.componentInstance['store'].usage()).toBe('PI-1, PI-2');
   });
 
   it('shows "None" when no PI codes', async () => {
     mockService.getById.mockResolvedValue({ ...DETAIL, piCodes: [] });
     const fixture = await create();
-    expect(fixture.componentInstance['usage']()).toBe('None');
+    expect(fixture.componentInstance['store'].usage()).toBe('None');
   });
 
   it('emits closed when dismissed', async () => {

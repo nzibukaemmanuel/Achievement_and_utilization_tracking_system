@@ -1,0 +1,160 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { Apollo } from 'apollo-angular';
+import { BonusScoresService } from './bonus-scores.service';
+
+const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
+
+const makeBonus = () => ({
+  id: 'b-1',
+  employee: { id: 'emp-1', fullName: 'John Doe' },
+  score: 85,
+  amount: 1000,
+});
+
+const makeScoreGroup = (computedAt = '2025-03-31T12:00:00Z') => ({
+  employeeId: 'emp-1',
+  primary: {
+    id: 'ms-1',
+    employee: { id: 'emp-1', fullName: 'John Doe' },
+    project: { id: 'proj-1', name: 'Project Alpha' },
+    pta: { id: 'pta-1', taScore: 90 },
+    periodMonth: 3,
+    periodYear: 2025,
+    capacityPercent: 100,
+    seniorityLevel: 'Senior',
+    score: 85,
+    maxBonus: 2000,
+    weightedAmount: 1000,
+    numberOfDays: 20,
+    computedAt,
+    createdAt: null,
+    updatedAt: null,
+  },
+  extras: [],
+});
+
+describe('BonusScoresService', () => {
+  let service: BonusScoresService;
+  let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
+
+  const setup = (queryData?: unknown) => {
+    TestBed.resetTestingModule();
+    mockApollo = {
+      query: vi.fn().mockReturnValue(of({ data: queryData ?? null })),
+      mutate: vi.fn().mockReturnValue(of({ data: null })),
+    };
+    TestBed.configureTestingModule({
+      providers: [BonusScoresService, { provide: Apollo, useValue: mockApollo }],
+    });
+    service = TestBed.inject(BonusScoresService);
+  };
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  describe('loadPiBonuses()', () => {
+    it('sets piBonuses from the response', async () => {
+      setup({ piEarnedBonuses: { content: [makeBonus()], meta: defaultMeta } });
+      await service.loadPiBonuses({ piPeriodId: 'pi-1', page: 1 });
+      expect(service.piBonuses()).toHaveLength(1);
+      expect(service.piBonuses()[0]?.id).toBe('b-1');
+    });
+
+    it('sets piMeta from the response', async () => {
+      const meta = { totalElements: 5, totalPages: 2, currentPage: 0 };
+      setup({ piEarnedBonuses: { content: [], meta } });
+      await service.loadPiBonuses();
+      expect(service.piMeta().totalElements).toBe(5);
+    });
+
+    it('sets piLoading to false after success', async () => {
+      setup({ piEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadPiBonuses();
+      expect(service.piLoading()).toBe(false);
+    });
+
+    it('sets piLoading to false when data is null', async () => {
+      setup(null);
+      await service.loadPiBonuses();
+      expect(service.piLoading()).toBe(false);
+    });
+
+    it('converts 1-based page param to 0-based for the API', async () => {
+      setup({ piEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadPiBonuses({ page: 2 });
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ page: expect.objectContaining({ page: 1 }) }),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('loadEnrichmentData()', () => {
+    it('populates seniorityMap and projectMap from score groups', async () => {
+      setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
+      await service.loadEnrichmentData('pi-1');
+      expect(service.seniorityMap().get('emp-1')).toBe('Senior');
+      expect(service.projectMap().get('emp-1')).toBe('Project Alpha');
+    });
+
+    it('sets lastComputedAt from the latest record', async () => {
+      setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
+      await service.loadEnrichmentData('pi-1');
+      expect(service.lastComputedAt()).toBe('2025-03-31T12:00:00Z');
+    });
+
+    it('does not update lastComputedAt when computedAt is falsy', async () => {
+      setup({ individualMonthlyScores: { content: [makeScoreGroup('')], meta: defaultMeta } });
+      await service.loadEnrichmentData('pi-1');
+      expect(service.lastComputedAt()).toBeNull();
+    });
+
+    it('handles null data without throwing', async () => {
+      setup(null);
+      await expect(service.loadEnrichmentData(null)).resolves.not.toThrow();
+    });
+  });
+
+  describe('computeScores()', () => {
+    it('calls the mutation with the piPeriodId', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await service.computeScores('pi-1');
+      expect(mockApollo.mutate).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: { piPeriodId: 'pi-1' } }),
+      );
+    });
+
+    it('sets computing to false after the mutation', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await service.computeScores('pi-1');
+      expect(service.computing()).toBe(false);
+    });
+  });
+
+  describe('loadMonthlyGroups()', () => {
+    it('sets monthlyGroups from the response', async () => {
+      setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
+      await service.loadMonthlyGroups({ piPeriodId: 'pi-1', employeeId: 'emp-1' });
+      expect(service.monthlyGroups()).toHaveLength(1);
+    });
+
+    it('sets monthlyLoading to false after load', async () => {
+      setup({ individualMonthlyScores: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyGroups({ piPeriodId: 'pi-1' });
+      expect(service.monthlyLoading()).toBe(false);
+    });
+
+    it('handles null data without throwing', async () => {
+      setup(null);
+      await expect(service.loadMonthlyGroups({})).resolves.not.toThrow();
+    });
+  });
+});

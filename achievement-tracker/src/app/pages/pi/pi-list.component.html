@@ -22,7 +22,8 @@
       <auts-search-bar
         placeholder="Search by PI name"
         [value]="store.searchQuery()"
-        (searchChange)="store.search($event)"
+        (searchChange)="store.setSearchQuery($event)"
+        (searchSubmit)="store.search($event)"
         class="w-91"
       />
       <auts-dropdown-filter

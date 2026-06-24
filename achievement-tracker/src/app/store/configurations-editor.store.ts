@@ -27,6 +27,7 @@ export const ConfigurationsEditorStore = signalStore(
     pendingDeleteId: null,
     showSaveModal: false,
     currentPage: 1,
+    loadingDuplicate: false,
   }),
   withComputed((store) => {
     const globalMetricsService = inject(GlobalMetricsService);
@@ -148,6 +149,22 @@ export const ConfigurationsEditorStore = signalStore(
           await router.navigate(['/configurations']).catch(() => {});
         } catch {
           toast.error('Failed to save framework.');
+        }
+      },
+      async loadForDuplicate(id: string): Promise<void> {
+        patchState(store, { loadingDuplicate: true });
+        try {
+          const framework = await frameworksService.getById(id);
+          const metrics = framework.metrics.map((m) => ({
+            id: m.id,
+            name: m.name,
+            weight: m.weight,
+          }));
+          patchState(store, { metrics, currentPage: 1 });
+        } catch {
+          toast.error('Failed to load framework for duplication.');
+        } finally {
+          patchState(store, { loadingDuplicate: false });
         }
       },
       goToPage(n: number): void {

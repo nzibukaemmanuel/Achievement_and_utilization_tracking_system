@@ -4,6 +4,8 @@ import type {
   GetAuditLogsVars,
   GetAuditLogByEntityResponse,
   GetAuditLogByEntityVars,
+  GetLastSyncResponse,
+  GetLastSyncVars,
 } from '@core/types/audit-log.types';
 
 export const GET_AUDIT_LOGS = gql<GetAuditLogsResponse, GetAuditLogsVars>`
@@ -28,6 +30,20 @@ export const GET_AUDIT_LOGS = gql<GetAuditLogsResponse, GetAuditLogsVars>`
         totalElements
         totalPages
         currentPage
+      }
+    }
+  }
+`;
+
+export const GET_LAST_SYNC = gql<GetLastSyncResponse, GetLastSyncVars>`
+  query LastSync($entityType: SyncEntityType!) {
+    lastSync(entityType: $entityType) {
+      id
+      performedAt
+      afterState
+      stateDiff
+      actor {
+        id
       }
     }
   }

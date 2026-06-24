@@ -188,9 +188,12 @@
         <tbody>
           @if (groups(); as groupList) {
             @for (group of groupList; track group.groupId) {
+              <!-- NOSONAR: (keydown.enter) is Angular's keyboard equivalent of (click); SonarLint's HTML parser does not parse Angular event-binding syntax -->
               <tr
                 [class]="getGroupRowClasses(group)"
+                [attr.tabindex]="group.extras.length > 0 ? 0 : null"
                 (click)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
+                (keydown.enter)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
               >
                 @for (col of columns(); track col.header; let i = $index) {
                   <td [class]="getCellClass(group.primary, col)">
@@ -283,13 +286,30 @@
                         {{ getCell(col, item) }}
                       </div>
                     } @else if (col.kind === 'score') {
-                      <input
-                        type="text"
-                        readonly
-                        title="Score"
-                        [value]="getCell(col, item)"
-                        class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
-                      />
+                      @if (getScoreInput(col); as onInput) {
+                        <div class="flex flex-col gap-1">
+                          <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
+                          <input
+                            type="text"
+                            [attr.aria-label]="col.header + ' score'"
+                            [title]="col.header + ' score'"
+                            [value]="getCell(col, item)"
+                            (input)="onInput(item, $any($event.target).value)"
+                            [class]="getScoreInputClass(col, item)"
+                          />
+                          @if (getScoreError(col, item); as err) {
+                            <p class="font-inter text-xs text-brandError-700">{{ err }}</p>
+                          }
+                        </div>
+                      } @else {
+                        <input
+                          type="text"
+                          readonly
+                          title="Score"
+                          [value]="getCell(col, item)"
+                          class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+                        />
+                      }
                     } @else if (col.kind === 'badge') {
                       @if (getBadge(col, item); as badge) {
                         <span [class]="badge.classes">{{ badge.label }}</span>
@@ -465,13 +485,30 @@
       {{ getCell($any(col), $any(item)) }}
     </div>
   } @else if ($any(col).kind === 'score') {
-    <input
-      type="text"
-      readonly
-      title="Score"
-      [value]="getCell($any(col), $any(item))"
-      class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
-    />
+    @if (getScoreInput($any(col)); as onInput) {
+      <div class="flex flex-col gap-1">
+        <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
+        <input
+          type="text"
+          [attr.aria-label]="$any(col).header + ' score'"
+          [title]="$any(col).header + ' score'"
+          [value]="getCell($any(col), $any(item))"
+          (input)="onInput($any(item), $any($event.target).value)"
+          [class]="getScoreInputClass($any(col), $any(item))"
+        />
+        @if (getScoreError($any(col), $any(item)); as err) {
+          <p class="font-inter text-xs text-brandError-700">{{ err }}</p>
+        }
+      </div>
+    } @else {
+      <input
+        type="text"
+        readonly
+        title="Score"
+        [value]="getCell($any(col), $any(item))"
+        class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+      />
+    }
   } @else if ($any(col).kind === 'badge') {
     @if ($any(col).cell($any(item)); as badge) {
       <span [class]="badge.classes">{{ badge.label }}</span>

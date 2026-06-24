@@ -65,7 +65,7 @@
     [projectSearchQuery]="svc.searchQuery()"
     [typeFilterOptions]="projectTypeFilterOptions"
     [selectedTypeFilter]="svc.typeFilter()"
-    [lastSyncedDate]="auditLogSvc.lastResourceSyncDate() ?? ''"
+    [lastSyncedDate]="auditLogSvc.syncState().lastResourceSyncDate ?? ''"
     (projectSearchChange)="svc.onSearch($event)"
     (typeFilterChange)="svc.onTypeFilter($event)"
   />

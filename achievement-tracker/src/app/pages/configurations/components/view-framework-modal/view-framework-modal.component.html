@@ -6,17 +6,28 @@
     class="relative flex w-120 flex-col gap-6 rounded-xl bg-brandBase-50 p-6 shadow-xl"
   >
     <div class="flex flex-col gap-1">
-      <h2 id="view-framework-title" class="font-poppins text-xl font-bold text-brandDarkBlue-800">
-        {{ frameworkName() }}
-      </h2>
+      @if (store.isEditing()) {
+        <input
+          type="text"
+          [ngModel]="store.editName()"
+          (ngModelChange)="store.setEditName($event)"
+          class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 px-3 py-2 font-poppins text-xl font-bold text-brandDarkBlue-800 outline-none focus:border-brandPrimary-500"
+          placeholder="Framework name"
+          aria-label="Framework name"
+        />
+      } @else {
+        <h2 id="view-framework-title" class="font-poppins text-xl font-bold text-brandDarkBlue-800">
+          {{ store.frameworkName() }}
+        </h2>
+      }
       <p class="font-inter text-sm text-brandDarkBlue-400">Scoring Framework Details</p>
     </div>
 
-    @if (loading()) {
+    @if (store.loading()) {
       <p class="py-8 text-center font-inter text-sm text-brandDarkBlue-400">Loading...</p>
     } @else {
       <p class="font-inter text-sm text-brandDarkBlue-800">
-        <span class="font-medium">Usage:</span> {{ usage() }}
+        <span class="font-medium">Usage:</span> {{ store.usage() }}
       </p>
 
       <div class="flex flex-col">
@@ -30,15 +41,33 @@
 
         <!-- Scrollable rows -->
         <div class="max-h-72 overflow-y-auto scrollbar-hidden">
-          @for (row of metricRows(); track row.name) {
-            <div class="flex items-center py-3">
-              <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
-              <span
-                class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
-              >
-                {{ row.weight }}
-              </span>
-            </div>
+          @if (store.isEditing()) {
+            @for (row of store.editMetrics(); track row.id) {
+              <div class="flex items-center py-3">
+                <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  [value]="row.weight"
+                  (change)="store.onEditWeightChange(row.id, $event)"
+                  class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400 outline-none focus:border-brandPrimary-500"
+                  [attr.aria-label]="'Weight for ' + row.name"
+                />
+              </div>
+            }
+          } @else {
+            @for (row of store.metricRows(); track row.name) {
+              <div class="flex items-center py-3">
+                <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
+                <span
+                  class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+                >
+                  {{ row.weight }}
+                </span>
+              </div>
+            }
           }
         </div>
 
@@ -46,16 +75,34 @@
         <div class="flex items-center border-t border-brandDarkBlue-50 pt-4">
           <span class="flex-1 font-inter text-sm text-brandDarkBlue-400">Total weight</span>
           <span
-            class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+            class="inline-flex w-24 items-center rounded-lg border px-3 py-1.5 font-inter text-sm"
+            [class.border-brandError-300]="store.isEditing() && store.editTotalWeight() !== 1"
+            [class.text-brandError-700]="store.isEditing() && store.editTotalWeight() !== 1"
+            [class.border-brandDarkBlue-100]="!store.isEditing() || store.editTotalWeight() === 1"
+            [class.text-brandDarkBlue-400]="!store.isEditing() || store.editTotalWeight() === 1"
+            [class.bg-brandGray-50]="true"
           >
-            {{ totalWeight() }}
+            {{ store.isEditing() ? store.editTotalWeight() : store.totalWeight() }}
           </span>
         </div>
       </div>
     }
 
-    <div class="flex justify-end">
-      <auts-button label="Close" variant="secondary" (clicked)="closed.emit()" />
+    <div class="flex justify-end gap-3">
+      @if (store.isEditing()) {
+        <auts-button label="Cancel" variant="secondary" (clicked)="store.cancelEdit()" />
+        <auts-button
+          label="Save"
+          variant="primary"
+          [disabled]="store.saving()"
+          (clicked)="store.saveEdit()"
+        />
+      } @else {
+        @if (!store.loading() && store.canEdit()) {
+          <auts-button label="Edit" variant="outline" (clicked)="store.startEdit()" />
+        }
+        <auts-button label="Close" variant="secondary" (clicked)="closed.emit()" />
+      }
     </div>
   </dialog>
 </div>

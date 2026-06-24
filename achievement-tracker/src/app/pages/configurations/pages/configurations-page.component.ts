@@ -25,7 +25,7 @@ import { ScoringFramework } from '@core/types/configuration.types';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ConfigurationsPageStore } from '@store/configurations-page.store';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 
 @Component({
   selector: 'auts-configurations-page',
@@ -49,7 +49,9 @@ export class ConfigurationsPageComponent implements OnInit {
   private readonly frameworksService = inject(ScoringFrameworksService);
   private readonly userService = inject(UserService);
 
-  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  protected readonly isAdminOrDeliverCoach = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
 
   public ngOnInit(): void {
     this.frameworksService.load();
@@ -62,14 +64,19 @@ export class ConfigurationsPageComponent implements OnInit {
   protected readonly rowActions = computed((): TableRowAction<ScoringFramework>[] => [
     { label: 'View', handler: (f) => this.store.openViewModal(f.id) },
     {
+      label: 'Duplicate and Edit',
+      handler: (f) => this.store.navigateToDuplicate(f.id),
+      show: () => this.isAdminOrDeliverCoach(),
+    },
+    {
       label: 'Activate',
       handler: (f) => this.store.openActivateConfirm(f.id),
-      show: (f) => f.status === 'Deactivated' && this.isAdmin(),
+      show: (f) => f.status === 'Deactivated' && this.isAdminOrDeliverCoach(),
     },
     {
       label: 'Delete',
       handler: (f) => this.store.openDeleteConfirm(f.id),
-      show: () => this.isAdmin(),
+      show: () => this.isAdminOrDeliverCoach(),
     },
   ]);
 

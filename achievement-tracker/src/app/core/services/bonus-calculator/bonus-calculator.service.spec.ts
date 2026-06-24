@@ -1,0 +1,140 @@
+import { TestBed } from '@angular/core/testing';
+import { of } from 'rxjs';
+import { Apollo } from 'apollo-angular';
+import { BonusCalculatorService } from './bonus-calculator.service';
+
+const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
+
+const makeScoreGroup = () => ({
+  employeeId: 'emp-1',
+  primary: {
+    id: 'ms-1',
+    employee: { id: 'emp-1', fullName: 'John Doe' },
+    project: { id: 'proj-1', name: 'Project Alpha' },
+    pta: { id: 'pta-1', taScore: 90 },
+    periodMonth: 3,
+    periodYear: 2025,
+    capacityPercent: 100,
+    seniorityLevel: 'Senior',
+    score: 85,
+    maxBonus: 2000,
+    weightedAmount: 1000,
+    numberOfDays: 20,
+    computedAt: '2025-03-31T12:00:00Z',
+    createdAt: null,
+    updatedAt: null,
+  },
+  extras: [],
+});
+
+describe('BonusCalculatorService', () => {
+  let service: BonusCalculatorService;
+  let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
+
+  const setup = (queryData?: unknown) => {
+    TestBed.resetTestingModule();
+    mockApollo = {
+      query: vi.fn().mockReturnValue(of({ data: queryData ?? null })),
+      mutate: vi.fn().mockReturnValue(of({ data: null })),
+    };
+    TestBed.configureTestingModule({
+      providers: [BonusCalculatorService, { provide: Apollo, useValue: mockApollo }],
+    });
+    service = TestBed.inject(BonusCalculatorService);
+  };
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('initialises scores as empty array', () => {
+    setup();
+    expect(service.scores()).toEqual([]);
+  });
+
+  it('initialises loading as false', () => {
+    setup();
+    expect(service.loading()).toBe(false);
+  });
+
+  it('initialises computing as false', () => {
+    setup();
+    expect(service.computing()).toBe(false);
+  });
+
+  it('initialises lastComputedAt as null', () => {
+    setup();
+    expect(service.lastComputedAt()).toBeNull();
+  });
+
+  describe('load()', () => {
+    it('sets scores from the response', async () => {
+      setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
+      await service.load();
+      expect(service.scores()).toHaveLength(1);
+      expect(service.scores()[0]?.employeeId).toBe('emp-1');
+    });
+
+    it('sets meta from the response', async () => {
+      const meta = { totalElements: 10, totalPages: 2, currentPage: 0 };
+      setup({ individualMonthlyScores: { content: [], meta } });
+      await service.load();
+      expect(service.meta().totalElements).toBe(10);
+    });
+
+    it('sets lastComputedAt from the first record', async () => {
+      setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
+      await service.load();
+      expect(service.lastComputedAt()).toBe('2025-03-31T12:00:00Z');
+    });
+
+    it('does not set lastComputedAt when content is empty', async () => {
+      setup({ individualMonthlyScores: { content: [], meta: defaultMeta } });
+      await service.load();
+      expect(service.lastComputedAt()).toBeNull();
+    });
+
+    it('sets loading to false after success', async () => {
+      setup({ individualMonthlyScores: { content: [], meta: defaultMeta } });
+      await service.load();
+      expect(service.loading()).toBe(false);
+    });
+
+    it('sets loading to false when data is null', async () => {
+      setup(null);
+      await service.load();
+      expect(service.loading()).toBe(false);
+    });
+
+    it('converts 1-based page param to 0-based for the API', async () => {
+      setup({ individualMonthlyScores: { content: [], meta: defaultMeta } });
+      await service.load({ page: 3 });
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ page: expect.objectContaining({ page: 2 }) }),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('compute()', () => {
+    it('calls the mutation with the piPeriodId', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await service.compute('pi-1');
+      expect(mockApollo.mutate).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: { piPeriodId: 'pi-1' } }),
+      );
+    });
+
+    it('sets computing to false after the mutation', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: {} }));
+      await service.compute('pi-1');
+      expect(service.computing()).toBe(false);
+    });
+  });
+});
