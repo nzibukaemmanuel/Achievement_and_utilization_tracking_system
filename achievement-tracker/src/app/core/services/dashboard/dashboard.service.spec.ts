@@ -8,6 +8,7 @@ import {
   GET_DASHBOARD_PROJECTS,
   GET_TOP_PERFORMING_PROJECTS,
   GET_WORKFORCE_TREND,
+  GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
 
 type QueryArgs = { query: unknown };
@@ -74,6 +75,16 @@ const WORKFORCE_TREND = {
   },
 };
 
+const BONUS_EXPENDITURE_REPORT = {
+  bonusExpenditureReport: {
+    piPeriodId: 'pi-1',
+    country: 'GHANA',
+    rows: [],
+    grandTotal: 5000,
+    bonusFteTotal: 2.5,
+  },
+};
+
 describe('DashboardService', () => {
   let service: DashboardService;
   let mockApollo: { query: ReturnType<typeof vi.fn> };
@@ -90,6 +101,8 @@ describe('DashboardService', () => {
         return of({ data: TOP_PROJECTS });
       case GET_WORKFORCE_TREND:
         return of({ data: WORKFORCE_TREND });
+      case GET_BONUS_EXPENDITURE_REPORT:
+        return of({ data: BONUS_EXPENDITURE_REPORT });
       default:
         return of({ data: null });
     }
@@ -114,7 +127,7 @@ describe('DashboardService', () => {
   describe('initial state', () => {
     it('exposes zeroed signals before loading', () => {
       expect(service.loading()).toBe(false);
-      expect(service.activePiCode()).toBeNull();
+      expect(service.justEndedPiCode()).toBeNull();
       expect(service.totalProjects()).toBe(0);
       expect(service.recentPis()).toEqual([]);
       expect(service.workforceTrend()).toBeNull();
@@ -124,7 +137,7 @@ describe('DashboardService', () => {
   describe('load()', () => {
     it('populates summary signals from the GraphQL response', async () => {
       await service.load();
-      expect(service.activePiCode()).toBe('PI-2026-Q1');
+      expect(service.justEndedPiCode()).toBe('PI-2026-Q1');
       expect(service.totalProjects()).toBe(12);
       expect(service.totalConfigurations()).toBe(4);
     });
@@ -201,9 +214,35 @@ describe('DashboardService', () => {
         args.query === GET_DASHBOARD_SUMMARY ? of({ data: null }) : routeQuery(args),
       );
       await service.load();
-      expect(service.activePiCode()).toBeNull();
+      expect(service.justEndedPiCode()).toBeNull();
       expect(service.totalProjects()).toBe(0);
       expect(service.totalInactivePis()).toBe(0);
+    });
+
+    it('returns empty slices when the projects list is empty', async () => {
+      setup((args) =>
+        args.query === GET_DASHBOARD_PROJECTS
+          ? of({ data: { projects: { content: [] } } })
+          : routeQuery(args),
+      );
+      await service.load();
+      expect(service.projectTypeSlices()).toEqual([]);
+    });
+
+    it('ignores projects whose type is not in PIE_CHART_LABEL_ORDER', async () => {
+      setup((args) =>
+        args.query === GET_DASHBOARD_PROJECTS
+          ? of({
+              data: {
+                projects: {
+                  content: [{ id: 'p1', name: 'X', type: 'UNKNOWN_TYPE', bonusEligibility: null }],
+                },
+              },
+            })
+          : routeQuery(args),
+      );
+      await service.load();
+      expect(service.projectTypeSlices()).toEqual([]);
     });
   });
 
@@ -229,6 +268,47 @@ describe('DashboardService', () => {
       setup((args) => (args.query === GET_WORKFORCE_TREND ? of({ data: null }) : routeQuery(args)));
       await service.fetchWorkforceTrend('pi-1');
       expect(service.workforceTrend()).toBeNull();
+    });
+  });
+
+  describe('fetchBonusExpenditure()', () => {
+    it('sets bonusExpenditureReport from the GraphQL response', async () => {
+      await service.fetchBonusExpenditure('pi-1', 'GHANA');
+      expect(service.bonusExpenditureReport()).toEqual(
+        BONUS_EXPENDITURE_REPORT.bonusExpenditureReport,
+      );
+      expect(service.bonusExpenditureLoading()).toBe(false);
+    });
+
+    it('populates bonusWorkforceTrend from the trend query', async () => {
+      await service.fetchBonusExpenditure('pi-1', 'GHANA');
+      expect(service.bonusWorkforceTrend()).toEqual(WORKFORCE_TREND.workforceTrend);
+    });
+
+    it('fetches per-country reports and sets bonusCountryReports when no country is given', async () => {
+      await service.fetchBonusExpenditure('pi-1');
+      const reports = service.bonusCountryReports();
+      expect(reports).toHaveLength(2);
+      expect(reports[0].country).toBe('GHANA');
+      expect(reports[1].country).toBe('RWANDA');
+    });
+
+    it('sets bonusCountryReports to empty when a specific country is selected', async () => {
+      await service.fetchBonusExpenditure('pi-1', 'GHANA');
+      expect(service.bonusCountryReports()).toEqual([]);
+    });
+
+    it('sets bonusExpenditureReport to null when the response is empty', async () => {
+      setup((args) =>
+        args.query === GET_BONUS_EXPENDITURE_REPORT ? of({ data: null }) : routeQuery(args),
+      );
+      await service.fetchBonusExpenditure('pi-1', 'GHANA');
+      expect(service.bonusExpenditureReport()).toBeNull();
+    });
+
+    it('resets bonusExpenditureLoading to false after completion', async () => {
+      await service.fetchBonusExpenditure('pi-1', 'GHANA');
+      expect(service.bonusExpenditureLoading()).toBe(false);
     });
   });
 });

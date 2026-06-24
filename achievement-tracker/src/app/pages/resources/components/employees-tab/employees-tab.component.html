@@ -20,7 +20,7 @@
     [selectedPositionFilter]="svc.positionFilter()"
     [countryFilterOptions]="countryFilterOptions"
     [selectedCountryFilter]="svc.countryFilter()"
-    [lastSyncedDate]="auditLogSvc.lastResourceSyncDate() ?? ''"
+    [lastSyncedDate]="auditLogSvc.syncState().lastResourceSyncDate ?? ''"
     (searchChange)="svc.onSearch($event)"
     (positionFilterChange)="svc.onPositionFilter($event)"
     (countryFilterChange)="svc.onCountryFilter($event)"

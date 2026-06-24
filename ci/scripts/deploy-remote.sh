@@ -247,6 +247,19 @@ server {
     # Reasonable upload cap for API requests.
     client_max_body_size 10m;
 
+    # Prometheus metrics endpoint — exposed (permitAll in the app) but reachable
+    # only from the central monitoring host. Everyone else gets 403.
+    location = /actuator/prometheus {
+        allow 52.48.203.8;
+        deny all;
+        proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/actuator/prometheus;
+        proxy_http_version 1.1;
+        proxy_set_header Host              \$host;
+        proxy_set_header X-Real-IP         \$remote_addr;
+        proxy_set_header X-Forwarded-For   \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
     location / {
         proxy_pass http://${BACKEND_HOST}:${BACKEND_PORT}/;
         proxy_http_version 1.1;

@@ -74,7 +74,16 @@ describe('EmployeesTabComponent', () => {
         { provide: EmployeesService, useValue: mockSvc },
         {
           provide: AuditLogService,
-          useValue: { lastResourceSyncDate: signal(null), lastClockItSyncDate: signal(null) },
+          useValue: {
+            syncState: signal({
+              lastResourceSyncDate: null,
+              lastClockItSyncDate: null,
+              lastSonarSyncDate: null,
+              resourceSyncSummary: null,
+              clockItSyncSummary: null,
+              sonarSyncSummary: null,
+            }),
+          },
         },
       ],
     });

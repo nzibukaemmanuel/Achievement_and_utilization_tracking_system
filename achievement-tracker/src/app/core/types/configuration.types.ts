@@ -25,11 +25,13 @@ export interface ScoringFramework {
   status: 'Active' | 'Deactivated';
 }
 
+export type FrameworkMetricRow = { id: string; configId: string; name: string; weight: number };
+
 export interface ScoringFrameworkDetail {
   id: string;
   name: string;
   status: 'Active' | 'Deactivated';
-  metrics: { name: string; weight: number }[];
+  metrics: FrameworkMetricRow[];
   piCodes: string[];
 }
 
@@ -124,4 +126,14 @@ export type GetScoringFrameworkResponse = {
 // Activate scoring framework mutation
 export type ActivateScoringFrameworkResponse = {
   activateScoringFramework: GqlScoringFramework;
+};
+
+// Update scoring framework mutation
+export type UpdateScoringFrameworkResponse = {
+  updateScoringFramework: GqlScoringFramework;
+};
+
+export type UpdateScoringFrameworkVars = {
+  id: string;
+  input: { name?: string; metrics?: MetricWeightInput[] };
 };

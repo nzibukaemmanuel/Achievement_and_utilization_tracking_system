@@ -1,4 +1,4 @@
-import { PerformanceMetric } from '@core/types/configuration.types';
+import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
 import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
@@ -40,6 +40,7 @@ export type ConfigurationsEditorState = {
   pendingDeleteId: NullableString;
   showSaveModal: boolean;
   currentPage: number;
+  loadingDuplicate: boolean;
 };
 
 export type ConfigurationsPageState = {
@@ -81,6 +82,10 @@ export type PiDetailStateExtended = PiDetailState & {
   uploadSubmitting: boolean;
   duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
   isExporting: boolean;
+  isSavingScores: boolean;
+  isEditingScores: boolean;
+  scoreEdits: Record<string, Record<string, string>>;
+  scoreEditErrors: Record<string, Record<string, string>>;
   uploadRowErrors: Record<number, string[]> | null;
   uploadSavedCount: number | null;
   uploadValidRowCount: number | null;
@@ -105,11 +110,13 @@ export type BonusCalculatorState = {
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
 export type AllocationViewMode = 'project' | 'team';
+export type BonusViewMode = 'headcount' | 'bonus-fte' | 'max-amount';
 
 export type DashboardState = {
   openMenuId: NullableString;
   activeTab: DashboardTab;
   allocationViewMode: AllocationViewMode;
+  bonusViewMode: BonusViewMode;
 };
 
 export type BonusScoresSelectedEmployee = {
@@ -124,6 +131,20 @@ export type BonusScoresState = {
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
   projectFilter: string;
+};
+
+export type ViewFrameworkModalState = {
+  frameworkId: string;
+  loading: boolean;
+  saving: boolean;
+  isEditing: boolean;
+  isAdminOrDeliveryCoach: boolean;
+  frameworkName: string;
+  usage: string;
+  metricRows: FrameworkMetricRow[];
+  piCodes: string[];
+  editName: string;
+  editMetrics: FrameworkMetricRow[];
 };
 
 export type ResourcesState = {

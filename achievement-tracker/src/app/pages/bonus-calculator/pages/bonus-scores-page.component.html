@@ -47,10 +47,11 @@
         class="w-80"
       />
       <auts-dropdown-filter
-        [options]="store.projectOptions()"
-        placeholder="Filter by project"
-        [selectedValue]="store.projectFilter()"
-        (selectedValueChange)="store.setProjectFilter($event)"
+        [options]="store.piPeriodOptions()"
+        placeholder="Filter by PI Period"
+        [selectedValue]="store.piPeriodId() ?? ''"
+        (selectedValueChange)="onPiPeriodSelect($event)"
+        width="w-full sm:w-44"
       />
     </div>
     @if (store.lastComputedAt()) {

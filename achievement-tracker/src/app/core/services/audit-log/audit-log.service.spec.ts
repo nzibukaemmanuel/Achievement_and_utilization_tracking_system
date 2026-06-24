@@ -129,33 +129,51 @@ describe('AuditLogService', () => {
   });
 
   describe('loadSyncDates()', () => {
+    const makeLastSyncResult = (performedAt: string | null) =>
+      of({
+        data: {
+          lastSync: performedAt
+            ? { id: '1', performedAt, afterState: null, stateDiff: null, actor: null }
+            : null,
+        },
+      });
+
     it('sets lastResourceSyncDate from the resource sync entry', async () => {
       mockApollo.query
-        .mockReturnValueOnce(
-          of({ data: { auditLog: { content: [{ performedAt: '2025-06-01T10:00:00Z' }] } } }),
-        )
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }));
+        .mockReturnValueOnce(makeLastSyncResult('2025-06-01T10:00:00Z'))
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastResourceSyncDate()).not.toBeNull();
+      expect(service.syncState().lastResourceSyncDate).not.toBeNull();
     });
 
     it('sets lastClockItSyncDate from the clock-it sync entry', async () => {
       mockApollo.query
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }))
-        .mockReturnValueOnce(
-          of({ data: { auditLog: { content: [{ performedAt: '2025-05-15T08:00:00Z' }] } } }),
-        );
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult('2025-05-15T08:00:00Z'))
+        .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastClockItSyncDate()).not.toBeNull();
+      expect(service.syncState().lastClockItSyncDate).not.toBeNull();
     });
 
-    it('leaves dates as null when content is empty', async () => {
+    it('sets lastSonarSyncDate from the sonar sync entry', async () => {
       mockApollo.query
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }))
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }));
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult('2025-04-10T06:00:00Z'));
       await service.loadSyncDates();
-      expect(service.lastResourceSyncDate()).toBeNull();
-      expect(service.lastClockItSyncDate()).toBeNull();
+      expect(service.syncState().lastSonarSyncDate).not.toBeNull();
+    });
+
+    it('leaves dates as null when all sync entries are absent', async () => {
+      mockApollo.query
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null));
+      await service.loadSyncDates();
+      expect(service.syncState().lastResourceSyncDate).toBeNull();
+      expect(service.syncState().lastClockItSyncDate).toBeNull();
+      expect(service.syncState().lastSonarSyncDate).toBeNull();
     });
   });
 

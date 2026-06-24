@@ -18,7 +18,7 @@
     [searchQuery]="svc.searchQuery()"
     [projectFilterOptions]="svc.projectOptions()"
     [selectedProjectFilter]="svc.projectFilter()"
-    [lastSyncedDate]="auditLogSvc.lastClockItSyncDate() ?? 'Never'"
+    [lastSyncedDate]="auditLogSvc.syncState().lastClockItSyncDate ?? 'Never'"
     (searchChange)="svc.onSearch($event)"
     (projectFilterChange)="svc.onProjectFilter($event)"
     (periodChange)="svc.onPeriodFilter($event)"

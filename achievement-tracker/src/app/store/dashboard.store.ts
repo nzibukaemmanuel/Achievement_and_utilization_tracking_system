@@ -8,7 +8,12 @@ import {
   withState,
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
-import type { DashboardState, DashboardTab, AllocationViewMode } from '@core/types/store.types';
+import type {
+  DashboardState,
+  DashboardTab,
+  AllocationViewMode,
+  BonusViewMode,
+} from '@core/types/store.types';
 import { getBarColors, getPieColors } from '@core/data/dashboard.data';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 
@@ -17,6 +22,7 @@ export const DashboardStore = signalStore(
     openMenuId: null,
     activeTab: 'overview',
     allocationViewMode: 'project',
+    bonusViewMode: 'headcount',
   }),
   withComputed((store) => {
     const service = inject(DashboardService);
@@ -27,7 +33,7 @@ export const DashboardStore = signalStore(
       allocationViewMode: computed(() => store.allocationViewMode()),
 
       statCards: computed(() => [
-        { label: 'ACTIVE PI', value: service.activePiCode() ?? '—' },
+        { label: 'JUST ENDED PI', value: service.justEndedPiCode() ?? '—' },
         { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
         { label: 'TOTAL CONFIGURATIONS', value: String(service.totalConfigurations()) },
         { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },
@@ -74,16 +80,51 @@ export const DashboardStore = signalStore(
 
       allocationStatCards: computed(() => {
         const trend = service.workforceTrend();
+        const totalFTE = trend
+          ? trend.rows.reduce((sum, r) => sum + r.totalCapacity, 0).toFixed(2)
+          : '—';
         return [
           { label: 'PI TOTAL HEADCOUNT', value: trend ? String(trend.piTotalHeadcount) : '—' },
-          { label: 'TOTAL FTE', value: trend ? String(trend.avgPerMonth) : '—' },
+          {
+            label: 'TOTAL FTE',
+            value: totalFTE,
+          },
           { label: 'LARGEST GROUP', value: trend?.largestGroup ?? '—' },
         ];
       }),
 
       allPiPeriods: computed(() => service.allPiPeriods()),
 
-      activePiCode: computed(() => service.activePiCode()),
+      justEndedPiCode: computed(() => service.justEndedPiCode()),
+
+      bonusViewMode: computed(() => store.bonusViewMode()),
+      bonusExpenditureLoading: computed(() => service.bonusExpenditureLoading()),
+      bonusWorkforceTrend: computed(() => service.bonusWorkforceTrend()),
+      bonusExpenditureReport: computed(() => service.bonusExpenditureReport()),
+      bonusCountryOptions: computed(() => [
+        { value: 'GHANA', label: 'Ghana' },
+        { value: 'RWANDA', label: 'Rwanda' },
+      ]),
+      bonusStatCards: computed(() => {
+        const countryReports = service.bonusCountryReports();
+        const report = service.bonusExpenditureReport();
+        if (countryReports.length > 0) {
+          const bonusFte = report?.bonusFteTotal ?? 0;
+          return [
+            ...countryReports.map((cr) => ({
+              label: `GRAND TOTAL BONUS FOR ${cr.country.toUpperCase()}`,
+              value: cr.grandTotal.toLocaleString(),
+            })),
+            { label: 'BONUS FTE', value: bonusFte.toFixed(1) },
+          ];
+        }
+        if (!report) return [];
+        const countryPart = report.country ? ` FOR ${report.country.toUpperCase()}` : '';
+        return [
+          { label: `GRAND TOTAL BONUS${countryPart}`, value: report.grandTotal.toLocaleString() },
+          { label: 'BONUS FTE', value: report.bonusFteTotal.toFixed(1) },
+        ];
+      }),
     };
   }),
   withMethods((store) => {
@@ -107,6 +148,12 @@ export const DashboardStore = signalStore(
         category?: string | null,
       ): void {
         void service.fetchWorkforceTrend(piPeriodId, country, category);
+      },
+      setBonusViewMode(mode: BonusViewMode): void {
+        patchState(store, { bonusViewMode: mode });
+      },
+      loadBonusExpenditure(piPeriodId: string, country?: string | null): void {
+        void service.fetchBonusExpenditure(piPeriodId, country);
       },
     };
   }),
