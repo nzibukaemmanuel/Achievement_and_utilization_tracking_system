@@ -1,0 +1,23 @@
+import { createDuplicateEmailValidator } from './email.validators';
+
+describe('createDuplicateEmailValidator', () => {
+  it('returns null for an email not in the existing list', () => {
+    const validate = createDuplicateEmailValidator(['alice@example.com']);
+    expect(validate('bob@example.com')).toBeNull();
+  });
+
+  it('returns the error message for a duplicate email (exact match)', () => {
+    const validate = createDuplicateEmailValidator(['alice@example.com']);
+    expect(validate('alice@example.com')).toBe('Company email address already exists.');
+  });
+
+  it('matches case-insensitively', () => {
+    const validate = createDuplicateEmailValidator(['Alice@Example.com']);
+    expect(validate('alice@example.com')).toBe('Company email address already exists.');
+  });
+
+  it('returns null when existing list is empty', () => {
+    const validate = createDuplicateEmailValidator([]);
+    expect(validate('anyone@example.com')).toBeNull();
+  });
+});
