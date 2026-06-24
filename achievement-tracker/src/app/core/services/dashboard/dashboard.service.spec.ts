@@ -311,4 +311,44 @@ describe('DashboardService', () => {
       expect(service.bonusExpenditureLoading()).toBe(false);
     });
   });
+
+  describe('setActivePiCode()', () => {
+    it('sets justEndedPiCode to the given code', () => {
+      service.setActivePiCode('PI-25.1');
+      expect(service.justEndedPiCode()).toBe('PI-25.1');
+    });
+
+    it('sets justEndedPiCode to null', () => {
+      service.setActivePiCode('PI-25.1');
+      service.setActivePiCode(null);
+      expect(service.justEndedPiCode()).toBeNull();
+    });
+
+    it('increments totalInactivePis when going from active to no active PI', () => {
+      service.setActivePiCode('PI-25.1');
+      const before = service.totalInactivePis();
+      service.setActivePiCode(null);
+      expect(service.totalInactivePis()).toBe(before + 1);
+    });
+
+    it('decrements totalInactivePis when going from no active PI to active', () => {
+      service['totalInactivePis'].set(5);
+      const before = service.totalInactivePis();
+      service.setActivePiCode('PI-25.1');
+      expect(service.totalInactivePis()).toBe(before - 1);
+    });
+
+    it('does not go below 0 for totalInactivePis', () => {
+      service['totalInactivePis'].set(0);
+      service.setActivePiCode('PI-25.1');
+      expect(service.totalInactivePis()).toBe(0);
+    });
+
+    it('does not change totalInactivePis when active state does not change', () => {
+      service.setActivePiCode('PI-25.1');
+      service['totalInactivePis'].set(3);
+      service.setActivePiCode('PI-25.2');
+      expect(service.totalInactivePis()).toBe(3);
+    });
+  });
 });

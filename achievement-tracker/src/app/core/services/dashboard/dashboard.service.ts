@@ -149,6 +149,23 @@ export class DashboardService {
     }
   }
 
+  public setActivePiCode(code: string | null): void {
+    const wasActive = this.justEndedPiCode() !== null;
+    const willBeActive = code !== null;
+    this.justEndedPiCode.set(code);
+    if (wasActive && !willBeActive) {
+      this.totalInactivePis.update((v) => v + 1);
+    } else if (!wasActive && willBeActive) {
+      this.totalInactivePis.update((v) => Math.max(0, v - 1));
+    }
+  }
+
+  public async refreshSummary(): Promise<void> {
+    const summary = await this.fetchDashboardSummary();
+    this.justEndedPiCode.set(summary.justEndedPiCode);
+    this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
+  }
+
   private async fetchDashboardSummary(): Promise<{
     justEndedPiCode: string | null;
     totalProjects: number;
