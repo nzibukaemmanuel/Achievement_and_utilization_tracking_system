@@ -63,6 +63,7 @@ import {
 } from '@core/data/dashboard.data';
 import {
   BonusExpenditureExportService,
+  type BonusExportFormat,
   type BonusExportPayload,
 } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
@@ -134,6 +135,11 @@ export class DashboardPageComponent {
   protected readonly pieTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly donutTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly exporting = signal(false);
+  protected readonly exportDropdownOpen = signal(false);
+  protected readonly exportMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
 
   // ── Bar chart ─────────────────────────────────────────────────────────────
 
@@ -622,7 +628,21 @@ export class DashboardPageComponent {
     { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
   ];
 
-  protected async onBonusExportClicked(): Promise<void> {
+  protected toggleExportDropdown(event: Event): void {
+    event.stopPropagation();
+    if (!this.exportDropdownOpen()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.exportMenuPosition.set({
+        top: rect.bottom + 4,
+        left: rect.right - 224,
+      });
+    }
+    this.exportDropdownOpen.update((v) => !v);
+  }
+
+  protected async onExportFormat(format: BonusExportFormat): Promise<void> {
+    this.exportDropdownOpen.set(false);
     const piPeriodId = this.selectedBonusPiPeriod();
     if (!piPeriodId || this.exporting()) return;
 
@@ -636,7 +656,9 @@ export class DashboardPageComponent {
         fteDetail: this.bonusFteDetail(),
         maxAmountDetail: this.bonusMaxAmountDetail(),
       };
-      await this.bonusExportService.exportAsExcel(payload);
+      if (format === 'excel') await this.bonusExportService.exportAsExcel(payload);
+      else if (format === 'pdf') this.bonusExportService.exportAsPdf(payload);
+      else this.bonusExportService.exportAsCsv(payload);
     } catch {
       // errors handled silently
     } finally {
@@ -789,8 +811,12 @@ export class DashboardPageComponent {
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
-    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+    const target = event.target as HTMLElement;
+    if (!target.closest('[data-dropdown]')) {
       this.store.closeMenu();
+    }
+    if (!target.closest('[data-export-dropdown]')) {
+      this.exportDropdownOpen.set(false);
     }
   }
 

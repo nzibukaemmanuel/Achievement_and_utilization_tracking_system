@@ -1,11 +1,13 @@
 import { Injectable } from '@angular/core';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 import type { BonusExpenditureDetail } from '@core/types/dashboard.types';
 import { SENIORITY_BADGE_CONFIG } from '@core/data/dashboard.data';
 import type { SeniorityLevel } from '@core/types/seniority-level.types';
 
-export type BonusExportFormat = 'excel' | 'csv';
+export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {
   piPeriodCode: string;
@@ -69,7 +71,6 @@ export class BonusExpenditureExportService {
       const { detail, formatter } = config;
       const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
 
-      // Metadata
       const titleRow = ws.addRow([config.sectionTitle]);
       titleRow.font = { bold: true, size: 13 };
       ws.addRow([`PI Period: ${payload.piPeriodCode}`]);
@@ -77,18 +78,11 @@ export class BonusExpenditureExportService {
       ws.addRow([`Generated: ${generatedAt}`]);
       ws.addRow([]);
 
-      // Header row
       const headerRow = ws.addRow(colHeaders);
       headerRow.font = { bold: true };
-      headerRow.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFE8ECF4' },
-      };
+      headerRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE8ECF4' } };
 
-      // Data rows
       for (const group of detail.groups) {
-        // Project type group header
         const groupRow = ws.addRow([
           group.categoryLabel,
           '',
@@ -96,13 +90,8 @@ export class BonusExpenditureExportService {
           '',
         ]);
         groupRow.font = { bold: true, italic: true };
-        groupRow.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFF5F7FA' },
-        };
+        groupRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF5F7FA' } };
 
-        // Position rows
         for (const row of group.rows) {
           ws.addRow([
             '',
@@ -112,7 +101,6 @@ export class BonusExpenditureExportService {
           ]);
         }
 
-        // Subtotal row
         const subtotalRow = ws.addRow([
           'Subtotal',
           '',
@@ -120,14 +108,9 @@ export class BonusExpenditureExportService {
           formatter(group.subtotalPiTotal),
         ]);
         subtotalRow.font = { bold: true };
-        subtotalRow.fill = {
-          type: 'pattern',
-          pattern: 'solid',
-          fgColor: { argb: 'FFEEF0F6' },
-        };
+        subtotalRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF0F6' } };
       }
 
-      // Grand total row
       const grandRow = ws.addRow([
         'Grand Total',
         '',
@@ -135,13 +118,8 @@ export class BonusExpenditureExportService {
         formatter(detail.grandTotalPiTotal),
       ]);
       grandRow.font = { bold: true };
-      grandRow.fill = {
-        type: 'pattern',
-        pattern: 'solid',
-        fgColor: { argb: 'FFD8DEEE' },
-      };
+      grandRow.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD8DEEE' } };
 
-      // Column widths
       ws.getColumn(1).width = 22;
       ws.getColumn(2).width = 16;
       for (let i = 3; i <= colHeaders.length; i++) {
@@ -154,6 +132,83 @@ export class BonusExpenditureExportService {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
     saveAs(blob, `${this.baseFilename(payload)}.xlsx`);
+  }
+
+  public exportAsPdf(payload: BonusExportPayload): void {
+    const doc = new jsPDF({ orientation: 'landscape' });
+    const generatedAt = new Date().toLocaleString();
+    const configs = this.buildSheetConfigs(payload);
+
+    for (let i = 0; i < configs.length; i++) {
+      if (i > 0) doc.addPage();
+      const { detail, formatter, sectionTitle } = configs[i];
+      const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
+
+      doc.setFontSize(13);
+      doc.setFont('helvetica', 'bold');
+      doc.text(sectionTitle, 14, 14);
+
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.text(
+        `PI Period: ${payload.piPeriodCode}   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
+        14,
+        21,
+      );
+
+      const body: string[][] = [];
+      for (const group of detail.groups) {
+        body.push([group.categoryLabel, '', ...detail.monthHeaders.map(() => ''), '']);
+        for (const row of group.rows) {
+          body.push([
+            '',
+            this.positionLabel(row.level),
+            ...row.counts.map(formatter),
+            formatter(row.piTotal),
+          ]);
+        }
+        body.push([
+          'Subtotal',
+          '',
+          ...group.subtotalCounts.map(formatter),
+          formatter(group.subtotalPiTotal),
+        ]);
+      }
+      body.push([
+        'Grand Total',
+        '',
+        ...detail.grandTotalCounts.map(formatter),
+        formatter(detail.grandTotalPiTotal),
+      ]);
+
+      autoTable(doc, {
+        startY: 26,
+        head: [colHeaders],
+        body,
+        styles: { fontSize: 8, cellPadding: 2 },
+        headStyles: { fillColor: [2, 7, 105], textColor: 255, fontStyle: 'bold' },
+        didParseCell: (data) => {
+          const raw = data.row.raw as string[];
+          const isGroupHeader =
+            data.column.index === 0 &&
+            raw[0] !== '' &&
+            raw[0] !== 'Subtotal' &&
+            raw[0] !== 'Grand Total';
+          const isSummaryRow = raw[0] === 'Subtotal' || raw[0] === 'Grand Total';
+          if (isGroupHeader) {
+            data.cell.styles.fontStyle = 'bolditalic';
+            data.cell.styles.fillColor = [245, 247, 250];
+          }
+          if (isSummaryRow) {
+            data.cell.styles.fontStyle = 'bold';
+            data.cell.styles.fillColor =
+              raw[0] === 'Grand Total' ? [216, 222, 238] : [238, 240, 246];
+          }
+        },
+      });
+    }
+
+    doc.save(`${this.baseFilename(payload)}.pdf`);
   }
 
   public exportAsCsv(payload: BonusExportPayload): void {
