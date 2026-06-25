@@ -194,7 +194,13 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsPdf(makePayload());
       const [, opts] = vi.mocked(autoTable).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
-      opts.didParseCell!({ row: { raw: ['Client Billable', '', ''] }, column: { index: 0 }, cell });
+      /* eslint-disable @typescript-eslint/no-explicit-any */
+      opts.didParseCell!({
+        row: { raw: ['Client Billable', '', ''] },
+        column: { index: 0 },
+        cell,
+      } as any);
+      /* eslint-enable @typescript-eslint/no-explicit-any */
       expect(cell.styles['fontStyle']).toBe('bolditalic');
       expect(cell.styles['fillColor']).toEqual([245, 247, 250]);
     });
@@ -203,7 +209,9 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsPdf(makePayload());
       const [, opts] = vi.mocked(autoTable).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
-      opts.didParseCell!({ row: { raw: ['Subtotal', '', ''] }, column: { index: 0 }, cell });
+      /* eslint-disable @typescript-eslint/no-explicit-any */
+      opts.didParseCell!({ row: { raw: ['Subtotal', '', ''] }, column: { index: 0 }, cell } as any);
+      /* eslint-enable @typescript-eslint/no-explicit-any */
       expect(cell.styles['fontStyle']).toBe('bold');
       expect(cell.styles['fillColor']).toEqual([238, 240, 246]);
     });
@@ -212,7 +220,13 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsPdf(makePayload());
       const [, opts] = vi.mocked(autoTable).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
-      opts.didParseCell!({ row: { raw: ['Grand Total', '', ''] }, column: { index: 0 }, cell });
+      /* eslint-disable @typescript-eslint/no-explicit-any */
+      opts.didParseCell!({
+        row: { raw: ['Grand Total', '', ''] },
+        column: { index: 0 },
+        cell,
+      } as any);
+      /* eslint-enable @typescript-eslint/no-explicit-any */
       expect(cell.styles['fontStyle']).toBe('bold');
       expect(cell.styles['fillColor']).toEqual([216, 222, 238]);
     });
@@ -221,7 +235,9 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsPdf(makePayload());
       const [, opts] = vi.mocked(autoTable).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
-      opts.didParseCell!({ row: { raw: ['', 'Expert', '1'] }, column: { index: 1 }, cell });
+      /* eslint-disable @typescript-eslint/no-explicit-any */
+      opts.didParseCell!({ row: { raw: ['', 'Expert', '1'] }, column: { index: 1 }, cell } as any);
+      /* eslint-enable @typescript-eslint/no-explicit-any */
       expect(cell.styles['fontStyle']).toBeUndefined();
     });
   });
