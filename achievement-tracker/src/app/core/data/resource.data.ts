@@ -24,8 +24,8 @@ export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Client', 'Client 
 
 export const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All countries' },
-  { value: 'GHANA', label: 'Ghana' },
-  { value: 'RWANDA', label: 'Rwanda' },
+  { value: 'Ghana', label: 'Ghana' },
+  { value: 'Rwanda', label: 'Rwanda' },
 ];
 
 export const COUNTRY_FROM_BACKEND: Record<string, Country> = {
