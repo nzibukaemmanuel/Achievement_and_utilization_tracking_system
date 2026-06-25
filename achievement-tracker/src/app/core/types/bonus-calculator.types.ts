@@ -21,7 +21,7 @@ export type IndividualMonthlyScoreItem = {
 type IndividualMonthlyScoreFilters = {
   piPeriodId?: string | null;
   employeeId?: string | null;
-  employeeName?: string | null;
+  search?: string | null;
   projectId?: string | null;
   seniorityLevel?: string | null;
   periodMonth?: number | null;
