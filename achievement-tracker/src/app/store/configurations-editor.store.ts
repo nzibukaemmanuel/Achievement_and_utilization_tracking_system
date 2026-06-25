@@ -109,6 +109,7 @@ export const ConfigurationsEditorStore = signalStore(
         const target = event.target as HTMLInputElement;
         const parsed = Number(target.value);
         const weight = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        if (weight === 0) return;
         patchState(store, (s) => ({
           metrics: s.metrics.map((m) => (m.id === id ? { ...m, weight } : m)),
         }));
