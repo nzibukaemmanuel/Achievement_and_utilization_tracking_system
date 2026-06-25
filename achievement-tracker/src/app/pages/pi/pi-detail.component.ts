@@ -129,7 +129,7 @@ export class PiDetailComponent implements OnInit {
   protected readonly projectColumns = computed((): readonly TableColumn<PiProject>[] => [
     { header: 'Project Name', cell: (p) => p.name },
     { header: 'Project Type', cell: (p) => p.type },
-    this.canManagePi()
+    this.canManagePi() && !this.isCompletedPi()
       ? {
           kind: 'icon-text',
           header: 'Bonus Eligible',
@@ -161,12 +161,12 @@ export class PiDetailComponent implements OnInit {
       {
         label: 'Compute Score',
         handler: (p) => void this.store.finalizeProject(p.id),
-        show: () => this.isDeliveryCoach(),
+        show: () => this.isDeliveryCoach() && !this.isCompletedPi(),
       },
       {
         label: 'Remove Project',
         handler: (p) => this.store.openDeleteConfirm(p.id),
-        show: () => this.canManagePi(),
+        show: () => this.canManagePi() && !this.isCompletedPi(),
       },
     ];
   });

@@ -24,15 +24,29 @@
     </div>
     <div class="flex items-center gap-2">
       @if (store.activeTab() !== 'project-scores') {
-        <auts-button
-          *autsHasRole="adminAndDc"
-          label="Add Project"
-          icon="plus"
-          variant="outline"
-          iconPosition="left"
-          [iconSize]="14"
-          (clicked)="store.openAddProjectModal()"
-        />
+        <ng-container *autsHasRole="adminAndDc">
+          @if (isCompletedPi()) {
+            <auts-tooltip text="Not available for a completed PI">
+              <auts-button
+                label="Add Project"
+                icon="plus"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="14"
+                [disabled]="true"
+              />
+            </auts-tooltip>
+          } @else {
+            <auts-button
+              label="Add Project"
+              icon="plus"
+              variant="outline"
+              iconPosition="left"
+              [iconSize]="14"
+              (clicked)="store.openAddProjectModal()"
+            />
+          }
+        </ng-container>
       }
 
       <ng-container *autsHasRole="deliveryCoachOnly">
