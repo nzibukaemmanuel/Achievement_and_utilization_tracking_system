@@ -66,8 +66,8 @@ export const SONAR_LINKED_FILTER_OPTIONS: FilterOption[] = [
 ];
 
 export const SONAR_PROJECT_COLUMNS: TableColumn<SonarProject>[] = [
-  { header: 'Sonar Project', cell: (sp) => toTitleCase(sp.name), colWidth: 'w-1/2' },
-  { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-1/2' },
+  { header: 'Sonar Project', cell: (sp) => toTitleCase(sp.name), colWidth: 'w-2/5' },
+  { header: 'Project', cell: (sp) => sp.linkedProjectName ?? '-', colWidth: 'w-2/5' },
 ];
 
 // ── Employee data ─────────────────────────────────────────────────────────────

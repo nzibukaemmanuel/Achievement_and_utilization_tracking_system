@@ -29,15 +29,13 @@ export class SonarProjectsTabComponent {
   protected readonly linkedFilterOptions = SONAR_LINKED_FILTER_OPTIONS;
   protected readonly columns = SONAR_PROJECT_COLUMNS;
   protected readonly openMenuId = signal<string | null>(null);
+  protected readonly canWrite = computed(() =>
+    hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+  );
 
   protected readonly rowActions = computed((): readonly TableRowAction<SonarProject>[] => {
-    if (!hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH)) return [];
+    if (!this.canWrite()) return [];
     return [
-      {
-        label: 'Link project',
-        handler: (sp) => this.svc.startLinking(sp),
-        show: (sp) => !sp.linkedProjectId,
-      },
       {
         label: 'Unlink project',
         handler: (sp) => void this.svc.unlinkProject(sp.id),
@@ -45,8 +43,9 @@ export class SonarProjectsTabComponent {
       },
       {
         label: 'View metrics',
-        handler: (sp) => window.open(sp.sonarUrl!, '_blank'),
-        show: (sp) => !!sp.sonarUrl && !!sp.linkedProjectId,
+        handler: (sp) => {
+          window.open(sp.sonarUrl!, '_blank');
+        },
       },
     ];
   });

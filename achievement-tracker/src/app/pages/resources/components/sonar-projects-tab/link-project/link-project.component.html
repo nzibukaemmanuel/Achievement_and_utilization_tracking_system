@@ -21,7 +21,7 @@
     </div>
   } @else {
     <auts-table
-      [title]="svc.linkingProject()?.name ?? ''"
+      [title]="tableTitle()"
       [items]="pagination.paginatedItems()"
       [columns]="columns()"
       [headerBorder]="true"

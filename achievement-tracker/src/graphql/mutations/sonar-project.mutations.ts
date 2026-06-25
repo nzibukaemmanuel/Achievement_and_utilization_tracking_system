@@ -8,8 +8,8 @@ import type {
 } from '@core/types/sonar-project.types';
 
 export const LINK_SONAR_PROJECT = gql<LinkSonarProjectResponse, LinkSonarProjectVars>`
-  mutation LinkSonarProject($sonarProjectId: ID!, $projectId: ID!) {
-    linkSonarProject(sonarProjectId: $sonarProjectId, projectId: $projectId) {
+  mutation LinkSonarProject($sonarProjectIds: [ID!]!, $projectId: ID!) {
+    linkSonarProject(sonarProjectIds: $sonarProjectIds, projectId: $projectId) {
       id
       name
       sonarKey
