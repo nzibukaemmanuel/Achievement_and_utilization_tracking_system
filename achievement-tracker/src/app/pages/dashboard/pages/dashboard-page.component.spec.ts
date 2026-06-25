@@ -7,7 +7,7 @@ import { Apollo } from 'apollo-angular';
 import { of } from 'rxjs';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
-import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
+import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import {
   DashboardPiRow,
   DashboardPiItem,
@@ -29,6 +29,7 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
 describe('DashboardPageComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
+    overviewLoading: ReturnType<typeof signal<boolean>>;
     justEndedPiCode: ReturnType<typeof signal<string | null>>;
     totalProjects: ReturnType<typeof signal<number>>;
     totalInactivePis: ReturnType<typeof signal<number>>;
@@ -44,6 +45,7 @@ describe('DashboardPageComponent', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    fetchOverviewByPi: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
   };
@@ -53,12 +55,19 @@ describe('DashboardPageComponent', () => {
     mutate: vi.fn().mockReturnValue(of({ data: null })),
   };
 
-  const mockExportService = { export: vi.fn().mockResolvedValue(undefined) };
+  const mockExportService = {
+    exportAsExcel: vi.fn().mockResolvedValue(undefined),
+    exportAsPdf: vi.fn(),
+    exportAsCsv: vi.fn(),
+  };
 
   beforeEach(() => {
-    mockExportService.export.mockResolvedValue(undefined);
+    mockExportService.exportAsExcel.mockResolvedValue(undefined);
+    mockExportService.exportAsPdf.mockReset();
+    mockExportService.exportAsCsv.mockReset();
     mockService = {
       loading: signal(false),
+      overviewLoading: signal(false),
       justEndedPiCode: signal<string | null>('PI-25.1'),
       totalProjects: signal(10),
       totalInactivePis: signal(3),
@@ -74,6 +83,7 @@ describe('DashboardPageComponent', () => {
       bonusCountryReports: signal<{ country: string; grandTotal: number }[]>([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      fetchOverviewByPi: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
     };
@@ -84,7 +94,7 @@ describe('DashboardPageComponent', () => {
         provideRouter([]),
         { provide: Apollo, useValue: mockApollo },
         { provide: DashboardService, useValue: mockService },
-        { provide: UtilizationBonusExportService, useValue: mockExportService },
+        { provide: BonusExpenditureExportService, useValue: mockExportService },
       ],
     });
   });
@@ -1028,26 +1038,26 @@ describe('DashboardPageComponent', () => {
     });
   });
 
-  describe('onBonusExportClicked', () => {
+  describe('onExportFormat', () => {
     it('does nothing when no bonus PI period is selected', async () => {
       const fixture = create();
-      await fixture.componentInstance['onBonusExportClicked']();
-      expect(mockExportService.export).not.toHaveBeenCalled();
+      await fixture.componentInstance['onExportFormat']('excel');
+      expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();
     });
 
-    it('calls export service and resets exporting flag on success', async () => {
+    it('calls exportAsExcel and resets exporting flag on success', async () => {
       const fixture = create();
       fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
-      await fixture.componentInstance['onBonusExportClicked']();
-      expect(mockExportService.export).toHaveBeenCalledWith('pi-1');
+      await fixture.componentInstance['onExportFormat']('excel');
+      expect(mockExportService.exportAsExcel).toHaveBeenCalled();
       expect(fixture.componentInstance['exporting']()).toBe(false);
     });
 
     it('resets exporting flag even when export throws', async () => {
-      mockExportService.export.mockRejectedValueOnce(new Error('fail'));
+      mockExportService.exportAsExcel.mockRejectedValueOnce(new Error('fail'));
       const fixture = create();
       fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
-      await fixture.componentInstance['onBonusExportClicked']();
+      await fixture.componentInstance['onExportFormat']('excel');
       expect(fixture.componentInstance['exporting']()).toBe(false);
     });
   });
