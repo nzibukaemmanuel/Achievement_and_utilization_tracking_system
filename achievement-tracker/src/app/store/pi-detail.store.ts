@@ -1000,6 +1000,7 @@ export const PiDetailStore = signalStore(
             rows,
             fileName: file.name,
             metrics,
+            projects: store.projects().map((p) => ({ id: p.id, name: p.name })),
           });
           void router.navigate(['/pi', piId, 'upload-preview']);
         } catch {
