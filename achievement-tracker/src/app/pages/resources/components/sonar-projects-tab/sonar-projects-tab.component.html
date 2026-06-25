@@ -1,11 +1,11 @@
-@if (svc.linkingProject()) {
+@if (svc.isLinking()) {
   <auts-link-project />
 } @else {
   <div class="flex flex-col gap-4 p-6">
     <!-- Toolbar -->
     <div class="flex items-center gap-4">
       <auts-search-bar
-        placeholder="Search by project name"
+        placeholder="Search by sonar project"
         [value]="svc.searchQuery()"
         (searchChange)="svc.onSearch($event)"
         (searchSubmit)="svc.onSearchSubmit($event)"
@@ -14,14 +14,14 @@
 
       <auts-dropdown-filter
         [options]="svc.linkedProjectOptions()"
-        placeholder="All projects"
+        placeholder="Filter by project"
         [selectedValue]="svc.projectFilter()"
         (selectedValueChange)="svc.onProjectFilter($event)"
       />
 
       <auts-dropdown-filter
         [options]="linkedFilterOptions"
-        placeholder="All"
+        placeholder="Filter by"
         [selectedValue]="svc.linkedFilter()"
         (selectedValueChange)="svc.onLinkedFilter($event)"
       />
@@ -61,6 +61,9 @@
         [rowActions]="rowActions()"
         [openMenuId]="openMenuId()"
         [headerBorder]="true"
+        [selectable]="canWrite()"
+        [selectedIds]="svc.selectedSonarProjectIds()"
+        (selectionChange)="svc.selectedSonarProjectIds.set($event)"
         (menuToggle)="onMenuToggle($event)"
         (menuClose)="onMenuClose()"
       >

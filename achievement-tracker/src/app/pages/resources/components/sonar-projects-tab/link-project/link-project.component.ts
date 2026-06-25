@@ -35,6 +35,10 @@ export class LinkProjectComponent implements OnInit {
   protected readonly svc = inject(SonarProjectsService);
   protected readonly projectsSvc = inject(ProjectsService);
   protected readonly typeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS;
+  protected readonly tableTitle = computed(() => {
+    const count = this.svc.selectedSonarProjectIds().length;
+    return count === 1 ? `Link ${count} Sonar Project` : `Link ${count} Sonar Projects`;
+  });
 
   private readonly radioTpl = viewChild.required<TemplateRef<{ $implicit: Project }>>('radioCol');
 

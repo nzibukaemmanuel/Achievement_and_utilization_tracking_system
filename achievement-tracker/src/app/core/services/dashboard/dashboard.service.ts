@@ -164,6 +164,23 @@ export class DashboardService {
     }
   }
 
+  public setActivePiCode(code: string | null): void {
+    const wasActive = this.justEndedPiCode() !== null;
+    const willBeActive = code !== null;
+    this.justEndedPiCode.set(code);
+    if (wasActive && !willBeActive) {
+      this.totalInactivePis.update((v) => v + 1);
+    } else if (!wasActive && willBeActive) {
+      this.totalInactivePis.update((v) => Math.max(0, v - 1));
+    }
+  }
+
+  public async refreshSummary(): Promise<void> {
+    const summary = await this.fetchDashboardSummary();
+    this.justEndedPiCode.set(summary.justEndedPiCode);
+    this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
+  }
+
   private async fetchDashboardSummary(): Promise<{
     justEndedPiCode: string | null;
     totalProjects: number;
@@ -226,11 +243,24 @@ export class DashboardService {
 
     const knownLabels = PIE_CHART_LABEL_ORDER.filter((label) => label in countMap);
     const total = knownLabels.reduce((sum, label) => sum + countMap[label], 0) || 1;
-    return knownLabels.map((label) => ({
+
+    const exact = knownLabels.map((label) => (countMap[label] / total) * 100);
+    const floored = exact.map(Math.floor);
+    const deficit = 100 - floored.reduce((a, b) => a + b, 0);
+    const remainders = exact.map((v, i) => ({ i, frac: v - floored[i] }));
+    remainders.sort((a, b) => b.frac - a.frac);
+    remainders.slice(0, deficit).forEach(({ i }) => floored[i]++);
+
+    return knownLabels.map((label, i) => ({
       label,
       count: countMap[label],
-      percentage: Math.round((countMap[label] / total) * 100),
+      percentage: floored[i],
     }));
+  }
+
+  public async fetchTopProjectsForPi(piPeriodId: string): Promise<void> {
+    const projects = await this.fetchTopProjects(piPeriodId);
+    this.topProjects.set(projects);
   }
 
   private async fetchTopProjects(piPeriodId?: string | null): Promise<TopProject[]> {
@@ -243,8 +273,7 @@ export class DashboardService {
     );
     return (data?.topPerformingProjects ?? []).slice(0, 6).map((p) => ({
       name: p.name,
-      // taScore is a fraction (0–1); convert to percentage
-      score: Math.min(100, Math.round(p.taScore * 100)),
+      score: Math.min(100, Math.round(p.taScore)),
     }));
   }
 
@@ -262,7 +291,7 @@ export class DashboardService {
         fetchPolicy: 'network-only',
       }),
     );
-    return data?.piPeriods?.content ?? [];
+    return (data?.piPeriods?.content ?? []).filter((pi) => pi.status !== 'UPCOMING');
   }
 
   private toPiRow(p: DashboardPiItem): DashboardPiRow {

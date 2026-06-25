@@ -27,6 +27,7 @@ export class DropdownFilterComponent {
   public readonly placeholder = input<string>('Filter');
   public readonly width = input<string>('w-full sm:w-40');
   public readonly pill = input<boolean>(false);
+  public readonly hasError = input<boolean>(false);
   public readonly selectedValue = model<string>('');
 
   protected readonly dropdownOpen = signal(false);

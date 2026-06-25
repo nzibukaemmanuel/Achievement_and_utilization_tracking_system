@@ -92,6 +92,7 @@ export class DashboardPageComponent {
   private readonly zone = inject(NgZone);
   protected readonly store = inject(DashboardStore);
   private readonly bonusExportService = inject(BonusExpenditureExportService);
+  protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
   constructor() {
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
@@ -116,6 +117,13 @@ export class DashboardPageComponent {
     effect(() => {
       const piPeriodId = this.selectedOverviewPiPeriod();
       this.store.loadOverview(piPeriodId || null);
+    });
+
+    effect(() => {
+      const piPeriodId = this.selectedPiPeriod();
+      if (piPeriodId) {
+        this.store.loadTopProjects(piPeriodId);
+      }
     });
 
     effect(() => {

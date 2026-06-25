@@ -72,9 +72,9 @@ export const apolloClient = () => {
               });
             break;
           case 'NOT_FOUND':
-            NO_ACTIVE_PERIOD_RE.test(message ?? '')
-              ? toastService.info(message)
-              : toastService.error(message);
+            if (!NO_ACTIVE_PERIOD_RE.test(message ?? '')) {
+              toastService.error(message);
+            }
             break;
           case 'BAD_REQUEST':
             if (extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD') break;

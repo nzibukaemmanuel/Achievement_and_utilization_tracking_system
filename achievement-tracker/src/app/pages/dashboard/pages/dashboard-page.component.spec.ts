@@ -48,6 +48,7 @@ describe('DashboardPageComponent', () => {
     fetchOverviewByPi: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
+    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
   };
 
   const mockApollo = {
@@ -86,6 +87,7 @@ describe('DashboardPageComponent', () => {
       fetchOverviewByPi: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
+      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({

@@ -159,6 +159,9 @@ export const DashboardStore = signalStore(
       loadBonusExpenditure(piPeriodId: string, country?: string | null): void {
         void service.fetchBonusExpenditure(piPeriodId, country);
       },
+      loadTopProjects(piPeriodId: string): void {
+        void service.fetchTopProjectsForPi(piPeriodId);
+      },
     };
   }),
   withHooks({

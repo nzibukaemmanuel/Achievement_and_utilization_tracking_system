@@ -8,6 +8,7 @@ export type PreviewSnapshot = {
   rows: Record<string, string>[];
   fileName: string | null;
   metrics: Array<{ id: string; name: string }>;
+  projects: Array<{ id: string; name: string }>;
 };
 
 export type SubmittedSnapshot = {

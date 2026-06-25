@@ -54,13 +54,13 @@ const PROJECTS = {
 
 const TOP_PROJECTS = {
   topPerformingProjects: [
-    { id: 't1', name: 'P1', taScore: 0.95 },
-    { id: 't2', name: 'P2', taScore: 0.8 },
-    { id: 't3', name: 'P3', taScore: 0.7 },
-    { id: 't4', name: 'P4', taScore: 0.6 },
-    { id: 't5', name: 'P5', taScore: 0.5 },
-    { id: 't6', name: 'P6', taScore: 0.4 },
-    { id: 't7', name: 'P7', taScore: 1.5 }, // 7th item: dropped by slice(0, 6)
+    { id: 't1', name: 'P1', taScore: 95 },
+    { id: 't2', name: 'P2', taScore: 80 },
+    { id: 't3', name: 'P3', taScore: 70 },
+    { id: 't4', name: 'P4', taScore: 60 },
+    { id: 't5', name: 'P5', taScore: 50 },
+    { id: 't6', name: 'P6', taScore: 40 },
+    { id: 't7', name: 'P7', taScore: 150 }, // 7th item: dropped by slice(0, 6)
   ],
 };
 
@@ -188,10 +188,10 @@ describe('DashboardService', () => {
       expect(top.some((p) => p.name === 'P7')).toBe(false);
     });
 
-    it('clamps a taScore above 1 to 100', async () => {
+    it('clamps a taScore above 100 to 100', async () => {
       setup((args) =>
         args.query === GET_TOP_PERFORMING_PROJECTS
-          ? of({ data: { topPerformingProjects: [{ id: 'x', name: 'Over', taScore: 1.5 }] } })
+          ? of({ data: { topPerformingProjects: [{ id: 'x', name: 'Over', taScore: 150 }] } })
           : routeQuery(args),
       );
       await service.load();
@@ -324,6 +324,46 @@ describe('DashboardService', () => {
     it('resets bonusExpenditureLoading to false after completion', async () => {
       await service.fetchBonusExpenditure('pi-1', 'GHANA');
       expect(service.bonusExpenditureLoading()).toBe(false);
+    });
+  });
+
+  describe('setActivePiCode()', () => {
+    it('sets justEndedPiCode to the given code', () => {
+      service.setActivePiCode('PI-25.1');
+      expect(service.justEndedPiCode()).toBe('PI-25.1');
+    });
+
+    it('sets justEndedPiCode to null', () => {
+      service.setActivePiCode('PI-25.1');
+      service.setActivePiCode(null);
+      expect(service.justEndedPiCode()).toBeNull();
+    });
+
+    it('increments totalInactivePis when going from active to no active PI', () => {
+      service.setActivePiCode('PI-25.1');
+      const before = service.totalInactivePis();
+      service.setActivePiCode(null);
+      expect(service.totalInactivePis()).toBe(before + 1);
+    });
+
+    it('decrements totalInactivePis when going from no active PI to active', () => {
+      service['totalInactivePis'].set(5);
+      const before = service.totalInactivePis();
+      service.setActivePiCode('PI-25.1');
+      expect(service.totalInactivePis()).toBe(before - 1);
+    });
+
+    it('does not go below 0 for totalInactivePis', () => {
+      service['totalInactivePis'].set(0);
+      service.setActivePiCode('PI-25.1');
+      expect(service.totalInactivePis()).toBe(0);
+    });
+
+    it('does not change totalInactivePis when active state does not change', () => {
+      service.setActivePiCode('PI-25.1');
+      service['totalInactivePis'].set(3);
+      service.setActivePiCode('PI-25.2');
+      expect(service.totalInactivePis()).toBe(3);
     });
   });
 });

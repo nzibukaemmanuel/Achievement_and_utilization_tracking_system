@@ -106,6 +106,24 @@
 
     <!-- Overview tab -->
     @if (store.activeTab() === 'overview') {
+      <!-- No active PI inline notice -->
+      @if (!hasActivePi()) {
+        <output
+          class="flex w-4xl items-center gap-3 rounded-lg border border-lightBlue-100 bg-lightBlue-50 px-4 py-3"
+        >
+          <auts-icon
+            name="info"
+            [size]="16"
+            class="shrink-0 text-lightBlue-800"
+            aria-hidden="true"
+          />
+          <p class="font-inter text-sm font-medium text-lightBlue-800">
+            There is currently no ongoing Program Increment (PI). Charts and scores below reflect
+            the most recently ended PI where available.
+          </p>
+        </output>
+      }
+
       <!-- Filter row -->
       <div class="flex items-center gap-3">
         <auts-dropdown-filter
@@ -376,6 +394,15 @@
                   [options]="donutOptions()"
                   type="doughnut"
                 ></canvas>
+                <auts-tooltip
+                  [text]="donutTooltipState().name"
+                  [subtitle]="donutTooltipState().value + ' headcount'"
+                  [externalVisible]="donutTooltipState().visible"
+                  [externalPosition]="{
+                    top: donutTooltipState().top,
+                    left: donutTooltipState().left,
+                  }"
+                />
                 <div
                   class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
                 >

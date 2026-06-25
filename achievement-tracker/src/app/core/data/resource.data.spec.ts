@@ -381,19 +381,20 @@ describe('SonarProjectsService', () => {
     expect(svc.pagination.currentPage()).toBe(1);
   });
 
-  it('startLinking sets linkingProject and clears other link state', () => {
-    const sp = makeSonarProject();
-    svc.startLinking(sp);
-    expect(svc.linkingProject()).toEqual(sp);
+  it('startLinking sets isLinking and clears other link state', () => {
+    svc.startLinking();
+    expect(svc.isLinking()).toBe(true);
     expect(svc.selectedLinkProjectId()).toBeNull();
     expect(svc.linkProjectSearch()).toBe('');
     expect(svc.linkProjectTypeFilter()).toBe('');
   });
 
   it('cancelLinking clears all linking state', () => {
-    svc.startLinking(makeSonarProject());
+    svc.startLinking();
+    svc.selectedSonarProjectIds.set(['sp-1']);
     svc.cancelLinking();
-    expect(svc.linkingProject()).toBeNull();
+    expect(svc.isLinking()).toBe(false);
+    expect(svc.selectedSonarProjectIds()).toEqual([]);
     expect(svc.selectedLinkProjectId()).toBeNull();
   });
 
@@ -593,10 +594,10 @@ describe('SonarProjectsService', () => {
       await svc.load();
       mockApollo.mutate.mockReturnValue(
         of({
-          data: { linkSonarProject: makeGqlProject({ project: { id: 'p-1', name: 'Proj A' } }) },
+          data: { linkSonarProject: [makeGqlProject({ project: { id: 'p-1', name: 'Proj A' } })] },
         }),
       );
-      await svc.linkProject('sp-1', 'p-1');
+      await svc.linkProject(['sp-1'], 'p-1');
       expect(svc.filteredProjects()[0].linkedProjectId).toBe('p-1');
       expect(mockToast.success).toHaveBeenCalledWith('Project linked successfully.');
     });
@@ -633,19 +634,21 @@ describe('SonarProjectsService', () => {
     });
 
     it('does nothing when no project id is selected', async () => {
-      svc.startLinking(makeSonarProject());
+      svc.startLinking();
+      svc.selectedSonarProjectIds.set(['sp-1']);
       await svc.confirmLinking();
       expect(mockApollo.mutate).not.toHaveBeenCalled();
     });
 
     it('calls linkProject and cancels linking when both are set', async () => {
-      svc.startLinking(makeSonarProject());
+      svc.startLinking();
+      svc.selectedSonarProjectIds.set([makeSonarProject().id]);
       svc.selectedLinkProjectId.set('p-1');
       mockApollo.mutate.mockReturnValue(
-        of({ data: { linkSonarProject: makeGqlProject({ project: { id: 'p-1', name: 'P' } }) } }),
+        of({ data: { linkSonarProject: [makeGqlProject({ project: { id: 'p-1', name: 'P' } })] } }),
       );
       await svc.confirmLinking();
-      expect(svc.linkingProject()).toBeNull();
+      expect(svc.isLinking()).toBe(false);
     });
   });
 

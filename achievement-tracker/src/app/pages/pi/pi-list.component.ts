@@ -65,17 +65,43 @@ export class PiListComponent {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
+  private static readonly VALID_QUARTERS: readonly [number, number][] = [
+    [11, 1],
+    [2, 4],
+    [5, 7],
+    [8, 10],
+  ];
+
   protected readonly dateError = computed<string | null>(() => {
     const start = this.startDate();
     const end = this.endDate();
     if (!start || !end) return null;
     if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
     if (start > end) return 'Start date must be before the end date.';
+    const startMonth = start.getMonth();
+    const endMonth = end.getMonth();
+    const isValidQuarter = PiListComponent.VALID_QUARTERS.some(
+      ([qs, qe]) => startMonth === qs && endMonth === qe,
+    );
+    if (!isValidQuarter)
+      return 'PI dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
+    return null;
+  });
+
+  protected readonly frameworkError = computed<string | null>(() => {
+    if (!this.startDate() || !this.endDate() || this.dateError()) return null;
+    if (!this.selectedFramework()) return 'Please select a scoring framework.';
     return null;
   });
 
   protected readonly isCreatePiValid = computed(
-    () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework() && !this.dateError(),
+    () =>
+      !!this.startDate() &&
+      !!this.endDate() &&
+      !!this.selectedFramework() &&
+      !this.dateError() &&
+      !this.frameworkError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
@@ -107,7 +133,7 @@ export class PiListComponent {
     {
       label: 'Delete',
       handler: (pi) => this.store.openDeleteConfirm(pi),
-      show: () => this.canManagePi(),
+      show: (pi) => pi.status === 'UPCOMING' && this.canManagePi(),
     },
   ]);
 
