@@ -106,6 +106,16 @@
 
     <!-- Overview tab -->
     @if (store.activeTab() === 'overview') {
+      <!-- Filter row -->
+      <div class="flex items-center gap-3">
+        <auts-dropdown-filter
+          [options]="piPeriodOptions()"
+          placeholder="Filter by PI"
+          width="w-44"
+          [(selectedValue)]="selectedOverviewPiPeriod"
+        />
+      </div>
+
       <!-- Stat cards -->
       <div class="grid grid-cols-4 gap-3">
         @for (card of store.statCards(); track card.label) {
