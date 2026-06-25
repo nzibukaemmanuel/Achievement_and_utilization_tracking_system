@@ -2,6 +2,7 @@ import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration
 import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
+import { SonarProject } from './sonar-project.types';
 
 type NullableString = string | null;
 
@@ -65,7 +66,7 @@ export type PiDetailStateExtended = PiDetailState & {
   draftMetricColumns: string[];
   metricScoresMap: Record<string, string | undefined>;
   metricScoreErrors: Record<string, string>;
-  linkedSonarProjects: Array<{ id: string; name: string; sonarKey: string; sonarUrl: string | null }>;
+  linkedSonarProjects: SonarProject[];
   piObjectivesScore: number | null;
   selectedProjectIds: string[];
   selectedProjectId: NullableString;
