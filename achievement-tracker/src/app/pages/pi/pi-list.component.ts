@@ -65,15 +65,27 @@ export class PiListComponent {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
+  private static readonly VALID_QUARTERS: readonly [number, number][] = [
+    [11, 1],
+    [2, 4],
+    [5, 7],
+    [8, 10],
+  ];
+
   protected readonly dateError = computed<string | null>(() => {
     const start = this.startDate();
     const end = this.endDate();
     if (!start || !end) return null;
     if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
     if (start > end) return 'Start date must be before the end date.';
-    const monthSpan =
-      (end.getFullYear() - start.getFullYear()) * 12 + (end.getMonth() - start.getMonth());
-    if (monthSpan !== 3) return 'PI period must span exactly 3 months (e.g. Jan 1 – Apr 1).';
+    const startMonth = start.getMonth();
+    const endMonth = end.getMonth();
+    const isValidQuarter = PiListComponent.VALID_QUARTERS.some(
+      ([qs, qe]) => startMonth === qs && endMonth === qe,
+    );
+    if (!isValidQuarter)
+      return 'PI dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
     return null;
   });
 
