@@ -141,15 +141,16 @@ describe('PiObjectiveScoresStore', () => {
       expect(store.rows()[0].businessValue).toBe('');
     });
 
-    it('maps fetched objectives to rows', async () => {
+    it('maps fetched objectives to rows with empty input fields', async () => {
       mockPiService.getProjectPiObjectives.mockResolvedValue([
         makeObjective({ id: 'obj-1', achievementScore: 75, businessValue: 3 }),
       ]);
       await store.init('pi-1', 'proj-1');
       expect(store.rows().length).toBe(1);
       expect(store.rows()[0].existingId).toBe('obj-1');
-      expect(store.rows()[0].objectiveScore).toBe('75%');
-      expect(store.rows()[0].businessValue).toBe('3');
+      expect(store.rows()[0].objective).toBe('');
+      expect(store.rows()[0].objectiveScore).toBe('');
+      expect(store.rows()[0].businessValue).toBe('');
     });
 
     it('provides one empty row when getProjectPiObjectives returns empty array', async () => {
@@ -536,10 +537,11 @@ describe('PiObjectiveScoresStore', () => {
     });
 
     it('maps row data to objectives correctly', async () => {
-      mockPiService.getProjectPiObjectives.mockResolvedValue([
-        makeObjective({ id: 'obj-1', achievementScore: 80, businessValue: 5 }),
-      ]);
       await store.init('pi-1', 'proj-1');
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'objective', 'Deliver feature X');
+      store.updateRow(rowId, 'objectiveScore', '80');
+      store.updateRow(rowId, 'businessValue', '5');
       await store.save();
       const objectives = mockPiService.submitProjectPiObjectiveScores.mock.calls[0][2] as {
         achievementScore: number;
