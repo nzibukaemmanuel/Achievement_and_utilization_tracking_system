@@ -9,7 +9,8 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore, ProjectTypeFilter } from '@core/types/project.types';
+import { ProjectType } from '@core/enum/project-type.enum';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
@@ -154,7 +155,7 @@ export const PiDetailStore = signalStore(
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
-    projectTypeFilter: 'internal' as 'client' | 'internal' | '',
+    projectTypeFilter: 'internal' as ProjectTypeFilter,
     projects: [],
     allAvailableProjects: [],
     projectScores: [],
@@ -234,7 +235,9 @@ export const PiDetailStore = signalStore(
       return store.projectScores().filter((score) => {
         const project = projects.find((p) => p.id === score.id);
         if (!project) return true;
-        return filter === 'client' ? project.type === 'Client' : project.type === 'Internal';
+        return filter === 'client'
+          ? project.type === ProjectType.Client
+          : project.type === ProjectType.Internal;
       });
     });
 
