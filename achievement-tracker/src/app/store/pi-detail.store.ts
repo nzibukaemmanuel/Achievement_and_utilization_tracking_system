@@ -154,6 +154,7 @@ export const PiDetailStore = signalStore(
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
+    projectTypeFilter: 'internal' as 'client' | 'internal' | '',
     projects: [],
     allAvailableProjects: [],
     projectScores: [],
@@ -226,7 +227,33 @@ export const PiDetailStore = signalStore(
         store.draftMetricColumns().length === allMetricColumnNames().length,
     );
 
+    const filteredProjectScores = computed(() => {
+      const filter = store.projectTypeFilter();
+      if (!filter) return store.projectScores();
+      const projects = store.projects();
+      return store.projectScores().filter((score) => {
+        const project = projects.find((p) => p.id === score.id);
+        if (!project) return true;
+        return filter === 'client' ? project.type === 'Client' : project.type === 'Internal';
+      });
+    });
+
     const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
+      if (store.projectTypeFilter() === 'client') {
+        return [
+          { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
+          {
+            header: 'Target Achievement',
+            splitHeader: true,
+            cell: (row: ProjectScore) => {
+              const v = row.scores?.['Target Achievement'];
+              return v === null || v === undefined ? '-' : String(v);
+            },
+            colWidth: 'w-36',
+          },
+        ];
+      }
+
       const visible = store.visibleMetricColumns();
       const allColumns = allMetricColumnNames();
       const metricNames =
@@ -280,6 +307,7 @@ export const PiDetailStore = signalStore(
       selectedProjects: computed(() =>
         store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
       ),
+      filteredProjectScores,
       projectScoreColumns,
       hasScoreErrors: computed(() =>
         Object.values(store.metricScoreErrors()).some((e) => e !== ''),
@@ -724,6 +752,12 @@ export const PiDetailStore = signalStore(
           bonusDropdownPos: pos,
           openBonusDropdownId: s.openBonusDropdownId === projectId ? null : projectId,
         }));
+      },
+
+      onProjectTypeFilter(value: string): void {
+        if (value === 'client' || value === 'internal' || value === '') {
+          patchState(store, { projectTypeFilter: value });
+        }
       },
 
       closeAllDropdowns(): void {

@@ -56,6 +56,7 @@ export type ConfigurationsPageState = {
 export type UploadScoresType = 'project-scores' | 'pi-objectives';
 
 export type PiDetailStateExtended = PiDetailState & {
+  projectTypeFilter: 'client' | 'internal' | '';
   detailedPi: Pi | null;
   pendingDeleteProjectId: NullableString;
   showUploadModal: boolean;

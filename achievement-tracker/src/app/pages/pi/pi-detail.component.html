@@ -36,7 +36,7 @@
       }
 
       <ng-container *autsHasRole="deliveryCoachOnly">
-        @if (store.activeTab() === 'project-scores') {
+        @if (store.activeTab() === 'project-scores' && store.projectTypeFilter() !== 'client') {
           @if (store.isEditingScores()) {
             <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
           } @else {
@@ -240,6 +240,13 @@
     <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
       <div class="flex flex-col gap-3">
+        <auts-dropdown-filter
+          [options]="projectTypeScoreFilterOptions"
+          placeholder="Filter by Project Type"
+          [selectedValue]="store.projectTypeFilter()"
+          (selectedValueChange)="store.onProjectTypeFilter($event)"
+        />
+
         @if (store.showManageColumns()) {
           <div
             class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
@@ -325,7 +332,7 @@
 
         <auts-table
           [title]="'Projects in ' + (store.pi()?.code ?? '—')"
-          [items]="store.projectScores()"
+          [items]="store.filteredProjectScores()"
           [columns]="displayScoreColumns()"
           [emptyMessage]="'No project scores available for this PI.'"
           [scrollable]="true"
@@ -364,15 +371,17 @@
               [iconSize]="16"
               (clicked)="store.finalizeAll()"
             />
-            <auts-button
-              label="Manage Columns"
-              icon="columns-2"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (click)="toggleManageColumns($event)"
-              (keydown.enter)="toggleManageColumns($event)"
-            />
+            @if (store.projectTypeFilter() !== 'client') {
+              <auts-button
+                label="Manage Columns"
+                icon="columns-2"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                (click)="toggleManageColumns($event)"
+                (keydown.enter)="toggleManageColumns($event)"
+              />
+            }
           </div>
         </auts-table>
       </div>
