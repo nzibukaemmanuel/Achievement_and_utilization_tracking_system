@@ -9,7 +9,6 @@ import { Directive, ElementRef, HostListener, inject } from '@angular/core';
  */
 @Directive({
   selector: '[autsAlphanumeric]',
-  standalone: true,
 })
 export class AlphanumericDirective {
   private readonly el = inject(ElementRef<HTMLInputElement>);

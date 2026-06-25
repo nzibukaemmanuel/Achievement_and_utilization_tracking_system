@@ -2,7 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  HostListener,
   OnInit,
   computed,
   inject,
@@ -32,6 +31,7 @@ import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
 import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
+import { PiStatus } from '@core/enums/pi-status.enum';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
@@ -41,6 +41,7 @@ import { Metric } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',
+  host: { '(document:click)': 'closeDropdowns($event)' },
   imports: [
     CommonModule,
     SpinnerComponent,
@@ -101,23 +102,24 @@ export class PiDetailComponent implements OnInit {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  private readonly piStatus = computed(() => this.store.pi()?.status);
+
   protected readonly piStatusLabel = computed(() => {
-    const status = this.store.pi()?.status;
+    const status = this.piStatus();
     return status ? (PI_STATUS_LABELS[status] ?? status) : '';
   });
 
-  protected readonly isCompletedPi = computed(() => this.store.pi()?.status === 'COMPLETED');
+  protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
 
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
-      ONGOING: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-      UPCOMING: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
-      COMPUTING: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-      COMPLETED: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+      [PiStatus.Ongoing]: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      [PiStatus.Upcoming]: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      [PiStatus.Computing]: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      [PiStatus.Completed]: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     };
     return (
-      classes[this.store.pi()?.status ?? ''] ??
-      'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
+      classes[this.piStatus() ?? ''] ?? 'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
     );
   });
 
@@ -183,7 +185,6 @@ export class PiDetailComponent implements OnInit {
     destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
   }
 
-  @HostListener('document:click', ['$event'])
   protected closeDropdowns(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('[data-manage-columns]')) return;

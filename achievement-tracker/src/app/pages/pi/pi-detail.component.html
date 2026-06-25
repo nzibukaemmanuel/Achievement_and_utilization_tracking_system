@@ -25,27 +25,17 @@
     <div class="flex items-center gap-2">
       @if (store.activeTab() !== 'project-scores') {
         <ng-container *autsHasRole="adminAndDc">
-          @if (isCompletedPi()) {
-            <auts-tooltip text="Not available for a completed PI">
-              <auts-button
-                label="Add Project"
-                icon="plus"
-                variant="outline"
-                iconPosition="left"
-                [iconSize]="14"
-                [disabled]="true"
-              />
-            </auts-tooltip>
-          } @else {
+          <auts-tooltip text="Not available for a completed PI" [externalVisible]="isCompletedPi()">
             <auts-button
               label="Add Project"
               icon="plus"
               variant="outline"
               iconPosition="left"
               [iconSize]="14"
+              [disabled]="isCompletedPi()"
               (clicked)="store.openAddProjectModal()"
             />
-          }
+          </auts-tooltip>
         </ng-container>
       }
 
@@ -53,26 +43,21 @@
         @if (store.activeTab() === 'project-scores') {
           @if (store.isEditingScores()) {
             <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
-          } @else if (isCompletedPi()) {
-            <auts-tooltip text="Not available for a completed PI">
+          } @else {
+            <auts-tooltip
+              text="Not available for a completed PI"
+              [externalVisible]="isCompletedPi()"
+            >
               <auts-button
                 label="Edit Scores"
                 icon="pencil"
                 variant="outline"
                 iconPosition="left"
                 [iconSize]="14"
-                [disabled]="true"
+                [disabled]="isCompletedPi()"
+                (clicked)="store.enterEditScores()"
               />
             </auts-tooltip>
-          } @else {
-            <auts-button
-              label="Edit Scores"
-              icon="pencil"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="14"
-              (clicked)="store.enterEditScores()"
-            />
           }
         }
       </ng-container>
@@ -368,42 +353,25 @@
         >
           <div tableHeaderAction class="flex items-center gap-2">
             <ng-container *autsHasRole="deliveryCoachOnly">
-              @if (store.pi()?.status !== 'COMPLETED') {
-                <auts-tooltip text="Export is only available for finalized PIs">
-                  <auts-button
-                    label="Export"
-                    icon="download"
-                    variant="outline"
-                    iconPosition="left"
-                    [iconSize]="16"
-                    [disabled]="true"
-                  />
-                </auts-tooltip>
-              } @else {
+              <auts-tooltip
+                text="Export is only available for finalized PIs"
+                [externalVisible]="!isCompletedPi()"
+              >
                 <auts-button
                   label="Export"
                   icon="download"
                   variant="outline"
                   iconPosition="left"
                   [iconSize]="16"
-                  [disabled]="store.isExporting()"
+                  [disabled]="!isCompletedPi() || store.isExporting()"
                   (clicked)="store.exportTargetAchievement()"
                 />
-              }
-            </ng-container>
-            @if (isCompletedPi()) {
-              <auts-tooltip text="Not available for a completed PI">
-                <auts-button
-                  *autsHasRole="deliveryCoachOnly"
-                  label="Compute All"
-                  icon="check"
-                  variant="outline"
-                  iconPosition="left"
-                  [iconSize]="16"
-                  [disabled]="true"
-                />
               </auts-tooltip>
-            } @else {
+            </ng-container>
+            <auts-tooltip
+              text="Not available for a completed PI"
+              [externalVisible]="isCompletedPi()"
+            >
               <auts-button
                 *autsHasRole="deliveryCoachOnly"
                 label="Compute All"
@@ -411,9 +379,10 @@
                 variant="outline"
                 iconPosition="left"
                 [iconSize]="16"
+                [disabled]="isCompletedPi()"
                 (clicked)="store.finalizeAll()"
               />
-            }
+            </auts-tooltip>
             <auts-button
               label="Manage Columns"
               icon="columns-2"
