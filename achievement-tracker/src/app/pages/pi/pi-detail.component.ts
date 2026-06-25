@@ -39,6 +39,19 @@ import {
 import { BonusEligibility } from '@core/types/project.types';
 import { Metric } from '@core/types/pi.types';
 
+type HeaderButtonConfig = {
+  label: string;
+  icon?: IconName;
+  iconPosition?: 'left' | 'right';
+  iconSize?: number;
+  variant: 'outline' | 'filled';
+  disabled: boolean;
+  tooltip: string;
+  showTooltip: boolean;
+  isDropdownTrigger?: boolean;
+  click: () => void;
+};
+
 @Component({
   selector: 'auts-pi-detail',
   host: { '(document:click)': 'closeDropdowns($event)' },
@@ -144,6 +157,81 @@ export class PiDetailComponent implements OnInit {
   });
 
   protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
+
+  protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
+    const isEditing = this.store.isEditingScores();
+    const isCompleted = this.isCompletedPi();
+    const activeTab = this.store.activeTab();
+    const completedTooltip = 'Not available for a completed PI';
+    const buttons: HeaderButtonConfig[] = [];
+
+    if (this.canManagePi() && activeTab !== 'project-scores') {
+      buttons.push({
+        label: 'Add Project',
+        icon: 'plus',
+        iconPosition: 'left',
+        iconSize: 14,
+        variant: 'outline',
+        disabled: isCompleted,
+        tooltip: completedTooltip,
+        showTooltip: isCompleted,
+        click: () => this.store.openAddProjectModal(),
+      });
+    }
+
+    if (this.isDeliveryCoach() && activeTab === 'project-scores') {
+      if (isEditing) {
+        buttons.push({
+          label: 'Cancel',
+          variant: 'outline',
+          disabled: false,
+          tooltip: '',
+          showTooltip: false,
+          click: () => this.store.cancelEditScores(),
+        });
+      } else {
+        buttons.push({
+          label: 'Edit Scores',
+          icon: 'pencil',
+          iconPosition: 'left',
+          iconSize: 14,
+          variant: 'outline',
+          disabled: isCompleted,
+          tooltip: completedTooltip,
+          showTooltip: isCompleted,
+          click: () => this.store.enterEditScores(),
+        });
+      }
+    }
+
+    if (this.isDeliveryCoach()) {
+      if (isEditing) {
+        buttons.push({
+          label: 'Save Scores',
+          variant: 'filled',
+          disabled: this.store.isSavingScores(),
+          tooltip: '',
+          showTooltip: false,
+          click: () => this.store.saveAllScores(),
+        });
+      } else {
+        buttons.push({
+          label: 'Submit Scores',
+          icon: 'chevron-down',
+          iconPosition: 'right',
+          iconSize: 14,
+          variant: 'filled',
+          disabled: isCompleted || this.store.projects().length === 0,
+          tooltip: completedTooltip,
+          showTooltip: isCompleted,
+          isDropdownTrigger: true,
+          click: () => {},
+        });
+      }
+    }
+
+    return buttons;
+  });
 
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
