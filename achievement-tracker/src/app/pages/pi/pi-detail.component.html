@@ -39,8 +39,8 @@
         @if (store.activeTab() === 'project-scores') {
           @if (store.isEditingScores()) {
             <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
-          } @else if (isOngoingPi()) {
-            <auts-tooltip text="Not available for an ongoing PI">
+          } @else if (isCompletedPi()) {
+            <auts-tooltip text="Not available for a completed PI">
               <auts-button
                 label="Edit Scores"
                 icon="pencil"
@@ -72,8 +72,8 @@
             [disabled]="store.isSavingScores()"
             (clicked)="store.saveAllScores()"
           />
-        } @else if (isOngoingPi()) {
-          <auts-tooltip text="Not available for an ongoing PI">
+        } @else if (isCompletedPi()) {
+          <auts-tooltip text="Not available for a completed PI">
             <auts-button
               label="Submit Scores"
               icon="chevron-down"
@@ -377,8 +377,8 @@
                 />
               }
             </ng-container>
-            @if (isOngoingPi()) {
-              <auts-tooltip text="Not available for an ongoing PI">
+            @if (isCompletedPi()) {
+              <auts-tooltip text="Not available for a completed PI">
                 <auts-button
                   *autsHasRole="deliveryCoachOnly"
                   label="Compute All"
