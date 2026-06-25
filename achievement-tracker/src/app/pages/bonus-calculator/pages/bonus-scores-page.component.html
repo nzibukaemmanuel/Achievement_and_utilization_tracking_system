@@ -40,10 +40,10 @@
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-wrap items-center gap-4">
       <auts-search-bar
-        placeholder="Search by employee name"
+        placeholder="Search by name or project"
         [value]="store.search()"
         (searchChange)="store.setSearch($event)"
-        (searchSubmit)="store.setSearch($event)"
+        (searchSubmit)="store.searchBonuses($event)"
         class="w-80"
       />
       <auts-dropdown-filter

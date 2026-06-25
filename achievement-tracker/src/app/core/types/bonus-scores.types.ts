@@ -9,12 +9,14 @@ export type PiEarnedBonusItem = {
 
 export type PiEarnedBonusLoadParams = {
   piPeriodId?: string | null;
+  search?: string | null;
   page?: number;
 };
 
 export type GetPiEarnedBonusesVars = {
   input: {
     piPeriodId?: string | null;
+    search?: string | null;
     page: PageInput;
   };
 };

@@ -42,7 +42,7 @@ export class BonusCalculatorService {
             input: {
               piPeriodId: params.piPeriodId ?? null,
               employeeId: params.employeeId ?? null,
-              employeeName: params.employeeName ?? null,
+              search: params.search ?? null,
               projectId: params.projectId ?? null,
               seniorityLevel: params.seniorityLevel ?? null,
               periodMonth: params.periodMonth ?? null,
