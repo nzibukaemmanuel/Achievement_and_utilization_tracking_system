@@ -127,6 +127,11 @@ export class DashboardPageComponent {
     });
 
     effect(() => {
+      const piPeriodId = this.selectedOverviewPiPeriod();
+      this.store.loadOverview(piPeriodId || null);
+    });
+
+    effect(() => {
       const piPeriodId = this.selectedPiPeriod();
       if (piPeriodId) {
         this.store.loadTopProjects(piPeriodId);
@@ -299,6 +304,10 @@ export class DashboardPageComponent {
       ? `${base} -mb-px border-b-2 border-brandDarkBlue-800`
       : base;
   }
+
+  // ── Overview filters ─────────────────────────────────────────────────────────
+
+  protected readonly selectedOverviewPiPeriod = signal('');
 
   // ── Allocation Trends filters ─────────────────────────────────────────────────
 
