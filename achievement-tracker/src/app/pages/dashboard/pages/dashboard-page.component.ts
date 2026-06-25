@@ -63,7 +63,10 @@ import {
   BASE_BADGE_CLASSES,
   COUNTRY_OPTIONS,
 } from '@core/data/dashboard.data';
-import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
+import {
+  BonusExpenditureExportService,
+  type BonusExportPayload,
+} from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
@@ -91,7 +94,7 @@ export class DashboardPageComponent {
   private readonly themeService = inject(ThemeService);
   protected readonly store = inject(DashboardStore);
   private readonly userService = inject(UserService);
-  private readonly exportService = inject(UtilizationBonusExportService);
+  private readonly bonusExportService = inject(BonusExpenditureExportService);
   protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
   protected readonly tabs = computed(() =>
@@ -646,9 +649,17 @@ export class DashboardPageComponent {
 
     this.exporting.set(true);
     try {
-      await this.exportService.export(piPeriodId);
+      const piCode = this.store.allPiPeriods().find((p) => p.id === piPeriodId)?.code ?? piPeriodId;
+      const payload: BonusExportPayload = {
+        piPeriodCode: piCode,
+        country: this.bonusCountryLabel(),
+        headcountDetail: this.bonusExpenditureDetail(),
+        fteDetail: this.bonusFteDetail(),
+        maxAmountDetail: this.bonusMaxAmountDetail(),
+      };
+      await this.bonusExportService.exportAsExcel(payload);
     } catch {
-      // Toast handled by the service.
+      // errors handled silently
     } finally {
       this.exporting.set(false);
     }
