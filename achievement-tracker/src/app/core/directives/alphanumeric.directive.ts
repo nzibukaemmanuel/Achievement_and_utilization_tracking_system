@@ -1,4 +1,4 @@
-import { Directive, ElementRef, HostListener, inject } from '@angular/core';
+import { Directive, ElementRef, inject } from '@angular/core';
 
 /**
  * Restricts an input to letters, digits, and spaces.
@@ -9,6 +9,10 @@ import { Directive, ElementRef, HostListener, inject } from '@angular/core';
  */
 @Directive({
   selector: '[autsAlphanumeric]',
+  host: {
+    '(keydown)': 'onKeyDown($event)',
+    '(paste)': 'onPaste($event)',
+  },
 })
 export class AlphanumericDirective {
   private readonly el = inject(ElementRef<HTMLInputElement>);
@@ -27,7 +31,6 @@ export class AlphanumericDirective {
     'End',
   ]);
 
-  @HostListener('keydown', ['$event'])
   public onKeyDown(event: KeyboardEvent): void {
     if (this.NAV_KEYS.has(event.key)) return;
     if (
@@ -50,7 +53,6 @@ export class AlphanumericDirective {
     }
   }
 
-  @HostListener('paste', ['$event'])
   public onPaste(event: ClipboardEvent): void {
     event.preventDefault();
     const raw = event.clipboardData?.getData('text/plain') ?? '';

@@ -17,7 +17,7 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
-import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
@@ -70,6 +70,40 @@ export class PiDetailComponent implements OnInit {
   protected readonly tabs = TABS;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
+
+  protected readonly piObjectivesMenuItems: {
+    label: string;
+    icon: IconName;
+    handler: () => void;
+  }[] = [
+    {
+      label: 'Upload PI Objective scores',
+      icon: 'upload',
+      handler: () => this.store.openUploadScores('pi-objectives'),
+    },
+    {
+      label: 'Download PI Objective template',
+      icon: 'download',
+      handler: () => this.store.downloadPiObjectivesTemplate(),
+    },
+  ];
+
+  protected readonly projectScoreMenuItems: {
+    label: string;
+    icon: IconName;
+    handler: () => void;
+  }[] = [
+    {
+      label: 'Upload project scores',
+      icon: 'upload',
+      handler: () => this.store.openUploadScores('project-scores'),
+    },
+    {
+      label: 'Download project scores template',
+      icon: 'download',
+      handler: () => this.store.downloadProjectScoresTemplate(),
+    },
+  ];
 
   protected readonly openBonusProject = computed(() => {
     const id = this.store.openBonusDropdownId();
