@@ -11,4 +11,9 @@ import type { Employee } from '@core/types/employee.types';
 export class EmployeeDetailModalComponent {
   public readonly employee = input.required<Employee>();
   public readonly modalClose = output<void>();
+
+  protected onOverlayClick(event: MouseEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.modalClose.emit();
+  }
 }

@@ -25,4 +25,9 @@ export class ConfirmDeleteModalComponent {
   public cancel(): void {
     this.cancelled.emit();
   }
+
+  protected onOverlayClick(event: MouseEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.cancel();
+  }
 }

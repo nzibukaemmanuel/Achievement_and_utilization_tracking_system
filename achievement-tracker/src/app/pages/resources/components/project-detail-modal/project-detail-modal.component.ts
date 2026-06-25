@@ -15,4 +15,9 @@ export class ProjectDetailModalComponent {
   protected readonly bonusEligibleLabel = computed(() =>
     this.project().bonusEligibility === 'Internal Unapproved' ? 'No' : 'Yes',
   );
+
+  protected onOverlayClick(event: MouseEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.modalClose.emit();
+  }
 }

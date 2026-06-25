@@ -167,6 +167,11 @@ export class AddModalComponent {
     }
   }
 
+  protected onOverlayClick(event: MouseEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.onCancel();
+  }
+
   @HostListener('document:keydown.tab', ['$event'])
   protected trapFocus(event: Event): void {
     const ke = event as KeyboardEvent;

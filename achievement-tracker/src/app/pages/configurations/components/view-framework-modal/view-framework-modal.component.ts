@@ -20,4 +20,14 @@ export class ViewFrameworkModalComponent implements OnInit {
   public ngOnInit(): void {
     void this.store.load(this.frameworkId(), this.isAdminOrDeliveryCoach());
   }
+
+  protected onClose(): void {
+    if (this.store.isEditing()) return;
+    this.closed.emit();
+  }
+
+  protected onOverlayClick(event: MouseEvent): void {
+    if (event.target !== event.currentTarget) return;
+    this.onClose();
+  }
 }
