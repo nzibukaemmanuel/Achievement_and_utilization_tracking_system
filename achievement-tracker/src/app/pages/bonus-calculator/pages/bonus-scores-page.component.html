@@ -26,15 +26,39 @@
   <!-- Page header -->
   <div class="flex items-center justify-between gap-4">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
-    <auts-button
-      label="Calculate Bonus Scores"
-      icon="calculator"
-      iconPosition="left"
-      [iconSize]="16"
-      [disabled]="!store.piPeriodId() || store.computing()"
-      (clicked)="store.computeScores()"
-    />
   </div>
+
+  <!-- Admin view tabs -->
+  @if (isAdmin()) {
+    <div class="border-b border-brandDarkBlue-50">
+      <nav class="-mb-px flex" aria-label="Bonus calculator view">
+        <button
+          type="button"
+          class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+          [ngClass]="
+            viewMode() === 'staffing'
+              ? 'border-brandDarkBlue text-brandDarkBlue'
+              : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600'
+          "
+          (click)="selectViewMode('staffing')"
+        >
+          Staffing
+        </button>
+        <button
+          type="button"
+          class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+          [ngClass]="
+            viewMode() === 'finance'
+              ? 'border-brandDarkBlue text-brandDarkBlue'
+              : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600'
+          "
+          (click)="selectViewMode('finance')"
+        >
+          Finance
+        </button>
+      </nav>
+    </div>
+  }
 
   <!-- Toolbar -->
   <div class="flex flex-wrap items-center justify-between gap-4">

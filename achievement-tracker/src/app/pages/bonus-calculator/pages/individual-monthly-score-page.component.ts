@@ -5,8 +5,10 @@ import {
   TemplateRef,
   computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
+import { NgClass } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
@@ -21,17 +23,21 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
-import { FINANCE_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
 import { PiService } from '@core/services/pi/pi.service';
+import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
 import {
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
 
+type ViewMode = 'staffing' | 'finance';
+
 @Component({
   selector: 'auts-bonus-calculator-page',
   imports: [
+    NgClass,
     ButtonComponent,
     SearchBarComponent,
     DropdownFilterComponent,
@@ -56,10 +62,24 @@ export class BonusCalculatorPageComponent implements OnInit {
   private readonly employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
 
-  protected readonly isFinance = computed(() => hasRole(this.userService.role(), FINANCE_ONLY));
+  private readonly exportService = inject(UtilizationBonusExportService);
+
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  protected readonly viewMode = signal<ViewMode>('staffing');
+  protected readonly exporting = signal(false);
+
+  protected readonly isFinance = computed(
+    () =>
+      hasRole(this.userService.role(), FINANCE_ONLY) ||
+      (this.isAdmin() && this.viewMode() === 'finance'),
+  );
 
   public ngOnInit() {
-    const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+    const params = this.route.snapshot.queryParams;
+    const view = params['view'];
+    if (view === 'finance') this.viewMode.set('finance');
+
+    const piPeriodId: string | null = params['piPeriodId'] ?? null;
     if (piPeriodId) {
       void this.store.initialize(piPeriodId);
       return;
@@ -70,11 +90,19 @@ export class BonusCalculatorPageComponent implements OnInit {
     });
   }
 
+  protected selectViewMode(mode: ViewMode): void {
+    this.viewMode.set(mode);
+    void this.router.navigate([], {
+      queryParams: { view: mode },
+      queryParamsHandling: 'merge',
+    });
+  }
+
   protected onPiPeriodSelect(id: string): void {
     void this.store.selectPiPeriod(id);
     void this.router.navigate([], {
       queryParams: id ? { piPeriodId: id } : {},
-      queryParamsHandling: 'replace',
+      queryParamsHandling: 'merge',
     });
   }
 
@@ -101,10 +129,22 @@ export class BonusCalculatorPageComponent implements OnInit {
 
   protected readonly toInitials = toInitials;
 
+  protected async onExportClicked(): Promise<void> {
+    const piPeriodId = this.store.piPeriodId();
+    if (!piPeriodId || this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      await this.exportService.export(piPeriodId);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
   protected viewBonusScores(): void {
     const piPeriodId = this.store.piPeriodId();
-    void this.router.navigate(['/bonus-calculator/bonus-scores'], {
-      queryParams: piPeriodId ? { piPeriodId } : {},
-    });
+    const queryParams: Record<string, string> = {};
+    if (piPeriodId) queryParams['piPeriodId'] = piPeriodId;
+    if (this.isAdmin()) queryParams['view'] = this.viewMode();
+    void this.router.navigate(['/bonus-calculator/bonus-scores'], { queryParams });
   }
 }

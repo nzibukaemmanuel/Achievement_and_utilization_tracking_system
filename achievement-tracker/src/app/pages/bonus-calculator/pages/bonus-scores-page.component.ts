@@ -11,7 +11,6 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
-import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -29,11 +28,16 @@ import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.ty
 import { buildBonusScoresColumns, SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
 import { MONTH_NAMES } from '@core/data/date.data';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
+import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { UserService } from '@core/services/user/user.service';
+import { NgClass } from '@angular/common';
+
+type ViewMode = 'staffing' | 'finance';
 
 @Component({
   selector: 'auts-bonus-scores-page',
   imports: [
-    ButtonComponent,
+    NgClass,
     SearchBarComponent,
     DropdownFilterComponent,
     EmptyStateComponent,
@@ -53,8 +57,11 @@ export class BonusScoresPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly piService = inject(PiService);
+  private readonly userService = inject(UserService);
 
   protected readonly toInitials = toInitials;
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  protected readonly viewMode = signal<ViewMode>('staffing');
 
   protected readonly breadcrumbs = signal<BreadcrumbItem[]>([
     { label: 'Monthly Scores', routerLink: '/bonus-calculator' },
@@ -102,13 +109,18 @@ export class BonusScoresPageComponent implements OnInit {
   });
 
   public ngOnInit() {
-    const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+    const params = this.route.snapshot.queryParams;
+    const piPeriodId: string | null = params['piPeriodId'] ?? null;
+    const view: string | undefined = params['view'];
+
+    if (view === 'finance') this.viewMode.set('finance');
+
     if (piPeriodId) {
       this.breadcrumbs.set([
         {
           label: 'Monthly Scores',
           routerLink: '/bonus-calculator',
-          queryParams: { piPeriodId },
+          queryParams: view ? { piPeriodId, view } : { piPeriodId },
         },
         { label: 'Bonus Scores' },
       ]);
@@ -120,17 +132,40 @@ export class BonusScoresPageComponent implements OnInit {
     });
   }
 
-  protected onPiPeriodSelect(id: string): void {
-    void this.store.selectPiPeriod(id);
+  protected selectViewMode(mode: ViewMode): void {
+    this.viewMode.set(mode);
     void this.router.navigate([], {
-      queryParams: id ? { piPeriodId: id } : {},
-      queryParamsHandling: 'replace',
+      queryParams: { view: mode },
+      queryParamsHandling: 'merge',
     });
+    const piPeriodId = this.store.piPeriodId();
+    const backParams: Record<string, string> = { view: mode };
+    if (piPeriodId) backParams['piPeriodId'] = piPeriodId;
     this.breadcrumbs.set([
       {
         label: 'Monthly Scores',
         routerLink: '/bonus-calculator',
-        queryParams: id ? { piPeriodId: id } : undefined,
+        queryParams: backParams,
+      },
+      { label: 'Bonus Scores' },
+    ]);
+  }
+
+  protected onPiPeriodSelect(id: string): void {
+    const view: string | undefined = this.route.snapshot.queryParams['view'];
+    void this.store.selectPiPeriod(id);
+    void this.router.navigate([], {
+      queryParams: id ? { piPeriodId: id } : {},
+      queryParamsHandling: 'merge',
+    });
+    const backParams: Record<string, string> = {};
+    if (id) backParams['piPeriodId'] = id;
+    if (view) backParams['view'] = view;
+    this.breadcrumbs.set([
+      {
+        label: 'Monthly Scores',
+        routerLink: '/bonus-calculator',
+        queryParams: Object.keys(backParams).length ? backParams : undefined,
       },
       { label: 'Bonus Scores' },
     ]);
