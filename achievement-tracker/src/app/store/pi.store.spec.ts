@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { PiStore } from './pi.store';
 import { PiService } from '@core/services/pi/pi.service';
+import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Pi, CreatePiInput } from '@core/types/pi.types';
@@ -52,6 +53,10 @@ describe('PiStore', () => {
   let mockFrameworksService: {
     frameworks: ReturnType<typeof signal<ScoringFramework[]>>;
   };
+  let mockDashboardService: {
+    setActivePiCode: ReturnType<typeof vi.fn>;
+    refreshSummary: ReturnType<typeof vi.fn>;
+  };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -74,12 +79,17 @@ describe('PiStore', () => {
     mockFrameworksService = {
       frameworks: frameworksSignal,
     };
+    mockDashboardService = {
+      setActivePiCode: vi.fn(),
+      refreshSummary: vi.fn().mockResolvedValue(undefined),
+    };
     mockToast = { success: vi.fn(), error: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
         PiStore,
         { provide: PiService, useValue: mockPiService },
+        { provide: DashboardService, useValue: mockDashboardService },
         { provide: ScoringFrameworksService, useValue: mockFrameworksService },
         { provide: ToastService, useValue: mockToast },
       ],
@@ -350,6 +360,24 @@ describe('PiStore', () => {
       await store.activate(makePi());
       expect(mockToast.success).not.toHaveBeenCalled();
     });
+
+    it('sets active pi code to pi.code immediately on success', async () => {
+      const pi = makePi({ id: 'pi-1', code: 'PI-25.1' });
+      await store.activate(pi);
+      expect(mockDashboardService.setActivePiCode).toHaveBeenCalledWith('PI-25.1');
+    });
+
+    it('refreshes dashboard summary on success', async () => {
+      await store.activate(makePi());
+      expect(mockDashboardService.refreshSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not update dashboard when activate throws', async () => {
+      mockPiService.activate.mockRejectedValue(new Error('Network error'));
+      await store.activate(makePi());
+      expect(mockDashboardService.setActivePiCode).not.toHaveBeenCalled();
+      expect(mockDashboardService.refreshSummary).not.toHaveBeenCalled();
+    });
   });
 
   // ── deactivate ────────────────────────────────────────────────────────────
@@ -376,6 +404,23 @@ describe('PiStore', () => {
       mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
       await store.deactivate(makePi());
       expect(mockToast.success).not.toHaveBeenCalled();
+    });
+
+    it('clears active pi code immediately on success', async () => {
+      await store.deactivate(makePi());
+      expect(mockDashboardService.setActivePiCode).toHaveBeenCalledWith(null);
+    });
+
+    it('refreshes dashboard summary on success', async () => {
+      await store.deactivate(makePi());
+      expect(mockDashboardService.refreshSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not update dashboard when deactivate throws', async () => {
+      mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
+      await store.deactivate(makePi());
+      expect(mockDashboardService.setActivePiCode).not.toHaveBeenCalled();
+      expect(mockDashboardService.refreshSummary).not.toHaveBeenCalled();
     });
   });
 

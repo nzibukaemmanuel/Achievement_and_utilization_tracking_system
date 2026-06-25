@@ -8,6 +8,7 @@ import {
   withHooks,
 } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
+import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
@@ -61,6 +62,7 @@ export const PiStore = signalStore(
   }),
   withMethods((store) => {
     const piService = inject(PiService);
+    const dashboardService = inject(DashboardService);
     const toast = inject(ToastService);
 
     return {
@@ -113,6 +115,8 @@ export const PiStore = signalStore(
         try {
           await piService.activate(pi.id);
           toast.success(`${pi.code} activated successfully.`);
+          dashboardService.setActivePiCode(pi.code);
+          void dashboardService.refreshSummary();
         } catch {
           // Apollo errorLink handles the toast
         }
@@ -121,6 +125,8 @@ export const PiStore = signalStore(
         try {
           await piService.deactivate(pi.id);
           toast.success(`${pi.code} deactivated successfully.`);
+          dashboardService.setActivePiCode(null);
+          void dashboardService.refreshSummary();
         } catch {
           // Apollo errorLink handles the toast
         }
