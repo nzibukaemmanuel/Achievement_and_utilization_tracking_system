@@ -162,7 +162,7 @@ export const DashboardStore = signalStore(
         void service.fetchBonusExpenditure(piPeriodId, country);
       },
       loadTopProjects(piPeriodId: string): void {
-        void service.fetchTopProjectsForPi(piPeriodId);
+        void service.fetchOverviewByPi(piPeriodId);
       },
     };
   }),
