@@ -546,30 +546,16 @@
               "
             >
               @for (sp of store.linkedSonarProjects(); track sp.id) {
-                @if (sp.sonarUrl) {
-                  <a
-                    [href]="sp.sonarUrl"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2 hover:border-brandDarkBlue hover:bg-brandGray-100"
-                  >
-                    <auts-icon name="link" [size]="14" class="shrink-0 text-brandDarkBlue-400" />
-                    <span class="font-inter text-sm text-brandDarkBlue">{{ sp.name }}</span>
-                    <span class="font-inter text-xs text-brandDarkBlue-400"
-                      >({{ sp.sonarKey }})</span
-                    >
-                  </a>
-                } @else {
-                  <div
-                    class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2"
-                  >
-                    <auts-icon name="link" [size]="14" class="shrink-0 text-brandDarkBlue-400" />
-                    <span class="font-inter text-sm text-brandDarkBlue">{{ sp.name }}</span>
-                    <span class="font-inter text-xs text-brandDarkBlue-400"
-                      >({{ sp.sonarKey }})</span
-                    >
-                  </div>
-                }
+                <a
+                  [href]="sp.sonarUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2 hover:border-brandDarkBlue hover:bg-brandGray-100"
+                >
+                  <auts-icon name="link" [size]="14" class="shrink-0 text-brandDarkBlue-400" />
+                  <span class="font-inter text-sm text-brandDarkBlue">{{ sp.name }}</span>
+                  <span class="font-inter text-xs text-brandDarkBlue-400">({{ sp.sonarKey }})</span>
+                </a>
               }
             </div>
           } @else {
