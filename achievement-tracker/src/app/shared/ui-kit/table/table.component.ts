@@ -134,6 +134,15 @@ export class TableComponent<T extends { id: string }> {
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+
+    const onDocumentClick = (event: Event): void => {
+      if (this.openMenuId() === null) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-dropdown]')) return;
+      this.menuClose.emit();
+    };
+    document.addEventListener('click', onDocumentClick);
+    this.destroyRef.onDestroy(() => document.removeEventListener('click', onDocumentClick));
   }
 
   protected onSelectionToggle(id: string, event: Event): void {
