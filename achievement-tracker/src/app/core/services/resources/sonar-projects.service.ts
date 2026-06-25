@@ -104,9 +104,7 @@ export class SonarProjectsService {
     }
   }
 
-  public async fetchLinkedByProject(
-    projectId: string,
-  ): Promise<Array<{ id: string; name: string; sonarKey: string }>> {
+  public async fetchLinkedByProject(projectId: string): Promise<SonarProject[]> {
     const result = await firstValueFrom(
       this.apollo.query<GetSonarProjectsResponse>({
         query: GET_SONAR_PROJECTS,
@@ -114,11 +112,7 @@ export class SonarProjectsService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (result.data?.sonarProjects.content ?? []).map((sp) => ({
-      id: sp.id,
-      name: sp.name,
-      sonarKey: sp.sonarKey,
-    }));
+    return (result.data?.sonarProjects.content ?? []) as unknown as SonarProject[];
   }
 
   public async linkProject(sonarProjectIds: string[], projectId: string): Promise<void> {
