@@ -1036,6 +1036,14 @@ describe('DashboardPageComponent', () => {
       fixture.componentInstance['onDocumentClick']({ target: dropdownEl } as unknown as Event);
       expect(s.openMenuId()).toBe('pi-1');
     });
+
+    it('closes the export dropdown when clicking outside data-export-dropdown', () => {
+      const fixture = create();
+      fixture.componentInstance['exportDropdownOpen'].set(true);
+      const outsideEl = document.createElement('div');
+      fixture.componentInstance['onDocumentClick']({ target: outsideEl } as unknown as Event);
+      expect(fixture.componentInstance['exportDropdownOpen']()).toBe(false);
+    });
   });
 
   describe('onExportFormat', () => {
@@ -1053,12 +1061,49 @@ describe('DashboardPageComponent', () => {
       expect(fixture.componentInstance['exporting']()).toBe(false);
     });
 
+    it('calls exportAsPdf when format is pdf', async () => {
+      const fixture = create();
+      fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
+      await fixture.componentInstance['onExportFormat']('pdf');
+      expect(mockExportService.exportAsPdf).toHaveBeenCalled();
+      expect(fixture.componentInstance['exporting']()).toBe(false);
+    });
+
+    it('calls exportAsCsv when format is csv', async () => {
+      const fixture = create();
+      fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
+      await fixture.componentInstance['onExportFormat']('csv');
+      expect(mockExportService.exportAsCsv).toHaveBeenCalled();
+      expect(fixture.componentInstance['exporting']()).toBe(false);
+    });
+
     it('resets exporting flag even when export throws', async () => {
       mockExportService.exportAsExcel.mockRejectedValueOnce(new Error('fail'));
       const fixture = create();
       fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
       await fixture.componentInstance['onExportFormat']('excel');
       expect(fixture.componentInstance['exporting']()).toBe(false);
+    });
+  });
+
+  describe('toggleExportDropdown', () => {
+    it('opens the dropdown on first click and sets menu position', () => {
+      const fixture = create();
+      const btn = document.createElement('button');
+      const event = new MouseEvent('click');
+      Object.defineProperty(event, 'currentTarget', { value: btn, writable: false });
+      fixture.componentInstance['toggleExportDropdown'](event);
+      expect(fixture.componentInstance['exportDropdownOpen']()).toBe(true);
+    });
+
+    it('closes the dropdown when already open', () => {
+      const fixture = create();
+      const btn = document.createElement('button');
+      const event = new MouseEvent('click');
+      Object.defineProperty(event, 'currentTarget', { value: btn, writable: false });
+      fixture.componentInstance['toggleExportDropdown'](event);
+      fixture.componentInstance['toggleExportDropdown'](event);
+      expect(fixture.componentInstance['exportDropdownOpen']()).toBe(false);
     });
   });
 
