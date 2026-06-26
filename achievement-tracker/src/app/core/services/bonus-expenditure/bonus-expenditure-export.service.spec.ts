@@ -4,12 +4,9 @@ import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
 import autoTable, { type CellHookData } from 'jspdf-autotable';
-import {
-  BonusExpenditureExportService,
-  type BonusExportPayload,
-} from './bonus-expenditure-export.service';
+import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
-import type { BonusExpenditureDetail } from '@core/types/dashboard.types';
+import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
 // ── Library mocks ─────────────────────────────────────────────────────────────
 // Vitest 4.x requires class syntax when the mock is called with `new`.
