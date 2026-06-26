@@ -574,7 +574,7 @@
     title="Add project to PI"
     confirmLabel="Next"
     confirmIcon="arrow-right"
-    [isValid]="store.selectedProjectCount() > 0"
+    [isValid]="store.newlySelectedProjectCount() > 0"
     (confirmed)="store.confirmAddProjects()"
     (cancelled)="store.closeAddProjectModal()"
   >
@@ -601,6 +601,9 @@
               <button
                 type="button"
                 class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                [disabled]="store.assignedProjectIds().has(project.id)"
                 (click)="store.toggleProjectSelection(project.id)"
               >
                 <span

@@ -272,14 +272,23 @@ export const PiDetailStore = signalStore(
       isAllMetricColumnsSelected,
       selectedMetricCount: computed(() => store.draftMetricColumns().length),
       selectedProjectCount: computed(() => store.selectedProjectIds().length),
+      assignedProjectIds: computed(() => new Set(store.projects().map((p) => p.id))),
+      newlySelectedProjectCount: computed(() => {
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        return store.selectedProjectIds().filter((id) => !assignedIds.has(id)).length;
+      }),
       addProjectTriggerLabel: computed(() => {
-        const count = store.selectedProjectIds().length;
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        const count = store.selectedProjectIds().filter((id) => !assignedIds.has(id)).length;
         if (count === 0) return 'Select projects';
         return `${count} project${count > 1 ? 's' : ''} selected`;
       }),
-      selectedProjects: computed(() =>
-        store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
-      ),
+      selectedProjects: computed(() => {
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        return store
+          .allAvailableProjects()
+          .filter((p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id));
+      }),
       projectScoreColumns,
       hasScoreErrors: computed(() =>
         Object.values(store.metricScoreErrors()).some((e) => e !== ''),
@@ -700,7 +709,10 @@ export const PiDetailStore = signalStore(
       },
 
       openAddProjectModal(): void {
-        patchState(store, { showAddProjectModal: true });
+        patchState(store, {
+          showAddProjectModal: true,
+          selectedProjectIds: store.projects().map((p) => p.id),
+        });
       },
 
       closeAddProjectModal(): void {
@@ -751,11 +763,12 @@ export const PiDetailStore = signalStore(
       },
 
       async confirmAddProjects(): Promise<void> {
-        const ids = store.selectedProjectIds();
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        const newIds = store.selectedProjectIds().filter((id) => !assignedIds.has(id));
         const piId = store.piId();
-        if (ids.length > 0 && piId) {
+        if (newIds.length > 0 && piId) {
           try {
-            await assignProjectsToPI(piId, ids);
+            await assignProjectsToPI(piId, newIds);
           } catch {
             // Apollo errorLink handles the toast
           }
