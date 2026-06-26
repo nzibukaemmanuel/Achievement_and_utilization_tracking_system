@@ -35,6 +35,7 @@ export class DashboardService {
   private readonly apollo = inject(Apollo);
 
   public readonly loading = signal(false);
+  public readonly overviewLoading = signal(false);
   public readonly justEndedPiCode = signal<string | null>(null);
   public readonly totalProjects = signal(0);
   public readonly totalInactivePis = signal(0);
@@ -95,6 +96,20 @@ export class DashboardService {
       this.workforceTrend.set(data?.workforceTrend ?? null);
     } finally {
       this.allocationLoading.set(false);
+    }
+  }
+
+  public async fetchOverviewByPi(piPeriodId: string | null): Promise<void> {
+    this.overviewLoading.set(true);
+    try {
+      const [topProjects, typeSlices] = await Promise.all([
+        this.fetchTopProjects(piPeriodId),
+        this.fetchProjectTypeSlices(piPeriodId),
+      ]);
+      this.topProjects.set(topProjects);
+      this.projectTypeSlices.set(typeSlices);
+    } finally {
+      this.overviewLoading.set(false);
     }
   }
 
@@ -248,11 +263,11 @@ export class DashboardService {
     this.topProjects.set(projects);
   }
 
-  private async fetchTopProjects(piPeriodId?: string): Promise<TopProject[]> {
+  private async fetchTopProjects(piPeriodId?: string | null): Promise<TopProject[]> {
     const { data } = await firstValueFrom(
       this.apollo.query<GetTopPerformingProjectsResponse, GetTopPerformingProjectsVars>({
         query: GET_TOP_PERFORMING_PROJECTS,
-        variables: { piPeriodId: piPeriodId ?? null },
+        variables: { piPeriodId: piPeriodId ?? undefined },
         fetchPolicy: 'network-only',
       }),
     );

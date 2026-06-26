@@ -271,6 +271,21 @@ describe('DashboardService', () => {
     });
   });
 
+  describe('fetchOverviewByPi()', () => {
+    it('populates topProjects and projectTypeSlices, resets overviewLoading', async () => {
+      await service.fetchOverviewByPi('pi-1');
+      expect(service.topProjects()).toHaveLength(6);
+      expect(service.projectTypeSlices().length).toBeGreaterThan(0);
+      expect(service.overviewLoading()).toBe(false);
+    });
+
+    it('works with a null piPeriodId (no filter)', async () => {
+      await service.fetchOverviewByPi(null);
+      expect(service.topProjects()).toHaveLength(6);
+      expect(service.overviewLoading()).toBe(false);
+    });
+  });
+
   describe('fetchBonusExpenditure()', () => {
     it('sets bonusExpenditureReport from the GraphQL response', async () => {
       await service.fetchBonusExpenditure('pi-1', 'GHANA');

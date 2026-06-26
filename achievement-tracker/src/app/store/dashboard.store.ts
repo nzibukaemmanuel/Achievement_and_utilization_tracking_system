@@ -29,6 +29,7 @@ export const DashboardStore = signalStore(
 
     return {
       loading: computed(() => service.loading()),
+      overviewLoading: computed(() => service.overviewLoading()),
       activeTab: computed(() => store.activeTab()),
       allocationViewMode: computed(() => store.allocationViewMode()),
 
@@ -141,6 +142,9 @@ export const DashboardStore = signalStore(
       },
       setAllocationViewMode(mode: AllocationViewMode): void {
         patchState(store, { allocationViewMode: mode });
+      },
+      loadOverview(piPeriodId: string | null): void {
+        void service.fetchOverviewByPi(piPeriodId);
       },
       loadWorkforceTrend(
         piPeriodId: string,
