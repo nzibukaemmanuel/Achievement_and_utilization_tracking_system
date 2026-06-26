@@ -101,7 +101,10 @@ describe('DashboardPageComponent', () => {
     });
   });
 
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    localStorage.clear();
+  });
 
   const create = () => {
     const fixture = TestBed.createComponent(DashboardPageComponent);

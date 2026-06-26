@@ -1,7 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
+  DestroyRef,
   NgZone,
   computed,
   effect,
@@ -84,6 +84,7 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
     TooltipComponent,
   ],
   providers: [DashboardStore],
+  host: { '(document:click)': 'onDocumentClick($event)' },
   templateUrl: './dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -102,6 +103,15 @@ export class DashboardPageComponent {
   );
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    const onScroll = (event: Event): void => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-export-dropdown]')) return;
+      this.exportDropdownOpen.set(false);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
     const allowedTabs = this.tabs().map((t) => t.value);
     if (tabParam && (allowedTabs as string[]).includes(tabParam)) {
@@ -851,7 +861,6 @@ export class DashboardPageComponent {
 
   // ── Outside-click handler ────────────────────────────────────────────────────
 
-  @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
     const target = event.target as HTMLElement;
     if (!target.closest('[data-dropdown]')) {
