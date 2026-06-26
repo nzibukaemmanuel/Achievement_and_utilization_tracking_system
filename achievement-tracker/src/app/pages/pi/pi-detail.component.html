@@ -489,7 +489,7 @@
     title="Add project to PI"
     confirmLabel="Next"
     confirmIcon="arrow-right"
-    [isValid]="store.selectedProjectCount() > 0"
+    [isValid]="store.newlySelectedProjectCount() > 0"
     (confirmed)="store.confirmAddProjects()"
     (cancelled)="store.closeAddProjectModal()"
   >
@@ -509,30 +509,46 @@
         </auts-button>
 
         @if (store.addProjectDropdownOpen()) {
-          <div
-            class="scrollbar-visible max-h-60 overflow-y-auto rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
-          >
-            @for (project of store.allAvailableProjects(); track project.id) {
-              <button
-                type="button"
-                class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
-                (click)="store.toggleProjectSelection(project.id)"
-              >
-                <span
-                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                  [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                  [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                  [class.border-brandDarkBlue-100]="
-                    !store.selectedProjectIds().includes(project.id)
-                  "
+          <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
+            <div class="border-b border-brandDarkBlue-100 px-3 py-2">
+              <input
+                type="text"
+                placeholder="Search projects..."
+                class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+                [value]="store.projectSearchQuery()"
+                (input)="store.setProjectSearchQuery($any($event.target).value)"
+              />
+            </div>
+            <div class="scrollbar-visible max-h-52 overflow-y-auto">
+              @for (project of store.filteredAvailableProjects(); track project.id) {
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                  [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                  [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                  [disabled]="store.assignedProjectIds().has(project.id)"
+                  (click)="store.toggleProjectSelection(project.id)"
                 >
-                  @if (store.selectedProjectIds().includes(project.id)) {
-                    <auts-icon name="check" [size]="10" class="text-white" />
-                  }
-                </span>
-                <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
-              </button>
-            }
+                  <span
+                    class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                    [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                    [class.border-brandDarkBlue-100]="
+                      !store.selectedProjectIds().includes(project.id)
+                    "
+                  >
+                    @if (store.selectedProjectIds().includes(project.id)) {
+                      <auts-icon name="check" [size]="10" class="text-white" />
+                    }
+                  </span>
+                  <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+                </button>
+              } @empty {
+                <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                  No projects match your search.
+                </p>
+              }
+            </div>
           </div>
         }
       </div>

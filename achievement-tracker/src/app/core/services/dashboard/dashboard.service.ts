@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
+import { UserService } from '@core/services/user/user.service';
 import type {
   DashboardPiItem,
   DashboardPiRow,
@@ -33,6 +34,7 @@ import { BONUS_ELIGIBILITY_LABELS, PIE_CHART_LABEL_ORDER } from '@core/data/dash
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
   private readonly apollo = inject(Apollo);
+  private readonly userService = inject(UserService);
 
   public readonly loading = signal(false);
   public readonly justEndedPiCode = signal<string | null>(null);
@@ -53,24 +55,28 @@ export class DashboardService {
   public async load(): Promise<void> {
     this.loading.set(true);
     try {
-      const [summary, recentPis, topProjects, allPiPeriods] = await Promise.all([
-        this.fetchDashboardSummary(),
-        this.fetchRecentPis(),
-        this.fetchTopProjects(),
-        this.fetchAllPiPeriods(),
-      ]);
-
-      const activePiId = allPiPeriods.find((pi) => pi.code === summary.justEndedPiCode)?.id ?? null;
-      const typeSlices = await this.fetchProjectTypeSlices(activePiId);
-
-      this.justEndedPiCode.set(summary.justEndedPiCode);
-      this.totalProjects.set(summary.totalProjects);
-      this.totalConfigurations.set(summary.totalScoringFrameworks);
-      this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
-      this.recentPis.set(recentPis);
-      this.projectTypeSlices.set(typeSlices);
-      this.topProjects.set(topProjects);
+      const allPiPeriods = await this.fetchAllPiPeriods();
       this.allPiPeriods.set(allPiPeriods);
+
+      if (this.userService.role() !== 'STAFFING_TEAM') {
+        const [summary, recentPis, topProjects] = await Promise.all([
+          this.fetchDashboardSummary(),
+          this.fetchRecentPis(),
+          this.fetchTopProjects(),
+        ]);
+
+        const activePiId =
+          this.allPiPeriods().find((pi) => pi.code === summary.justEndedPiCode)?.id ?? null;
+        const typeSlices = await this.fetchProjectTypeSlices(activePiId);
+
+        this.justEndedPiCode.set(summary.justEndedPiCode);
+        this.totalProjects.set(summary.totalProjects);
+        this.totalConfigurations.set(summary.totalScoringFrameworks);
+        this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
+        this.recentPis.set(recentPis);
+        this.projectTypeSlices.set(typeSlices);
+        this.topProjects.set(topProjects);
+      }
     } finally {
       this.loading.set(false);
     }

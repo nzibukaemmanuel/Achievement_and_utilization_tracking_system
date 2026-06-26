@@ -171,6 +171,7 @@ export const PiDetailStore = signalStore(
     piObjectivesScore: null,
     selectedProjectIds: [],
     selectedProjectId: null,
+    projectSearchQuery: '',
     addProjectDropdownOpen: false,
     openBonusDropdownId: null,
     bonusDropdownPos: { top: 0, left: 0 },
@@ -272,14 +273,28 @@ export const PiDetailStore = signalStore(
       isAllMetricColumnsSelected,
       selectedMetricCount: computed(() => store.draftMetricColumns().length),
       selectedProjectCount: computed(() => store.selectedProjectIds().length),
+      assignedProjectIds: computed(() => new Set(store.projects().map((p) => p.id))),
+      filteredAvailableProjects: computed(() => {
+        const query = store.projectSearchQuery().trim().toLowerCase();
+        if (!query) return store.allAvailableProjects();
+        return store.allAvailableProjects().filter((p) => p.name.toLowerCase().includes(query));
+      }),
+      newlySelectedProjectCount: computed(() => {
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        return store.selectedProjectIds().filter((id) => !assignedIds.has(id)).length;
+      }),
       addProjectTriggerLabel: computed(() => {
-        const count = store.selectedProjectIds().length;
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        const count = store.selectedProjectIds().filter((id) => !assignedIds.has(id)).length;
         if (count === 0) return 'Select projects';
         return `${count} project${count > 1 ? 's' : ''} selected`;
       }),
-      selectedProjects: computed(() =>
-        store.allAvailableProjects().filter((p) => store.selectedProjectIds().includes(p.id)),
-      ),
+      selectedProjects: computed(() => {
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        return store
+          .allAvailableProjects()
+          .filter((p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id));
+      }),
       projectScoreColumns,
       hasScoreErrors: computed(() =>
         Object.values(store.metricScoreErrors()).some((e) => e !== ''),
@@ -700,15 +715,24 @@ export const PiDetailStore = signalStore(
       },
 
       openAddProjectModal(): void {
-        patchState(store, { showAddProjectModal: true });
+        patchState(store, {
+          showAddProjectModal: true,
+          selectedProjectIds: store.projects().map((p) => p.id),
+          projectSearchQuery: '',
+        });
       },
 
       closeAddProjectModal(): void {
         patchState(store, {
           showAddProjectModal: false,
           selectedProjectIds: [],
+          projectSearchQuery: '',
           addProjectDropdownOpen: false,
         });
+      },
+
+      setProjectSearchQuery(query: string): void {
+        patchState(store, { projectSearchQuery: query });
       },
 
       toggleManageColumns(): void {
@@ -751,11 +775,12 @@ export const PiDetailStore = signalStore(
       },
 
       async confirmAddProjects(): Promise<void> {
-        const ids = store.selectedProjectIds();
+        const assignedIds = new Set(store.projects().map((p) => p.id));
+        const newIds = store.selectedProjectIds().filter((id) => !assignedIds.has(id));
         const piId = store.piId();
-        if (ids.length > 0 && piId) {
+        if (newIds.length > 0 && piId) {
           try {
-            await assignProjectsToPI(piId, ids);
+            await assignProjectsToPI(piId, newIds);
           } catch {
             // Apollo errorLink handles the toast
           }

@@ -57,7 +57,7 @@
       aria-label="Dashboard navigation"
       class="-mt-3 flex border-b border-brandDarkBlue-100"
     >
-      @for (tab of tabs; track tab.value) {
+      @for (tab of tabs(); track tab.value) {
         <button
           type="button"
           role="tab"
