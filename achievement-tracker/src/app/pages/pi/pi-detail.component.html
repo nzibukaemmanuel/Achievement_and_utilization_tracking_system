@@ -439,9 +439,8 @@
                 <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
                   @if (metric.name.toLowerCase().includes('sonarqube')) {
                     <a
-                      routerLink="/resources"
+                      routerLink="/resources/sonar-projects"
                       [queryParams]="{
-                        tab: 'sonar-projects',
                         projectFilter: store.selectedProjectId(),
                         projectName: selectedProjectName(),
                       }"

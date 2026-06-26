@@ -1,5 +1,4 @@
 import { computed, inject } from '@angular/core';
-import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
@@ -13,7 +12,6 @@ import { ResourcesState } from '@core/types/store.types';
 
 export const ResourcesStore = signalStore(
   withState<ResourcesState>({
-    activeTab: 'projects',
     clockItMonth: null,
     clockItYear: null,
     clockItProjectId: '',
@@ -49,17 +47,9 @@ export const ResourcesStore = signalStore(
     const clockItSvc = inject(ClockItService);
     const sonarProjectsSvc = inject(SonarProjectsService);
     const auditLogSvc = inject(AuditLogService);
-    const router = inject(Router);
 
     return {
-      async activateTab(tab: ResourcePageTab): Promise<void> {
-        patchState(store, { activeTab: tab });
-        void router.navigate([], {
-          queryParams: { tab },
-          queryParamsHandling: 'merge',
-          replaceUrl: true,
-        });
-
+      async loadTab(tab: ResourcePageTab): Promise<void> {
         const isFirstActivation = Object.values(store.tabsLoaded()).every((loaded) => !loaded);
         if (isFirstActivation) {
           void auditLogSvc.loadSyncDates();
@@ -84,7 +74,6 @@ export const ResourcesStore = signalStore(
               break;
           }
         } catch {
-          // Roll back the loaded flag so the tab can be retried
           patchState(store, { tabsLoaded: { ...store.tabsLoaded(), [tab]: false } });
         }
       },

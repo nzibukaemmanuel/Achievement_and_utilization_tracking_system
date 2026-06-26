@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  OnInit,
+  signal,
+} from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { take } from 'rxjs';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { SONAR_LINKED_FILTER_OPTIONS, SONAR_PROJECT_COLUMNS } from '@core/data/resource.data';
 import type { SonarProject } from '@core/types/sonar-project.types';
@@ -10,6 +19,7 @@ import { SearchBarComponent } from '@shared/components/search-bar/search-bar.com
 import { LinkProjectComponent } from './link-project/link-project.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 
@@ -23,13 +33,15 @@ import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
     LinkProjectComponent,
     ButtonComponent,
     IconComponent,
+    PaginationComponent,
   ],
   templateUrl: './sonar-projects-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class SonarProjectsTabComponent {
+export class SonarProjectsTabComponent implements OnInit {
   protected readonly svc = inject(SonarProjectsService);
   private readonly userSvc = inject(UserService);
+  private readonly route = inject(ActivatedRoute);
   protected readonly linkedFilterOptions = SONAR_LINKED_FILTER_OPTIONS;
   protected readonly columns = SONAR_PROJECT_COLUMNS;
   protected readonly openMenuId = signal<string | null>(null);
@@ -53,6 +65,18 @@ export class SonarProjectsTabComponent {
       },
     ];
   });
+
+  public ngOnInit(): void {
+    this.route.queryParams.pipe(take(1)).subscribe((params) => {
+      const projectFilter = params['projectFilter'] as string | undefined;
+      const projectName = params['projectName'] as string | undefined;
+      if (projectFilter) {
+        this.svc.pendingLinkProjectId.set(projectFilter);
+        this.svc.pendingLinkProjectName.set(projectName ?? null);
+        void this.svc.onProjectFilter(projectFilter);
+      }
+    });
+  }
 
   protected onMenuToggle(id: string): void {
     this.openMenuId.set(this.openMenuId() === id ? null : id);

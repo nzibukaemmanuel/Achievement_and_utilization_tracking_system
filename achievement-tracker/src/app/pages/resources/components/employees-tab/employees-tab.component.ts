@@ -14,6 +14,7 @@ import { COUNTRY_FILTER_OPTIONS, POSITION_FILTER_OPTIONS } from '@core/data/reso
 import type { Employee } from '@core/types/employee.types';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { TableColumn } from '@core/types/table.types';
 
 @Component({
@@ -23,6 +24,7 @@ import { TableColumn } from '@core/types/table.types';
     EmployeesToolbarComponent,
     EmptyStateComponent,
     TableComponent,
+    PaginationComponent,
   ],
   templateUrl: './employees-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

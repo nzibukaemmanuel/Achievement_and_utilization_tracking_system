@@ -3,6 +3,8 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
+
+const LARGE_PAGE = { page: 0, pageSize: 1000 };
 import type { FilterOption } from '@core/types/filter-option.types';
 import type {
   SonarProject,
@@ -74,7 +76,7 @@ export class SonarProjectsService {
       const result = await firstValueFrom(
         this.apollo.query<GetSonarProjectsResponse>({
           query: GET_SONAR_PROJECTS,
-          variables: { input: { page: { page: 0, pageSize: 10 } } },
+          variables: { input: { page: LARGE_PAGE } },
           fetchPolicy: 'network-only',
         }),
       );
@@ -232,7 +234,7 @@ export class SonarProjectsService {
       const result = await firstValueFrom(
         this.apollo.query<GetSonarProjectsResponse>({
           query: GET_SONAR_PROJECTS,
-          variables: { input: { name, projectId, linked, page: { page: 0, pageSize: 10 } } },
+          variables: { input: { name, projectId, linked, page: LARGE_PAGE } },
           fetchPolicy: 'network-only',
         }),
       );

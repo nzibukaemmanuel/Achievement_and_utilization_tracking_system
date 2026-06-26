@@ -105,10 +105,6 @@ describe('ResourcesStore', () => {
 
   // ── Initial state ────────────────────────────────────────────────────────────
 
-  it('initialises activeTab as projects', () => {
-    expect(store.activeTab()).toBe('projects');
-  });
-
   it('initialises clockItMonth as null', () => {
     expect(store.clockItMonth()).toBeNull();
   });
@@ -197,64 +193,59 @@ describe('ResourcesStore', () => {
     expect(store.clockItProjectOptions()).toHaveLength(1);
   });
 
-  // ── activateTab ───────────────────────────────────────────────────────────────
+  // ── loadTab ───────────────────────────────────────────────────────────────────
 
-  it('activateTab sets activeTab to the given tab', async () => {
-    await store.activateTab('employees');
-    expect(store.activeTab()).toBe('employees');
-  });
-
-  it('activateTab calls auditLogSvc.loadSyncDates on very first activation', async () => {
-    await store.activateTab('projects');
+  it('loadTab calls auditLogSvc.loadSyncDates on very first activation', async () => {
+    await store.loadTab('projects');
     expect(mockAuditLogSvc.loadSyncDates).toHaveBeenCalledOnce();
   });
 
-  it('activateTab does NOT call loadSyncDates on second activation', async () => {
-    await store.activateTab('projects');
-    await store.activateTab('employees');
+  it('loadTab does NOT call loadSyncDates on second activation', async () => {
+    await store.loadTab('projects');
+    await store.loadTab('employees');
     expect(mockAuditLogSvc.loadSyncDates).toHaveBeenCalledOnce();
   });
 
-  it('activateTab(projects) calls projectsSvc.load()', async () => {
-    await store.activateTab('projects');
+  it('loadTab(projects) calls projectsSvc.load()', async () => {
+    await store.loadTab('projects');
     expect(mockProjectsSvc.load).toHaveBeenCalledOnce();
   });
 
-  it('activateTab(employees) calls employeesSvc.load()', async () => {
-    await store.activateTab('employees');
+  it('loadTab(employees) calls employeesSvc.load()', async () => {
+    await store.loadTab('employees');
     expect(mockEmployeesSvc.load).toHaveBeenCalledOnce();
   });
 
-  it('activateTab(clock-it) calls clockItSvc.load({})', async () => {
-    await store.activateTab('clock-it');
+  it('loadTab(clock-it) calls clockItSvc.load({})', async () => {
+    await store.loadTab('clock-it');
     expect(mockClockItSvc.load).toHaveBeenCalledWith({});
   });
 
-  it('activateTab(sonar-projects) calls sonarSvc.load()', async () => {
-    await store.activateTab('sonar-projects');
+  it('loadTab(sonar-projects) calls sonarSvc.load()', async () => {
+    await store.loadTab('sonar-projects');
     expect(mockSonarSvc.load).toHaveBeenCalledOnce();
   });
 
-  it('activateTab marks tab as loaded', async () => {
-    await store.activateTab('projects');
+  it('loadTab marks tab as loaded', async () => {
+    await store.loadTab('projects');
     expect(store.tabsLoaded()['projects']).toBe(true);
   });
 
-  it('activateTab skips loading if tab is already loaded', async () => {
-    await store.activateTab('projects');
-    await store.activateTab('projects');
+  it('loadTab skips loading if tab is already loaded', async () => {
+    await store.loadTab('projects');
+    await store.loadTab('projects');
     expect(mockProjectsSvc.load).toHaveBeenCalledOnce();
   });
 
-  it('activateTab rolls back tabsLoaded flag when load throws', async () => {
+  it('loadTab rolls back tabsLoaded flag when load throws', async () => {
     mockProjectsSvc.load.mockRejectedValue(new Error('Network error'));
-    await store.activateTab('projects');
+    await store.loadTab('projects');
     expect(store.tabsLoaded()['projects']).toBe(false);
   });
 
-  it('activateTab rolls back employees tabsLoaded flag when load throws', async () => {
+  it('loadTab rolls back employees tabsLoaded flag when load throws', async () => {
     mockEmployeesSvc.load.mockRejectedValue(new Error('Network error'));
-    await store.activateTab('employees');
+    await store.loadTab('employees');
     expect(store.tabsLoaded()['employees']).toBe(false);
   });
 

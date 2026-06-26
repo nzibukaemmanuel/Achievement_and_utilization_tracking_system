@@ -106,24 +106,16 @@ describe('ResourcesPageComponent', () => {
 
   it('populates allEmployees after activating employees tab', async () => {
     const fixture = await setup();
-    await getStore(fixture).activateTab('employees');
+    await getStore(fixture).loadTab('employees');
     await Promise.resolve();
     expect(getStore(fixture).allEmployees().length).toBeGreaterThan(0);
   });
 
   it('populates allClockItEntries after activating clock-it tab', async () => {
     const fixture = await setup();
-    await getStore(fixture).activateTab('clock-it');
+    await getStore(fixture).loadTab('clock-it');
     await Promise.resolve();
     expect(getStore(fixture).allClockItEntries().length).toBeGreaterThan(0);
-  });
-
-  describe('activateTab()', () => {
-    it('changes the active tab', async () => {
-      const fixture = await setup();
-      await getStore(fixture).activateTab('employees');
-      expect(getStore(fixture).activeTab()).toBe('employees');
-    });
   });
 
   describe('clockItProjectOptions computed', () => {
@@ -153,7 +145,7 @@ describe('ResourcesPageComponent', () => {
   describe('filterClockItByProject()', () => {
     it('triggers a reload', async () => {
       const fixture = await setup();
-      await getStore(fixture).activateTab('clock-it');
+      await getStore(fixture).loadTab('clock-it');
       const callsBefore = mockApollo.query.mock.calls.length;
       await getStore(fixture).filterClockItByProject('p-1');
       await Promise.resolve();
@@ -224,7 +216,7 @@ describe('ResourcesPageComponent', () => {
         employees: { content: [makeEmployee('e-1', 'Alice Boateng', 'RWANDA')] },
       } as unknown as typeof defaultQueryData;
       const fixture = await setup(queryData);
-      await getStore(fixture).activateTab('employees');
+      await getStore(fixture).loadTab('employees');
       await Promise.resolve();
       await Promise.resolve();
       const emp = getStore(fixture)

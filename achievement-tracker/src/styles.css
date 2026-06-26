@@ -276,6 +276,12 @@
 }
 
 @layer base {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
   /* ── Transition pre-declarations ──────────────────────────────
      Every .dark .classname override below only produces a CSS
      transition if the property was *already declared* on the
