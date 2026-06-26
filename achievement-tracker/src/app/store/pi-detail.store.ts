@@ -9,7 +9,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { BonusEligibility, ProjectScore, ProjectTypeFilter } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
 import { ProjectType } from '@core/enum/project-type.enum';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
