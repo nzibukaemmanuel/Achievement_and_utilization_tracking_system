@@ -993,40 +993,12 @@ describe('DashboardPageComponent', () => {
     });
   });
 
-  describe('rowActions', () => {
-    it('returns a single View action', () => {
-      const actions = create().componentInstance['rowActions']();
-      expect(actions).toHaveLength(1);
-      expect(actions[0].label).toBe('View');
-    });
-
-    it('View handler navigates to /pi/:id', () => {
+  describe('navigateToPiDetail', () => {
+    it('navigates to /pi/:id', () => {
       const fixture = create();
       const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
-      const actions = fixture.componentInstance['rowActions']();
-      actions[0].handler(makePiRow({ id: 'pi-999' }));
+      fixture.componentInstance['navigateToPiDetail'](makePiRow({ id: 'pi-999' }));
       expect(spy).toHaveBeenCalledWith(['/pi', 'pi-999']);
-    });
-  });
-
-  describe('onDocumentClick', () => {
-    it('closes the menu when the click target is not inside a dropdown', () => {
-      const fixture = create();
-      const s = getStore(fixture);
-      patchState(unprotected(s), { openMenuId: 'pi-1' });
-      const outsideEl = document.createElement('div');
-      fixture.componentInstance['onDocumentClick']({ target: outsideEl } as unknown as Event);
-      expect(s.openMenuId()).toBeNull();
-    });
-
-    it('keeps the menu open when the click target is inside a dropdown', () => {
-      const fixture = create();
-      const s = getStore(fixture);
-      patchState(unprotected(s), { openMenuId: 'pi-1' });
-      const dropdownEl = document.createElement('div');
-      dropdownEl.setAttribute('data-dropdown', '');
-      fixture.componentInstance['onDocumentClick']({ target: dropdownEl } as unknown as Event);
-      expect(s.openMenuId()).toBe('pi-1');
     });
   });
 
