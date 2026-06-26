@@ -85,7 +85,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   // ── Segmented toggle ────────────────────────────────────────────────────
   /** toggle-active: selected tab in a segmented toggle — dark fill, white text */
   'toggle-active':
-    'flex items-center gap-2 bg-brandDarkBlue px-4 py-2.5 font-inter text-sm font-medium text-white',
+    'flex items-center gap-2 bg-brandDarkBlue toggle-active-surface px-4 py-2.5 font-inter text-sm font-medium text-white',
   /** toggle-inactive: unselected tab in a segmented toggle — light fill, dark text */
   'toggle-inactive':
     'flex items-center gap-2 bg-brandBase-50 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue',

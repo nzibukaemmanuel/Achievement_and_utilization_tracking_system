@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   NgZone,
   computed,
   effect,
@@ -9,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ThemeService } from '@core/services/theme/theme.service';
 import { NgChartsModule } from 'ng2-charts';
 import { Chart, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
@@ -16,7 +16,7 @@ import AnnotationPlugin from 'chartjs-plugin-annotation';
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
-import type { GroupedDynamicDetail, TableColumn, TableRowAction } from '@core/types/table.types';
+import type { GroupedDynamicDetail, TableColumn } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
@@ -86,6 +86,7 @@ export class DashboardPageComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly zone = inject(NgZone);
+  private readonly themeService = inject(ThemeService);
   protected readonly store = inject(DashboardStore);
   private readonly exportService = inject(UtilizationBonusExportService);
   protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
@@ -158,7 +159,11 @@ export class DashboardPageComponent {
   );
 
   protected readonly barOptions = computed(
-    (): ChartOptions<'bar'> => getBarOptions((chart, tooltip) => this.onBarTooltip(chart, tooltip)),
+    (): ChartOptions<'bar'> =>
+      getBarOptions(
+        (chart, tooltip) => this.onBarTooltip(chart, tooltip),
+        this.themeService.isDark(),
+      ),
   );
 
   private onBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
@@ -778,17 +783,8 @@ export class DashboardPageComponent {
   protected readonly columns = PI_TABLE_COLUMNS;
   protected readonly statusConfig = PI_TABLE_STATUS_CONFIG;
 
-  protected readonly rowActions = computed((): readonly TableRowAction<DashboardPiRow>[] => [
-    { label: 'View', handler: (pi) => void this.router.navigate(['/pi', pi.id]) },
-  ]);
-
-  // ── Outside-click handler ────────────────────────────────────────────────────
-
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: Event): void {
-    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
-      this.store.closeMenu();
-    }
+  protected navigateToPiDetail(pi: DashboardPiRow): void {
+    void this.router.navigate(['/pi', pi.id]);
   }
 
   protected navigateToPi(): void {

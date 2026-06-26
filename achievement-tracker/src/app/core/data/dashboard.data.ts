@@ -23,23 +23,14 @@ export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
   left: 0,
 };
 
-export function getBarColors(): readonly string[] {
-  return [
-    cssVar('--color-brandDarkBlue'),
-    cssVar('--color-brandDarkBlue-300'),
-    cssVar('--color-brandOrange-300'),
-    cssVar('--color-brandDarkBlue-100'),
-    cssVar('--color-brandOrange-800'),
-    cssVar('--color-brandGray-200'),
-  ];
+export function getBarColors(dark: boolean): readonly string[] {
+  return dark
+    ? ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4']
+    : ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
 }
 
-export function getPieColors(): readonly string[] {
-  return [
-    cssVar('--color-brandDarkBlue'),
-    cssVar('--color-purple-600'),
-    cssVar('--color-teal-400'),
-  ];
+export function getPieColors(dark: boolean): readonly string[] {
+  return [dark ? '#fdfdfd' : '#08283b', '#7e3af2', '#16bdca'];
 }
 
 function formatChartLabel(value: unknown): string {
@@ -404,6 +395,7 @@ export function getAllocationBarOptions(
 
 export function getBarOptions(
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
+  dark: boolean,
 ): ChartOptions<'bar'> {
   return {
     responsive: true,
@@ -431,7 +423,7 @@ export function getBarOptions(
           font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        grid: { color: cssVar('--color-brandDarkBlue-50'), borderDash: [3, 3] } as any,
+        grid: { color: dark ? '#383835' : '#e6eaeb', borderDash: [3, 3] } as any,
         border: { display: false },
       },
     },

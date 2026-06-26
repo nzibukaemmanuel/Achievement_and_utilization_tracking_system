@@ -133,6 +133,9 @@
           @if (rowActions().length) {
             <col class="w-1/3" />
           }
+          @if (showChevron()) {
+            <col class="w-12" />
+          }
         </colgroup>
         <thead
           [class.bg-brandDarkBlue-50]="!compact()"
@@ -224,6 +227,14 @@
               >
                 Actions
               </th>
+            }
+            @if (showChevron()) {
+              <th
+                scope="col"
+                class="w-12"
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              ></th>
             }
           </tr>
         </thead>
@@ -434,6 +445,11 @@
                     >
                       {{ statusConfig()!.value(item) }}
                     </span>
+                  </td>
+                }
+                @if (showChevron()) {
+                  <td class="px-4 py-4 text-brandDarkBlue-300">
+                    <auts-icon name="chevron-right" [size]="16" aria-hidden="true" />
                   </td>
                 }
                 @if (rowActions().length) {

@@ -133,9 +133,13 @@
                 </div>
               }
             </div>
+          } @else if (selectedPiPeriod()) {
+            <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+              No project scores available for the selected PI period.
+            </div>
           } @else {
             <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-              No project scores available for the active PI.
+              No PI period available.
             </div>
           }
         </div>
@@ -188,10 +192,9 @@
         [items]="store.recentPis()"
         [columns]="columns"
         [statusConfig]="statusConfig"
-        [rowActions]="rowActions()"
-        [openMenuId]="store.openMenuId()"
-        (menuToggle)="store.toggleMenu($event)"
-        (menuClose)="store.closeMenu()"
+        [clickable]="true"
+        [showChevron]="true"
+        (rowClick)="navigateToPiDetail($event)"
       >
         <button
           tableHeaderAction

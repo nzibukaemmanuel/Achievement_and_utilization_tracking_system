@@ -8,6 +8,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
+import { ThemeService } from '@core/services/theme/theme.service';
 import type {
   DashboardState,
   DashboardTab,
@@ -26,6 +27,7 @@ export const DashboardStore = signalStore(
   }),
   withComputed((store) => {
     const service = inject(DashboardService);
+    const themeService = inject(ThemeService);
 
     return {
       loading: computed(() => service.loading()),
@@ -46,13 +48,13 @@ export const DashboardStore = signalStore(
       barCategories: computed(() => service.topProjects().map((p) => p.name)),
 
       barColors: computed(() => {
-        const colors = getBarColors();
+        const colors = getBarColors(themeService.isDark());
         const count = service.topProjects().length;
         return count > 0 ? colors.slice(0, count) : [...colors];
       }),
 
       barLegendItems: computed(() => {
-        const colors = getBarColors();
+        const colors = getBarColors(themeService.isDark());
         return service.topProjects().map((p, i) => ({
           name: p.name,
           color: colors[i % colors.length],
@@ -64,7 +66,7 @@ export const DashboardStore = signalStore(
       pieLabels: computed(() => service.projectTypeSlices().map((s) => s.label)),
 
       pieColors: computed(() => {
-        const colors = getPieColors();
+        const colors = getPieColors(themeService.isDark());
         return service.projectTypeSlices().map((_, i) => colors[i % colors.length]);
       }),
 
@@ -115,14 +117,14 @@ export const DashboardStore = signalStore(
               label: `GRAND TOTAL BONUS FOR ${cr.country.toUpperCase()}`,
               value: cr.grandTotal.toLocaleString(),
             })),
-            { label: 'BONUS FTE', value: bonusFte.toFixed(1) },
+            { label: 'BONUS FTE', value: bonusFte.toFixed(2) },
           ];
         }
         if (!report) return [];
         const countryPart = report.country ? ` FOR ${report.country.toUpperCase()}` : '';
         return [
           { label: `GRAND TOTAL BONUS${countryPart}`, value: report.grandTotal.toLocaleString() },
-          { label: 'BONUS FTE', value: report.bonusFteTotal.toFixed(1) },
+          { label: 'BONUS FTE', value: report.bonusFteTotal.toFixed(2) },
         ];
       }),
     };
