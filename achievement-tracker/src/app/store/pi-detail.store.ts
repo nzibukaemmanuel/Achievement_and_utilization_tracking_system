@@ -171,6 +171,7 @@ export const PiDetailStore = signalStore(
     piObjectivesScore: null,
     selectedProjectIds: [],
     selectedProjectId: null,
+    projectSearchQuery: '',
     addProjectDropdownOpen: false,
     openBonusDropdownId: null,
     bonusDropdownPos: { top: 0, left: 0 },
@@ -273,6 +274,11 @@ export const PiDetailStore = signalStore(
       selectedMetricCount: computed(() => store.draftMetricColumns().length),
       selectedProjectCount: computed(() => store.selectedProjectIds().length),
       assignedProjectIds: computed(() => new Set(store.projects().map((p) => p.id))),
+      filteredAvailableProjects: computed(() => {
+        const query = store.projectSearchQuery().trim().toLowerCase();
+        if (!query) return store.allAvailableProjects();
+        return store.allAvailableProjects().filter((p) => p.name.toLowerCase().includes(query));
+      }),
       newlySelectedProjectCount: computed(() => {
         const assignedIds = new Set(store.projects().map((p) => p.id));
         return store.selectedProjectIds().filter((id) => !assignedIds.has(id)).length;
@@ -712,6 +718,7 @@ export const PiDetailStore = signalStore(
         patchState(store, {
           showAddProjectModal: true,
           selectedProjectIds: store.projects().map((p) => p.id),
+          projectSearchQuery: '',
         });
       },
 
@@ -719,8 +726,13 @@ export const PiDetailStore = signalStore(
         patchState(store, {
           showAddProjectModal: false,
           selectedProjectIds: [],
+          projectSearchQuery: '',
           addProjectDropdownOpen: false,
         });
+      },
+
+      setProjectSearchQuery(query: string): void {
+        patchState(store, { projectSearchQuery: query });
       },
 
       toggleManageColumns(): void {
