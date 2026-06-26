@@ -10,7 +10,7 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     label: 'Dashboard',
     route: '/dashboard',
     iconSrc: 'icons/dashboard.svg',
-    allowedRoles: ADMIN_AND_DELIVERY_COACH,
+    allowedRoles: ADMIN_DC_AND_STAFFING,
   },
   {
     label: 'Resources',
@@ -18,7 +18,7 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     iconSrc: 'icons/projects.svg',
     allowedRoles: ADMIN_DC_AND_STAFFING,
   },
-  { label: 'PI', route: '/pi', iconSrc: 'icons/pi.svg', allowedRoles: ADMIN_DC_AND_STAFFING },
+  { label: 'PI', route: '/pi', iconSrc: 'icons/pi.svg', allowedRoles: ADMIN_AND_DELIVERY_COACH },
   {
     label: 'Bonus Calculator',
     route: '/bonus-calculator',

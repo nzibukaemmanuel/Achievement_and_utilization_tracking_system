@@ -5,4 +5,5 @@ export interface TabItem {
   visible?: boolean;
   /** Extra Tailwind classes applied to this tab's anchor element. */
   extraClass?: string;
+  queryParamsHandling?: 'merge' | 'preserve' | '';
 }

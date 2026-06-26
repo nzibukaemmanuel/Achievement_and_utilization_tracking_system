@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   booleanAttribute,
   computed,
   ElementRef,
@@ -27,8 +26,9 @@ export type BonusDetailRow = { month: string; project: string; bonus: string };
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event.target)',
+    '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onCancel()',
+    '(document:keydown.tab)': 'trapFocus($event)',
     role: 'dialog',
     'aria-modal': 'true',
   },
@@ -160,14 +160,18 @@ export class AddModalComponent {
     this.touched.set(true);
   }
 
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (!(target instanceof Node)) return;
-    if (!this.elementRef.nativeElement.contains(target)) {
+  protected onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Node;
+    const host = this.elementRef.nativeElement as HTMLElement;
+    if (!host.contains(target)) {
       this.roleMenuOpen.set(false);
+      return;
     }
+    const dialog = host.querySelector('dialog');
+    if (dialog?.contains(target)) return;
+    this.onCancel();
   }
 
-  @HostListener('document:keydown.tab', ['$event'])
   protected trapFocus(event: Event): void {
     const ke = event as KeyboardEvent;
     const hostEl = this.elementRef.nativeElement as HTMLElement;

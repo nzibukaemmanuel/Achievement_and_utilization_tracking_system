@@ -8,8 +8,8 @@ export class ThemeService {
   private readonly STORAGE_KEY = 'auts-theme';
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly mediaQuery =
-    isPlatformBrowser(this.platformId) && typeof globalThis.matchMedia === 'function'
+  private readonly mediaQuery: MediaQueryList | null =
+    typeof globalThis.matchMedia === 'function'
       ? globalThis.matchMedia('(prefers-color-scheme: dark)')
       : null;
 

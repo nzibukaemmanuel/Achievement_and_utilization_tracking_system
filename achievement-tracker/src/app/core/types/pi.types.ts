@@ -1,4 +1,24 @@
 import { GqlPage, PageInput } from './gql-page.types';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
+
+export type PiMenuItemConfig = {
+  label: string;
+  icon: IconName;
+  handler: () => void;
+};
+
+export type HeaderButtonConfig = {
+  label: string;
+  icon?: IconName;
+  iconPosition?: 'left' | 'right';
+  iconSize?: number;
+  variant: 'outline' | 'filled';
+  disabled: boolean;
+  tooltip: string;
+  showTooltip: boolean;
+  isDropdownTrigger?: boolean;
+  click: () => void;
+};
 
 export type Metric = { id: string; name: string; weight: number };
 export type ProjectScoreMetric = { id: string; name: string };

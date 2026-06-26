@@ -399,25 +399,30 @@
                         <span [class]="badge.classes">{{ badge.label }}</span>
                       }
                     } @else if (col.kind === 'icon-text') {
-                      <div class="flex items-center justify-between gap-1 min-w-0">
-                        <span class="truncate" [title]="getCell(col, item)">{{
+                      @if (col.showIcon === undefined || col.showIcon(item)) {
+                        <div class="flex items-center justify-between gap-1 min-w-0">
+                          <span class="truncate" [title]="getCell(col, item)">{{
+                            getCell(col, item)
+                          }}</span>
+                          <button
+                            type="button"
+                            [title]="col.header + ' details'"
+                            [attr.aria-label]="col.header + ' details for ' + getCell(col, item)"
+                            class="flex items-center justify-center rounded p-0.5 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                            (click)="callIconClick(col, item, $event)"
+                          >
+                            <auts-icon
+                              [name]="getIcon(col)!"
+                              [size]="20"
+                              class="text-brandDarkBlue"
+                            />
+                          </button>
+                        </div>
+                      } @else {
+                        <span class="block truncate" [title]="getCell(col, item)">{{
                           getCell(col, item)
                         }}</span>
-                        <button
-                          title="Details"
-                          type="button"
-                          [title]="col.header + ' details'"
-                          [attr.aria-label]="col.header + ' details for ' + getCell(col, item)"
-                          class="flex items-center justify-center rounded p-0.5 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-                          (click)="callIconClick(col, item, $event)"
-                        >
-                          <auts-icon
-                            [name]="getIcon(col)!"
-                            [size]="20"
-                            class="text-brandDarkBlue"
-                          />
-                        </button>
-                      </div>
+                      }
                     } @else if (col.editable && item.id === editingRowId()) {
                       <input
                         type="text"

@@ -24,6 +24,8 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { DashboardTab, BonusViewMode } from '@core/types/store.types';
+import { UserService } from '@core/services/user/user.service';
+import { hasRole } from '@helpers/permissions';
 import type {
   AllocationDetail,
   AllocationTableItem,
@@ -88,14 +90,22 @@ export class DashboardPageComponent {
   private readonly zone = inject(NgZone);
   private readonly themeService = inject(ThemeService);
   protected readonly store = inject(DashboardStore);
+  private readonly userService = inject(UserService);
   private readonly exportService = inject(UtilizationBonusExportService);
   protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
+  protected readonly tabs = computed(() =>
+    DASHBOARD_TABS.filter((tab) => hasRole(this.userService.role(), tab.allowedRoles)),
+  );
+
   constructor() {
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
-    const validTabs: DashboardTab[] = ['overview', 'allocation-trends', 'bonus-expenditure'];
-    if (tabParam && (validTabs as string[]).includes(tabParam)) {
+    const allowedTabs = this.tabs().map((t) => t.value);
+    if (tabParam && (allowedTabs as string[]).includes(tabParam)) {
       this.store.setTab(tabParam as DashboardTab);
+    } else if (!allowedTabs.includes(this.store.activeTab())) {
+      const firstAllowed = allowedTabs[0] as DashboardTab | undefined;
+      if (firstAllowed) this.store.setTab(firstAllowed);
     }
 
     effect(() => {
@@ -262,8 +272,6 @@ export class DashboardPageComponent {
   );
 
   // ── Tabs ──────────────────────────────────────────────────────────────────────
-
-  protected readonly tabs = DASHBOARD_TABS;
 
   protected selectTab(tab: DashboardTab): void {
     this.store.setTab(tab);
