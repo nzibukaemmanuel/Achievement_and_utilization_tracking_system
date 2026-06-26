@@ -3,7 +3,7 @@ import { vi } from 'vitest';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
-import autoTable, { type CellHookData } from 'jspdf-autotable';
+import autoTable from 'jspdf-autotable';
 import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
