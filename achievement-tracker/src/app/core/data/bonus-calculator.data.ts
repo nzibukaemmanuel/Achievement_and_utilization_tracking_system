@@ -6,6 +6,7 @@ import type {
   IndividualMonthlyScoreItem,
 } from '@core/types/bonus-calculator.types';
 import type { TableColumn, TableGroup } from '@core/types/table.types';
+import type { TabItem } from '@core/types/tab-nav.types';
 import { MONTH_NAMES } from './date.data';
 
 export const MONTH_FILTER_OPTIONS: FilterOption[] = [
@@ -96,6 +97,24 @@ export function buildMonthlyScoreColumns(
     },
   ];
 }
+
+export const BONUS_CALCULATOR_TABS: TabItem[] = [
+  { label: 'Staffing', route: '/bonus-calculator/staffing', queryParamsHandling: 'preserve' },
+  { label: 'Finance', route: '/bonus-calculator/finance', queryParamsHandling: 'preserve' },
+];
+
+export const BONUS_SCORES_TABS: TabItem[] = [
+  {
+    label: 'Staffing',
+    route: '/bonus-calculator/bonus-scores/staffing',
+    queryParamsHandling: 'preserve',
+  },
+  {
+    label: 'Finance',
+    route: '/bonus-calculator/bonus-scores/finance',
+    queryParamsHandling: 'preserve',
+  },
+];
 
 export function buildMonthlyScoreTableGroups(
   scores: EmployeeScoreGroup[],

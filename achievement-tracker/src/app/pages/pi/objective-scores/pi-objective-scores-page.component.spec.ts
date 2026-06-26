@@ -155,6 +155,41 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(store.rows().length).toBe(1);
   });
 
+  it('allRowsFilled is false when rows are empty', async () => {
+    const fixture = await create();
+    expect(getStore(fixture.componentInstance).allRowsFilled()).toBe(false);
+  });
+
+  it('allRowsFilled is false when only some fields are filled', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objective', 'Test objective');
+    store.updateRow(rowId, 'objectiveScore', '80');
+    expect(store.allRowsFilled()).toBe(false);
+  });
+
+  it('allRowsFilled is true when all 3 fields are filled on every row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objective', 'Test objective');
+    store.updateRow(rowId, 'objectiveScore', '80');
+    store.updateRow(rowId, 'businessValue', '5');
+    expect(store.allRowsFilled()).toBe(true);
+  });
+
+  it('allRowsFilled is false when a second row is added but not filled', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objective', 'Test objective');
+    store.updateRow(rowId, 'objectiveScore', '80');
+    store.updateRow(rowId, 'businessValue', '5');
+    store.addRow();
+    expect(store.allRowsFilled()).toBe(false);
+  });
+
   it('updateRow updates the objectiveScore field with normalised percent', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
