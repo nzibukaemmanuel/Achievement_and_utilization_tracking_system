@@ -199,3 +199,20 @@ export type GetBonusExpenditureReportVars = {
     country?: string | null;
   };
 };
+
+export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
+
+export interface BonusExportPayload {
+  piPeriodCode: string;
+  country: string;
+  headcountDetail: BonusExpenditureDetail;
+  fteDetail: BonusExpenditureDetail;
+  maxAmountDetail: BonusExpenditureDetail;
+}
+
+export interface SheetConfig {
+  sheetName: string;
+  sectionTitle: string;
+  detail: BonusExpenditureDetail;
+  formatter: (v: number) => string;
+}

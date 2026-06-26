@@ -1076,7 +1076,7 @@ describe('DashboardPageComponent', () => {
       mockExportService.exportAsExcel.mockRejectedValueOnce(new Error('fail'));
       const fixture = create();
       fixture.componentInstance['selectedBonusPiPeriod'].set('pi-1');
-      await fixture.componentInstance['onExportFormat']('excel');
+      await expect(fixture.componentInstance['onExportFormat']('excel')).rejects.toThrow('fail');
       expect(fixture.componentInstance['exporting']()).toBe(false);
     });
   });

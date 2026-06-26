@@ -3,54 +3,15 @@ import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import type { BonusExpenditureDetail } from '@core/types/dashboard.types';
+import type { BonusExportPayload } from '@core/types/dashboard.types';
 import { SENIORITY_BADGE_CONFIG } from '@core/data/dashboard.data';
+import { buildBonusExportSheetConfigs } from '@core/data/bonus-expenditure.data';
 import type { SeniorityLevel } from '@core/types/seniority-level.types';
-
-export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
-
-export interface BonusExportPayload {
-  piPeriodCode: string;
-  country: string;
-  headcountDetail: BonusExpenditureDetail;
-  fteDetail: BonusExpenditureDetail;
-  maxAmountDetail: BonusExpenditureDetail;
-}
-
-interface SheetConfig {
-  sheetName: string;
-  sectionTitle: string;
-  detail: BonusExpenditureDetail;
-  formatter: (v: number) => string;
-}
 
 @Injectable({ providedIn: 'root' })
 export class BonusExpenditureExportService {
   private positionLabel(level: SeniorityLevel): string {
     return SENIORITY_BADGE_CONFIG[level]?.label ?? String(level);
-  }
-
-  private buildSheetConfigs(payload: BonusExportPayload): SheetConfig[] {
-    return [
-      {
-        sheetName: 'Headcount',
-        sectionTitle: 'Headcount by Position',
-        detail: payload.headcountDetail,
-        formatter: (v) => String(Math.round(v)),
-      },
-      {
-        sheetName: 'Bonus FTE',
-        sectionTitle: 'Bonus FTE by Position',
-        detail: payload.fteDetail,
-        formatter: (v) => v.toFixed(1),
-      },
-      {
-        sheetName: 'Max Bonus Amount',
-        sectionTitle: 'Max Bonus Amount by Position',
-        detail: payload.maxAmountDetail,
-        formatter: (v) => v.toLocaleString(),
-      },
-    ];
   }
 
   private baseFilename(payload: BonusExportPayload): string {
@@ -64,7 +25,7 @@ export class BonusExpenditureExportService {
     wb.creator = 'Achievement Tracker';
 
     const generatedAt = new Date().toLocaleString();
-    const configs = this.buildSheetConfigs(payload);
+    const configs = buildBonusExportSheetConfigs(payload);
 
     for (const config of configs) {
       const ws = wb.addWorksheet(config.sheetName);
@@ -137,7 +98,7 @@ export class BonusExpenditureExportService {
   public exportAsPdf(payload: BonusExportPayload): void {
     const doc = new jsPDF({ orientation: 'landscape' });
     const generatedAt = new Date().toLocaleString();
-    const configs = this.buildSheetConfigs(payload);
+    const configs = buildBonusExportSheetConfigs(payload);
 
     for (let i = 0; i < configs.length; i++) {
       if (i > 0) doc.addPage();
@@ -213,7 +174,7 @@ export class BonusExpenditureExportService {
 
   public exportAsCsv(payload: BonusExportPayload): void {
     const generatedAt = new Date().toLocaleString();
-    const configs = this.buildSheetConfigs(payload);
+    const configs = buildBonusExportSheetConfigs(payload);
     const lines: string[] = [];
 
     const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;

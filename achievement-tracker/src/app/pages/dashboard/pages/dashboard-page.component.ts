@@ -32,6 +32,8 @@ import type {
   AllocationTableItem,
   BarTooltipState,
   BonusExpenditureDetail,
+  BonusExportFormat,
+  BonusExportPayload,
   BonusTableRow,
   DashboardPiRow,
 } from '@core/types/dashboard.types';
@@ -64,11 +66,7 @@ import {
   BASE_BADGE_CLASSES,
   COUNTRY_OPTIONS,
 } from '@core/data/dashboard.data';
-import {
-  BonusExpenditureExportService,
-  type BonusExportFormat,
-  type BonusExportPayload,
-} from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
+import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
@@ -690,8 +688,6 @@ export class DashboardPageComponent {
       if (format === 'excel') await this.bonusExportService.exportAsExcel(payload);
       else if (format === 'pdf') this.bonusExportService.exportAsPdf(payload);
       else this.bonusExportService.exportAsCsv(payload);
-    } catch {
-      // errors handled silently
     } finally {
       this.exporting.set(false);
     }
