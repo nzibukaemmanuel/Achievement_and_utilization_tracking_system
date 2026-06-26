@@ -1,5 +1,7 @@
 import { GqlPage, PageInput } from './gql-page.types';
 
+export type ViewMode = 'staffing' | 'finance';
+
 export type IndividualMonthlyScoreItem = {
   id: string;
   employee: { id: string; fullName: string };

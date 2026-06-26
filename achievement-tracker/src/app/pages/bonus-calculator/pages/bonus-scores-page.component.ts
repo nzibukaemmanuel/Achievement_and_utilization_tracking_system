@@ -24,15 +24,13 @@ import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.comp
 import { BonusScoresStore } from '@store/bonus-scores.store';
 import { PiService } from '@core/services/pi/pi.service';
 import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
-import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import { buildBonusScoresColumns, SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
 import { MONTH_NAMES } from '@core/data/date.data';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
 import { NgClass } from '@angular/common';
-
-type ViewMode = 'staffing' | 'finance';
 
 @Component({
   selector: 'auts-bonus-scores-page',

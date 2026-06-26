@@ -21,7 +21,7 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { BonusCalculatorStore } from '@store/bonus-calculator.store';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
-import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
@@ -31,8 +31,6 @@ import {
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
-
-type ViewMode = 'staffing' | 'finance';
 
 @Component({
   selector: 'auts-bonus-calculator-page',

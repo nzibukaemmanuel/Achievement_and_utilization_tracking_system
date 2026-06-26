@@ -9,7 +9,7 @@
       variant="filled"
       iconPosition="left"
       [iconSize]="14"
-      [disabled]="store.saving() || store.loading() || store.hasErrors() || !store.allRowsFilled()"
+      [disabled]="isSaveDisabled()"
       (clicked)="store.save()"
     />
   </div>

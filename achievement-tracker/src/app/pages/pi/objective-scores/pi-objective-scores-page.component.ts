@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
@@ -30,6 +30,13 @@ export class PiObjectiveScoresPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(PiObjectiveScoresStore);
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
+  protected readonly isSaveDisabled = computed(
+    () =>
+      this.store.saving() ||
+      this.store.loading() ||
+      this.store.hasErrors() ||
+      !this.store.allRowsFilled(),
+  );
 
   private readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly projectId = this.route.snapshot.queryParamMap.get('projectId');

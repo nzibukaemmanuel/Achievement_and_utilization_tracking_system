@@ -17,7 +17,7 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
-import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
@@ -37,20 +37,7 @@ import {
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
 } from '@core/data/resource.data';
 import { BonusEligibility } from '@core/types/project.types';
-import { Metric } from '@core/types/pi.types';
-
-type HeaderButtonConfig = {
-  label: string;
-  icon?: IconName;
-  iconPosition?: 'left' | 'right';
-  iconSize?: number;
-  variant: 'outline' | 'filled';
-  disabled: boolean;
-  tooltip: string;
-  showTooltip: boolean;
-  isDropdownTrigger?: boolean;
-  click: () => void;
-};
+import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',
@@ -84,11 +71,7 @@ export class PiDetailComponent implements OnInit {
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
-  protected readonly piObjectivesMenuItems: {
-    label: string;
-    icon: IconName;
-    handler: () => void;
-  }[] = [
+  protected readonly piObjectivesMenuItems: PiMenuItemConfig[] = [
     {
       label: 'Upload PI Objective scores',
       icon: 'upload',
@@ -101,11 +84,7 @@ export class PiDetailComponent implements OnInit {
     },
   ];
 
-  protected readonly projectScoreMenuItems: {
-    label: string;
-    icon: IconName;
-    handler: () => void;
-  }[] = [
+  protected readonly projectScoreMenuItems: PiMenuItemConfig[] = [
     {
       label: 'Upload project scores',
       icon: 'upload',
