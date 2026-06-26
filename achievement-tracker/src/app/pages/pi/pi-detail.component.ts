@@ -31,13 +31,15 @@ import { SonarProjectsService } from '@core/services/resources/sonar-projects.se
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
-import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
+import { PI_STATUS_LABELS, PROJECT_TYPE_SCORE_FILTER_OPTIONS, TABS } from '@core/data/pi.data';
 import { PiStatus } from '@core/enums/pi-status.enum';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
 } from '@core/data/resource.data';
 import { BonusEligibility } from '@core/types/project.types';
+import { ProjectType } from '@core/enum/project-type.enum';
 import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/pi.types';
 
 @Component({
@@ -60,6 +62,7 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     NumericOnlyDirective,
     TooltipComponent,
     RouterLink,
+    DropdownFilterComponent,
   ],
   providers: [PiDetailStore, ProjectsService, SonarProjectsService],
   templateUrl: './pi-detail.component.html',
@@ -69,7 +72,9 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
+  protected readonly ProjectType = ProjectType;
   protected readonly tabs = TABS;
+  protected readonly projectTypeScoreFilterOptions = PROJECT_TYPE_SCORE_FILTER_OPTIONS;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 

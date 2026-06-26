@@ -17,6 +17,11 @@ export const STATUS_OPTIONS: FilterOption[] = [
   { value: 'COMPLETED', label: 'Completed' },
 ];
 
+export const PROJECT_TYPE_SCORE_FILTER_OPTIONS: FilterOption[] = [
+  { value: 'client', label: 'Client Project' },
+  { value: 'internal', label: 'Internal Project' },
+];
+
 export const TABS: readonly { value: PiDetailTab; label: string }[] = [
   { value: 'overview', label: 'Overview' },
   { value: 'projects', label: 'Projects' },

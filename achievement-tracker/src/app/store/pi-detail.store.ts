@@ -9,7 +9,8 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore, ProjectTypeFilter } from '@core/types/project.types';
+import { ProjectType } from '@core/enum/project-type.enum';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
@@ -154,6 +155,7 @@ export const PiDetailStore = signalStore(
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
+    projectTypeFilter: ProjectType.Internal,
     projects: [],
     allAvailableProjects: [],
     projectScores: [],
@@ -229,7 +231,35 @@ export const PiDetailStore = signalStore(
         store.draftMetricColumns().length === allMetricColumnNames().length,
     );
 
+    const filteredProjectScores = computed(() => {
+      const filter = store.projectTypeFilter();
+      if (!filter) return store.projectScores();
+      const projects = store.projects();
+      return store.projectScores().filter((score) => {
+        const project = projects.find((p) => p.id === score.id);
+        if (!project) return true;
+        return filter === ProjectType.Client
+          ? project.type === ProjectType.Client
+          : project.type === ProjectType.Internal;
+      });
+    });
+
     const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
+      if (store.projectTypeFilter() === ProjectType.Client) {
+        return [
+          { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
+          {
+            header: 'Target Achievement',
+            splitHeader: true,
+            cell: (row: ProjectScore) => {
+              const v = row.scores?.['Target Achievement'];
+              return v === null || v === undefined ? '-' : String(v);
+            },
+            colWidth: 'w-36',
+          },
+        ];
+      }
+
       const visible = store.visibleMetricColumns();
       const allColumns = allMetricColumnNames();
       const metricNames =

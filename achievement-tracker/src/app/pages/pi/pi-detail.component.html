@@ -170,6 +170,13 @@
     <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
       <div class="flex flex-col gap-3">
+        <auts-dropdown-filter
+          [options]="projectTypeScoreFilterOptions"
+          placeholder="Filter by Project Type"
+          [selectedValue]="store.projectTypeFilter()"
+          (selectedValueChange)="store.onProjectTypeFilter($event)"
+        />
+
         @if (store.showManageColumns()) {
           <div
             class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
@@ -292,15 +299,17 @@
                 (clicked)="store.finalizeAll()"
               />
             </auts-tooltip>
-            <auts-button
-              label="Manage Columns"
-              icon="columns-2"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (click)="toggleManageColumns($event)"
-              (keydown.enter)="toggleManageColumns($event)"
-            />
+            @if (store.projectTypeFilter() !== ProjectType.Client) {
+              <auts-button
+                label="Manage Columns"
+                icon="columns-2"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                (click)="toggleManageColumns($event)"
+                (keydown.enter)="toggleManageColumns($event)"
+              />
+            }
           </div>
         </auts-table>
         @if (store.projectScoresTotalPages() > 1) {
