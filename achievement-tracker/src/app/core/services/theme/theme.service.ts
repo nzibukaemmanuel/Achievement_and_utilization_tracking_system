@@ -40,9 +40,9 @@ export class ThemeService {
   }
 
   public setPreference(pref: ThemePreference): void {
+    this.triggerTransition(); // must precede signal update so .theme-transitioning is on the element when .dark toggles
     this.preference.set(pref);
     localStorage.setItem(this.STORAGE_KEY, pref);
-    this.triggerTransition();
   }
 
   /** Toggles between light and dark based on the current resolved state */
@@ -58,7 +58,7 @@ export class ThemeService {
   private triggerTransition(): void {
     const html = this.doc.documentElement;
     html.classList.add('theme-transitioning');
-    setTimeout(() => html.classList.remove('theme-transitioning'), 300);
+    setTimeout(() => html.classList.remove('theme-transitioning'), 350); // matches the 350ms CSS transition duration
   }
 
   private readStoredPreference(): ThemePreference {

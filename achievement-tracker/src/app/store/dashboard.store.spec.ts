@@ -305,7 +305,7 @@ describe('DashboardStore', () => {
       expect(cards[0].label).toBe('GRAND TOTAL BONUS FOR GHANA');
       expect(cards[0].value).toBe((5000).toLocaleString());
       expect(cards[1].label).toBe('BONUS FTE');
-      expect(cards[1].value).toBe('2.5');
+      expect(cards[1].value).toBe('2.50');
     });
 
     it('bonusStatCards returns country-specific cards plus FTE when country reports are present', () => {
@@ -327,7 +327,7 @@ describe('DashboardStore', () => {
       expect(cards[0].value).toBe((3000).toLocaleString());
       expect(cards[1].label).toBe('GRAND TOTAL BONUS FOR RWANDA');
       expect(cards[2].label).toBe('BONUS FTE');
-      expect(cards[2].value).toBe('4.0');
+      expect(cards[2].value).toBe('4.00');
     });
 
     it('bonusStatCards grand total label has no country part when country is null', () => {
@@ -372,7 +372,7 @@ describe('DashboardStore', () => {
       mockService.bonusCountryReports.set([{ country: 'GHANA', grandTotal: 2000 }]);
       const store = create();
       const cards = store.bonusStatCards();
-      expect(cards[cards.length - 1]).toEqual({ label: 'BONUS FTE', value: '0.0' });
+      expect(cards[cards.length - 1]).toEqual({ label: 'BONUS FTE', value: '0.00' });
     });
   });
 

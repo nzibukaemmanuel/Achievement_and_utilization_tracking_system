@@ -70,6 +70,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly compact = input<boolean>(false);
   /** When true, centres the Actions column header and ellipsis button. */
   public readonly centerActions = input<boolean>(false);
+  /** When true, renders a narrow chevron-right column at the end of each row. Pair with clickable. */
+  public readonly showChevron = input<boolean>(false);
   /** When provided, rows with returned messages get error styling and an error detail row below them. */
   public readonly rowErrorConfig = input<((item: T) => string[] | null) | null>(null);
   /** When provided, rows returning true get success (green) styling — useful for highlighting valid rows alongside error rows. */
@@ -95,7 +97,8 @@ export class TableComponent<T extends { id: string }> {
       this.columns().length +
       (this.statusConfig() ? 1 : 0) +
       (this.rowActions().length ? 1 : 0) +
-      (this.selectable() ? 1 : 0)
+      (this.selectable() ? 1 : 0) +
+      (this.showChevron() ? 1 : 0)
     );
   });
 
