@@ -1,5 +1,10 @@
 import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
-import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
+import type {
+  ObjectiveScoreRow,
+  PiProject,
+  ProjectScore,
+  ProjectTypeFilter,
+} from '@core/types/project.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
 
@@ -56,7 +61,7 @@ export type ConfigurationsPageState = {
 export type UploadScoresType = 'project-scores' | 'pi-objectives';
 
 export type PiDetailStateExtended = PiDetailState & {
-  projectTypeFilter: 'client' | 'internal' | '';
+  projectTypeFilter: ProjectTypeFilter;
   detailedPi: Pi | null;
   pendingDeleteProjectId: NullableString;
   showUploadModal: boolean;

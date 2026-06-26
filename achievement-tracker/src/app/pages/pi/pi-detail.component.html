@@ -36,7 +36,9 @@
       }
 
       <ng-container *autsHasRole="deliveryCoachOnly">
-        @if (store.activeTab() === 'project-scores' && store.projectTypeFilter() !== 'client') {
+        @if (
+          store.activeTab() === 'project-scores' && store.projectTypeFilter() !== ProjectType.Client
+        ) {
           @if (store.isEditingScores()) {
             <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
           } @else {
@@ -371,7 +373,7 @@
               [iconSize]="16"
               (clicked)="store.finalizeAll()"
             />
-            @if (store.projectTypeFilter() !== 'client') {
+            @if (store.projectTypeFilter() !== ProjectType.Client) {
               <auts-button
                 label="Manage Columns"
                 icon="columns-2"

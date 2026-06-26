@@ -155,7 +155,7 @@ export const PiDetailStore = signalStore(
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
-    projectTypeFilter: 'internal' as ProjectTypeFilter,
+    projectTypeFilter: ProjectType.Internal,
     projects: [],
     allAvailableProjects: [],
     projectScores: [],
@@ -235,14 +235,14 @@ export const PiDetailStore = signalStore(
       return store.projectScores().filter((score) => {
         const project = projects.find((p) => p.id === score.id);
         if (!project) return true;
-        return filter === 'client'
+        return filter === ProjectType.Client
           ? project.type === ProjectType.Client
           : project.type === ProjectType.Internal;
       });
     });
 
     const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
-      if (store.projectTypeFilter() === 'client') {
+      if (store.projectTypeFilter() === ProjectType.Client) {
         return [
           { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
           {
@@ -758,8 +758,8 @@ export const PiDetailStore = signalStore(
       },
 
       onProjectTypeFilter(value: string): void {
-        if (value === 'client' || value === 'internal' || value === '') {
-          patchState(store, { projectTypeFilter: value });
+        if (value === ProjectType.Client || value === ProjectType.Internal || value === '') {
+          patchState(store, { projectTypeFilter: value as ProjectTypeFilter });
         }
       },
 

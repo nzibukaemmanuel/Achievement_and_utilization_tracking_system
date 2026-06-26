@@ -38,6 +38,7 @@ import {
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
 } from '@core/data/resource.data';
 import { BonusEligibility } from '@core/types/project.types';
+import { ProjectType } from '@core/enum/project-type.enum';
 import { Metric } from '@core/types/pi.types';
 
 @Component({
@@ -68,6 +69,7 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
+  protected readonly ProjectType = ProjectType;
   protected readonly tabs = TABS;
   protected readonly projectTypeScoreFilterOptions = PROJECT_TYPE_SCORE_FILTER_OPTIONS;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
