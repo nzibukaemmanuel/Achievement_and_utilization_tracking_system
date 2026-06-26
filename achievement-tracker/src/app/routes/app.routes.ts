@@ -27,7 +27,7 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         loadComponent: () =>
           import('@pages/dashboard/pages/dashboard-page.component').then(
             (m) => m.DashboardPageComponent,
@@ -46,7 +46,7 @@ export const routes: Routes = [
       {
         path: 'pi',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
         children: [
           {
             path: '',
@@ -94,6 +94,10 @@ export const routes: Routes = [
           {
             path: '',
             pathMatch: 'full',
+            redirectTo: 'staffing',
+          },
+          {
+            path: ':view',
             title: 'Bonus Calculator – AUTS',
             loadComponent: () =>
               import('@pages/bonus-calculator/pages/individual-monthly-score-page.component').then(
@@ -102,6 +106,11 @@ export const routes: Routes = [
           },
           {
             path: 'bonus-scores',
+            pathMatch: 'full',
+            redirectTo: 'bonus-scores/staffing',
+          },
+          {
+            path: 'bonus-scores/:view',
             title: 'Bonus Scores – AUTS',
             loadComponent: () =>
               import('@pages/bonus-calculator/pages/bonus-scores-page.component').then(

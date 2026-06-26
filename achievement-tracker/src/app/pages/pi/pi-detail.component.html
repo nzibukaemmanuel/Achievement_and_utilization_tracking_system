@@ -23,96 +23,12 @@
       }
     </div>
     <div class="flex items-center gap-2">
-      @if (store.activeTab() !== 'project-scores') {
-        <auts-button
-          *autsHasRole="adminAndDc"
-          label="Add Project"
-          icon="plus"
-          variant="outline"
-          iconPosition="left"
-          [iconSize]="14"
-          (clicked)="store.openAddProjectModal()"
+      @for (btn of headerButtons(); track btn.label) {
+        <ng-container
+          [ngTemplateOutlet]="actionButton"
+          [ngTemplateOutletContext]="{ $implicit: btn }"
         />
       }
-
-      <ng-container *autsHasRole="deliveryCoachOnly">
-        @if (store.activeTab() === 'project-scores') {
-          @if (store.isEditingScores()) {
-            <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
-          } @else {
-            <auts-button
-              label="Edit Scores"
-              icon="pencil"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="14"
-              (clicked)="store.enterEditScores()"
-            />
-          }
-        }
-      </ng-container>
-
-      <!-- Save Scores (edit mode) or Submit Scores dropdown (normal mode) -->
-      <ng-container *autsHasRole="deliveryCoachOnly">
-        @if (store.isEditingScores()) {
-          <auts-button
-            label="Save Scores"
-            variant="filled"
-            [disabled]="store.isSavingScores()"
-            (clicked)="store.saveAllScores()"
-          />
-        } @else {
-          <div class="relative" data-upload-dropdown>
-            <auts-button
-              label="Submit Scores"
-              icon="chevron-down"
-              iconPosition="right"
-              variant="filled"
-              [iconSize]="14"
-              [disabled]="store.projects().length === 0"
-              (click)="toggleUploadDropdown($event)"
-              (keydown.enter)="toggleUploadDropdown($event)"
-            />
-            @if (store.uploadDropdownOpen()) {
-              <div
-                class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
-                [style.top.px]="uploadMenuPosition().top"
-                [style.left.px]="uploadMenuPosition().left"
-              >
-                <auts-button
-                  variant="menu-item"
-                  label="Upload PI Objective scores"
-                  icon="upload"
-                  [iconSize]="14"
-                  (clicked)="store.openUploadScores('pi-objectives')"
-                />
-                <auts-button
-                  variant="menu-item"
-                  label="Download PI Objective template"
-                  icon="download"
-                  [iconSize]="14"
-                  (clicked)="store.downloadPiObjectivesTemplate()"
-                />
-                <div class="border-t border-brandDarkBlue-50"></div>
-                <auts-button
-                  variant="menu-item"
-                  label="Upload project scores"
-                  icon="upload"
-                  [iconSize]="14"
-                  (clicked)="store.openUploadScores('project-scores')"
-                />
-                <auts-button
-                  variant="menu-item"
-                  label="Download project scores template"
-                  icon="download"
-                  [iconSize]="14"
-                  (clicked)="store.downloadProjectScoresTemplate()"
-                />
-              </div>
-            }
-          </div>
-        }
-      </ng-container>
     </div>
   </div>
 
@@ -346,38 +262,36 @@
         >
           <div tableHeaderAction class="flex items-center gap-2">
             <ng-container *autsHasRole="deliveryCoachOnly">
-              @if (store.pi()?.status !== 'COMPLETED') {
-                <auts-tooltip text="Export is only available for finalized PIs">
-                  <auts-button
-                    label="Export"
-                    icon="download"
-                    variant="outline"
-                    iconPosition="left"
-                    [iconSize]="16"
-                    [disabled]="true"
-                  />
-                </auts-tooltip>
-              } @else {
+              <auts-tooltip
+                text="Export is only available for finalized PIs"
+                [externalVisible]="!isCompletedPi()"
+              >
                 <auts-button
                   label="Export"
                   icon="download"
                   variant="outline"
                   iconPosition="left"
                   [iconSize]="16"
-                  [disabled]="store.isExporting()"
+                  [disabled]="!isCompletedPi() || store.isExporting()"
                   (clicked)="store.exportTargetAchievement()"
                 />
-              }
+              </auts-tooltip>
             </ng-container>
-            <auts-button
-              *autsHasRole="deliveryCoachOnly"
-              label="Compute All"
-              icon="check"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (clicked)="store.finalizeAll()"
-            />
+            <auts-tooltip
+              text="Not available for a completed PI"
+              [externalVisible]="isCompletedPi()"
+            >
+              <auts-button
+                *autsHasRole="deliveryCoachOnly"
+                label="Compute All"
+                icon="check"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                [disabled]="isCompletedPi()"
+                (clicked)="store.finalizeAll()"
+              />
+            </auts-tooltip>
             <auts-button
               label="Manage Columns"
               icon="columns-2"
@@ -520,6 +434,7 @@
                       [queryParams]="{
                         tab: 'sonar-projects',
                         projectFilter: store.selectedProjectId(),
+                        projectName: selectedProjectName(),
                       }"
                       class="underline"
                       title="Go to Sonar Projects"
@@ -600,7 +515,7 @@
     title="Add project to PI"
     confirmLabel="Next"
     confirmIcon="arrow-right"
-    [isValid]="store.selectedProjectCount() > 0"
+    [isValid]="store.newlySelectedProjectCount() > 0"
     (confirmed)="store.confirmAddProjects()"
     (cancelled)="store.closeAddProjectModal()"
   >
@@ -620,30 +535,46 @@
         </auts-button>
 
         @if (store.addProjectDropdownOpen()) {
-          <div
-            class="scrollbar-visible max-h-60 overflow-y-auto rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
-          >
-            @for (project of store.allAvailableProjects(); track project.id) {
-              <button
-                type="button"
-                class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
-                (click)="store.toggleProjectSelection(project.id)"
-              >
-                <span
-                  class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                  [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                  [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                  [class.border-brandDarkBlue-100]="
-                    !store.selectedProjectIds().includes(project.id)
-                  "
+          <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
+            <div class="border-b border-brandDarkBlue-100 px-3 py-2">
+              <input
+                type="text"
+                placeholder="Search projects..."
+                class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+                [value]="store.projectSearchQuery()"
+                (input)="store.setProjectSearchQuery($any($event.target).value)"
+              />
+            </div>
+            <div class="scrollbar-visible max-h-52 overflow-y-auto">
+              @for (project of store.filteredAvailableProjects(); track project.id) {
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                  [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                  [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                  [disabled]="store.assignedProjectIds().has(project.id)"
+                  (click)="store.toggleProjectSelection(project.id)"
                 >
-                  @if (store.selectedProjectIds().includes(project.id)) {
-                    <auts-icon name="check" [size]="10" class="text-white" />
-                  }
-                </span>
-                <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
-              </button>
-            }
+                  <span
+                    class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                    [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                    [class.border-brandDarkBlue-100]="
+                      !store.selectedProjectIds().includes(project.id)
+                    "
+                  >
+                    @if (store.selectedProjectIds().includes(project.id)) {
+                      <auts-icon name="check" [size]="10" class="text-white" />
+                    }
+                  </span>
+                  <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+                </button>
+              } @empty {
+                <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                  No projects match your search.
+                </p>
+              }
+            </div>
           </div>
         }
       </div>
@@ -673,6 +604,64 @@
     </div>
   </auts-add-modal>
 }
+
+<ng-template #actionButton let-btn>
+  @if (btn.isDropdownTrigger) {
+    <div class="relative" data-upload-dropdown>
+      <auts-tooltip [text]="btn.tooltip" [externalVisible]="btn.showTooltip">
+        <auts-button
+          [label]="btn.label"
+          [icon]="btn.icon"
+          [iconPosition]="btn.iconPosition"
+          [iconSize]="btn.iconSize"
+          [variant]="btn.variant"
+          [disabled]="btn.disabled"
+          (click)="toggleUploadDropdown($event)"
+          (keydown.enter)="toggleUploadDropdown($event)"
+        />
+      </auts-tooltip>
+      @if (store.uploadDropdownOpen()) {
+        <div
+          class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          [style.top.px]="uploadMenuPosition().top"
+          [style.left.px]="uploadMenuPosition().left"
+        >
+          @for (item of piObjectivesMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler()"
+            />
+          }
+          <div class="border-t border-brandDarkBlue-50"></div>
+          @for (item of projectScoreMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler()"
+            />
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <auts-tooltip [text]="btn.tooltip" [externalVisible]="btn.showTooltip">
+      <auts-button
+        [label]="btn.label"
+        [icon]="btn.icon"
+        [iconPosition]="btn.iconPosition"
+        [iconSize]="btn.iconSize"
+        [variant]="btn.variant"
+        [disabled]="btn.disabled"
+        (clicked)="btn.click()"
+      />
+    </auts-tooltip>
+  }
+</ng-template>
 
 @if (store.pendingDeleteProjectId()) {
   <auts-confirm-delete-modal

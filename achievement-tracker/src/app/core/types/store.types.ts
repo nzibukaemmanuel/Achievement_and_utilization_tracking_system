@@ -70,6 +70,7 @@ export type PiDetailStateExtended = PiDetailState & {
   piObjectivesScore: number | null;
   selectedProjectIds: string[];
   selectedProjectId: NullableString;
+  projectSearchQuery: string;
   addProjectDropdownOpen: boolean;
   openBonusDropdownId: NullableString;
   bonusDropdownPos: { top: number | null; bottom: number | null; left: number };

@@ -11,7 +11,6 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
-import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -22,18 +21,24 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { BonusScoresStore } from '@store/bonus-scores.store';
 import { PiService } from '@core/services/pi/pi.service';
 import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
-import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
-import { buildBonusScoresColumns, SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
+import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
+import {
+  BONUS_SCORES_TABS,
+  buildBonusScoresColumns,
+  SENIORITY_LABELS,
+} from '@core/data/bonus-calculator.data';
 import { MONTH_NAMES } from '@core/data/date.data';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
+import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { UserService } from '@core/services/user/user.service';
 
 @Component({
   selector: 'auts-bonus-scores-page',
   imports: [
-    ButtonComponent,
     SearchBarComponent,
     DropdownFilterComponent,
     EmptyStateComponent,
@@ -43,6 +48,7 @@ import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.co
     PaginationComponent,
     IconComponent,
     AddModalComponent,
+    TabNavComponent,
   ],
   providers: [BonusScoresStore],
   templateUrl: './bonus-scores-page.component.html',
@@ -53,11 +59,16 @@ export class BonusScoresPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly piService = inject(PiService);
+  private readonly userService = inject(UserService);
 
   protected readonly toInitials = toInitials;
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  private viewSegment: ViewMode = 'staffing';
+
+  protected readonly tabs = BONUS_SCORES_TABS;
 
   protected readonly breadcrumbs = signal<BreadcrumbItem[]>([
-    { label: 'Monthly Scores', routerLink: '/bonus-calculator' },
+    { label: 'Monthly Scores', routerLink: '/bonus-calculator/staffing' },
     { label: 'Bonus Scores' },
   ]);
 
@@ -102,12 +113,16 @@ export class BonusScoresPageComponent implements OnInit {
   });
 
   public ngOnInit() {
-    const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+    this.viewSegment = this.route.snapshot.params['view'] === 'finance' ? 'finance' : 'staffing';
+
+    const params = this.route.snapshot.queryParams;
+    const piPeriodId: string | null = params['piPeriodId'] ?? null;
+
     if (piPeriodId) {
       this.breadcrumbs.set([
         {
           label: 'Monthly Scores',
-          routerLink: '/bonus-calculator',
+          routerLink: `/bonus-calculator/${this.viewSegment}`,
           queryParams: { piPeriodId },
         },
         { label: 'Bonus Scores' },
@@ -124,13 +139,15 @@ export class BonusScoresPageComponent implements OnInit {
     void this.store.selectPiPeriod(id);
     void this.router.navigate([], {
       queryParams: id ? { piPeriodId: id } : {},
-      queryParamsHandling: 'replace',
+      queryParamsHandling: 'merge',
     });
+    const backParams: Record<string, string> = {};
+    if (id) backParams['piPeriodId'] = id;
     this.breadcrumbs.set([
       {
         label: 'Monthly Scores',
-        routerLink: '/bonus-calculator',
-        queryParams: id ? { piPeriodId: id } : undefined,
+        routerLink: `/bonus-calculator/${this.viewSegment}`,
+        queryParams: Object.keys(backParams).length ? backParams : undefined,
       },
       { label: 'Bonus Scores' },
     ]);

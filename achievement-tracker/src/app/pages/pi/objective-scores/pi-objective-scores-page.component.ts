@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
@@ -8,6 +8,7 @@ import { PiObjectiveScoresStore } from '@store/pi-objective-scores.store';
 import type { ObjectiveScoreRow } from '@core/types/project.types';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
+import { AlphanumericDirective } from '@core/directives/alphanumeric.directive';
 import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
 
 @Component({
@@ -19,6 +20,7 @@ import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
     ConfirmDeleteModalComponent,
     HasRoleDirective,
     NumericOnlyDirective,
+    AlphanumericDirective,
   ],
   providers: [PiObjectiveScoresStore],
   templateUrl: './pi-objective-scores-page.component.html',
@@ -28,6 +30,13 @@ export class PiObjectiveScoresPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   protected readonly store = inject(PiObjectiveScoresStore);
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
+  protected readonly isSaveDisabled = computed(
+    () =>
+      this.store.saving() ||
+      this.store.loading() ||
+      this.store.hasErrors() ||
+      !this.store.allRowsFilled(),
+  );
 
   private readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly projectId = this.route.snapshot.queryParamMap.get('projectId');
