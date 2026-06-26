@@ -21,21 +21,24 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { BonusScoresStore } from '@store/bonus-scores.store';
 import { PiService } from '@core/services/pi/pi.service';
 import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
-import { buildBonusScoresColumns, SENIORITY_LABELS } from '@core/data/bonus-calculator.data';
+import {
+  BONUS_SCORES_TABS,
+  buildBonusScoresColumns,
+  SENIORITY_LABELS,
+} from '@core/data/bonus-calculator.data';
 import { MONTH_NAMES } from '@core/data/date.data';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
-import { NgClass } from '@angular/common';
 
 @Component({
   selector: 'auts-bonus-scores-page',
   imports: [
-    NgClass,
     SearchBarComponent,
     DropdownFilterComponent,
     EmptyStateComponent,
@@ -45,6 +48,7 @@ import { NgClass } from '@angular/common';
     PaginationComponent,
     IconComponent,
     AddModalComponent,
+    TabNavComponent,
   ],
   providers: [BonusScoresStore],
   templateUrl: './bonus-scores-page.component.html',
@@ -59,10 +63,12 @@ export class BonusScoresPageComponent implements OnInit {
 
   protected readonly toInitials = toInitials;
   protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
-  protected readonly viewMode = signal<ViewMode>('staffing');
+  private viewSegment: ViewMode = 'staffing';
+
+  protected readonly tabs = BONUS_SCORES_TABS;
 
   protected readonly breadcrumbs = signal<BreadcrumbItem[]>([
-    { label: 'Monthly Scores', routerLink: '/bonus-calculator' },
+    { label: 'Monthly Scores', routerLink: '/bonus-calculator/staffing' },
     { label: 'Bonus Scores' },
   ]);
 
@@ -107,18 +113,17 @@ export class BonusScoresPageComponent implements OnInit {
   });
 
   public ngOnInit() {
+    this.viewSegment = this.route.snapshot.params['view'] === 'finance' ? 'finance' : 'staffing';
+
     const params = this.route.snapshot.queryParams;
     const piPeriodId: string | null = params['piPeriodId'] ?? null;
-    const view: string | undefined = params['view'];
-
-    if (view === 'finance') this.viewMode.set('finance');
 
     if (piPeriodId) {
       this.breadcrumbs.set([
         {
           label: 'Monthly Scores',
-          routerLink: '/bonus-calculator',
-          queryParams: view ? { piPeriodId, view } : { piPeriodId },
+          routerLink: `/bonus-calculator/${this.viewSegment}`,
+          queryParams: { piPeriodId },
         },
         { label: 'Bonus Scores' },
       ]);
@@ -130,27 +135,7 @@ export class BonusScoresPageComponent implements OnInit {
     });
   }
 
-  protected selectViewMode(mode: ViewMode): void {
-    this.viewMode.set(mode);
-    void this.router.navigate([], {
-      queryParams: { view: mode },
-      queryParamsHandling: 'merge',
-    });
-    const piPeriodId = this.store.piPeriodId();
-    const backParams: Record<string, string> = { view: mode };
-    if (piPeriodId) backParams['piPeriodId'] = piPeriodId;
-    this.breadcrumbs.set([
-      {
-        label: 'Monthly Scores',
-        routerLink: '/bonus-calculator',
-        queryParams: backParams,
-      },
-      { label: 'Bonus Scores' },
-    ]);
-  }
-
   protected onPiPeriodSelect(id: string): void {
-    const view: string | undefined = this.route.snapshot.queryParams['view'];
     void this.store.selectPiPeriod(id);
     void this.router.navigate([], {
       queryParams: id ? { piPeriodId: id } : {},
@@ -158,11 +143,10 @@ export class BonusScoresPageComponent implements OnInit {
     });
     const backParams: Record<string, string> = {};
     if (id) backParams['piPeriodId'] = id;
-    if (view) backParams['view'] = view;
     this.breadcrumbs.set([
       {
         label: 'Monthly Scores',
-        routerLink: '/bonus-calculator',
+        routerLink: `/bonus-calculator/${this.viewSegment}`,
         queryParams: Object.keys(backParams).length ? backParams : undefined,
       },
       { label: 'Bonus Scores' },
