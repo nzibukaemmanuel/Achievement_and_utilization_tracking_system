@@ -116,7 +116,7 @@ export class SonarProjectsService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (result.data?.sonarProjects.content ?? []) as unknown as SonarProject[];
+    return (result.data?.sonarProjects?.content ?? []) as unknown as SonarProject[];
   }
 
   public async linkProject(sonarProjectIds: string[], projectId: string): Promise<void> {

@@ -73,8 +73,10 @@ export type PiDetailStateExtended = PiDetailState & {
   projectSearchQuery: string;
   addProjectDropdownOpen: boolean;
   openBonusDropdownId: NullableString;
-  bonusDropdownPos: { top: number; left: number };
+  bonusDropdownPos: { top: number | null; bottom: number | null; left: number };
   projectOpenMenuId: NullableString;
+  projectCurrentPage: number;
+  projectScoresCurrentPage: number;
   uploadDropdownOpen: boolean;
   uploadScoresType: UploadScoresType | null;
   uploadFileName: NullableString;
