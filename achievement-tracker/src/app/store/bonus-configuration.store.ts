@@ -27,7 +27,10 @@ export const BonusConfigurationStore = signalStore(
         actions.saving.set(true);
         try {
           const updated = await Promise.all(changes.map((c) => service.updateBonusAmounts(c)));
-          const merged = store.entries().map((e) => updated.find((u) => u.id === e.id) ?? e);
+          const merged = store.entries().map((e) => {
+            const u = updated.find((u) => u.id === e.id);
+            return u ? { ...e, ...u } : e;
+          });
           patchState(store, { entries: merged });
           toast.success('Saved bonus configuration.');
         } catch {
