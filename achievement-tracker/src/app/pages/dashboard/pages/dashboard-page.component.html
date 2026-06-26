@@ -39,47 +39,15 @@
       <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Dashboard</h1>
 
       @if (store.activeTab() === 'bonus-expenditure') {
-        <div class="relative" data-export-dropdown>
-          <auts-button
-            variant="filled"
-            label="Export"
-            icon="chevron-down"
-            iconPosition="right"
-            [iconSize]="14"
-            [disabled]="!selectedBonusPiPeriod() || exporting()"
-            (click)="toggleExportDropdown($event)"
-            (keydown.enter)="toggleExportDropdown($event)"
-          />
-          @if (exportDropdownOpen()) {
-            <div
-              class="fixed z-50 w-56 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
-              [style.top.px]="exportMenuPosition().top"
-              [style.left.px]="exportMenuPosition().left"
-            >
-              <auts-button
-                variant="menu-item"
-                label="Export as Excel"
-                icon="download"
-                [iconSize]="14"
-                (clicked)="onExportFormat('excel')"
-              />
-              <auts-button
-                variant="menu-item"
-                label="Export as PDF"
-                icon="download"
-                [iconSize]="14"
-                (clicked)="onExportFormat('pdf')"
-              />
-              <auts-button
-                variant="menu-item"
-                label="Export as CSV"
-                icon="download"
-                [iconSize]="14"
-                (clicked)="onExportFormat('csv')"
-              />
-            </div>
-          }
-        </div>
+        <auts-button
+          variant="filled"
+          label="Export report"
+          icon="download"
+          iconPosition="left"
+          [iconSize]="14"
+          [disabled]="!selectedBonusPiPeriod() || exporting()"
+          (clicked)="onBonusExportClicked()"
+        />
       }
     </div>
 
@@ -123,16 +91,6 @@
           </p>
         </output>
       }
-
-      <!-- Filter row -->
-      <div class="flex items-center gap-3">
-        <auts-dropdown-filter
-          [options]="piPeriodOptions()"
-          placeholder="Filter by PI"
-          width="w-44"
-          [(selectedValue)]="selectedOverviewPiPeriod"
-        />
-      </div>
 
       <!-- Stat cards -->
       <div class="grid grid-cols-4 gap-3">
