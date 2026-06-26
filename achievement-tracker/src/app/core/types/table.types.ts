@@ -63,6 +63,7 @@ export type IconTextColumn<T> = {
   readonly cell: (item: T) => string;
   readonly icon: IconName;
   readonly onIconClick?: (item: T, event: MouseEvent) => void;
+  readonly showIcon?: (item: T) => boolean;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;

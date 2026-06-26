@@ -227,7 +227,7 @@
     <!-- Projects tab -->
     @if (store.activeTab() === 'projects') {
       <auts-table
-        [items]="store.projects()"
+        [items]="store.paginatedProjects()"
         [columns]="projectColumns()"
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
@@ -236,6 +236,19 @@
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
       />
+      @if (store.projectTotalPages() > 1) {
+        <auts-pagination
+          [currentPage]="store.projectCurrentPage()"
+          [totalPages]="store.projectTotalPages()"
+          [pageRangeEnd]="store.projectPageRangeEnd()"
+          [totalItems]="store.projects().length"
+          [pageSize]="10"
+          [pageNumbers]="store.projectPageNumbers()"
+          (prevClicked)="store.prevProjectPage()"
+          (nextClicked)="store.nextProjectPage()"
+          (pageClicked)="store.setProjectPage($event)"
+        />
+      }
     }
 
     <!-- Project Scores tab -->
@@ -326,7 +339,7 @@
 
         <auts-table
           [title]="'Projects in ' + (store.pi()?.code ?? '—')"
-          [items]="store.projectScores()"
+          [items]="store.paginatedProjectScores()"
           [columns]="displayScoreColumns()"
           [emptyMessage]="'No project scores available for this PI.'"
           [scrollable]="true"
@@ -376,6 +389,19 @@
             />
           </div>
         </auts-table>
+        @if (store.projectScoresTotalPages() > 1) {
+          <auts-pagination
+            [currentPage]="store.projectScoresCurrentPage()"
+            [totalPages]="store.projectScoresTotalPages()"
+            [pageRangeEnd]="store.projectScoresPageRangeEnd()"
+            [totalItems]="store.projectScores().length"
+            [pageSize]="10"
+            [pageNumbers]="store.projectScoresPageNumbers()"
+            (prevClicked)="store.prevProjectScoresPage()"
+            (nextClicked)="store.nextProjectScoresPage()"
+            (pageClicked)="store.setProjectScoresPage($event)"
+          />
+        }
       </div>
     }
   }
@@ -387,16 +413,16 @@
       role="menu"
       data-bonus-menu
       class="fixed z-50 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
-      [style.top.px]="store.bonusDropdownPos().top"
+      [style.top]="
+        store.bonusDropdownPos().top !== null ? store.bonusDropdownPos().top + 'px' : 'auto'
+      "
+      [style.bottom]="
+        store.bonusDropdownPos().bottom !== null ? store.bonusDropdownPos().bottom + 'px' : 'auto'
+      "
       [style.left.px]="store.bonusDropdownPos().left"
     >
       <div class="px-4 py-3">
         <p class="font-inter text-sm font-semibold text-brandDarkBlue">Set Bonus Eligibility</p>
-        @if (project.type === 'Internal') {
-          <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
-            Internal projects can only use "Internal Approved".
-          </p>
-        }
       </div>
       <hr class="border-brandDarkBlue-50" />
       <div class="py-1">
