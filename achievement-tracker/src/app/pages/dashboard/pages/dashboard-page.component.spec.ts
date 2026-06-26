@@ -146,11 +146,11 @@ describe('DashboardPageComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('—');
   });
 
-  it('shows the bar chart empty state when there are no top projects', () => {
+  it('shows the bar chart empty state when there are no top projects and no PI period selected', () => {
     mockService.topProjects.set([]);
     const fixture = create();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.textContent).toContain('No project scores available for the active PI');
+    expect(el.textContent).toContain('No PI period available.');
   });
 
   it('shows the pie chart empty state when there are no project type slices', () => {
