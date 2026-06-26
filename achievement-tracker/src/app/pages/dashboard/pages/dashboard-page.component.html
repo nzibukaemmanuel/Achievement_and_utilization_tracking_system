@@ -1,33 +1,3 @@
-@if (allocationBarTooltipState().visible) {
-  <div
-    class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full"
-    [style.top.px]="allocationBarTooltipState().top"
-    [style.left.px]="allocationBarTooltipState().left"
-  >
-    <div
-      class="rounded border border-brandDarkBlue-50 bg-brandBase-50 px-3 py-2 text-center font-inter text-sm font-medium text-brandDarkBlue shadow-card"
-    >
-      {{ allocationBarTooltipState().name }}<br />{{ allocationBarTooltipState().value }} headcount
-    </div>
-    <img src="icons/tooltip-arrow.svg" width="34" height="8" alt="" class="mx-auto block" />
-  </div>
-}
-
-@if (barTooltipState().visible) {
-  <div
-    class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full"
-    [style.top.px]="barTooltipState().top"
-    [style.left.px]="barTooltipState().left"
-  >
-    <div
-      class="rounded border border-brandDarkBlue-50 bg-brandBase-50 px-3 py-2 text-center font-inter text-sm font-medium text-brandDarkBlue shadow-card"
-    >
-      {{ barTooltipState().name }}<br />{{ barTooltipState().value }}% performance
-    </div>
-    <img src="icons/tooltip-arrow.svg" width="34" height="8" alt="" class="mx-auto block" />
-  </div>
-}
-
 @if (store.loading()) {
   <div class="flex h-full min-h-screen items-center justify-center">
     <auts-spinner />
@@ -183,6 +153,7 @@
             <div class="relative h-70">
               <canvas baseChart [data]="pieData()" [options]="pieOptions()" type="pie"></canvas>
               <auts-tooltip
+                [position]="pieTooltipPosition()"
                 [text]="pieTooltipState().name"
                 [subtitle]="pieTooltipState().value + '%'"
                 [externalVisible]="pieTooltipState().visible"
@@ -380,6 +351,7 @@
                   type="doughnut"
                 ></canvas>
                 <auts-tooltip
+                  position="bottom"
                   [text]="donutTooltipState().name"
                   [subtitle]="donutTooltipState().value + ' headcount'"
                   [externalVisible]="donutTooltipState().visible"

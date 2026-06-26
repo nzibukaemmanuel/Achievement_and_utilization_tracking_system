@@ -111,6 +111,17 @@ export class DashboardPageComponent {
       if (firstAllowed) this.store.setTab(firstAllowed);
     }
 
+    const savedOverviewPi = localStorage.getItem('dashboard_overview_pi');
+    const savedAllocPi = localStorage.getItem('dashboard_alloc_pi');
+    const savedBonusPi = localStorage.getItem('dashboard_bonus_pi');
+    if (savedOverviewPi) this.selectedOverviewPiPeriod.set(savedOverviewPi);
+    if (savedAllocPi) this.selectedPiPeriod.set(savedAllocPi);
+    if (savedBonusPi) this.selectedBonusPiPeriod.set(savedBonusPi);
+
+    effect(() => localStorage.setItem('dashboard_overview_pi', this.selectedOverviewPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_alloc_pi', this.selectedPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_bonus_pi', this.selectedBonusPiPeriod()));
+
     effect(() => {
       const periods = this.store.allPiPeriods();
       if (periods.length) {
@@ -156,6 +167,7 @@ export class DashboardPageComponent {
   protected readonly barTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly allocationBarTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly pieTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
+  protected readonly pieTooltipPosition = signal<'left' | 'right'>('right');
   protected readonly donutTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly exporting = signal(false);
   protected readonly exportDropdownOpen = signal(false);
@@ -202,7 +214,7 @@ export class DashboardPageComponent {
         visible: true,
         name: String(dp.label),
         value: dp.parsed.y ?? 0,
-        top: rect.top + tooltip.caretY,
+        top: rect.top + tooltip.caretY - 16,
         left: rect.left + tooltip.caretX,
       });
     });
@@ -221,7 +233,7 @@ export class DashboardPageComponent {
         visible: true,
         name: String(dp.dataset.label ?? dp.label),
         value: dp.parsed.y ?? 0,
-        top: rect.top + tooltip.caretY,
+        top: rect.top + tooltip.caretY - 16,
         left: rect.left + tooltip.caretX,
       });
     });
@@ -235,7 +247,9 @@ export class DashboardPageComponent {
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
+    const position = tooltip.caretX > chart.canvas.width / 2 ? 'right' : 'left';
     this.zone.run(() => {
+      this.pieTooltipPosition.set(position);
       this.pieTooltipState.set({
         visible: true,
         name: String(dp.label),
@@ -274,7 +288,8 @@ export class DashboardPageComponent {
         {
           data: this.store.pieSeries(),
           backgroundColor: this.store.pieColors(),
-          borderWidth: 0,
+          borderColor: this.themeService.isDark() ? '#222220' : '#fdfdfd',
+          borderWidth: 3,
         },
       ],
     }),
