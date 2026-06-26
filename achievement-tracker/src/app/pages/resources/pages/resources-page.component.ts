@@ -69,12 +69,16 @@ export class ResourcesPageComponent implements OnInit {
       (tab !== 'clock-it' || this.canSeeClockItTab());
     const initialTab = tabParam && isVisible(tabParam) ? tabParam : this.store.activeTab();
     const projectFilter = params.get('projectFilter');
+    const projectName = params.get('projectName');
     void this.store.activateTab(initialTab).then(() => {
-      if (
-        projectFilter &&
-        this.sonarSvc.linkedProjectOptions().some((o) => o.value === projectFilter)
-      ) {
-        void this.sonarSvc.onProjectFilter(projectFilter);
+      if (projectFilter && initialTab === 'sonar-projects') {
+        if (this.sonarSvc.linkedProjectOptions().some((o) => o.value === projectFilter)) {
+          void this.sonarSvc.onProjectFilter(projectFilter);
+        }
+        if (projectName) {
+          this.sonarSvc.pendingLinkProjectId.set(projectFilter);
+          this.sonarSvc.pendingLinkProjectName.set(projectName);
+        }
       }
     });
   }

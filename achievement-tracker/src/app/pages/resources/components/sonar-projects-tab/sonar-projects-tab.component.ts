@@ -8,6 +8,8 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { LinkProjectComponent } from './link-project/link-project.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 
@@ -19,6 +21,8 @@ import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
     DropdownFilterComponent,
     SearchBarComponent,
     LinkProjectComponent,
+    ButtonComponent,
+    IconComponent,
   ],
   templateUrl: './sonar-projects-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
