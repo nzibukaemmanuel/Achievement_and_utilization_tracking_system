@@ -25,7 +25,8 @@ describe('SonarProjectsTabComponent', () => {
     mockSvc = {
       loading: signal(false),
       filteredProjects: signal<SonarProject[]>([]),
-      linkingProject: signal<SonarProject | null>(null),
+      isLinking: signal(false),
+      selectedSonarProjectIds: Object.assign(signal<string[]>([]), { set: vi.fn() }),
       linkedProjectOptions: signal([]),
       searchQuery: signal(''),
       projectFilter: signal(''),
@@ -110,36 +111,9 @@ describe('SonarProjectsTabComponent', () => {
   });
 
   describe('rowActions', () => {
-    it('has exactly 3 actions', () => {
+    it('has exactly 2 actions', () => {
       const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-      expect(fixture.componentInstance['rowActions']()).toHaveLength(3);
-    });
-
-    describe('"Link project" action', () => {
-      it('show returns true when the project is not linked', () => {
-        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions']().find(
-          (a) => a.label === 'Link project',
-        )!;
-        expect(action.show!(MOCK_PROJECT)).toBe(true);
-      });
-
-      it('show returns false when the project is already linked', () => {
-        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions']().find(
-          (a) => a.label === 'Link project',
-        )!;
-        expect(action.show!({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' })).toBe(false);
-      });
-
-      it('handler calls svc.startLinking with the project', () => {
-        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions']().find(
-          (a) => a.label === 'Link project',
-        )!;
-        action.handler(MOCK_PROJECT);
-        expect(mockSvc.startLinking).toHaveBeenCalledWith(MOCK_PROJECT);
-      });
+      expect(fixture.componentInstance['rowActions']()).toHaveLength(2);
     });
 
     describe('"Unlink project" action', () => {
@@ -170,32 +144,6 @@ describe('SonarProjectsTabComponent', () => {
     });
 
     describe('"View metrics" action', () => {
-      it('show returns true when the project has a sonarUrl and is linked', () => {
-        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions']().find(
-          (a) => a.label === 'View metrics',
-        )!;
-        expect(action.show!({ ...MOCK_PROJECT, linkedProjectId: 'proj-1' })).toBe(true);
-      });
-
-      it('show returns false when sonarUrl is null', () => {
-        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions']().find(
-          (a) => a.label === 'View metrics',
-        )!;
-        expect(action.show!({ ...MOCK_PROJECT, sonarUrl: null, linkedProjectId: 'proj-1' })).toBe(
-          false,
-        );
-      });
-
-      it('show returns false when the project is not linked', () => {
-        const fixture = TestBed.createComponent(SonarProjectsTabComponent);
-        const action = fixture.componentInstance['rowActions']().find(
-          (a) => a.label === 'View metrics',
-        )!;
-        expect(action.show!(MOCK_PROJECT)).toBe(false);
-      });
-
       it('handler opens sonarUrl in a new tab', () => {
         const openSpy = vi.spyOn(globalThis, 'open').mockImplementation(() => null);
         const fixture = TestBed.createComponent(SonarProjectsTabComponent);

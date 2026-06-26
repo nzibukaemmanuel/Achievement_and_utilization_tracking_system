@@ -32,7 +32,8 @@ export class SonarProjectsService {
   public readonly lastSyncedDate = signal('');
 
   // Linking state
-  public readonly linkingProject = signal<SonarProject | null>(null);
+  public readonly isLinking = signal(false);
+  public readonly selectedSonarProjectIds = signal<string[]>([]);
   public readonly selectedLinkProjectId = signal<string | null>(null);
   public readonly linkProjectSearch = signal('');
   public readonly linkProjectTypeFilter = signal('');
@@ -103,9 +104,7 @@ export class SonarProjectsService {
     }
   }
 
-  public async fetchLinkedByProject(
-    projectId: string,
-  ): Promise<Array<{ id: string; name: string; sonarKey: string }>> {
+  public async fetchLinkedByProject(projectId: string): Promise<SonarProject[]> {
     const result = await firstValueFrom(
       this.apollo.query<GetSonarProjectsResponse>({
         query: GET_SONAR_PROJECTS,
@@ -113,23 +112,19 @@ export class SonarProjectsService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (result.data?.sonarProjects.content ?? []).map((sp) => ({
-      id: sp.id,
-      name: sp.name,
-      sonarKey: sp.sonarKey,
-    }));
+    return (result.data?.sonarProjects.content ?? []) as unknown as SonarProject[];
   }
 
-  public async linkProject(sonarProjectId: string, projectId: string): Promise<void> {
+  public async linkProject(sonarProjectIds: string[], projectId: string): Promise<void> {
     try {
       const result = await firstValueFrom(
         this.apollo.mutate<LinkSonarProjectResponse, LinkSonarProjectVars>({
           mutation: LINK_SONAR_PROJECT,
-          variables: { sonarProjectId, projectId },
+          variables: { sonarProjectIds, projectId },
         }),
       );
       if (result.data?.linkSonarProject) {
-        this.updateInList(result.data.linkSonarProject);
+        result.data.linkSonarProject.forEach((sp) => this.updateInList(sp));
         this.toast.success('Project linked successfully.');
       }
     } catch {
@@ -153,25 +148,26 @@ export class SonarProjectsService {
     }
   }
 
-  public startLinking(sp: SonarProject): void {
-    this.linkingProject.set(sp);
+  public startLinking(): void {
+    this.isLinking.set(true);
     this.selectedLinkProjectId.set(null);
     this.linkProjectSearch.set('');
     this.linkProjectTypeFilter.set('');
   }
 
   public cancelLinking(): void {
-    this.linkingProject.set(null);
+    this.isLinking.set(false);
+    this.selectedSonarProjectIds.set([]);
     this.selectedLinkProjectId.set(null);
     this.linkProjectSearch.set('');
     this.linkProjectTypeFilter.set('');
   }
 
   public async confirmLinking(): Promise<void> {
-    const sp = this.linkingProject();
     const projectId = this.selectedLinkProjectId();
-    if (!sp || !projectId) return;
-    await this.linkProject(sp.id, projectId);
+    const sonarProjectIds = this.selectedSonarProjectIds();
+    if (!projectId || sonarProjectIds.length === 0) return;
+    await this.linkProject(sonarProjectIds, projectId);
     this.cancelLinking();
   }
 

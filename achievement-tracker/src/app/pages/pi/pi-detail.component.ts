@@ -142,6 +142,8 @@ export class PiDetailComponent implements OnInit {
     return type === 'Internal' ? INTERNAL_BONUS_ELIGIBILITY_OPTIONS : BONUS_ELIGIBILITY_OPTIONS;
   }
 
+  private readonly isCompleted = computed(() => this.store.pi()?.status === 'COMPLETED');
+
   private readonly isDeliveryCoach = computed(() =>
     hasRole(this.userService.role(), DELIVERY_COACH_ONLY),
   );
@@ -271,26 +273,27 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
     if (!this.canManagePi()) return [];
+    const action = this.isCompleted() ? 'View ' : 'Add ';
     return [
       {
-        label: 'Add Project Scores',
+        label: action + 'Project Scores',
         handler: (p) => this.store.openAddScoresModal(p.id),
         show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
       },
       {
-        label: 'Add PI Objectives scores',
+        label: action + 'PI Objectives scores',
         handler: (p) => this.store.navigateToObjectiveScores(p.id),
         show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
       },
       {
         label: 'Compute Score',
         handler: (p) => void this.store.finalizeProject(p.id),
-        show: () => this.isDeliveryCoach() && !this.isCompletedPi(),
+        show: () => !this.isCompleted() && this.isDeliveryCoach(),
       },
       {
         label: 'Remove Project',
         handler: (p) => this.store.openDeleteConfirm(p.id),
-        show: () => this.canManagePi() && !this.isCompletedPi(),
+        show: () => !this.isCompleted() && this.canManagePi(),
       },
     ];
   });

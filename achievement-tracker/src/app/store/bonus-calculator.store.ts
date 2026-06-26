@@ -84,7 +84,7 @@ export const BonusCalculatorStore = signalStore(
       await service.load({
         piPeriodId: store.piPeriodId(),
         periodMonth: store.selectedMonth() ? Number(store.selectedMonth()) : null,
-        employeeName: store.employeeSearch() || null,
+        search: store.employeeSearch() || null,
         page: store.currentPage(),
       });
     }

@@ -39,6 +39,7 @@ describe('UploadPreviewStateService', () => {
         rows: [{ 'Project ID': 'p-1', Quality: '80' }],
         fileName: 'scores.xlsx',
         metrics: [{ id: 'm-1', name: 'Quality' }],
+        projects: [],
       });
 
       expect(service.piId()).toBe('pi-1');
@@ -59,6 +60,7 @@ describe('UploadPreviewStateService', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(service.fileName()).toBeNull();
     });
@@ -74,6 +76,7 @@ describe('UploadPreviewStateService', () => {
         rows: [{ Col: 'val' }],
         fileName: 'f.xlsx',
         metrics: [{ id: 'm-1', name: 'Q' }],
+        projects: [],
       });
 
       service.clear();

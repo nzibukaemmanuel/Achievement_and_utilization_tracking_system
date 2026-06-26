@@ -4,20 +4,27 @@
     aria-haspopup="menu"
     [attr.aria-expanded]="dropdownOpen()"
     (click)="toggleDropdown()"
-    class="flex h-11 items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none dropdown-button"
+    class="flex h-11 items-center justify-between rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none dropdown-button"
+    [class.border-brandError]="hasError()"
+    [class.focus:border-brandError]="hasError()"
+    [class.border-brandDarkBlue-100]="!hasError()"
+    [class.focus:border-brandDarkBlue]="!hasError()"
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
   >
     <span
       class="dropdown-label min-w-0 truncate"
-      [class.text-brandDarkBlue-300]="!selectedValue()"
+      [class.text-brandError]="hasError()"
+      [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
       >{{ selectedLabel() }}</span
     >
     <auts-icon
       name="chevron-down"
       [size]="16"
       aria-hidden="true"
-      class="shrink-0 text-brandDarkBlue-300 transition-transform"
+      class="shrink-0 transition-transform"
+      [class.text-brandError]="hasError()"
+      [class.text-brandDarkBlue-300]="!hasError()"
       [class.rotate-180]="dropdownOpen()"
     />
   </button>
