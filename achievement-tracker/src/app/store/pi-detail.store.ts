@@ -299,10 +299,6 @@ export const PiDetailStore = signalStore(
       Math.max(1, Math.ceil(store.projects().length / PAGE_SIZE)),
     );
 
-    const projectScoresTotalPages = computed(() =>
-      Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE)),
-    );
-
     return {
       pi,
       piPeriod,
@@ -352,17 +348,22 @@ export const PiDetailStore = signalStore(
       projectPageNumbers: computed(() =>
         buildPageNumbers(projectTotalPages(), store.projectCurrentPage()),
       ),
-      projectScoresTotalPages,
+      projectScoresTotalPages: computed(() =>
+        Math.max(1, Math.ceil(filteredProjectScores().length / PAGE_SIZE)),
+      ),
       paginatedProjectScores: computed(() => {
         const page = store.projectScoresCurrentPage();
         const start = (page - 1) * PAGE_SIZE;
-        return store.projectScores().slice(start, start + PAGE_SIZE);
+        return filteredProjectScores().slice(start, start + PAGE_SIZE);
       }),
       projectScoresPageRangeEnd: computed(() =>
-        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, store.projectScores().length),
+        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, filteredProjectScores().length),
       ),
       projectScoresPageNumbers: computed(() =>
-        buildPageNumbers(projectScoresTotalPages(), store.projectScoresCurrentPage()),
+        buildPageNumbers(
+          Math.max(1, Math.ceil(filteredProjectScores().length / PAGE_SIZE)),
+          store.projectScoresCurrentPage(),
+        ),
       ),
     };
   }),
@@ -603,6 +604,10 @@ export const PiDetailStore = signalStore(
           queryParamsHandling: 'merge',
           replaceUrl: true,
         });
+      },
+
+      onProjectTypeFilter(value: string): void {
+        patchState(store, { projectTypeFilter: value as ProjectType, projectScoresCurrentPage: 1 });
       },
 
       updateProjectBonusEligible(id: string, bonusEligible: string): void {
