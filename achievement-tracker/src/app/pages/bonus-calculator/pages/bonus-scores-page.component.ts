@@ -113,26 +113,25 @@ export class BonusScoresPageComponent implements OnInit {
   });
 
   public ngOnInit() {
-    this.route.params.subscribe((routeParams) => {
-      this.viewSegment = routeParams['view'] === 'finance' ? 'finance' : 'staffing';
+    this.viewSegment = this.route.snapshot.params['view'] === 'finance' ? 'finance' : 'staffing';
 
-      const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+    const params = this.route.snapshot.queryParams;
+    const piPeriodId: string | null = params['piPeriodId'] ?? null;
 
-      if (piPeriodId) {
-        this.breadcrumbs.set([
-          {
-            label: 'Monthly Scores',
-            routerLink: `/bonus-calculator/${this.viewSegment}`,
-            queryParams: { piPeriodId },
-          },
-          { label: 'Bonus Scores' },
-        ]);
-        void this.store.initialize(piPeriodId);
-        return;
-      }
-      this.piService.loadJustEndedPi().then((pi) => {
-        void this.store.initialize(pi?.id ?? null);
-      });
+    if (piPeriodId) {
+      this.breadcrumbs.set([
+        {
+          label: 'Monthly Scores',
+          routerLink: `/bonus-calculator/${this.viewSegment}`,
+          queryParams: { piPeriodId },
+        },
+        { label: 'Bonus Scores' },
+      ]);
+      void this.store.initialize(piPeriodId);
+      return;
+    }
+    this.piService.loadJustEndedPi().then((pi) => {
+      void this.store.initialize(pi?.id ?? null);
     });
   }
 

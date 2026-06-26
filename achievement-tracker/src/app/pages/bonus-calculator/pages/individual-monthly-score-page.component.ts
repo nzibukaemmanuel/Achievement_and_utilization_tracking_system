@@ -99,18 +99,17 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   public ngOnInit() {
-    this.route.params.subscribe((params) => {
-      this.isFinanceView.set(params['view'] === 'finance');
+    this.isFinanceView.set(this.route.snapshot.params['view'] === 'finance');
 
-      const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
-      if (piPeriodId) {
-        void this.store.initialize(piPeriodId);
-        return;
-      }
+    const params = this.route.snapshot.queryParams;
+    const piPeriodId: string | null = params['piPeriodId'] ?? null;
+    if (piPeriodId) {
+      void this.store.initialize(piPeriodId);
+      return;
+    }
 
-      this.piService.loadJustEndedPi().then((pi) => {
-        void this.store.initialize(pi?.id ?? null);
-      });
+    this.piService.loadJustEndedPi().then((pi) => {
+      void this.store.initialize(pi?.id ?? null);
     });
   }
 
