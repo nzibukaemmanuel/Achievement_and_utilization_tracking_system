@@ -12,8 +12,6 @@ export const GET_SONAR_PROJECTS = gql<GetSonarProjectsResponse, SonarProjectPage
         sonarKey
         name
         sonarUrl
-        qualifier
-        visibility
         lastSyncedAt
         project {
           id

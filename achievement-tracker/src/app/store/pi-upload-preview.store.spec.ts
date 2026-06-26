@@ -9,7 +9,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 
 const makeMockPiService = () => ({
   submitBatchProjectMetricScores: vi.fn().mockResolvedValue({ saved: [], rowErrors: [] }),
-  submitBatchProjectPiObjectiveScores: vi.fn().mockResolvedValue(undefined),
+  submitBatchProjectPiObjectiveScores: vi.fn().mockResolvedValue({ saved: [], rowErrors: [] }),
 });
 
 describe('PiUploadPreviewStore', () => {
@@ -64,6 +64,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }, { 'Project ID': 'p2' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(store.piCode()).toBe('PI-25.1');
       expect(store.type()).toBe('project-scores');
@@ -85,6 +86,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
     });
 
@@ -107,6 +109,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1', 'Business Value': 'bad' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(store.errorCount()).toBe(0);
     });
@@ -122,6 +125,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const rows = store.tableRows();
       expect(rows[0].id).toBe('0');
@@ -140,6 +144,7 @@ describe('PiUploadPreviewStore', () => {
         ],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const rows = store.tableRows();
       expect(rows[0]['_status']).toBe('Ready');
@@ -157,6 +162,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const cols = store.tableColumns();
       expect(cols[0].header).toBe('Project ID');
@@ -175,6 +181,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       expect(store.statusConfig()).toBeNull();
     });
@@ -188,6 +195,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const config = store.statusConfig();
       expect(config).not.toBeNull();
@@ -213,6 +221,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
       store.changeFile();
@@ -232,6 +241,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }],
         fileName: 'f.xlsx',
         metrics: [{ id: 'm-1', name: 'Quality' }],
+        projects: [],
       });
       vi.spyOn(router, 'navigate').mockResolvedValue(true);
 
@@ -264,6 +274,7 @@ describe('PiUploadPreviewStore', () => {
         rows: [{ 'Project ID': 'p1' }],
         fileName: null,
         metrics: [],
+        projects: [],
       });
       mockPiService.submitBatchProjectMetricScores.mockRejectedValue(new Error('Network error'));
 
@@ -273,6 +284,159 @@ describe('PiUploadPreviewStore', () => {
         'Failed to submit scores. Please check the data and try again.',
       );
       expect(store.isSubmitting()).toBe(false);
+    });
+  });
+
+  describe('save() — pi-objectives: all rows invalid', () => {
+    it('shows error toast and does not call service', async () => {
+      state.set({
+        piId: 'pi-1',
+        piCode: 'PI-25.1',
+        type: 'pi-objectives',
+        columns: ['Project ID', 'Business Value', 'Objective Score', 'Objective'],
+        rows: [
+          { 'Project ID': 'p1', 'Business Value': '0', 'Objective Score': '50', Objective: 'O1' },
+          { 'Project ID': 'p2', 'Business Value': '11', 'Objective Score': '50', Objective: 'O2' },
+        ],
+        fileName: null,
+        metrics: [],
+        projects: [],
+      });
+
+      await store.save();
+
+      expect(mockPiService.submitBatchProjectPiObjectiveScores).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'No valid rows to save. Please fix the errors and try again.',
+      );
+      expect(store.isSubmitting()).toBe(false);
+    });
+  });
+
+  describe('save() — pi-objectives: server returns row errors', () => {
+    it('shows error toast and stays on page when all rows fail server validation', async () => {
+      state.set({
+        piId: 'pi-1',
+        piCode: 'PI-25.1',
+        type: 'pi-objectives',
+        columns: ['Project ID', 'Business Value', 'Objective Score', 'Objective'],
+        rows: [
+          { 'Project ID': 'p1', 'Business Value': '5', 'Objective Score': '80', Objective: 'O1' },
+        ],
+        fileName: null,
+        metrics: [],
+        projects: [],
+      });
+      mockPiService.submitBatchProjectPiObjectiveScores.mockResolvedValue({
+        saved: [],
+        rowErrors: [
+          {
+            rowIndex: 0,
+            projectId: 'p1',
+            businessValue: 5,
+            achievementScore: 80,
+            messages: ['Invalid objective'],
+          },
+        ],
+      });
+      vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await store.save();
+
+      expect(mockToast.success).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        '1 row(s) could not be saved. Please check the data and try again.',
+      );
+      expect(store.isSubmitting()).toBe(false);
+    });
+
+    it('shows partial success toast when some rows save and some fail', async () => {
+      state.set({
+        piId: 'pi-1',
+        piCode: 'PI-25.1',
+        type: 'pi-objectives',
+        columns: ['Project ID', 'Business Value', 'Objective Score', 'Objective'],
+        rows: [
+          { 'Project ID': 'p1', 'Business Value': '5', 'Objective Score': '80', Objective: 'O1' },
+          { 'Project ID': 'p2', 'Business Value': '3', 'Objective Score': '60', Objective: 'O2' },
+        ],
+        fileName: null,
+        metrics: [],
+        projects: [],
+      });
+      mockPiService.submitBatchProjectPiObjectiveScores.mockResolvedValue({
+        saved: [
+          {
+            id: 's1',
+            project: { id: 'p1', name: 'Proj 1' },
+            piPeriod: { id: 'pi-1' },
+            createdAt: '',
+            updatedAt: '',
+            batchImportRecord: null,
+          },
+        ],
+        rowErrors: [
+          {
+            rowIndex: 1,
+            projectId: 'p2',
+            businessValue: 3,
+            achievementScore: 60,
+            messages: ['Error'],
+          },
+        ],
+      });
+      vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await store.save();
+
+      expect(mockToast.success).toHaveBeenCalledWith('1 objective(s) saved successfully.');
+      expect(mockToast.error).toHaveBeenCalledWith(
+        '1 row(s) could not be saved. Please check the data and try again.',
+      );
+      expect(store.isSubmitting()).toBe(false);
+    });
+  });
+
+  describe('save() — pi-objectives: all rows valid, no server errors', () => {
+    it('shows success toast and navigates to objectives-submitted', async () => {
+      state.set({
+        piId: 'pi-1',
+        piCode: 'PI-25.1',
+        type: 'pi-objectives',
+        columns: ['Project ID', 'Business Value', 'Objective Score', 'Objective'],
+        rows: [
+          { 'Project ID': 'p1', 'Business Value': '5', 'Objective Score': '80', Objective: 'O1' },
+        ],
+        fileName: 'scores.xlsx',
+        metrics: [],
+        projects: [],
+      });
+      mockPiService.submitBatchProjectPiObjectiveScores.mockResolvedValue({
+        saved: [
+          {
+            id: 's1',
+            project: { id: 'p1', name: 'Proj 1' },
+            piPeriod: { id: 'pi-1' },
+            createdAt: '',
+            updatedAt: '',
+            batchImportRecord: null,
+          },
+        ],
+        rowErrors: [],
+      });
+      const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await store.save();
+
+      expect(mockPiService.submitBatchProjectPiObjectiveScores).toHaveBeenCalledWith(
+        expect.any(Array),
+        { fileName: 'scores.xlsx' },
+        undefined,
+      );
+      expect(mockToast.success).toHaveBeenCalledWith('PI objective scores submitted successfully.');
+      expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1'], {
+        queryParams: { tab: 'project-scores' },
+      });
     });
   });
 });

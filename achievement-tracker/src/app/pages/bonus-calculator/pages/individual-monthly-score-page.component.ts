@@ -5,26 +5,30 @@ import {
   TemplateRef,
   computed,
   inject,
+  signal,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
-import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { ButtonComponent, ButtonVariant } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { BonusCalculatorStore } from '@store/bonus-calculator.store';
-import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
-import { FINANCE_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
 import { PiService } from '@core/services/pi/pi.service';
+import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
 import {
+  BONUS_CALCULATOR_TABS,
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
@@ -40,6 +44,7 @@ import {
     IconComponent,
     TableComponent,
     PaginationComponent,
+    TabNavComponent,
   ],
   providers: [BonusCalculatorStore],
   templateUrl: './individual-monthly-score-page.component.html',
@@ -56,10 +61,48 @@ export class BonusCalculatorPageComponent implements OnInit {
   private readonly employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
 
-  protected readonly isFinance = computed(() => hasRole(this.userService.role(), FINANCE_ONLY));
+  private readonly exportService = inject(UtilizationBonusExportService);
+
+  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
+  private readonly isFinanceView = signal(false);
+  protected readonly exporting = signal(false);
+
+  protected readonly tabs = BONUS_CALCULATOR_TABS;
+
+  protected readonly actionButtonConfig = computed<{
+    label: string;
+    icon: IconName;
+    iconSize: number;
+    disabled: boolean;
+    variant: ButtonVariant;
+  }>(() =>
+    this.isFinance()
+      ? {
+          label: 'Export Monthly Bonus',
+          icon: 'download',
+          iconSize: 14,
+          disabled: !this.store.piPeriodId() || this.exporting(),
+          variant: 'secondary',
+        }
+      : {
+          label: 'Calculate Monthly Scores',
+          icon: 'calculator',
+          iconSize: 16,
+          disabled: !this.store.piPeriodId() || this.store.computing(),
+          variant: 'primary',
+        },
+  );
+
+  protected readonly isFinance = computed(
+    () =>
+      hasRole(this.userService.role(), FINANCE_ONLY) || (this.isAdmin() && this.isFinanceView()),
+  );
 
   public ngOnInit() {
-    const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+    this.isFinanceView.set(this.route.snapshot.params['view'] === 'finance');
+
+    const params = this.route.snapshot.queryParams;
+    const piPeriodId: string | null = params['piPeriodId'] ?? null;
     if (piPeriodId) {
       void this.store.initialize(piPeriodId);
       return;
@@ -74,7 +117,7 @@ export class BonusCalculatorPageComponent implements OnInit {
     void this.store.selectPiPeriod(id);
     void this.router.navigate([], {
       queryParams: id ? { piPeriodId: id } : {},
-      queryParamsHandling: 'replace',
+      queryParamsHandling: 'merge',
     });
   }
 
@@ -101,10 +144,30 @@ export class BonusCalculatorPageComponent implements OnInit {
 
   protected readonly toInitials = toInitials;
 
+  protected onActionButtonClicked(): void {
+    if (this.isFinance()) {
+      void this.onExportClicked();
+    } else {
+      this.store.computeScores();
+    }
+  }
+
+  protected async onExportClicked(): Promise<void> {
+    const piPeriodId = this.store.piPeriodId();
+    if (!piPeriodId || this.exporting()) return;
+    this.exporting.set(true);
+    try {
+      await this.exportService.export(piPeriodId);
+    } finally {
+      this.exporting.set(false);
+    }
+  }
+
   protected viewBonusScores(): void {
     const piPeriodId = this.store.piPeriodId();
-    void this.router.navigate(['/bonus-calculator/bonus-scores'], {
-      queryParams: piPeriodId ? { piPeriodId } : {},
-    });
+    const queryParams: Record<string, string> = {};
+    if (piPeriodId) queryParams['piPeriodId'] = piPeriodId;
+    const view = this.route.snapshot.params['view'] ?? 'staffing';
+    void this.router.navigate([`/bonus-calculator/bonus-scores/${view}`], { queryParams });
   }
 }

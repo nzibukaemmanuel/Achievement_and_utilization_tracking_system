@@ -23,98 +23,12 @@
       }
     </div>
     <div class="flex items-center gap-2">
-      @if (store.activeTab() !== 'project-scores') {
-        <auts-button
-          *autsHasRole="adminAndDc"
-          label="Add Project"
-          icon="plus"
-          variant="outline"
-          iconPosition="left"
-          [iconSize]="14"
-          (clicked)="store.openAddProjectModal()"
+      @for (btn of headerButtons(); track btn.label) {
+        <ng-container
+          [ngTemplateOutlet]="actionButton"
+          [ngTemplateOutletContext]="{ $implicit: btn }"
         />
       }
-
-      <ng-container *autsHasRole="deliveryCoachOnly">
-        @if (
-          store.activeTab() === 'project-scores' && store.projectTypeFilter() !== ProjectType.Client
-        ) {
-          @if (store.isEditingScores()) {
-            <auts-button label="Cancel" variant="outline" (clicked)="store.cancelEditScores()" />
-          } @else {
-            <auts-button
-              label="Edit Scores"
-              icon="pencil"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="14"
-              (clicked)="store.enterEditScores()"
-            />
-          }
-        }
-      </ng-container>
-
-      <!-- Save Scores (edit mode) or Submit Scores dropdown (normal mode) -->
-      <ng-container *autsHasRole="deliveryCoachOnly">
-        @if (store.isEditingScores()) {
-          <auts-button
-            label="Save Scores"
-            variant="filled"
-            [disabled]="store.isSavingScores()"
-            (clicked)="store.saveAllScores()"
-          />
-        } @else {
-          <div class="relative" data-upload-dropdown>
-            <auts-button
-              label="Submit Scores"
-              icon="chevron-down"
-              iconPosition="right"
-              variant="filled"
-              [iconSize]="14"
-              [disabled]="store.projects().length === 0"
-              (click)="toggleUploadDropdown($event)"
-              (keydown.enter)="toggleUploadDropdown($event)"
-            />
-            @if (store.uploadDropdownOpen()) {
-              <div
-                class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
-                [style.top.px]="uploadMenuPosition().top"
-                [style.left.px]="uploadMenuPosition().left"
-              >
-                <auts-button
-                  variant="menu-item"
-                  label="Upload PI Objective scores"
-                  icon="upload"
-                  [iconSize]="14"
-                  (clicked)="store.openUploadScores('pi-objectives')"
-                />
-                <auts-button
-                  variant="menu-item"
-                  label="Download PI Objective template"
-                  icon="download"
-                  [iconSize]="14"
-                  (clicked)="store.downloadPiObjectivesTemplate()"
-                />
-                <div class="border-t border-brandDarkBlue-50"></div>
-                <auts-button
-                  variant="menu-item"
-                  label="Upload project scores"
-                  icon="upload"
-                  [iconSize]="14"
-                  (clicked)="store.openUploadScores('project-scores')"
-                />
-                <auts-button
-                  variant="menu-item"
-                  label="Download project scores template"
-                  icon="download"
-                  [iconSize]="14"
-                  (clicked)="store.downloadProjectScoresTemplate()"
-                />
-              </div>
-            }
-          </div>
-        }
-      </ng-container>
     </div>
   </div>
 
@@ -234,6 +148,7 @@
         [rowActions]="projectRowActions()"
         [openMenuId]="store.projectOpenMenuId()"
         [centerActions]="true"
+        [emptyMessage]="'No projects have been added to this PI yet. Use the Add Project button above to get started.'"
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
       />
@@ -341,38 +256,36 @@
         >
           <div tableHeaderAction class="flex items-center gap-2">
             <ng-container *autsHasRole="deliveryCoachOnly">
-              @if (store.pi()?.status !== 'COMPLETED') {
-                <auts-tooltip text="Export is only available for finalized PIs">
-                  <auts-button
-                    label="Export"
-                    icon="download"
-                    variant="outline"
-                    iconPosition="left"
-                    [iconSize]="16"
-                    [disabled]="true"
-                  />
-                </auts-tooltip>
-              } @else {
+              <auts-tooltip
+                text="Export is only available for finalized PIs"
+                [externalVisible]="!isCompletedPi()"
+              >
                 <auts-button
                   label="Export"
                   icon="download"
                   variant="outline"
                   iconPosition="left"
                   [iconSize]="16"
-                  [disabled]="store.isExporting()"
+                  [disabled]="!isCompletedPi() || store.isExporting()"
                   (clicked)="store.exportTargetAchievement()"
                 />
-              }
+              </auts-tooltip>
             </ng-container>
-            <auts-button
-              *autsHasRole="deliveryCoachOnly"
-              label="Compute All"
-              icon="check"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (clicked)="store.finalizeAll()"
-            />
+            <auts-tooltip
+              text="Not available for a completed PI"
+              [externalVisible]="isCompletedPi()"
+            >
+              <auts-button
+                *autsHasRole="deliveryCoachOnly"
+                label="Compute All"
+                icon="check"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                [disabled]="isCompletedPi()"
+                (clicked)="store.finalizeAll()"
+              />
+            </auts-tooltip>
             @if (store.projectTypeFilter() !== ProjectType.Client) {
               <auts-button
                 label="Manage Columns"
@@ -557,13 +470,16 @@
               "
             >
               @for (sp of store.linkedSonarProjects(); track sp.id) {
-                <div
-                  class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2"
+                <a
+                  [href]="sp.sonarUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2 hover:border-brandDarkBlue hover:bg-brandGray-100"
                 >
                   <auts-icon name="link" [size]="14" class="shrink-0 text-brandDarkBlue-400" />
                   <span class="font-inter text-sm text-brandDarkBlue">{{ sp.name }}</span>
                   <span class="font-inter text-xs text-brandDarkBlue-400">({{ sp.sonarKey }})</span>
-                </div>
+                </a>
               }
             </div>
           } @else {
@@ -654,6 +570,64 @@
     </div>
   </auts-add-modal>
 }
+
+<ng-template #actionButton let-btn>
+  @if (btn.isDropdownTrigger) {
+    <div class="relative" data-upload-dropdown>
+      <auts-tooltip [text]="btn.tooltip" [externalVisible]="btn.showTooltip">
+        <auts-button
+          [label]="btn.label"
+          [icon]="btn.icon"
+          [iconPosition]="btn.iconPosition"
+          [iconSize]="btn.iconSize"
+          [variant]="btn.variant"
+          [disabled]="btn.disabled"
+          (click)="toggleUploadDropdown($event)"
+          (keydown.enter)="toggleUploadDropdown($event)"
+        />
+      </auts-tooltip>
+      @if (store.uploadDropdownOpen()) {
+        <div
+          class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          [style.top.px]="uploadMenuPosition().top"
+          [style.left.px]="uploadMenuPosition().left"
+        >
+          @for (item of piObjectivesMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler()"
+            />
+          }
+          <div class="border-t border-brandDarkBlue-50"></div>
+          @for (item of projectScoreMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler()"
+            />
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    <auts-tooltip [text]="btn.tooltip" [externalVisible]="btn.showTooltip">
+      <auts-button
+        [label]="btn.label"
+        [icon]="btn.icon"
+        [iconPosition]="btn.iconPosition"
+        [iconSize]="btn.iconSize"
+        [variant]="btn.variant"
+        [disabled]="btn.disabled"
+        (clicked)="btn.click()"
+      />
+    </auts-tooltip>
+  }
+</ng-template>
 
 @if (store.pendingDeleteProjectId()) {
   <auts-confirm-delete-modal

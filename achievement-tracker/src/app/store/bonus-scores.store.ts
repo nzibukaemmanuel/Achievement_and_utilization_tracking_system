@@ -34,12 +34,8 @@ export const BonusScoresStore = signalStore(
     const meta = computed(() => service.piMeta());
 
     const filteredBonuses = computed(() => {
-      const search = store.search().trim().toLowerCase();
       const project = store.projectFilter();
       let bonuses = service.piBonuses();
-      if (search) {
-        bonuses = bonuses.filter((b) => b.employee.fullName.toLowerCase().includes(search));
-      }
       if (project) {
         bonuses = bonuses.filter(
           (b) => (service.projectMap().get(b.employee.id) ?? '') === project,
@@ -93,6 +89,7 @@ export const BonusScoresStore = signalStore(
     async function reloadBonuses(): Promise<void> {
       await service.loadPiBonuses({
         piPeriodId: store.piPeriodId(),
+        search: store.search().trim() || null,
         page: store.currentPage(),
       });
     }
@@ -100,6 +97,10 @@ export const BonusScoresStore = signalStore(
     return {
       setSearch(search: string): void {
         patchState(store, { search });
+      },
+      async searchBonuses(search: string): Promise<void> {
+        patchState(store, { search, currentPage: 1 });
+        await reloadBonuses();
       },
       setProjectFilter(projectFilter: string): void {
         patchState(store, { projectFilter });
@@ -127,7 +128,7 @@ export const BonusScoresStore = signalStore(
       },
       async selectPiPeriod(piPeriodId: string): Promise<void> {
         const id = piPeriodId || null;
-        patchState(store, { piPeriodId: id, currentPage: 1, selectedEmployee: null });
+        patchState(store, { piPeriodId: id, currentPage: 1, selectedEmployee: null, search: '' });
         await Promise.all([
           service.loadPiBonuses({ piPeriodId: id, page: 1 }),
           service.loadEnrichmentData(id),

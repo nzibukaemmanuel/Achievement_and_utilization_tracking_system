@@ -7,6 +7,7 @@ import type {
 } from '@core/types/project.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
+import { SonarProject } from './sonar-project.types';
 
 type NullableString = string | null;
 
@@ -71,7 +72,7 @@ export type PiDetailStateExtended = PiDetailState & {
   draftMetricColumns: string[];
   metricScoresMap: Record<string, string | undefined>;
   metricScoreErrors: Record<string, string>;
-  linkedSonarProjects: Array<{ id: string; name: string; sonarKey: string }>;
+  linkedSonarProjects: SonarProject[];
   piObjectivesScore: number | null;
   selectedProjectIds: string[];
   selectedProjectId: NullableString;

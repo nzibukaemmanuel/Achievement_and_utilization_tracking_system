@@ -1,5 +1,7 @@
 import { GqlPage, PageInput } from './gql-page.types';
 
+export type ViewMode = 'staffing' | 'finance';
+
 export type IndividualMonthlyScoreItem = {
   id: string;
   employee: { id: string; fullName: string };
@@ -21,7 +23,7 @@ export type IndividualMonthlyScoreItem = {
 type IndividualMonthlyScoreFilters = {
   piPeriodId?: string | null;
   employeeId?: string | null;
-  employeeName?: string | null;
+  search?: string | null;
   projectId?: string | null;
   seniorityLevel?: string | null;
   periodMonth?: number | null;

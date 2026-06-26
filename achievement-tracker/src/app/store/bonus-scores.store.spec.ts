@@ -148,10 +148,10 @@ describe('BonusScoresStore', () => {
       expect(store.filteredBonuses()).toHaveLength(2);
     });
 
-    it('filters by employee name (case-insensitive)', () => {
+    it('setSearch updates state without filtering filteredBonuses (name search is server-side)', () => {
       store.setSearch('alice');
-      expect(store.filteredBonuses()).toHaveLength(1);
-      expect(store.filteredBonuses()[0]?.employee.fullName).toBe('Alice Smith');
+      expect(store.search()).toBe('alice');
+      expect(store.filteredBonuses()).toHaveLength(2);
     });
 
     it('filters by project', () => {
@@ -166,9 +166,13 @@ describe('BonusScoresStore', () => {
       expect(store.filteredBonuses()[0]?.employee.id).toBe('emp-2');
     });
 
-    it('returns empty array when no bonus matches search', () => {
-      store.setSearch('NONEXISTENT');
-      expect(store.filteredBonuses()).toHaveLength(0);
+    it('searchBonuses calls loadPiBonuses with trimmed search term and resets to page 1', async () => {
+      await store.searchBonuses('alice');
+      expect(store.search()).toBe('alice');
+      expect(store.currentPage()).toBe(1);
+      expect(mockBonusScoresService.loadPiBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ search: 'alice' }),
+      );
     });
   });
 

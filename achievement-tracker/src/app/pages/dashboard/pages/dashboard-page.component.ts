@@ -88,6 +88,7 @@ export class DashboardPageComponent {
   private readonly zone = inject(NgZone);
   protected readonly store = inject(DashboardStore);
   private readonly exportService = inject(UtilizationBonusExportService);
+  protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
   constructor() {
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
@@ -106,6 +107,13 @@ export class DashboardPageComponent {
           if (!this.selectedPiPeriod()) this.selectedPiPeriod.set(active.id);
           if (!this.selectedBonusPiPeriod()) this.selectedBonusPiPeriod.set(active.id);
         }
+      }
+    });
+
+    effect(() => {
+      const piPeriodId = this.selectedPiPeriod();
+      if (piPeriodId) {
+        this.store.loadTopProjects(piPeriodId);
       }
     });
 

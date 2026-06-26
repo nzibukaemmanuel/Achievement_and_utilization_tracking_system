@@ -31,6 +31,7 @@ export class BonusScoresService {
           variables: {
             input: {
               piPeriodId: params.piPeriodId ?? null,
+              search: params.search ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
                 pageSize: 10,
