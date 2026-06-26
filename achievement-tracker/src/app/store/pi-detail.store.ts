@@ -9,7 +9,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { BonusEligibility, ProjectScore, ProjectTypeFilter } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
 import { ProjectType } from '@core/enum/project-type.enum';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
@@ -300,7 +300,7 @@ export const PiDetailStore = signalStore(
     );
 
     const projectScoresTotalPages = computed(() =>
-      Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE)),
+      Math.max(1, Math.ceil(filteredProjectScores().length / PAGE_SIZE)),
     );
 
     return {
@@ -356,10 +356,10 @@ export const PiDetailStore = signalStore(
       paginatedProjectScores: computed(() => {
         const page = store.projectScoresCurrentPage();
         const start = (page - 1) * PAGE_SIZE;
-        return store.projectScores().slice(start, start + PAGE_SIZE);
+        return filteredProjectScores().slice(start, start + PAGE_SIZE);
       }),
       projectScoresPageRangeEnd: computed(() =>
-        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, store.projectScores().length),
+        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, filteredProjectScores().length),
       ),
       projectScoresPageNumbers: computed(() =>
         buildPageNumbers(projectScoresTotalPages(), store.projectScoresCurrentPage()),
@@ -1198,6 +1198,10 @@ export const PiDetailStore = signalStore(
 
       cancelDuplicateUpload(): void {
         patchState(store, { duplicateFileUploadError: null });
+      },
+
+      onProjectTypeFilter(value: string): void {
+        patchState(store, { projectTypeFilter: value as ProjectType, projectScoresCurrentPage: 1 });
       },
     };
   }),
