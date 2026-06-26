@@ -2,7 +2,6 @@ import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
-import { CombinedGraphQLErrors } from '@apollo/client';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
@@ -479,29 +478,6 @@ export const PiDetailStore = signalStore(
         uploadSavedCount: null,
         uploadValidRowCount: null,
       });
-    };
-
-    const handleSubmitError = (error: unknown): void => {
-      if (
-        CombinedGraphQLErrors.is(error) &&
-        error.errors[0]?.extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD'
-      ) {
-        const ext = error.errors[0].extensions as {
-          uploadedAt: string;
-          uploadedBy: string;
-          recordCount: number;
-        };
-        patchState(store, {
-          uploadSubmitting: false,
-          duplicateFileUploadError: {
-            uploadedAt: ext['uploadedAt'],
-            uploadedBy: ext['uploadedBy'],
-            recordCount: ext['recordCount'],
-          },
-        });
-      } else {
-        patchState(store, { uploadSubmitting: false });
-      }
     };
 
     const applyApiRowErrors = async (
@@ -1024,7 +1000,15 @@ export const PiDetailStore = signalStore(
       },
 
       async handleUploadFile(file: File): Promise<void> {
-        const rows = await excelService.parseFile(file);
+        let rows: Record<string, string>[];
+        try {
+          rows = await excelService.parseFile(file);
+        } catch {
+          patchState(store, {
+            uploadParseError: 'Failed to parse file. Please use the provided template.',
+          });
+          return;
+        }
         if (rows.length === 0) {
           patchState(store, { uploadParseError: 'The file is empty or has no data rows.' });
           return;

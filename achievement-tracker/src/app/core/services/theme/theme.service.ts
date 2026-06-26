@@ -8,9 +8,12 @@ export class ThemeService {
   private readonly STORAGE_KEY = 'auts-theme';
   private readonly doc = inject(DOCUMENT);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly mediaQuery = globalThis.matchMedia('(prefers-color-scheme: dark)');
+  private readonly mediaQuery: MediaQueryList | null =
+    typeof globalThis.matchMedia === 'function'
+      ? globalThis.matchMedia('(prefers-color-scheme: dark)')
+      : null;
 
-  private readonly _systemDark = signal(this.mediaQuery.matches);
+  private readonly _systemDark = signal(this.mediaQuery?.matches ?? false);
 
   /** Stored preference: light | dark | system */
   public readonly preference = signal<ThemePreference>(this.readStoredPreference());
@@ -30,7 +33,7 @@ export class ThemeService {
     });
 
     // Track OS-level preference changes and animate the transition.
-    this.mediaQuery.addEventListener('change', (e) => {
+    this.mediaQuery?.addEventListener('change', (e) => {
       this.triggerTransition();
       this._systemDark.set(e.matches);
     });
