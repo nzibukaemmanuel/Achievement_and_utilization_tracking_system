@@ -11,14 +11,14 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
-import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { ButtonComponent, ButtonVariant } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { BonusCalculatorStore } from '@store/bonus-calculator.store';
-import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
@@ -63,6 +63,30 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
   protected readonly viewMode = signal<ViewMode>('staffing');
   protected readonly exporting = signal(false);
+
+  protected readonly actionButtonConfig = computed<{
+    label: string;
+    icon: IconName;
+    iconSize: number;
+    disabled: boolean;
+    variant: ButtonVariant;
+  }>(() =>
+    this.isFinance()
+      ? {
+          label: 'Export Monthly Bonus',
+          icon: 'download',
+          iconSize: 14,
+          disabled: !this.store.piPeriodId() || this.exporting(),
+          variant: 'secondary',
+        }
+      : {
+          label: 'Calculate Monthly Scores',
+          icon: 'calculator',
+          iconSize: 16,
+          disabled: !this.store.piPeriodId() || this.store.computing(),
+          variant: 'primary',
+        },
+  );
 
   protected readonly isFinance = computed(
     () =>
@@ -124,6 +148,14 @@ export class BonusCalculatorPageComponent implements OnInit {
   });
 
   protected readonly toInitials = toInitials;
+
+  protected onActionButtonClicked(): void {
+    if (this.isFinance()) {
+      void this.onExportClicked();
+    } else {
+      this.store.computeScores();
+    }
+  }
 
   protected async onExportClicked(): Promise<void> {
     const piPeriodId = this.store.piPeriodId();

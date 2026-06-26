@@ -11,26 +11,16 @@
         [iconSize]="12"
         (clicked)="viewBonusScores()"
       />
-      @if (isFinance()) {
-        <auts-button
-          variant="secondary"
-          label="Export Monthly Bonus"
-          icon="download"
-          iconPosition="left"
-          [iconSize]="14"
-          [disabled]="!store.piPeriodId() || exporting()"
-          (clicked)="onExportClicked()"
-        />
-      } @else {
-        <auts-button
-          label="Calculate Monthly Scores"
-          icon="calculator"
-          iconPosition="left"
-          [iconSize]="16"
-          [disabled]="!store.piPeriodId() || store.computing()"
-          (clicked)="store.computeScores()"
-        />
-      }
+      @let btn = actionButtonConfig();
+      <auts-button
+        [variant]="btn.variant"
+        [label]="btn.label"
+        [icon]="btn.icon"
+        iconPosition="left"
+        [iconSize]="btn.iconSize"
+        [disabled]="btn.disabled"
+        (clicked)="onActionButtonClicked()"
+      />
     </div>
   </div>
 
