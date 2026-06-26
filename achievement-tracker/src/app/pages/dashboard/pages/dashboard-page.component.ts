@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   NgZone,
   computed,
   effect,
@@ -9,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import { ThemeService } from '@core/services/theme/theme.service';
 import { NgChartsModule } from 'ng2-charts';
 import { Chart, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
@@ -16,7 +16,7 @@ import AnnotationPlugin from 'chartjs-plugin-annotation';
 import DataLabelsPlugin from 'chartjs-plugin-datalabels';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
-import type { GroupedDynamicDetail, TableColumn, TableRowAction } from '@core/types/table.types';
+import type { GroupedDynamicDetail, TableColumn } from '@core/types/table.types';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
@@ -24,6 +24,8 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { DashboardTab, BonusViewMode } from '@core/types/store.types';
+import { UserService } from '@core/services/user/user.service';
+import { hasRole } from '@helpers/permissions';
 import type {
   AllocationDetail,
   AllocationTableItem,
@@ -86,15 +88,24 @@ export class DashboardPageComponent {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly zone = inject(NgZone);
+  private readonly themeService = inject(ThemeService);
   protected readonly store = inject(DashboardStore);
+  private readonly userService = inject(UserService);
   private readonly exportService = inject(UtilizationBonusExportService);
   protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
+  protected readonly tabs = computed(() =>
+    DASHBOARD_TABS.filter((tab) => hasRole(this.userService.role(), tab.allowedRoles)),
+  );
+
   constructor() {
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
-    const validTabs: DashboardTab[] = ['overview', 'allocation-trends', 'bonus-expenditure'];
-    if (tabParam && (validTabs as string[]).includes(tabParam)) {
+    const allowedTabs = this.tabs().map((t) => t.value);
+    if (tabParam && (allowedTabs as string[]).includes(tabParam)) {
       this.store.setTab(tabParam as DashboardTab);
+    } else if (!allowedTabs.includes(this.store.activeTab())) {
+      const firstAllowed = allowedTabs[0] as DashboardTab | undefined;
+      if (firstAllowed) this.store.setTab(firstAllowed);
     }
 
     effect(() => {
@@ -158,7 +169,11 @@ export class DashboardPageComponent {
   );
 
   protected readonly barOptions = computed(
-    (): ChartOptions<'bar'> => getBarOptions((chart, tooltip) => this.onBarTooltip(chart, tooltip)),
+    (): ChartOptions<'bar'> =>
+      getBarOptions(
+        (chart, tooltip) => this.onBarTooltip(chart, tooltip),
+        this.themeService.isDark(),
+      ),
   );
 
   private onBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
@@ -257,8 +272,6 @@ export class DashboardPageComponent {
   );
 
   // ── Tabs ──────────────────────────────────────────────────────────────────────
-
-  protected readonly tabs = DASHBOARD_TABS;
 
   protected selectTab(tab: DashboardTab): void {
     this.store.setTab(tab);
@@ -778,17 +791,8 @@ export class DashboardPageComponent {
   protected readonly columns = PI_TABLE_COLUMNS;
   protected readonly statusConfig = PI_TABLE_STATUS_CONFIG;
 
-  protected readonly rowActions = computed((): readonly TableRowAction<DashboardPiRow>[] => [
-    { label: 'View', handler: (pi) => void this.router.navigate(['/pi', pi.id]) },
-  ]);
-
-  // ── Outside-click handler ────────────────────────────────────────────────────
-
-  @HostListener('document:click', ['$event'])
-  protected onDocumentClick(event: Event): void {
-    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
-      this.store.closeMenu();
-    }
+  protected navigateToPiDetail(pi: DashboardPiRow): void {
+    void this.router.navigate(['/pi', pi.id]);
   }
 
   protected navigateToPi(): void {

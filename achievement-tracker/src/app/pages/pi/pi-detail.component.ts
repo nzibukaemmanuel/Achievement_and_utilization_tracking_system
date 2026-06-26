@@ -24,6 +24,7 @@ import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-previ
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
@@ -52,6 +53,7 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     CardComponent,
     IconComponent,
     TableComponent,
+    PaginationComponent,
     UploadScoresPreviewModalComponent,
     ModalComponent,
     AddModalComponent,
@@ -105,6 +107,12 @@ export class PiDetailComponent implements OnInit {
   protected readonly openBonusProject = computed(() => {
     const id = this.store.openBonusDropdownId();
     return id ? (this.store.projects().find((p) => p.id === id) ?? null) : null;
+  });
+
+  protected readonly selectedProjectName = computed(() => {
+    const id = this.store.selectedProjectId();
+    if (!id) return null;
+    return this.store.projectScores().find((ps) => ps.id === id)?.projectName ?? null;
   });
 
   protected readonly displayScoreColumns = computed((): readonly TableColumn<ProjectScore>[] => {
@@ -245,11 +253,18 @@ export class PiDetailComponent implements OnInit {
           header: 'Bonus Eligible',
           cell: (p) => p.bonusEligible,
           icon: 'chevron-down',
+          showIcon: (p) => p.type !== 'Internal',
           onIconClick: (p, event) => {
             event.stopPropagation();
             const btn = event.currentTarget as HTMLElement;
             const rect = btn.getBoundingClientRect();
-            this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.right - 224 });
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const openUp = spaceBelow < 160;
+            this.store.openBonusDropdown(p.id, {
+              top: openUp ? null : rect.bottom + 4,
+              bottom: openUp ? window.innerHeight - rect.top + 4 : null,
+              left: rect.left,
+            });
           },
         }
       : { header: 'Bonus Eligible', cell: (p) => p.bonusEligible },

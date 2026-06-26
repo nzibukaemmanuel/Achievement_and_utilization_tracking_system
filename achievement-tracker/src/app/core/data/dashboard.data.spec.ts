@@ -72,11 +72,11 @@ describe('dashboard.data', () => {
 
   describe('colour palettes', () => {
     it('getBarColors returns 6 entries', () => {
-      expect(getBarColors()).toHaveLength(6);
+      expect(getBarColors(false)).toHaveLength(6);
     });
 
     it('getPieColors returns 3 entries', () => {
-      expect(getPieColors()).toHaveLength(3);
+      expect(getPieColors(false)).toHaveLength(3);
     });
 
     it('getAllocationColors returns the fixed 5-colour ramp', () => {
@@ -309,7 +309,7 @@ describe('dashboard.data', () => {
   describe('getBarOptions', () => {
     it('routes the external tooltip handler to the provided callback', () => {
       const onTooltip = vi.fn();
-      const options = getBarOptions(onTooltip);
+      const options = getBarOptions(onTooltip, false);
       const external = asFn(options.plugins?.tooltip?.external);
       const chart = { id: 'chart' };
       const tooltip = { opacity: 1 };
@@ -318,14 +318,14 @@ describe('dashboard.data', () => {
     });
 
     it('formats the y-axis ticks as percentages', () => {
-      const options = getBarOptions(() => undefined);
+      const options = getBarOptions(() => undefined, false);
       const yScale = options.scales?.['y'] as { ticks?: { callback?: AnyFn } };
       const callback = asFn(yScale.ticks?.callback);
       expect(callback(25)).toBe('25%');
     });
 
     it('y-axis ticks color returns a string', () => {
-      const options = getBarOptions(() => undefined);
+      const options = getBarOptions(() => undefined, false);
       const colorFn = asFn(
         (options.scales?.['y'] as { ticks?: { color?: unknown } })?.ticks?.color,
       );

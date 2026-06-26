@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
@@ -49,6 +42,7 @@ type NullableDate = Date | null;
   providers: [PiStore],
   templateUrl: './pi-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class PiListComponent {
   private readonly router = inject(Router);
@@ -150,7 +144,6 @@ export class PiListComponent {
     },
   };
 
-  @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
     if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
       this.store.closeMenu();

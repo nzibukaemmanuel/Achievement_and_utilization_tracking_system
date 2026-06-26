@@ -38,6 +38,10 @@ export class SonarProjectsService {
   public readonly linkProjectSearch = signal('');
   public readonly linkProjectTypeFilter = signal('');
 
+  // Pending link from redirect
+  public readonly pendingLinkProjectId = signal<string | null>(null);
+  public readonly pendingLinkProjectName = signal<string | null>(null);
+
   public readonly filteredProjects = computed(() => [...this._sonarProjects()]);
 
   public readonly linkedProjectOptions = computed((): FilterOption[] => {
@@ -112,7 +116,7 @@ export class SonarProjectsService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (result.data?.sonarProjects.content ?? []) as unknown as SonarProject[];
+    return (result.data?.sonarProjects?.content ?? []) as unknown as SonarProject[];
   }
 
   public async linkProject(sonarProjectIds: string[], projectId: string): Promise<void> {
@@ -149,6 +153,11 @@ export class SonarProjectsService {
   }
 
   public startLinking(): void {
+    if (this.pendingLinkProjectId()) {
+      this.selectedLinkProjectId.set(this.pendingLinkProjectId());
+      void this.confirmLinking();
+      return;
+    }
     this.isLinking.set(true);
     this.selectedLinkProjectId.set(null);
     this.linkProjectSearch.set('');
@@ -168,7 +177,14 @@ export class SonarProjectsService {
     const sonarProjectIds = this.selectedSonarProjectIds();
     if (!projectId || sonarProjectIds.length === 0) return;
     await this.linkProject(sonarProjectIds, projectId);
+    this.pendingLinkProjectId.set(null);
+    this.pendingLinkProjectName.set(null);
     this.cancelLinking();
+  }
+
+  public dismissPendingLink(): void {
+    this.pendingLinkProjectId.set(null);
+    this.pendingLinkProjectName.set(null);
   }
 
   public onSearch(value: string): void {

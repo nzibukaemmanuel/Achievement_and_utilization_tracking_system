@@ -266,7 +266,7 @@ describe('PiDetailComponent', () => {
   it('closeDropdowns closes all dropdowns', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['store'].openBonusDropdown('x', { top: 0, left: 0 });
+    comp['store'].openBonusDropdown('x', { top: 0, bottom: null, left: 0 });
     comp['store'].setProjectOpenMenuId('y');
     comp['store'].toggleManageColumns();
     comp['store'].toggleAddProjectDropdown();
@@ -312,7 +312,7 @@ describe('PiDetailComponent', () => {
   it('selectBonusOption updates the project bonus and closes the dropdown', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['store'].openBonusDropdown('p-1', { top: 0, left: 0 });
+    comp['store'].openBonusDropdown('p-1', { top: 0, bottom: null, left: 0 });
     comp['store'].selectBonusOption('p-1', 'Client');
     expect(comp['store'].openBonusDropdownId()).toBeNull();
   });

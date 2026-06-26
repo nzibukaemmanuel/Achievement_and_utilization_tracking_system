@@ -85,6 +85,13 @@
   background-color: var(--color-brandOrange-600);
 }
 
+/* Segmented toggle active state: always use the literal light-mode surface (#fdfdfd),
+   never the dark-mode remap of brandBase-50. Text goes dark so it stays readable. */
+.dark .toggle-active-surface {
+  background-color: #fdfdfd;
+  color: #08283b;
+}
+
 /* brandDarkBlue-800 remapped to white for text (20 files).
    Background uses (modal header, button hover) need different
    values — override them specifically.                        */
@@ -279,6 +286,9 @@
      These mirror exactly what Tailwind generates for each class,
      so they add zero visual difference in light mode.           */
   .bg-brandDarkBlue {
+    background-color: var(--color-brandDarkBlue);
+  }
+  .toggle-active-surface {
     background-color: var(--color-brandDarkBlue);
   }
   .bg-brandDarkBlue-50 {

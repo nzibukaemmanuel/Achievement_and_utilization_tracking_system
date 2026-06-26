@@ -27,7 +27,7 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
         loadComponent: () =>
           import('@pages/dashboard/pages/dashboard-page.component').then(
             (m) => m.DashboardPageComponent,
@@ -46,7 +46,7 @@ export const routes: Routes = [
       {
         path: 'pi',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
         children: [
           {
             path: '',
