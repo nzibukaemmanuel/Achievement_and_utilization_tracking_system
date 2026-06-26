@@ -8,7 +8,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { NgClass } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
@@ -35,7 +34,6 @@ import {
 @Component({
   selector: 'auts-bonus-calculator-page',
   imports: [
-    NgClass,
     ButtonComponent,
     SearchBarComponent,
     DropdownFilterComponent,
