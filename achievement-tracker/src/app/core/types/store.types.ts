@@ -158,7 +158,6 @@ export type ViewFrameworkModalState = {
 };
 
 export type ResourcesState = {
-  activeTab: ResourcePageTab;
   clockItMonth: number | null;
   clockItYear: number | null;
   clockItProjectId: string;

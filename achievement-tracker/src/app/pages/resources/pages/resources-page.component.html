@@ -13,15 +13,15 @@
         />
       </div>
     } @else {
-      @if (store.activeTab() === 'projects' || store.activeTab() === 'employees') {
+      @if (isProjects() || isEmployees()) {
         <auts-button
-          label="Sync {{ store.activeTab() === 'projects' ? 'Projects' : 'Employees' }}"
+          label="Sync {{ isProjects() ? 'Projects' : 'Employees' }}"
           icon="refresh-cw"
           variant="primary"
           (clicked)="store.syncResources()"
         />
       }
-      @if (store.activeTab() === 'clock-it') {
+      @if (isClockIt()) {
         <auts-button
           label="Sync Clock-IT"
           icon="refresh-cw"
@@ -29,7 +29,7 @@
           (clicked)="store.syncClockItData()"
         />
       }
-      @if (store.activeTab() === 'sonar-projects' && canWriteSonar()) {
+      @if (isSonarProjects() && canWriteSonar()) {
         <div class="flex items-center gap-2">
           <auts-button
             label="Sync Sonar Projects"
@@ -49,24 +49,8 @@
     }
   </div>
 
-  <!-- Tabs -->
-  <div class="mt-4 border-b border-brandDarkBlue-100">
-    <nav class="flex" aria-label="Resource tabs">
-      @for (tab of visibleTabs(); track tab.id) {
-        <button
-          type="button"
-          [title]="tab.label"
-          [attr.aria-selected]="store.activeTab() === tab.id"
-          (click)="store.activateTab(tab.id)"
-          class="relative flex flex-1 items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors"
-          [class.border-b-2]="store.activeTab() === tab.id"
-          [class.border-brandDarkBlue]="store.activeTab() === tab.id"
-          [class.text-brandDarkBlue-300]="store.activeTab() !== tab.id"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </nav>
+  <div class="mt-4 px-6">
+    <auts-tab-nav [tabs]="tabs()" />
   </div>
 
   @if (store.loading()) {
@@ -74,20 +58,6 @@
       <auts-spinner size="md" />
     </div>
   } @else {
-    @if (store.activeTab() === 'projects') {
-      <auts-projects-tab />
-    }
-
-    @if (store.activeTab() === 'clock-it') {
-      <auts-clock-it-tab />
-    }
-
-    @if (store.activeTab() === 'employees') {
-      <auts-employees-tab />
-    }
-
-    @if (store.activeTab() === 'sonar-projects') {
-      <auts-sonar-projects-tab />
-    }
+    <router-outlet />
   }
 </div>
