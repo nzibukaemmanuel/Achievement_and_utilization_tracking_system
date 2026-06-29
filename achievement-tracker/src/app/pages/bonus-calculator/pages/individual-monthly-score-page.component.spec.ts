@@ -257,3 +257,42 @@ describe('BonusCalculatorPageComponent', () => {
     });
   });
 });
+
+describe('BonusCalculatorPageComponent — Finance role', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      imports: [BonusCalculatorPageComponent],
+      providers: [
+        { provide: Apollo, useValue: mockApollo },
+        { provide: ToastService, useValue: mockToast },
+        { provide: PiService, useValue: mockPiService },
+        { provide: BonusCalculatorService, useValue: mockBonusService },
+        { provide: UserService, useValue: { role: () => 'FINANCE' } },
+        { provide: UtilizationBonusExportService, useValue: mockExportService },
+        { provide: Router, useValue: mockRouter },
+        { provide: ActivatedRoute, useValue: mockRoute },
+      ],
+    });
+  });
+
+  it('isFinance is true when user role is FINANCE', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
+  });
+
+  it('hides the "View Bonus Scores" button for Finance users', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
+    expect(button).toBeNull();
+  });
+
+  it('shows the "Export Monthly Bonus" action button for Finance users', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    const config = asAny(fixture.componentInstance).actionButtonConfig();
+    expect(config.label).toBe('Export Monthly Bonus');
+  });
+});
