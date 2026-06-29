@@ -211,7 +211,7 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsPdf(makePayload());
       const doc = getLastDoc();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const metaLine = doc.text.mock.calls.find((c: any) => String(c[0]).startsWith('Period:'));
+      const metaLine = doc.text.mock.calls.find((c: any) => String(c[0]).startsWith('PI Period:'));
       expect(metaLine).toBeDefined();
       expect(metaLine![0]).toContain('PI 25.1');
       expect(metaLine![0]).toContain('January - March');
@@ -298,10 +298,10 @@ describe('BonusExpenditureExportService', () => {
       expect(csv).toContain('Max Bonus Amount by Position');
     });
 
-    it('CSV includes the PI code and date range under the "Period" label', async () => {
+    it('CSV includes the PI code and date range under the "PI Period" label', async () => {
       svc.exportAsCsv(makePayload({ piPeriodCode: 'PI-TEST', period: 'April - June' }));
       const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
-      expect(csv).toContain('"Period"');
+      expect(csv).toContain('"PI Period"');
       expect(csv).toContain('PI-TEST');
       expect(csv).toContain('April - June');
     });
