@@ -4,11 +4,11 @@
   <div class="flex flex-col gap-4 p-6">
     @if (svc.pendingLinkProjectName() && canWrite()) {
       <div
-        class="flex items-start justify-between gap-3 rounded-lg border border-brandDarkBlue-100 bg-brandDarkBlue-50 px-4 py-3"
+        class="flex w-4xl items-start justify-between gap-3 rounded-lg border border-lightBlue-100 bg-lightBlue-50 px-4 py-3"
       >
         <div class="flex items-start gap-2">
-          <auts-icon name="info" [size]="16" class="mt-0.5 shrink-0 text-brandDarkBlue" />
-          <p class="font-inter text-sm text-brandDarkBlue">
+          <auts-icon name="info" [size]="16" class="mt-0.5 shrink-0 text-lightBlue-800" />
+          <p class="font-inter text-sm text-lightBlue-800">
             Select sonar projects below to link to
             <strong>{{ svc.pendingLinkProjectName() }}</strong
             >, then click <strong>Link Sonar Projects</strong>.
@@ -84,6 +84,7 @@
         [headerBorder]="true"
         [selectable]="canWrite()"
         [selectedIds]="svc.selectedSonarProjectIds()"
+        [disabledIds]="disabledSonarIds()"
         (selectionChange)="svc.selectedSonarProjectIds.set($event)"
         (menuToggle)="onMenuToggle($event)"
         (menuClose)="onMenuClose()"
