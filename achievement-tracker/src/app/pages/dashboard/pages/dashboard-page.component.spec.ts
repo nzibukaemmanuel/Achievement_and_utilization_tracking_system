@@ -8,6 +8,14 @@ import { of } from 'rxjs';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
+
+// Prevent exceljs / jspdf / file-saver from loading into the shared module registry.
+// With isolate:false (Angular vitest builder default), an unguarded import of the real
+// service module would resolve those heavy libraries before the export-service spec can
+// vi.mock() them, causing all its tests to silently receive un-mocked implementations.
+vi.mock('@core/services/bonus-expenditure/bonus-expenditure-export.service', () => ({
+  BonusExpenditureExportService: class BonusExpenditureExportService {},
+}));
 import {
   DashboardPiRow,
   DashboardPiItem,
