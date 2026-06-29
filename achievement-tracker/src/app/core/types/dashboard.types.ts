@@ -204,6 +204,7 @@ export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {
   piPeriodCode: string;
+  period: string;
   country: string;
   headcountDetail: BonusExpenditureDetail;
   fteDetail: BonusExpenditureDetail;

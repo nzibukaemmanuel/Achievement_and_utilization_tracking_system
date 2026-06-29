@@ -36,7 +36,7 @@ export class BonusExpenditureExportService {
       reportTitleRow.font = { bold: true, size: 16 };
       const titleRow = ws.addRow([config.sectionTitle]);
       titleRow.font = { bold: true, size: 13 };
-      ws.addRow([`Period: ${payload.piPeriodCode}`]);
+      ws.addRow([`Period: ${payload.piPeriodCode} (${payload.period})`]);
       ws.addRow([`Country: ${payload.country}`]);
       ws.addRow([`Generated: ${generatedAt}`]);
       ws.addRow([]);
@@ -117,7 +117,7 @@ export class BonusExpenditureExportService {
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.text(
-        `Period: ${payload.piPeriodCode}   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
+        `Period: ${payload.piPeriodCode} (${payload.period})   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
         14,
         27,
       );
@@ -191,7 +191,7 @@ export class BonusExpenditureExportService {
 
       lines.push(escape('Bonus Expenditure Report'));
       lines.push(escape(sectionTitle));
-      lines.push(`${escape('Period')},${escape(payload.piPeriodCode)}`);
+      lines.push(`${escape('Period')},${escape(`${payload.piPeriodCode} (${payload.period})`)}`);
       lines.push(`${escape('Country')},${escape(payload.country)}`);
       lines.push(`${escape('Generated')},${escape(generatedAt)}`);
       lines.push('');
