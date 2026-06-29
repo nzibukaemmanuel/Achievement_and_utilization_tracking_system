@@ -195,14 +195,24 @@ describe('BonusExpenditureExportService', () => {
       expect(opts).toHaveProperty('body');
     });
 
-    it('renders a section title text for each sheet', () => {
+    it('renders the report title and section title text for each sheet', () => {
       svc.exportAsPdf(makePayload());
       const doc = getLastDoc();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const texts = doc.text.mock.calls.map((c: any) => c[0]);
+      expect(texts).toContain('Bonus Expenditure Report');
       expect(texts).toContain('Headcount by Position');
       expect(texts).toContain('Bonus FTE by Position');
       expect(texts).toContain('Max Bonus Amount by Position');
+    });
+
+    it('includes the period in the PDF header metadata', () => {
+      svc.exportAsPdf(makePayload());
+      const doc = getLastDoc();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const metaLine = doc.text.mock.calls.find((c: any) => String(c[0]).startsWith('Period:'));
+      expect(metaLine).toBeDefined();
+      expect(metaLine![0]).toContain('PI 25.1');
     });
 
     it('didParseCell marks group header rows as bolditalic', () => {
@@ -277,17 +287,19 @@ describe('BonusExpenditureExportService', () => {
       expect(blob.type).toContain('text/csv');
     });
 
-    it('CSV includes the section titles for all three sheets', async () => {
+    it('CSV includes the report title and section titles for all three sheets', async () => {
       svc.exportAsCsv(makePayload());
       const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      expect(csv).toContain('Bonus Expenditure Report');
       expect(csv).toContain('Headcount by Position');
       expect(csv).toContain('Bonus FTE by Position');
       expect(csv).toContain('Max Bonus Amount by Position');
     });
 
-    it('CSV includes the PI period code', async () => {
+    it('CSV includes the period code under the "Period" label', async () => {
       svc.exportAsCsv(makePayload({ piPeriodCode: 'PI-TEST' }));
       const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      expect(csv).toContain('"Period"');
       expect(csv).toContain('PI-TEST');
     });
 
