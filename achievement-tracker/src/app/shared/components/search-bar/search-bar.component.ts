@@ -34,7 +34,6 @@ const SEARCH_DEBOUNCE_MS = 300;
       [placeholder]="placeholder()"
       [value]="value()"
       (input)="onInput($any($event.target).value)"
-      (keydown.enter)="searchSubmit.emit($any($event.target).value)"
       class="min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
     />
     @if (value()) {
@@ -56,7 +55,6 @@ export class SearchBarComponent implements OnInit {
   public readonly inputId = input('');
 
   public readonly searchChange = output<string>();
-  public readonly searchSubmit = output<string>();
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly input$ = new Subject<string>();

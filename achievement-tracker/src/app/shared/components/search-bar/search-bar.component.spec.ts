@@ -88,7 +88,7 @@ describe('SearchBarComponent', () => {
     expect(emitted[0]).toBe('abc');
   });
 
-  it('emits immediately when the clear button is clicked without waiting for the debounce', () => {
+  it('emits searchChange with empty string immediately when the clear button is clicked', () => {
     const fixture = create('Search...', 'existing');
     const emitted: string[] = [];
     fixture.componentInstance.searchChange.subscribe((v) => emitted.push(v));
@@ -101,32 +101,5 @@ describe('SearchBarComponent', () => {
 
     expect(emitted).toHaveLength(1);
     expect(emitted[0]).toBe('');
-  });
-
-  it('emits searchSubmit with the current value on Enter keydown', () => {
-    const fixture = create();
-    const emitted: string[] = [];
-    fixture.componentInstance.searchSubmit.subscribe((v) => emitted.push(v));
-
-    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
-    input.value = 'submit-me';
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    fixture.detectChanges();
-
-    expect(emitted).toHaveLength(1);
-    expect(emitted[0]).toBe('submit-me');
-  });
-
-  it('does not emit searchSubmit on non-Enter keydown', () => {
-    const fixture = create();
-    const emitted: string[] = [];
-    fixture.componentInstance.searchSubmit.subscribe((v) => emitted.push(v));
-
-    const input = fixture.nativeElement.querySelector('input') as HTMLInputElement;
-    input.value = 'typing';
-    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
-    fixture.detectChanges();
-
-    expect(emitted).toHaveLength(0);
   });
 });

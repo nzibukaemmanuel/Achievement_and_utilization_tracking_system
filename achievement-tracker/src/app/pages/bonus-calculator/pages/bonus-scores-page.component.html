@@ -39,8 +39,7 @@
       <auts-search-bar
         placeholder="Search by name or project"
         [value]="store.search()"
-        (searchChange)="store.setSearch($event)"
-        (searchSubmit)="store.searchBonuses($event)"
+        (searchChange)="store.searchBonuses($event)"
         class="w-80"
       />
       <auts-dropdown-filter
