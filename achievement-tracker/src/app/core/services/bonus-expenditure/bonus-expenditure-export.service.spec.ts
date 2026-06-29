@@ -9,35 +9,53 @@ import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
 // ── Library mocks ─────────────────────────────────────────────────────────────
-// Vitest 4.x requires class syntax when the mock is called with `new`.
 
-vi.mock('file-saver', () => ({ saveAs: vi.fn() }));
+vi.mock('file-saver', () => ({
+  saveAs: vi.fn(),
+}));
 
 vi.mock('exceljs', () => {
-  class WorkbookMock {
-    public creator = '';
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    public addWorksheet = vi.fn().mockReturnValue({
-      addRow: vi.fn().mockReturnValue({ font: {}, fill: {} }),
-      getColumn: vi.fn().mockReturnValue({ width: 0 }),
-    });
-    public xlsx = { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)) };
-  }
-  return { default: { Workbook: vi.fn(WorkbookMock) } };
+  const mockWs = {
+    addRow: vi.fn().mockReturnValue({ font: {}, fill: {} }),
+    getColumn: vi.fn().mockReturnValue({ width: 0 }),
+  };
+  const mockWb = {
+    creator: '',
+    addWorksheet: vi.fn().mockReturnValue(mockWs),
+    xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)) },
+  };
+
+  return {
+    default: {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      Workbook: vi.fn().mockImplementation(function (this: any) {
+        Object.assign(this, mockWb);
+      }),
+    },
+  };
 });
 
 vi.mock('jspdf', () => {
-  class JsPDFMock {
-    public setFontSize = vi.fn();
-    public setFont = vi.fn();
-    public text = vi.fn();
-    public addPage = vi.fn();
-    public save = vi.fn();
-  }
-  return { default: vi.fn(JsPDFMock) };
+  const mockDoc = {
+    setFontSize: vi.fn(),
+    setFont: vi.fn(),
+    text: vi.fn(),
+    addPage: vi.fn(),
+    save: vi.fn(),
+  };
+
+  return {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    default: vi.fn().mockImplementation(function (this: any) {
+      Object.assign(this, mockDoc);
+    }),
+  };
 });
 
-vi.mock('jspdf-autotable', () => ({ default: vi.fn() }));
+// Mock autoTable as a direct spy function matching its default import footprint
+vi.mock('jspdf-autotable', () => ({
+  default: vi.fn(),
+}));
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
