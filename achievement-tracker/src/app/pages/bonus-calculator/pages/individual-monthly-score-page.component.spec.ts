@@ -9,6 +9,14 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
 
+// Prevent exceljs / file-saver from loading into the shared module registry.
+// With isolate:false (Angular vitest builder default), an unguarded import of the real
+// service module would resolve those heavy libraries before the export-service spec can
+// vi.mock() them, causing all its tests to silently receive un-mocked implementations.
+vi.mock('@core/services/utilization-bonus/utilization-bonus-export.service', () => ({
+  UtilizationBonusExportService: class UtilizationBonusExportService {},
+}));
+
 const mockApollo = {
   query: vi.fn().mockReturnValue(of({})),
   mutate: vi.fn().mockReturnValue(of({})),
