@@ -70,6 +70,7 @@ export class ResourcesPageComponent implements OnInit {
     const initialTab = tabParam && isVisible(tabParam) ? tabParam : this.store.activeTab();
     const projectFilter = params.get('projectFilter');
     const projectName = params.get('projectName');
+    const returnUrl = params.get('returnUrl');
     void this.store.activateTab(initialTab).then(() => {
       if (projectFilter && initialTab === 'sonar-projects') {
         if (this.sonarSvc.linkedProjectOptions().some((o) => o.value === projectFilter)) {
@@ -78,6 +79,7 @@ export class ResourcesPageComponent implements OnInit {
         if (projectName) {
           this.sonarSvc.pendingLinkProjectId.set(projectFilter);
           this.sonarSvc.pendingLinkProjectName.set(projectName);
+          this.sonarSvc.pendingReturnUrl.set(returnUrl);
         }
       }
     });
