@@ -39,7 +39,7 @@
       <auts-search-bar
         placeholder="Search by name or project"
         [value]="store.search()"
-        (searchChange)="store.searchBonuses($event)"
+        (searchChange)="store.setSearch($event)"
         class="w-80"
       />
       <auts-dropdown-filter
@@ -114,6 +114,7 @@
     [bonusInitials]="toInitials(store.selectedEmployee()!.fullName)"
     [bonusSeniorityLabel]="bonusSeniorityLabel()"
     [bonusRows]="bonusRows()"
+    [bonusTotalScore]="bonusTotalScore()"
     [bonusLoading]="store.modalLoading()"
     [bonusPiPeriodLabel]="store.piPeriodLabel()"
     (cancelled)="store.closeModal()"

@@ -70,7 +70,7 @@ export function buildMonthlyScoreColumns(
       },
       {
         header: 'Bonus Scores',
-        cell: (item) => `${item.weightedAmount.toFixed(2)}%`,
+        cell: (item) => `${item.score.toFixed(2)}%`,
         colWidth: 'w-36',
       },
     ];
@@ -92,7 +92,7 @@ export function buildMonthlyScoreColumns(
     },
     {
       header: 'Attained Bonus',
-      cell: (item) => `${item.weightedAmount.toFixed(2)}%`,
+      cell: (item) => `${item.score.toFixed(2)}%`,
       colWidth: 'w-36',
     },
   ];

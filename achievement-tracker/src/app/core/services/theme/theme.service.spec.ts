@@ -2,6 +2,20 @@ import { TestBed } from '@angular/core/testing';
 import { DOCUMENT } from '@angular/common';
 import { ThemeService } from './theme.service';
 
+const localStorageStore: Record<string, string> = {};
+const localStorageMock = {
+  getItem: (k: string) => localStorageStore[k] ?? null,
+  setItem: (k: string, v: string) => {
+    localStorageStore[k] = v;
+  },
+  removeItem: (k: string) => {
+    delete localStorageStore[k];
+  },
+  clear: () => {
+    Object.keys(localStorageStore).forEach((k) => delete localStorageStore[k]);
+  },
+};
+
 const setupMatchMediaMock = (prefersDark = false) => {
   const listeners: ((e: { matches: boolean }) => void)[] = [];
   const mq = {
@@ -19,6 +33,10 @@ describe('ThemeService', () => {
   let service: ThemeService;
   let htmlEl: HTMLElement;
 
+  beforeEach(() => {
+    vi.stubGlobal('localStorage', localStorageMock);
+  });
+
   const create = (prefersDark = false) => {
     const { mq, triggerChange } = setupMatchMediaMock(prefersDark);
     TestBed.configureTestingModule({ providers: [ThemeService] });
@@ -28,8 +46,8 @@ describe('ThemeService', () => {
   };
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     localStorage.clear();
+    vi.unstubAllGlobals();
     TestBed.resetTestingModule();
   });
 

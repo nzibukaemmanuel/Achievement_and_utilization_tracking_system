@@ -214,7 +214,7 @@ export class TableComponent<T extends { id: string }> {
     const btn = event.currentTarget as HTMLElement;
     const rect = btn.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
-    const openUp = spaceBelow < 120;
+    const openUp = spaceBelow < 160;
     this.menuPosition.set({
       top: openUp ? null : rect.bottom + 4,
       bottom: openUp ? window.innerHeight - rect.top + 4 : null,

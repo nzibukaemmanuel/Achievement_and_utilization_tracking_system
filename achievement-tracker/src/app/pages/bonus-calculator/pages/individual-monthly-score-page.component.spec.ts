@@ -1,3 +1,13 @@
+import { vi } from 'vitest';
+
+// Prevent exceljs / file-saver from loading into the shared module registry.
+// With isolate:false (Angular vitest builder default), an unguarded import of the real
+// service module would resolve those heavy libraries before the export-service spec can
+// vi.mock() them, causing all its tests to silently receive un-mocked implementations.
+vi.mock('@core/services/utilization-bonus/utilization-bonus-export.service', () => ({
+  UtilizationBonusExportService: class UtilizationBonusExportService {},
+}));
+
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -247,5 +257,44 @@ describe('BonusCalculatorPageComponent', () => {
         expect.objectContaining({ queryParams: { piPeriodId: 'pi-1' } }),
       );
     });
+  });
+});
+
+describe('BonusCalculatorPageComponent — Finance role', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      imports: [BonusCalculatorPageComponent],
+      providers: [
+        { provide: Apollo, useValue: mockApollo },
+        { provide: ToastService, useValue: mockToast },
+        { provide: PiService, useValue: mockPiService },
+        { provide: BonusCalculatorService, useValue: mockBonusService },
+        { provide: UserService, useValue: { role: () => 'FINANCE' } },
+        { provide: UtilizationBonusExportService, useValue: mockExportService },
+        { provide: Router, useValue: mockRouter },
+        { provide: ActivatedRoute, useValue: mockRoute },
+      ],
+    });
+  });
+
+  it('isFinance is true when user role is FINANCE', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
+  });
+
+  it('hides the "View Bonus Scores" button for Finance users', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
+    expect(button).toBeNull();
+  });
+
+  it('shows the "Export Monthly Bonus" action button for Finance users', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    const config = asAny(fixture.componentInstance).actionButtonConfig();
+    expect(config.label).toBe('Export Monthly Bonus');
   });
 });

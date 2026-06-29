@@ -196,6 +196,18 @@ describe('dashboard.data', () => {
         'bonus-expenditure',
       ]);
     });
+
+    it('bonus-expenditure tab allows FINANCE role', () => {
+      const tab = DASHBOARD_TABS.find((t) => t.value === 'bonus-expenditure')!;
+      expect(tab.allowedRoles).toContain('FINANCE');
+    });
+
+    it('bonus-expenditure tab still allows ADMIN, DELIVERY_COACH, and STAFFING_TEAM', () => {
+      const tab = DASHBOARD_TABS.find((t) => t.value === 'bonus-expenditure')!;
+      expect(tab.allowedRoles).toContain('ADMIN');
+      expect(tab.allowedRoles).toContain('DELIVERY_COACH');
+      expect(tab.allowedRoles).toContain('STAFFING_TEAM');
+    });
   });
 
   describe('SENIORITY_ROW_ORDER', () => {

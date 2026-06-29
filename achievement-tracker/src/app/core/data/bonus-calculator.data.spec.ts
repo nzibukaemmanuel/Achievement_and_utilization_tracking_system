@@ -153,11 +153,11 @@ describe('bonus-calculator.data', () => {
       expect(cell({ pta: { taScore: 92.1 } })).toBe('92.10%');
     });
 
-    it('Attained Bonus column cell formats weightedAmount with 2 decimal places', () => {
+    it('Attained Bonus column cell formats score with 2 decimal places', () => {
       const cols = buildMonthlyScoreColumns(mockTpl, false);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const cell = (cols[5] as any).cell;
-      expect(cell({ weightedAmount: 42.5 })).toBe('42.50%');
+      expect(cell({ score: 42.5 })).toBe('42.50%');
     });
   });
 
@@ -193,11 +193,11 @@ describe('bonus-calculator.data', () => {
       expect(cell({ maxBonus: 5000 })).toBe('5000');
     });
 
-    it('Bonus Scores column cell formats weightedAmount with 2 decimal places', () => {
+    it('Bonus Scores column cell formats score with 2 decimal places', () => {
       const cols = buildMonthlyScoreColumns(mockTpl, true);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const cell = (cols[3] as any).cell;
-      expect(cell({ weightedAmount: 33.33 })).toBe('33.33%');
+      expect(cell({ score: 33.33 })).toBe('33.33%');
     });
   });
 
