@@ -99,7 +99,7 @@
               ]
             ],
             "coverageReporters": ["lcov", "html", "text-summary"],
-            "coverageExclude": ["**/*.spec.ts", "**/*.d.ts", "**/main.ts", "**/environments/**"]
+            "coverageExclude": ["**/*.spec.ts", "**/*.d.ts", "**/main.ts", "**/environments/**", "**/graphql/**"]
           }
         },
         "lint": {
