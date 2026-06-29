@@ -1,12 +1,4 @@
-import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { saveAs } from 'file-saver';
-import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
-import { SeniorityLevel } from '@core/types/seniority-level.types';
-import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
 // ── Library mocks ─────────────────────────────────────────────────────────────
 
@@ -75,6 +67,17 @@ vi.mock('jspdf-autotable', () => {
     __esModule: true,
   };
 });
+
+// ── Standard imports ──────────────────────────────────────────────────────────
+
+import { TestBed } from '@angular/core/testing';
+import { saveAs } from 'file-saver';
+import ExcelJS from 'exceljs';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
+import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 

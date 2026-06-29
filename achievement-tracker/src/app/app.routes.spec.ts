@@ -1,5 +1,3 @@
-import { Routes } from '@angular/router';
-import { routes } from './routes/app.routes';
 import { vi } from 'vitest';
 
 // Prevent exceljs / jspdf / file-saver from loading into the shared module registry
@@ -12,6 +10,9 @@ vi.mock('@core/services/bonus-expenditure/bonus-expenditure-export.service', () 
 vi.mock('@core/services/utilization-bonus/utilization-bonus-export.service', () => ({
   UtilizationBonusExportService: class UtilizationBonusExportService {},
 }));
+
+import { Routes } from '@angular/router';
+import { routes } from './routes/app.routes';
 
 const collectLoaders = (entries: Routes): (() => Promise<unknown>)[] =>
   entries.flatMap((route) => [
