@@ -666,7 +666,7 @@ export const PiDetailStore = signalStore(
         const piId = store.piId();
         if (!piId) return;
         await piService.computeTargetAchievement(projectId, piId);
-        toast.success('Project scores finalized successfully.');
+        toast.success('Project score computed successfully.');
         await loadData(piId);
       },
 
@@ -674,7 +674,7 @@ export const PiDetailStore = signalStore(
         const piId = store.piId();
         if (!piId) return;
         await piService.computePiTargetAchievement(piId);
-        toast.success('All project scores finalized successfully.');
+        toast.success('Project scores computed successfully for all projects.');
         await loadData(piId);
       },
 
