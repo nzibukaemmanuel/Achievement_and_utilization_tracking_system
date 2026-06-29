@@ -1,85 +1,63 @@
-# Local observability stack: Grafana + Loki + Promtail + Prometheus.
+# AUTS observability agents — feeds the CENTRAL stack only.
+#
+# This host runs NO local Loki / Grafana / Prometheus. Instead:
+#   - promtail      pushes all container logs to the central Loki
+#                   (https://loki.amalitech-dev.net), and
+#   - node-exporter exposes host metrics on :9100, and
+#   - cadvisor      exposes container metrics on :9324,
+#   both of which the central Prometheus scrapes
+#   (see infra-monitor/prometheus/scrape-configs/auts/*).
+#
 # Run from this directory:
-#   docker compose up -d         # start
-#   docker compose logs -f       # tail
-#   docker compose down -v       # stop and wipe volumes
+#   cp .env.example .env   # fill in the central Loki push credentials
+#   docker compose up -d
 #
-# UI:
-#   Grafana    http://localhost:3000  (admin / admin)
-#   Prometheus http://localhost:9090
-#   Loki API   http://localhost:3100
-#
-# Datasources are auto-provisioned, so Grafana boots with Loki and
-# Prometheus already wired up — open Explore and start querying.
+# View logs/metrics in the central Grafana at grafana-dashboard.amalitech-dev.net.
 
 services:
-  loki:
-    image: grafana/loki:3.5.0
-    container_name: obs-loki
-    restart: unless-stopped
-    ports:
-      - "3100:3100"
-    volumes:
-      - ./loki/config.yml:/etc/loki/local-config.yaml:ro
-      - loki-data:/loki
-    command: -config.file=/etc/loki/local-config.yaml
-    healthcheck:
-      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3100/ready"]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
   promtail:
     image: grafana/promtail:3.5.0
     container_name: obs-promtail
     user: root
     restart: unless-stopped
+    env_file: .env
     volumes:
       - ./promtail/config.yml:/etc/promtail/config.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - promtail-positions:/tmp
-    command: -config.file=/etc/promtail/config.yml
-    depends_on:
-      loki:
-        condition: service_healthy
+    command: -config.file=/etc/promtail/config.yml -config.expand-env=true
 
-  prometheus:
-    image: prom/prometheus:v3.1.0
-    container_name: obs-prometheus
+  node-exporter:
+    image: prom/node-exporter:v1.9.1
+    container_name: obs-node-exporter
     restart: unless-stopped
+    pid: host
     ports:
-      - "9090:9090"
+      - "9100:9100"
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - prometheus-data:/prometheus
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
     command:
-      - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.path=/prometheus
-      - --web.enable-lifecycle
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
 
-  grafana:
-    image: grafana/grafana:11.4.0
-    container_name: obs-grafana
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    container_name: obs-cadvisor
     restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_LOG_LEVEL: warn
+      - "9324:8080"
     volumes:
-      - ./grafana/provisioning:/etc/grafana/provisioning:ro
-      - grafana-data:/var/lib/grafana
-    depends_on:
-      loki:
-        condition: service_healthy
-      prometheus:
-        condition: service_started
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    devices:
+      - /dev/kmsg
 
 volumes:
-  loki-data:
   promtail-positions:
-  prometheus-data:
-  grafana-data:

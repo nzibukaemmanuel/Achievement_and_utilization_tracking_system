@@ -1,0 +1,145 @@
+<div class="flex flex-col gap-6">
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (hasEntries()) {
+    <div class="flex items-center justify-between">
+      <auts-dropdown-filter
+        [options]="countryOptions()"
+        placeholder="Filter by Country"
+        width="w-48"
+        [(selectedValue)]="selectedCountry"
+      />
+    </div>
+
+    @if (!isReadOnly()) {
+      <div
+        class="flex w-4xl items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
+      >
+        <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
+        <span>Editing bonus amounts. Enter a whole number of 0 or more for each position.</span>
+      </div>
+    }
+
+    @for (group of entriesByCountry(); track group.country) {
+      <auts-table
+        [items]="group.entries"
+        [columns]="tableColumns()"
+        [title]="countryTitle(group.country)"
+      />
+    }
+  } @else {
+    <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
+      <auts-empty-state
+        title="No Bonus Configurations"
+        description="Nothing to show yet. Once a Bonus Configuration has been placed, it will appear here."
+        illustrationSrc="no-data-illustration.png"
+        [illustrationWidth]="300"
+        [illustrationHeight]="221"
+      />
+    </div>
+  }
+</div>
+
+<!-- Editable amount cell templates -->
+<ng-template #billableCell let-entry>
+  <div
+    class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+  >
+    @if (getCurrencyCode(entry.country); as code) {
+      <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+    }
+    @if (isReadOnly()) {
+      <span class="font-inter text-sm text-brandDarkBlue">{{
+        getFormValue(entry.id, AmountField.ClientBillable) || '—'
+      }}</span>
+    } @else {
+      <div class="flex flex-col gap-2 flex-1">
+        <input
+          type="number"
+          min="0"
+          step="1"
+          class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+          [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
+          [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
+          placeholder="—"
+          [value]="getFormValue(entry.id, AmountField.ClientBillable)"
+          (input)="updateAmountField(entry.id, AmountField.ClientBillable, $event)"
+        />
+        @if (getFieldError(entry.id, AmountField.ClientBillable); as error) {
+          <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #nonBillableCell let-entry>
+  <div
+    class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+    [class.cursor-not-allowed]="isNonBillableLocked(entry)"
+    [class.opacity-60]="isNonBillableLocked(entry)"
+  >
+    @if (isNonBillableLocked(entry)) {
+      <span class="font-inter text-sm text-brandDarkBlue-300">—</span>
+    } @else if (isReadOnly()) {
+      @if (getCurrencyCode(entry.country); as code) {
+        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+      }
+      <span class="font-inter text-sm text-brandDarkBlue">{{
+        getFormValue(entry.id, AmountField.ClientNonBillable) || '—'
+      }}</span>
+    } @else {
+      @if (getCurrencyCode(entry.country); as code) {
+        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+      }
+      <div class="flex flex-col gap-2 flex-1">
+        <input
+          type="number"
+          min="0"
+          step="1"
+          class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+          [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
+          placeholder="—"
+          [value]="getFormValue(entry.id, AmountField.ClientNonBillable)"
+          (input)="updateAmountField(entry.id, AmountField.ClientNonBillable, $event)"
+        />
+        @if (getFieldError(entry.id, AmountField.ClientNonBillable); as error) {
+          <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #internalCell let-entry>
+  <div
+    class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+  >
+    @if (getCurrencyCode(entry.country); as code) {
+      <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+    }
+    @if (isReadOnly()) {
+      <span class="font-inter text-sm text-brandDarkBlue">{{
+        getFormValue(entry.id, AmountField.InternalApproved) || '—'
+      }}</span>
+    } @else {
+      <div class="flex flex-col gap-2 flex-1">
+        <input
+          type="number"
+          min="0"
+          step="1"
+          class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
+          [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
+          placeholder="—"
+          [value]="getFormValue(entry.id, AmountField.InternalApproved)"
+          (input)="updateAmountField(entry.id, AmountField.InternalApproved, $event)"
+        />
+        @if (getFieldError(entry.id, AmountField.InternalApproved); as error) {
+          <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
+        }
+      </div>
+    }
+  </div>
+</ng-template>

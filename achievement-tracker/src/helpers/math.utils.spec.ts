@@ -2,7 +2,6 @@ import { roundWeight } from './math.utils';
 
 describe('roundWeight', () => {
   it('rounds to 2 decimal places', () => {
-    // 0.415 * 100 = 41.5 exactly in IEEE 754, so Math.round gives 42 → 0.42
     expect(roundWeight(0.415)).toBe(0.42);
   });
 
@@ -30,5 +29,42 @@ describe('roundWeight', () => {
 
   it('handles negative numbers', () => {
     expect(roundWeight(-0.126)).toBe(-0.13);
+  });
+
+  it('handles zero exactly', () => {
+    expect(roundWeight(0)).toBe(0);
+  });
+
+  it('handles large integers', () => {
+    expect(roundWeight(1000)).toBe(1000);
+    expect(roundWeight(9999)).toBe(9999);
+  });
+
+  it('handles large decimals', () => {
+    expect(roundWeight(999.999)).toBe(1000);
+    expect(roundWeight(100.005)).toBe(100.01);
+  });
+
+  it('handles very small positive fractions', () => {
+    expect(roundWeight(0.001)).toBe(0);
+    expect(roundWeight(0.004)).toBe(0);
+    expect(roundWeight(0.005)).toBe(0.01);
+  });
+
+  it('handles negative values already at 2 decimal places', () => {
+    expect(roundWeight(-0.5)).toBe(-0.5);
+    expect(roundWeight(-1.25)).toBe(-1.25);
+  });
+
+  it('handles 1 divided by 3 drift', () => {
+    expect(roundWeight(1 / 3)).toBe(0.33);
+  });
+
+  it('handles 2 divided by 3 drift', () => {
+    expect(roundWeight(2 / 3)).toBe(0.67);
+  });
+
+  it('returns -0 for -0 (IEEE 754 identity)', () => {
+    expect(Object.is(roundWeight(-0), -0)).toBe(true);
   });
 });

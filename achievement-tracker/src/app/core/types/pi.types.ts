@@ -1,9 +1,29 @@
 import { GqlPage, PageInput } from './gql-page.types';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
+
+export type PiMenuItemConfig = {
+  label: string;
+  icon: IconName;
+  handler: () => void;
+};
+
+export type HeaderButtonConfig = {
+  label: string;
+  icon?: IconName;
+  iconPosition?: 'left' | 'right';
+  iconSize?: number;
+  variant: 'outline' | 'filled';
+  disabled: boolean;
+  tooltip: string;
+  showTooltip: boolean;
+  isDropdownTrigger?: boolean;
+  click: () => void;
+};
 
 export type Metric = { id: string; name: string; weight: number };
 export type ProjectScoreMetric = { id: string; name: string };
 
-export type PiStatus = 'UPCOMING' | 'ACTIVE' | 'COMPUTING' | 'FINALIZED';
+export type PiStatus = 'UPCOMING' | 'ONGOING' | 'COMPUTING' | 'COMPLETED';
 export type ProjectScoresInput = {
   stakeholderSatisfaction: number;
   operationalStability: number;
@@ -59,6 +79,10 @@ export type ListPiPeriodsResponse = {
 
 export type GetPiPeriodResponse = {
   piPeriod: Pi;
+};
+
+export type GetJustEndedPiResponse = {
+  justEndedPi: Pi;
 };
 
 export type GetPiPeriodVars = {
@@ -176,7 +200,6 @@ export type SubmitProjectPiObjectiveScoresResponse = {
 export type ProjectTargetAchievement = {
   id: string;
   taScore: number;
-  isFinalized: boolean;
   computedAt: string;
   project: { id: string; name: string };
   createdAt: string;
@@ -198,6 +221,14 @@ export type FinalizeAllProjectScoresResponse = {
 
 export type FinalizeAllProjectScoresVars = {
   piPeriodId: string;
+};
+
+export type FinalizePiPeriodResponse = {
+  finalizePiPeriod: Pi;
+};
+
+export type FinalizePiPeriodVars = {
+  id: string;
 };
 
 export type ProjectPiObjective = {

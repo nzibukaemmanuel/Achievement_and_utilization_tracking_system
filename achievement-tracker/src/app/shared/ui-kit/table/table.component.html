@@ -1,241 +1,630 @@
 <div [class]="outerClass()">
-  @if (title()) {
+  @if (title() && !groupedDetail()) {
     <div class="flex items-center justify-between px-6 py-4">
       <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
       <ng-content select="[tableHeaderAction]" />
     </div>
   }
-  <div class="overflow-x-auto">
-    <table class="w-full table-fixed border-collapse">
-      <colgroup>
-        @for (col of columns(); track col.header) {
-          <col [class]="colClass(col)" />
-        }
-        @if (statusConfig()) {
-          <col class="w-1/3" />
-        }
-        @if (rowActions().length) {
-          <col class="w-1/3" />
-        }
-      </colgroup>
-      <thead
-        [class.bg-brandDarkBlue-50]="!compact()"
-        [class.bg-brandGray-50]="compact()"
-        [class.sticky]="compact()"
-        [class.top-0]="compact()"
-        [class.z-10]="compact()"
-      >
-        <tr class="min-h-14">
-          @for (col of columns(); track col.header) {
-            <th
-              scope="col"
-              [class]="getHeaderClass(col)"
-              [class.border-b]="headerBorder()"
-              [class.border-brandDarkBlue-50]="headerBorder()"
-            >
-              @if (col.splitHeader) {
-                <span>{{ columnHeaderFirst(col.header) }}</span>
-                @if (columnHeaderSecond(col.header)) {
-                  <br />
-                  <span>{{ columnHeaderSecond(col.header) }}</span>
-                }
-              } @else {
-                {{ col.header }}
+  @if (groupedDetail(); as gd) {
+    @if (gd.groups.length) {
+      @for (group of gd.groups; track group.category; let first = $first, last = $last) {
+        <div class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 overflow-hidden">
+          @if (first && title()) {
+            <div class="flex items-center justify-between px-6 py-4">
+              <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
+              <ng-content select="[tableHeaderAction]" />
+            </div>
+          }
+          <div class="overflow-x-auto">
+            <table class="w-full table-fixed border-collapse">
+              @if (first) {
+                <thead>
+                  <tr class="h-14">
+                    <th
+                      scope="col"
+                      class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+                    >
+                      Position
+                    </th>
+                    @for (header of gd.monthHeaders; track header) {
+                      <th
+                        scope="col"
+                        class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+                      >
+                        {{ header }}
+                      </th>
+                    }
+                    <th
+                      scope="col"
+                      class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
+                    >
+                      PI TOTAL
+                    </th>
+                  </tr>
+                </thead>
               }
-            </th>
+              <tbody>
+                <tr>
+                  <td
+                    [attr.colspan]="gd.monthHeaders.length + 2"
+                    class="h-20 border-b border-brandDarkBlue-50 bg-table-group-row p-4 font-inter text-base font-normal text-brandDarkBlue"
+                  >
+                    {{ group.label }}
+                  </td>
+                </tr>
+                @for (row of group.rows; track row.id) {
+                  <tr>
+                    <td class="h-20 border-b border-brandDarkBlue-50 p-4">
+                      <span [class]="row.badgeClasses">{{ row.badgeLabel }}</span>
+                    </td>
+                    @for (count of row.counts; track $index) {
+                      <td
+                        class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base text-brandDarkBlue"
+                      >
+                        {{ groupedFormatValue()(count) }}
+                      </td>
+                    }
+                    <td
+                      class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
+                    >
+                      {{ groupedFormatValue()(row.piTotal) }}
+                    </td>
+                  </tr>
+                }
+                <tr>
+                  <td
+                    class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base text-brandDarkBlue"
+                  >
+                    {{ group.label }} Subtotal
+                  </td>
+                  @for (count of group.subtotalCounts; track $index) {
+                    <td
+                      class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
+                    >
+                      {{ groupedFormatValue()(count) }}
+                    </td>
+                  }
+                  <td
+                    class="h-20 border-b border-brandDarkBlue-50 p-4 font-inter text-base font-semibold text-brandDarkBlue"
+                  >
+                    {{ groupedFormatValue()(group.subtotalPiTotal) }}
+                  </td>
+                </tr>
+                @if (last) {
+                  <tr class="bg-brandDarkBlue-50">
+                    <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
+                      Grand Total
+                    </td>
+                    @for (count of gd.grandTotalCounts; track $index) {
+                      <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
+                        {{ groupedFormatValue()(count) }}
+                      </td>
+                    }
+                    <td class="h-20 p-4 font-inter text-base font-semibold text-brandDarkBlue">
+                      {{ groupedFormatValue()(gd.grandTotalPiTotal) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+      }
+    } @else if (emptyMessage()) {
+      <div
+        class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 px-4 py-8 text-center font-inter text-base text-brandDarkBlue-400"
+      >
+        {{ emptyMessage() }}
+      </div>
+    }
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="w-full table-fixed border-collapse">
+        <colgroup>
+          @if (selectable()) {
+            <col class="w-12" />
+          }
+          @for (col of columns(); track col.header) {
+            <col [class]="colClass(col)" />
           }
           @if (statusConfig()) {
-            <th
-              scope="col"
-              [class]="getHeaderClass()"
-              [class.border-b]="headerBorder()"
-              [class.border-brandDarkBlue-50]="headerBorder()"
-            >
-              Status
-            </th>
+            <col class="w-1/3" />
           }
           @if (rowActions().length) {
-            <th
-              scope="col"
-              [class]="
-                centerActions()
-                  ? compact()
-                    ? 'whitespace-nowrap px-3 py-2 text-center font-inter text-xs font-medium text-brandDarkBlue-400'
-                    : 'px-4 py-4 text-center font-poppins text-base font-medium text-brandDarkBlue-400'
-                  : getHeaderClass()
-              "
-              [class.border-b]="headerBorder()"
-              [class.border-brandDarkBlue-50]="headerBorder()"
-            >
-              Actions
-            </th>
+            <col class="w-1/3" />
           }
-        </tr>
-      </thead>
-      <tbody>
-        @for (item of items(); track trackById($index, item)) {
-          <tr
-            [class]="getRowClasses(item)"
-            [attr.tabindex]="clickable() || expandRowTemplate() ? 0 : null"
-            (click)="onRowClick(item)"
-            (keydown.enter)="(clickable() || expandRowTemplate()) && onRowClick(item)"
-            (keydown.space)="(clickable() || expandRowTemplate()) && onRowClick(item)"
-          >
-            @for (col of columns(); track col.header) {
-              <td [class]="getCellClass(item, col)">
-                @if (col.kind === 'template') {
-                  <ng-container
-                    [ngTemplateOutlet]="getTemplateRef(col)"
-                    [ngTemplateOutletContext]="{ $implicit: item }"
+          @if (showChevron()) {
+            <col class="w-12" />
+          }
+        </colgroup>
+        <thead
+          [class.bg-brandDarkBlue-50]="!compact()"
+          [class.bg-brandGray-50]="compact()"
+          [class.sticky]="compact()"
+          [class.top-0]="compact()"
+          [class.z-10]="compact()"
+        >
+          <tr class="min-h-14">
+            @if (selectable()) {
+              <th
+                scope="col"
+                class="px-4 py-4"
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              >
+                <label class="flex cursor-pointer items-center">
+                  <input
+                    type="checkbox"
+                    [checked]="allPageSelected()"
+                    [indeterminate]="somePageSelected()"
+                    (change)="onSelectAll()"
+                    class="sr-only"
+                    aria-label="Select all rows"
                   />
-                } @else if (col.kind === 'boxed') {
-                  <div
-                    class="inline-flex rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
+                  <span
+                    class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    [class]="
+                      allPageSelected() || somePageSelected()
+                        ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                        : 'border-brandDarkBlue-100 bg-brandGray-50'
+                    "
+                    aria-hidden="true"
                   >
-                    {{ getCell(col, item) }}
-                  </div>
-                } @else if (col.kind === 'score') {
-                  <input
-                    type="text"
-                    readonly
-                    title="Score"
-                    [value]="getCell(col, item)"
-                    class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
-                  />
-                } @else if (col.kind === 'icon-text') {
-                  <div class="flex items-center justify-between">
-                    <span>{{ getCell(col, item) }}</span>
-                    <button
-                      title="Details"
-                      type="button"
-                      [title]="col.header + ' details'"
-                      [attr.aria-label]="col.header + ' details for ' + getCell(col, item)"
-                      class="flex items-center justify-center rounded p-0.5 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-                      (click)="callIconClick(col, item, $event)"
-                    >
-                      <auts-icon [name]="getIcon(col)!" [size]="20" class="text-brandDarkBlue" />
-                    </button>
-                  </div>
-                } @else if (col.editable && item.id === editingRowId()) {
-                  <input
-                    type="text"
-                    aria-label="Edit cell"
-                    title="Edit cell"
-                    [placeholder]="editPlaceholder()"
-                    [value]="getCell(col, item)"
-                    (input)="cellEdit.emit({ id: item.id, value: $any($event.target).value })"
-                    (blur)="cellEditCommit.emit()"
-                    (keydown.enter)="cellEditCommit.emit()"
-                    class="w-full bg-transparent font-inter text-base text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-                  />
+                    @if (allPageSelected()) {
+                      <auts-icon
+                        name="check"
+                        [size]="14"
+                        aria-hidden="true"
+                        class="text-brandBase-50"
+                      />
+                    } @else if (somePageSelected()) {
+                      <span class="h-0.5 w-2.5 rounded-sm bg-brandBase-50"></span>
+                    }
+                  </span>
+                </label>
+              </th>
+            }
+            @for (col of columns(); track col.header) {
+              <th
+                scope="col"
+                [class]="getHeaderClass(col)"
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              >
+                @if (col.splitHeader) {
+                  <span>{{ columnHeaderFirst(col.header) }}</span>
+                  @if (columnHeaderSecond(col.header)) {
+                    <br />
+                    <span>{{ columnHeaderSecond(col.header) }}</span>
+                  }
                 } @else {
-                  {{ getCell(col, item) }}
+                  {{ col.header }}
                 }
-              </td>
+              </th>
             }
             @if (statusConfig()) {
-              <td [class]="getActionsTdClass()">
-                <span
-                  class="inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium"
-                  [class]="getStatusClasses(item)"
-                >
-                  {{ statusConfig()!.value(item) }}
-                </span>
-              </td>
+              <th
+                scope="col"
+                [class]="getHeaderClass()"
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              >
+                Status
+              </th>
             }
             @if (rowActions().length) {
-              <td [class]="getActionsTdClass()">
-                <div
-                  [class.flex]="centerActions()"
-                  [class.justify-center]="centerActions()"
-                  data-dropdown
-                >
-                  <button
-                    type="button"
-                    title="Actions"
-                    [attr.aria-label]="'Actions for ' + getCell(columns()[0], item)"
-                    [attr.aria-expanded]="openMenuId() === item.id"
-                    aria-haspopup="menu"
-                    (click)="onMenuToggle(item.id, $event)"
-                    class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+              <th
+                scope="col"
+                [class]="
+                  centerActions()
+                    ? compact()
+                      ? 'whitespace-nowrap px-3 py-2 text-center font-inter text-xs font-medium text-brandDarkBlue-400'
+                      : 'px-4 py-4 text-center font-poppins text-base font-medium text-brandDarkBlue-400'
+                    : getHeaderClass()
+                "
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              >
+                Actions
+              </th>
+            }
+            @if (showChevron()) {
+              <th
+                scope="col"
+                class="w-12"
+                [class.border-b]="headerBorder()"
+                [class.border-brandDarkBlue-50]="headerBorder()"
+              ></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @if (groups(); as groupList) {
+            @for (group of groupList; track group.groupId) {
+              <!-- NOSONAR: (keydown.enter) is Angular's keyboard equivalent of (click); SonarLint's HTML parser does not parse Angular event-binding syntax -->
+              <tr
+                [class]="getGroupRowClasses(group)"
+                [attr.tabindex]="group.extras.length > 0 ? 0 : null"
+                (click)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
+                (keydown.enter)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
+              >
+                @for (col of columns(); track col.header; let i = $index) {
+                  <td [class]="getCellClass(group.primary, col)">
+                    @if (i === groupBadgeColumnIndex()) {
+                      <div class="flex items-center gap-2">
+                        <ng-container
+                          [ngTemplateOutlet]="groupCell"
+                          [ngTemplateOutletContext]="{ col: col, item: group.primary }"
+                        />
+                        @if (group.extras.length > 0) {
+                          <button
+                            type="button"
+                            [attr.aria-label]="
+                              (expandedGroupId() === group.groupId ? 'Collapse' : 'Expand') +
+                              ' ' +
+                              group.extras.length +
+                              ' extra rows'
+                            "
+                            [attr.aria-expanded]="expandedGroupId() === group.groupId"
+                            class="inline-flex items-center rounded-full border border-brandWarning-300 bg-brandWarning-100 px-2 py-0.5 font-inter text-xs font-semibold text-brandWarning-700 transition-colors hover:bg-brandWarning-200 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brandWarning-700"
+                            (click)="toggleGroup(group.groupId, $event)"
+                          >
+                            {{
+                              expandedGroupId() === group.groupId
+                                ? '−' + group.extras.length
+                                : '+' + group.extras.length
+                            }}
+                          </button>
+                        }
+                      </div>
+                    } @else {
+                      <ng-container
+                        [ngTemplateOutlet]="groupCell"
+                        [ngTemplateOutletContext]="{ col: col, item: group.primary }"
+                      />
+                    }
+                  </td>
+                }
+              </tr>
+              @if (expandedGroupId() === group.groupId) {
+                @for (extra of group.extras; track extra.id) {
+                  <tr
+                    class="border-t border-brandWarning-100 bg-brandWarning-50"
+                    [class.h-20]="!compact()"
                   >
-                    <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
-                  </button>
-
-                  @if (openMenuId() === item.id) {
-                    <div
-                      role="menu"
-                      data-dropdown
-                      class="fixed z-50 w-max min-w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
-                      [style.top]="menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'"
-                      [style.bottom]="
-                        menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
-                      "
-                      [style.left.px]="menuPosition().left"
+                    @for (col of columns(); track col.header; let i = $index) {
+                      <td [class]="getCellClass(extra, col)">
+                        @if (i > 0) {
+                          <ng-container
+                            [ngTemplateOutlet]="groupCell"
+                            [ngTemplateOutletContext]="{ col: col, item: extra }"
+                          />
+                        }
+                      </td>
+                    }
+                  </tr>
+                }
+              }
+            }
+            @if (groupList.length === 0 && emptyMessage()) {
+              <tr class="h-20 border-t border-brandDarkBlue-50">
+                <td
+                  [attr.colspan]="columns().length"
+                  class="px-4 py-5 text-center font-inter text-base text-brandDarkBlue-400"
+                >
+                  {{ emptyMessage() }}
+                </td>
+              </tr>
+            }
+          } @else {
+            @for (item of items(); track trackById($index, item)) {
+              <tr
+                [class]="getRowClasses(item)"
+                [attr.tabindex]="clickable() || expandRowTemplate() ? 0 : null"
+                (click)="onRowClick(item)"
+                (keydown.enter)="(clickable() || expandRowTemplate()) && onRowClick(item)"
+                (keydown.space)="(clickable() || expandRowTemplate()) && onRowClick(item)"
+              >
+                @if (selectable()) {
+                  <td class="px-4 py-4" (click)="$event.stopPropagation()">
+                    <label class="flex cursor-pointer items-center">
+                      <input
+                        type="checkbox"
+                        [checked]="selectedIdsSet().has(item.id)"
+                        (change)="onSelectionToggle(item.id, $event)"
+                        class="sr-only"
+                        [attr.aria-label]="'Select row'"
+                      />
+                      <span
+                        class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                        [class]="
+                          selectedIdsSet().has(item.id)
+                            ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                            : 'border-brandDarkBlue-100 bg-brandGray-50'
+                        "
+                        aria-hidden="true"
+                      >
+                        @if (selectedIdsSet().has(item.id)) {
+                          <auts-icon
+                            name="check"
+                            [size]="14"
+                            aria-hidden="true"
+                            class="text-brandBase-50"
+                          />
+                        }
+                      </span>
+                    </label>
+                  </td>
+                }
+                @for (col of columns(); track col.header) {
+                  <td [class]="getCellClass(item, col)">
+                    @if (col.kind === 'template') {
+                      <ng-container
+                        [ngTemplateOutlet]="getTemplateRef(col)"
+                        [ngTemplateOutletContext]="{ $implicit: item }"
+                      />
+                    } @else if (col.kind === 'boxed') {
+                      <div
+                        class="inline-flex rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
+                      >
+                        {{ getCell(col, item) }}
+                      </div>
+                    } @else if (col.kind === 'score') {
+                      @if (getScoreInput(col); as onInput) {
+                        <div class="flex flex-col gap-1">
+                          <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
+                          <input
+                            type="text"
+                            [attr.aria-label]="col.header + ' score'"
+                            [title]="col.header + ' score'"
+                            [value]="getCell(col, item)"
+                            (input)="onInput(item, $any($event.target).value)"
+                            [class]="getScoreInputClass(col, item)"
+                          />
+                          @if (getScoreError(col, item); as err) {
+                            <p class="font-inter text-xs text-brandError-700">{{ err }}</p>
+                          }
+                        </div>
+                      } @else {
+                        <input
+                          type="text"
+                          readonly
+                          title="Score"
+                          [value]="getCell(col, item)"
+                          class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+                        />
+                      }
+                    } @else if (col.kind === 'badge') {
+                      @if (getBadge(col, item); as badge) {
+                        <span [class]="badge.classes">{{ badge.label }}</span>
+                      }
+                    } @else if (col.kind === 'icon-text') {
+                      @if (col.showIcon === undefined || col.showIcon(item)) {
+                        <div class="flex items-center justify-between gap-1 min-w-0">
+                          <span class="truncate" [title]="getCell(col, item)">{{
+                            getCell(col, item)
+                          }}</span>
+                          <button
+                            type="button"
+                            [title]="col.header + ' details'"
+                            [attr.aria-label]="col.header + ' details for ' + getCell(col, item)"
+                            class="flex items-center justify-center rounded p-0.5 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                            (click)="callIconClick(col, item, $event)"
+                          >
+                            <auts-icon
+                              [name]="getIcon(col)!"
+                              [size]="20"
+                              class="text-brandDarkBlue"
+                            />
+                          </button>
+                        </div>
+                      } @else {
+                        <span class="block truncate" [title]="getCell(col, item)">{{
+                          getCell(col, item)
+                        }}</span>
+                      }
+                    } @else if (col.editable && item.id === editingRowId()) {
+                      <input
+                        type="text"
+                        aria-label="Edit cell"
+                        title="Edit cell"
+                        [placeholder]="editPlaceholder()"
+                        [value]="getCell(col, item)"
+                        (input)="cellEdit.emit({ id: item.id, value: $any($event.target).value })"
+                        (blur)="cellEditCommit.emit()"
+                        (keydown.enter)="cellEditCommit.emit()"
+                        class="w-full bg-transparent font-inter text-base text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+                      />
+                    } @else {
+                      <span class="block truncate" [title]="getCell(col, item)">{{
+                        getCell(col, item)
+                      }}</span>
+                    }
+                  </td>
+                }
+                @if (statusConfig()) {
+                  <td [class]="getActionsTdClass()">
+                    <span
+                      class="inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium"
+                      [class]="getStatusClasses(item)"
                     >
-                      @for (action of visibleActions(item); track action.label) {
+                      {{ statusConfig()!.value(item) }}
+                    </span>
+                  </td>
+                }
+                @if (showChevron()) {
+                  <td class="px-4 py-4 text-brandDarkBlue-300">
+                    <auts-icon name="chevron-right" [size]="16" aria-hidden="true" />
+                  </td>
+                }
+                @if (rowActions().length) {
+                  <td [class]="getActionsTdClass()">
+                    <div
+                      [class.flex]="centerActions()"
+                      [class.justify-center]="centerActions()"
+                      data-dropdown
+                    >
+                      @if (visibleActions(item).length > 0) {
                         <button
                           type="button"
-                          role="menuitem"
-                          [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
-                          (click)="action.handler(item); menuClose.emit()"
-                          class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                          title="Actions"
+                          [attr.aria-label]="'Actions for ' + getCell(columns()[0], item)"
+                          [attr.aria-expanded]="openMenuId() === item.id"
+                          aria-haspopup="menu"
+                          (click)="onMenuToggle(item.id, $event)"
+                          class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
                         >
-                          {{ action.label }}
+                          <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
                         </button>
                       }
+
+                      @if (openMenuId() === item.id) {
+                        <div
+                          role="menu"
+                          data-dropdown
+                          class="fixed z-50 w-max min-w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
+                          [style.top]="
+                            menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'
+                          "
+                          [style.bottom]="
+                            menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
+                          "
+                          [style.left.px]="menuPosition().left"
+                        >
+                          @for (action of visibleActions(item); track action.label) {
+                            <button
+                              type="button"
+                              role="menuitem"
+                              [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
+                              (click)="action.handler(item); menuClose.emit()"
+                              class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                            >
+                              {{ action.label }}
+                            </button>
+                          }
+                        </div>
+                      }
                     </div>
-                  }
-                </div>
-              </td>
+                  </td>
+                }
+              </tr>
+              @if (getRowErrors(item); as errors) {
+                <tr class="bg-brandError-50">
+                  <td
+                    [attr.colspan]="totalColumnCount()"
+                    class="px-3 pb-2 font-inter text-xs text-brandError-700"
+                  >
+                    <div class="flex flex-col gap-0.5">
+                      @for (msg of errors; track msg) {
+                        <span>{{ msg }}</span>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+              @if (expandRowTemplate() && expandedRowId() === item.id) {
+                <tr class="border-t border-brandDarkBlue-50">
+                  <td [attr.colspan]="totalColumnCount()" class="p-0">
+                    <ng-container
+                      [ngTemplateOutlet]="expandRowTemplate()!"
+                      [ngTemplateOutletContext]="{ $implicit: item }"
+                    />
+                  </td>
+                </tr>
+              }
             }
-          </tr>
-          @if (getRowErrors(item); as errors) {
-            <tr class="bg-brandError-50">
-              <td
-                [attr.colspan]="totalColumnCount()"
-                class="px-3 pb-2 font-inter text-xs text-brandError-700"
-              >
-                <div class="flex flex-col gap-0.5">
-                  @for (msg of errors; track msg) {
-                    <span>{{ msg }}</span>
-                  }
-                </div>
-              </td>
-            </tr>
-          }
-          @if (expandRowTemplate() && expandedRowId() === item.id) {
-            <tr class="border-t border-brandDarkBlue-50">
-              <td [attr.colspan]="totalColumnCount()" class="p-0">
-                <ng-container
-                  [ngTemplateOutlet]="expandRowTemplate()!"
-                  [ngTemplateOutletContext]="{ $implicit: item }"
-                />
-              </td>
-            </tr>
-          }
-        }
-        @if (items().length === 0 && emptyMessage()) {
-          <tr class="h-20 border-t border-brandDarkBlue-50">
-            <td
-              [attr.colspan]="
-                columns().length + (statusConfig() ? 1 : 0) + (rowActions().length ? 1 : 0)
-              "
-              class="px-4 py-5 text-center font-inter text-base text-brandDarkBlue-400"
-            >
-              {{ emptyMessage() }}
-            </td>
-          </tr>
-        }
-        @if (footerCells(); as cells) {
-          <tr class="border-t border-brandDarkBlue-50">
-            @for (cell of cells; track $index) {
-              <td class="h-20 px-4 py-5 font-inter text-base text-brandDarkBlue">{{ cell }}</td>
+            @if (items().length === 0 && emptyMessage()) {
+              <tr class="h-20 border-t border-brandDarkBlue-50">
+                <td
+                  [attr.colspan]="
+                    columns().length + (statusConfig() ? 1 : 0) + (rowActions().length ? 1 : 0)
+                  "
+                  class="px-4 py-5 text-center font-inter text-base text-brandDarkBlue-400"
+                >
+                  {{ emptyMessage() }}
+                </td>
+              </tr>
             }
-          </tr>
-        }
-      </tbody>
-    </table>
-  </div>
-  <ng-content />
+            @if (footerCells(); as cells) {
+              <tr class="border-t border-brandDarkBlue-50">
+                @for (cell of cells; track $index) {
+                  <td
+                    class="h-20 px-4 py-5 font-inter text-base text-brandDarkBlue"
+                    [class.font-semibold]="footerBold()"
+                  >
+                    {{ cell }}
+                  </td>
+                }
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+    <ng-content />
+  }
 </div>
+
+<!-- Reusable cell content for grouped mode — $any() casts are intentional: ng-template context is untyped -->
+<ng-template #groupCell let-col="col" let-item="item">
+  @if ($any(col).kind === 'template') {
+    <ng-container
+      [ngTemplateOutlet]="getTemplateRef($any(col))"
+      [ngTemplateOutletContext]="{ $implicit: $any(item) }"
+    />
+  } @else if ($any(col).kind === 'boxed') {
+    <div
+      class="inline-flex rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
+    >
+      {{ getCell($any(col), $any(item)) }}
+    </div>
+  } @else if ($any(col).kind === 'score') {
+    @if (getScoreInput($any(col)); as onInput) {
+      <div class="flex flex-col gap-1">
+        <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
+        <input
+          type="text"
+          [attr.aria-label]="$any(col).header + ' score'"
+          [title]="$any(col).header + ' score'"
+          [value]="getCell($any(col), $any(item))"
+          (input)="onInput($any(item), $any($event.target).value)"
+          [class]="getScoreInputClass($any(col), $any(item))"
+        />
+        @if (getScoreError($any(col), $any(item)); as err) {
+          <p class="font-inter text-xs text-brandError-700">{{ err }}</p>
+        }
+      </div>
+    } @else {
+      <input
+        type="text"
+        readonly
+        title="Score"
+        [value]="getCell($any(col), $any(item))"
+        class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
+      />
+    }
+  } @else if ($any(col).kind === 'badge') {
+    @if ($any(col).cell($any(item)); as badge) {
+      <span [class]="badge.classes">{{ badge.label }}</span>
+    }
+  } @else if ($any(col).kind === 'icon-text') {
+    <div class="flex items-center justify-between gap-1 min-w-0">
+      <span class="truncate" [title]="getCell($any(col), $any(item))">{{
+        getCell($any(col), $any(item))
+      }}</span>
+      <button
+        type="button"
+        [title]="$any(col).header + ' details'"
+        [attr.aria-label]="$any(col).header + ' details for ' + getCell($any(col), $any(item))"
+        class="flex items-center justify-center rounded p-0.5 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+        (click)="callIconClick($any(col), $any(item), $event)"
+      >
+        <auts-icon [name]="getIcon($any(col))!" [size]="20" class="text-brandDarkBlue" />
+      </button>
+    </div>
+  } @else {
+    <span class="block truncate" [title]="getCell($any(col), $any(item))">{{
+      getCell($any(col), $any(item))
+    }}</span>
+  }
+</ng-template>

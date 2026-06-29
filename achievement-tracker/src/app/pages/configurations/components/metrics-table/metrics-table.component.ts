@@ -20,8 +20,9 @@ import { PerformanceMetric } from '@core/types/configuration.types';
 })
 export class MetricsTableComponent {
   public readonly metrics = input.required<readonly Readonly<PerformanceMetric>[]>();
-  public readonly offendingMetricId = input<string | null>(null);
+  public readonly weightExceedsLimit = input<boolean>(false);
   public readonly title = input<string>('');
+  public readonly canRemove = input<(m: PerformanceMetric) => boolean>(() => true);
 
   public readonly weightChange = output<{ id: string; event: Event }>();
   public readonly deleteRequest = output<string>();

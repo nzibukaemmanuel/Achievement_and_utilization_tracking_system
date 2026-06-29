@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { PiStore } from './pi.store';
 import { PiService } from '@core/services/pi/pi.service';
+import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Pi, CreatePiInput } from '@core/types/pi.types';
@@ -12,7 +13,7 @@ const makePi = (overrides: Partial<Pi> = {}): Pi => ({
   code: 'PI-25.1',
   startDate: '2025-01-01',
   endDate: '2025-03-31',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   ...overrides,
 });
 
@@ -40,14 +41,21 @@ describe('PiStore', () => {
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    justEndedPi: ReturnType<typeof signal<Pi | null>>;
     load: ReturnType<typeof vi.fn>;
+    loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
+    finalize: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
   let mockFrameworksService: {
     frameworks: ReturnType<typeof signal<ScoringFramework[]>>;
+  };
+  let mockDashboardService: {
+    setActivePiCode: ReturnType<typeof vi.fn>;
+    refreshSummary: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
@@ -59,14 +67,21 @@ describe('PiStore', () => {
     mockPiService = {
       piPeriods: piPeriodsSignal,
       loading: loadingSignal,
+      justEndedPi: signal<Pi | null>(null),
       load: vi.fn().mockResolvedValue(undefined),
+      loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
+      finalize: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     };
     mockFrameworksService = {
       frameworks: frameworksSignal,
+    };
+    mockDashboardService = {
+      setActivePiCode: vi.fn(),
+      refreshSummary: vi.fn().mockResolvedValue(undefined),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
 
@@ -74,6 +89,7 @@ describe('PiStore', () => {
       providers: [
         PiStore,
         { provide: PiService, useValue: mockPiService },
+        { provide: DashboardService, useValue: mockDashboardService },
         { provide: ScoringFrameworksService, useValue: mockFrameworksService },
         { provide: ToastService, useValue: mockToast },
       ],
@@ -115,6 +131,32 @@ describe('PiStore', () => {
     expect(store.pendingDeletePi()).toBeNull();
   });
 
+  // ── loading computed ──────────────────────────────────────────────────────
+
+  it('loading reflects piService.loading', () => {
+    loadingSignal.set(true);
+    expect(store.loading()).toBe(true);
+    loadingSignal.set(false);
+    expect(store.loading()).toBe(false);
+  });
+
+  // ── setSearchQuery ────────────────────────────────────────────────────────
+
+  describe('setSearchQuery', () => {
+    it('sets searchQuery without triggering a load', () => {
+      const callsBefore = mockPiService.load.mock.calls.length;
+      store.setSearchQuery('PI-25');
+      expect(store.searchQuery()).toBe('PI-25');
+      expect(mockPiService.load.mock.calls.length).toBe(callsBefore);
+    });
+
+    it('resets currentPage to 1', () => {
+      store.goToPage(3);
+      store.setSearchQuery('PI-25');
+      expect(store.currentPage()).toBe(1);
+    });
+  });
+
   // ── search ────────────────────────────────────────────────────────────────
 
   describe('search', () => {
@@ -133,26 +175,34 @@ describe('PiStore', () => {
       await store.search('PI-25');
       expect(mockPiService.load).toHaveBeenCalledWith(expect.objectContaining({ name: 'PI-25' }));
     });
+
+    it('passes current statusFilter to load', async () => {
+      await store.filterByStatus('ONGOING');
+      await store.search('PI-25');
+      expect(mockPiService.load).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: 'PI-25', status: 'ONGOING' }),
+      );
+    });
   });
 
   // ── filterByStatus ────────────────────────────────────────────────────────
 
   describe('filterByStatus', () => {
     it('sets statusFilter', async () => {
-      await store.filterByStatus('ACTIVE');
-      expect(store.statusFilter()).toBe('ACTIVE');
+      await store.filterByStatus('ONGOING');
+      expect(store.statusFilter()).toBe('ONGOING');
     });
 
     it('resets currentPage to 1', async () => {
       store.goToPage(2);
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       expect(store.currentPage()).toBe(1);
     });
 
     it('calls piService.load with the status', async () => {
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       expect(mockPiService.load).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'ACTIVE' }),
+        expect.objectContaining({ status: 'ONGOING' }),
       );
     });
 
@@ -273,22 +323,15 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI created successfully');
     });
 
-    it('shows error.message toast when create throws an Error', async () => {
-      mockPiService.create.mockRejectedValue(new Error('Dates overlap.'));
-      await store.createPi(makeCreateInput());
-      expect(mockToast.error).toHaveBeenCalledWith('Dates overlap.');
+    it('does not crash when piService.create throws', async () => {
+      mockPiService.create.mockRejectedValue(new Error('GraphQL error'));
+      await expect(store.createPi(makeCreateInput())).resolves.not.toThrow();
     });
 
-    it('shows fallback toast when create throws a non-Error', async () => {
-      mockPiService.create.mockRejectedValue('unexpected');
+    it('does not show success toast when create throws', async () => {
+      mockPiService.create.mockRejectedValue(new Error('GraphQL error'));
       await store.createPi(makeCreateInput());
-      expect(mockToast.error).toHaveBeenCalledWith('PI creation failed. Please try again.');
-    });
-
-    it('shows fallback toast when Error has empty message', async () => {
-      mockPiService.create.mockRejectedValue(new Error('')); // NOSONAR - empty message is intentional to test fallback branch
-      await store.createPi(makeCreateInput());
-      expect(mockToast.error).toHaveBeenCalledWith('PI creation failed. Please try again.');
+      expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
 
@@ -307,11 +350,33 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 activated successfully.');
     });
 
-    it('shows error toast on failure', async () => {
-      mockPiService.activate.mockRejectedValue(new Error('fail'));
+    it('does not crash when piService.activate throws', async () => {
+      mockPiService.activate.mockRejectedValue(new Error('Network error'));
+      await expect(store.activate(makePi())).resolves.not.toThrow();
+    });
+
+    it('does not show success toast when activate throws', async () => {
+      mockPiService.activate.mockRejectedValue(new Error('Network error'));
+      await store.activate(makePi());
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+
+    it('sets active pi code to pi.code immediately on success', async () => {
       const pi = makePi({ id: 'pi-1', code: 'PI-25.1' });
       await store.activate(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to activate PI-25.1.');
+      expect(mockDashboardService.setActivePiCode).toHaveBeenCalledWith('PI-25.1');
+    });
+
+    it('refreshes dashboard summary on success', async () => {
+      await store.activate(makePi());
+      expect(mockDashboardService.refreshSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not update dashboard when activate throws', async () => {
+      mockPiService.activate.mockRejectedValue(new Error('Network error'));
+      await store.activate(makePi());
+      expect(mockDashboardService.setActivePiCode).not.toHaveBeenCalled();
+      expect(mockDashboardService.refreshSummary).not.toHaveBeenCalled();
     });
   });
 
@@ -330,11 +395,59 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.2 deactivated successfully.');
     });
 
-    it('shows error toast on failure', async () => {
-      mockPiService.deactivate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: 'pi-2', code: 'PI-25.2' });
-      await store.deactivate(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to deactivate PI-25.2.');
+    it('does not crash when piService.deactivate throws', async () => {
+      mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
+      await expect(store.deactivate(makePi())).resolves.not.toThrow();
+    });
+
+    it('does not show success toast when deactivate throws', async () => {
+      mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
+      await store.deactivate(makePi());
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+
+    it('clears active pi code immediately on success', async () => {
+      await store.deactivate(makePi());
+      expect(mockDashboardService.setActivePiCode).toHaveBeenCalledWith(null);
+    });
+
+    it('refreshes dashboard summary on success', async () => {
+      await store.deactivate(makePi());
+      expect(mockDashboardService.refreshSummary).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not update dashboard when deactivate throws', async () => {
+      mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
+      await store.deactivate(makePi());
+      expect(mockDashboardService.setActivePiCode).not.toHaveBeenCalled();
+      expect(mockDashboardService.refreshSummary).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── finalize ──────────────────────────────────────────────────────────────
+
+  describe('finalize', () => {
+    it('calls piService.finalize with pi.id', async () => {
+      const pi = makePi({ id: 'pi-3', code: 'PI-25.3' });
+      await store.finalize(pi);
+      expect(mockPiService.finalize).toHaveBeenCalledWith('pi-3');
+    });
+
+    it('shows success toast with pi.code', async () => {
+      const pi = makePi({ id: 'pi-3', code: 'PI-25.3' });
+      await store.finalize(pi);
+      expect(mockToast.success).toHaveBeenCalledWith('PI-25.3 finalized successfully.');
+    });
+
+    it('does not crash when piService.finalize throws', async () => {
+      mockPiService.finalize.mockRejectedValue(new Error('Network error'));
+      await expect(store.finalize(makePi())).resolves.not.toThrow();
+    });
+
+    it('does not show success toast when finalize throws', async () => {
+      mockPiService.finalize.mockRejectedValue(new Error('Network error'));
+      await store.finalize(makePi());
+      expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
 
@@ -381,11 +494,17 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deleted successfully.');
     });
 
-    it('shows error toast on failure', async () => {
-      mockPiService.delete.mockRejectedValue(new Error('fail'));
-      store.openDeleteConfirm(makePi({ id: 'pi-1', code: 'PI-25.1' }));
+    it('does not crash when piService.delete throws', async () => {
+      mockPiService.delete.mockRejectedValue(new Error('Network error'));
+      store.openDeleteConfirm(makePi());
+      await expect(store.confirmDelete()).resolves.not.toThrow();
+    });
+
+    it('does not show success toast when delete throws', async () => {
+      mockPiService.delete.mockRejectedValue(new Error('Network error'));
+      store.openDeleteConfirm(makePi());
       await store.confirmDelete();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to delete PI-25.1.');
+      expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
 
@@ -414,9 +533,9 @@ describe('PiStore', () => {
   describe('filteredPis', () => {
     beforeEach(() => {
       piPeriodsSignal.set([
-        makePi({ id: 'pi-1', code: 'PI-25.1', status: 'ACTIVE' }),
+        makePi({ id: 'pi-1', code: 'PI-25.1', status: 'ONGOING' }),
         makePi({ id: 'pi-2', code: 'PI-25.2', status: 'UPCOMING' }),
-        makePi({ id: 'pi-3', code: 'PI-24.4', status: 'ACTIVE' }),
+        makePi({ id: 'pi-3', code: 'PI-24.4', status: 'ONGOING' }),
       ]);
     });
 
@@ -437,9 +556,27 @@ describe('PiStore', () => {
 
     it('combines search and status filters', async () => {
       await store.search('PI-25');
-      await store.filterByStatus('ACTIVE');
+      await store.filterByStatus('ONGOING');
       expect(store.filteredPis().length).toBe(1);
       expect(store.filteredPis()[0].code).toBe('PI-25.1');
+    });
+
+    it('returns empty array when no PIs match', async () => {
+      await store.search('NONEXISTENT');
+      expect(store.filteredPis().length).toBe(0);
+    });
+  });
+
+  // ── computed: totalElements ───────────────────────────────────────────────
+
+  describe('totalElements', () => {
+    it('reflects the count of filtered PIs', () => {
+      piPeriodsSignal.set([makePi(), makePi({ id: 'pi-2', code: 'PI-25.2' })]);
+      expect(store.totalElements()).toBe(2);
+    });
+
+    it('is 0 when no PIs exist', () => {
+      expect(store.totalElements()).toBe(0);
     });
   });
 
@@ -463,6 +600,45 @@ describe('PiStore', () => {
       );
       store.goToPage(2);
       expect(store.paginatedPis().length).toBe(1);
+    });
+  });
+
+  // ── computed: pageRangeEnd ────────────────────────────────────────────────
+
+  describe('pageRangeEnd', () => {
+    it('is 0 when list is empty', () => {
+      expect(store.pageRangeEnd()).toBe(0);
+    });
+
+    it('returns 10 on page 1 with 11 items', () => {
+      piPeriodsSignal.set(
+        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
+      );
+      expect(store.pageRangeEnd()).toBe(10);
+    });
+
+    it('returns total count on last page', () => {
+      piPeriodsSignal.set(
+        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
+      );
+      store.goToPage(2);
+      expect(store.pageRangeEnd()).toBe(11);
+    });
+  });
+
+  // ── computed: pageNumbers ─────────────────────────────────────────────────
+
+  describe('pageNumbers', () => {
+    it('returns [1] when only one page exists', () => {
+      expect(store.pageNumbers()).toEqual([1]);
+    });
+
+    it('returns all page numbers when total is 7 or fewer pages', () => {
+      piPeriodsSignal.set(
+        Array.from({ length: 30 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
+      );
+      expect(store.pageNumbers()).toContain(1);
+      expect(store.pageNumbers()).toContain(3);
     });
   });
 });

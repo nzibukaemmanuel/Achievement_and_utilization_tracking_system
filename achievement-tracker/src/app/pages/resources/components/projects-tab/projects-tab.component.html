@@ -32,10 +32,15 @@
       >
         <div class="px-4 py-3">
           <p class="font-inter text-sm font-semibold text-brandDarkBlue">Set Bonus Eligibility</p>
+          @if (project.type === 'Internal') {
+            <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+              Internal projects can only use "Internal Approved".
+            </p>
+          }
         </div>
         <hr class="border-brandDarkBlue-50" />
         <div class="py-1">
-          @for (eligibilityOption of bonusEligibilityOptions; track eligibilityOption) {
+          @for (eligibilityOption of eligibilityOptionsFor(project); track eligibilityOption) {
             <button
               type="button"
               role="menuitem"
@@ -60,7 +65,7 @@
     [projectSearchQuery]="svc.searchQuery()"
     [typeFilterOptions]="projectTypeFilterOptions"
     [selectedTypeFilter]="svc.typeFilter()"
-    [lastSyncedDate]="auditLogSvc.lastResourceSyncDate() ?? ''"
+    [lastSyncedDate]="auditLogSvc.syncState().lastResourceSyncDate ?? ''"
     (projectSearchChange)="svc.onSearch($event)"
     (typeFilterChange)="svc.onTypeFilter($event)"
   />

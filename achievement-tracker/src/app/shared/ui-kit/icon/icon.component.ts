@@ -33,9 +33,14 @@ export type IconName =
   | 'arrow-right'
   | 'upload'
   | 'theme'
+  | 'chart-no-axes-column-increasing'
   | 'pencil'
   | 'sun'
-  | 'moon';
+  | 'moon'
+  | 'link'
+  | 'bar-chart-3'
+  | 'folders'
+  | 'users';
 
 @Component({
   selector: 'auts-icon',

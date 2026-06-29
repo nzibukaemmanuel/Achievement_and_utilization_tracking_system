@@ -17,7 +17,11 @@ const makeEntry = (id: string, employeeName: string, projectName: string) => ({
 describe('ClockItService', () => {
   let service: ClockItService;
   let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
-  let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockToast: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
   let mockProjectsService: { projects: ReturnType<typeof signal<{ id: string; name: string }[]>> };
 
   const setup = (
@@ -33,7 +37,7 @@ describe('ClockItService', () => {
         .mockReturnValue(of({ data: { piPeriods: { content: piPeriodsData } } })),
       mutate: vi.fn().mockReturnValue(of(mutateResult)),
     };
-    mockToast = { success: vi.fn(), error: vi.fn() };
+    mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
     mockProjectsService = { projects: signal([]) };
     TestBed.configureTestingModule({
       providers: [
@@ -100,7 +104,7 @@ describe('ClockItService', () => {
         query: vi.fn().mockReturnValue(of({ data: null })),
         mutate: vi.fn(),
       };
-      mockToast = { success: vi.fn(), error: vi.fn() };
+      mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
       mockProjectsService = { projects: signal([]) };
       TestBed.configureTestingModule({
         providers: [
@@ -131,12 +135,12 @@ describe('ClockItService', () => {
         query: vi
           .fn()
           .mockReturnValueOnce(
-            of({ data: { piPeriods: { content: [{ id: 'pi-1', status: 'ACTIVE' }] } } }),
+            of({ data: { piPeriods: { content: [{ id: 'pi-1', status: 'ONGOING' }] } } }),
           )
           .mockReturnValue(of({ data: { clockitEntries: { content: [] } } })),
         mutate: vi.fn().mockReturnValue(of({ data: {} })),
       };
-      mockToast = { success: vi.fn(), error: vi.fn() };
+      mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
       mockProjectsService = { projects: signal([]) };
       TestBed.configureTestingModule({
         providers: [

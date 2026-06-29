@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  HostListener,
   booleanAttribute,
   computed,
   ElementRef,
@@ -16,17 +15,20 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 
-export type AddModalVariant = 'default' | 'role-assignment' | 'add-user';
+export type AddModalVariant = 'default' | 'role-assignment' | 'add-user' | 'bonus-detail';
+export type BonusDetailRow = { month: string; project: string; bonus: string };
 
 @Component({
   selector: 'auts-add-modal',
-  imports: [ButtonComponent, IconComponent, DropdownFilterComponent],
+  imports: [ButtonComponent, IconComponent, DropdownFilterComponent, SpinnerComponent],
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    '(document:click)': 'onDocumentClick($event.target)',
+    '(document:click)': 'onDocumentClick($event)',
     '(document:keydown.escape)': 'onCancel()',
+    '(document:keydown.tab)': 'trapFocus($event)',
     role: 'dialog',
     'aria-modal': 'true',
   },
@@ -54,6 +56,14 @@ export class AddModalComponent {
   public readonly roleHint = input<string>('New role will replace the current one');
   public readonly selectedRole = model<string>('');
 
+  // bonus-detail variant inputs
+  public readonly bonusFullName = input<string>('');
+  public readonly bonusInitials = input<string>('');
+  public readonly bonusSeniorityLabel = input<string>('');
+  public readonly bonusRows = input<BonusDetailRow[]>([]);
+  public readonly bonusLoading = input<boolean>(false);
+  public readonly bonusPiPeriodLabel = input<string | null>(null);
+
   public readonly confirmed = output<string>();
   public readonly cancelled = output<void>();
 
@@ -62,6 +72,7 @@ export class AddModalComponent {
   protected readonly roleMenuOpen = signal(false);
   protected readonly isRoleAssignment = computed(() => this.variant() === 'role-assignment');
   protected readonly isAddUser = computed(() => this.variant() === 'add-user');
+  protected readonly isBonusDetail = computed(() => this.variant() === 'bonus-detail');
   protected readonly resolvedConfirmLabel = computed(() =>
     this.isRoleAssignment() ? this.roleConfirmLabel() : this.confirmLabel(),
   );
@@ -81,13 +92,16 @@ export class AddModalComponent {
 
   private readonly elementRef = inject(ElementRef<HTMLElement>);
 
-  private static readonly EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  private static readonly COMPANY_EMAIL_REGEX = /^[^\s@]+@amalitech\.com$/i;
 
   protected readonly emailError = computed((): string | null => {
     if (!this.isAddUser()) return null;
     const email = this.value().trim();
     if (!email) return 'Email is required.';
-    if (!AddModalComponent.EMAIL_REGEX.test(email)) return 'Enter a valid email address.';
+    if (!AddModalComponent.COMPANY_EMAIL_REGEX.test(email))
+      return "This email isn't on the company domain";
+    const validate = this.validator();
+    if (validate) return validate(email);
     return null;
   });
 
@@ -113,7 +127,7 @@ export class AddModalComponent {
   protected readonly canConfirm = computed(() => {
     if (this.isRoleAssignment()) return this.selectedRole().trim().length > 0;
     if (this.isAddUser())
-      return this.value().trim().length > 0 && this.selectedRole().trim().length > 0;
+      return this.emailError() === null && this.selectedRole().trim().length > 0;
     if (this.custom()) return this.isValid();
     return this.error() === null;
   });
@@ -146,14 +160,18 @@ export class AddModalComponent {
     this.touched.set(true);
   }
 
-  protected onDocumentClick(target: EventTarget | null): void {
-    if (!(target instanceof Node)) return;
-    if (!this.elementRef.nativeElement.contains(target)) {
+  protected onDocumentClick(event: MouseEvent): void {
+    const target = event.target as Node;
+    const host = this.elementRef.nativeElement as HTMLElement;
+    if (!host.contains(target)) {
       this.roleMenuOpen.set(false);
+      return;
     }
+    const dialog = host.querySelector('dialog');
+    if (dialog?.contains(target)) return;
+    this.onCancel();
   }
 
-  @HostListener('document:keydown.tab', ['$event'])
   protected trapFocus(event: Event): void {
     const ke = event as KeyboardEvent;
     const hostEl = this.elementRef.nativeElement as HTMLElement;

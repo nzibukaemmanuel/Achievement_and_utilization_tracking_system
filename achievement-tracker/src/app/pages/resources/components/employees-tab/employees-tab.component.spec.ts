@@ -10,8 +10,8 @@ const makeEmployee = (overrides: Partial<Employee> = {}): Employee => ({
   id: 'e-1',
   name: 'Alice Boateng',
   initials: 'AB',
-  position: 'Expert',
-  isBillable: true,
+  position: { id: 'sl-ex', name: 'Expert' },
+  country: 'Ghana',
   projectAssignments: [],
   ...overrides,
 });
@@ -21,12 +21,14 @@ interface MockEmployeesSvc {
   loading: WritableSignal<boolean>;
   searchQuery: WritableSignal<string>;
   positionFilter: WritableSignal<string>;
+  countryFilter: WritableSignal<string>;
   selectedEmployee: WritableSignal<Employee | null>;
   filteredEmployees: Signal<readonly Employee[]>;
   pagination: ReturnType<typeof usePagination>;
   load: ReturnType<typeof vi.fn>;
   onSearch: ReturnType<typeof vi.fn>;
   onPositionFilter: ReturnType<typeof vi.fn>;
+  onCountryFilter: ReturnType<typeof vi.fn>;
   openEmployeeDetail: ReturnType<typeof vi.fn>;
   closeEmployeeDetail: ReturnType<typeof vi.fn>;
   navigateToPage: ReturnType<typeof vi.fn>;
@@ -52,12 +54,14 @@ describe('EmployeesTabComponent', () => {
       loading: signal(false),
       searchQuery: signal(''),
       positionFilter: signal(''),
+      countryFilter: signal(''),
       selectedEmployee: signal<Employee | null>(null),
       filteredEmployees,
       pagination: usePagination(filteredEmployees as unknown as Signal<Employee[]>),
       load: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onPositionFilter: vi.fn(),
+      onCountryFilter: vi.fn(),
       openEmployeeDetail: vi.fn(),
       closeEmployeeDetail: vi.fn(),
       navigateToPage: vi.fn(),
@@ -70,7 +74,16 @@ describe('EmployeesTabComponent', () => {
         { provide: EmployeesService, useValue: mockSvc },
         {
           provide: AuditLogService,
-          useValue: { lastResourceSyncDate: signal(null), lastClockItSyncDate: signal(null) },
+          useValue: {
+            syncState: signal({
+              lastResourceSyncDate: null,
+              lastClockItSyncDate: null,
+              lastSonarSyncDate: null,
+              resourceSyncSummary: null,
+              clockItSyncSummary: null,
+              sonarSyncSummary: null,
+            }),
+          },
         },
       ],
     });

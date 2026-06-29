@@ -28,6 +28,7 @@
   --color-brandDarkBlue-400: #a6a6a4; /* #395362 → secondary text      */
   --color-brandDarkBlue-700: #c3c3c2; /* #061c2a → medium text         */
   --color-brandDarkBlue-800: #fdfdfd; /* #041620 → heading text        */
+  --color-brandDarkBlue-900: #fdfdfd; /* #031119 → white in dark mode  */
 
   /* ── Interactive ─────────────────────────────────────────── */
   --color-brandDarkBlue: #fdfdfd; /* #08283b → white (text uses)   */
@@ -36,6 +37,16 @@
 
   /* ── Scrollbar ───────────────────────────────────────────── */
   scrollbar-color: #383835 transparent;
+
+  /* ── Shadows ─────────────────────────────────────────────── */
+  --shadow-card: 0px 4px 6px -1px rgba(0, 0, 0, 0.4), 0px 2px 4px -2px rgba(0, 0, 0, 0.3);
+  --shadow-dropdown: 0px 1px 3px 0px rgba(0, 0, 0, 0.4), 0px 1px 2px -1px rgba(0, 0, 0, 0.3);
+
+  /* ── Semantic feedback tokens ────────────────────────────── */
+  --color-brandSuccess-100: #0d2e1f;
+  --color-brandSuccess-700: #4ade80;
+  --color-brandError-100: #2e0d0d;
+  --color-brandError-700: #f87171;
 }
 
 .dark ::-webkit-scrollbar-thumb {
@@ -48,6 +59,12 @@
    needs a different value, so we override it directly.        */
 .dark .bg-brandDarkBlue-50 {
   background-color: var(--color-brandGray-900);
+}
+
+/* Table group-category / Grand Total rows: #ececeb light / #2c2b29 dark.
+   Matches Figma token background/table/cell/hover. */
+.bg-table-group-row {
+  background-color: var(--color-brandGray-50);
 }
 
 /* brandBase-50 remapped to #222220 for bg uses (bg-brandBase-50 → dark card).
@@ -66,6 +83,13 @@
 }
 .dark .hover\:bg-brandDarkBlue:hover {
   background-color: var(--color-brandOrange-600);
+}
+
+/* Segmented toggle active state: always use the literal light-mode surface (#fdfdfd),
+   never the dark-mode remap of brandBase-50. Text goes dark so it stays readable. */
+.dark .toggle-active-surface {
+  background-color: #fdfdfd;
+  color: #08283b;
 }
 
 /* brandDarkBlue-800 remapped to white for text (20 files).
@@ -87,23 +111,129 @@
   background-color: var(--color-brandGray-400) !important;
 }
 
+/* brandWarning tokens have no global dark remap. Override the
+   classes used by the bonus-config warning banner so it reads
+   clearly against the dark page surface (#1a1a18).            */
+.dark .bg-brandWarning-100 {
+  background-color: #2e2800;
+}
+.dark .border-brandWarning-300 {
+  border-color: var(--color-brandWarning-600);
+}
+.dark .text-brandWarning-700 {
+  color: var(--color-brandWarning-400);
+}
+
+/* ── Badge dark mode ─────────────────────────────────────────
+   Pattern: bg and text swap (-50 ↔ -800), border = base.     */
+.dark .bg-brandSuccess-50 {
+  background-color: var(--color-brandSuccess-800);
+}
+.dark .border-brandSuccess-100 {
+  border-color: var(--color-brandSuccess);
+}
+.dark .text-brandSuccess-800 {
+  color: var(--color-brandSuccess-50);
+}
+
+.dark .bg-brandError-50 {
+  background-color: var(--color-brandError-800);
+}
+.dark .border-brandError-100 {
+  border-color: var(--color-brandError);
+}
+.dark .text-brandError-800 {
+  color: var(--color-brandError-50);
+}
+
+.dark .bg-brandWarning-50 {
+  background-color: var(--color-brandWarning-800);
+}
+.dark .border-brandWarning-100 {
+  border-color: var(--color-brandWarning);
+}
+.dark .text-brandWarning-800 {
+  color: var(--color-brandWarning-50);
+}
+
+.dark .bg-lightBlue-50 {
+  background-color: var(--color-lightBlue-800);
+}
+.dark .border-lightBlue-100 {
+  border-color: var(--color-lightBlue);
+}
+.dark .text-lightBlue-800 {
+  color: var(--color-lightBlue-50);
+}
+
+.dark .bg-indigo-50 {
+  background-color: var(--color-indigo-800);
+}
+.dark .border-indigo-100 {
+  border-color: var(--color-indigo);
+}
+.dark .text-indigo-800 {
+  color: var(--color-indigo-50);
+}
+
+.dark .bg-violet-50 {
+  background-color: var(--color-purple-800);
+}
+.dark .border-violet-100 {
+  border-color: var(--color-purple);
+}
+.dark .text-violet-800 {
+  color: var(--color-purple-50);
+}
+
+.dark .border-brandGray-100 {
+  border-color: var(--color-brandGray-400);
+}
+.dark .text-brandGray-800 {
+  color: #ececeb;
+}
+
+.dark .bg-green-50 {
+  background-color: var(--color-brandSuccess-800);
+}
+.dark .border-green-200 {
+  border-color: var(--color-brandSuccess);
+}
+.dark .text-green-800 {
+  color: var(--color-brandSuccess-50);
+}
+
+.dark .bg-brandOrange-50 {
+  background-color: var(--color-brandOrange-800);
+}
+.dark .border-brandOrange-100 {
+  border-color: var(--color-brandOrange);
+}
+.dark .text-brandOrange-800 {
+  color: var(--color-brandOrange-50);
+}
+
 /* ── Smooth theme transition ─────────────────────────────────
    Only animate during an explicit user toggle (ThemeService
    adds .theme-transitioning for 300 ms). Respects
-   prefers-reduced-motion automatically via the @media guard.  */
+   prefers-reduced-motion automatically via the @media guards.
+   filter is included so icon <img> inversions animate rather
+   than snap. opacity is included for the logo crossfade.      */
 @media (prefers-reduced-motion: no-preference) {
   .theme-transitioning,
   .theme-transitioning * {
     transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease !important;
+      background-color 350ms ease,
+      border-color 350ms ease,
+      color 350ms ease,
+      filter 350ms ease,
+      opacity 350ms ease !important;
   }
 }
 
 /* ── Outline button border ───────────────────────────────────
    border-brandDarkBlue-700 (#061c2a) is the outline variant
-   border in light mode → white in dark mode.                  */
+   border in light mode → white in dark mode.                 */
 .dark .border-brandDarkBlue-700 {
   border-color: #fdfdfd;
 }
@@ -121,20 +251,139 @@
 /* ── Sign-in logo swap helpers ───────────────────────────────
    The SVG logo uses hard-coded fill values so CSS variable
    remapping cannot invert the text color. We show a
-   pre-built white-text variant instead.                       */
+   pre-built white-text variant instead.
+   display cannot be interpolated, so we crossfade with opacity
+   instead — both logos stay in the layout at all times.       */
+.logo-light-mode {
+  opacity: 1;
+  position: relative;
+  pointer-events: auto;
+}
 .logo-dark-mode {
-  display: none;
+  opacity: 0;
+  position: absolute;
+  pointer-events: none;
 }
 .dark .logo-light-mode {
-  display: none;
+  opacity: 0;
+  position: absolute;
+  pointer-events: none;
 }
 .dark .logo-dark-mode {
-  display: block;
+  opacity: 1;
+  position: relative;
+  pointer-events: auto;
 }
 
 @layer base {
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* ── Transition pre-declarations ──────────────────────────────
+     Every .dark .classname override below only produces a CSS
+     transition if the property was *already declared* on the
+     element at a lower specificity. Without these, the browser
+     sees a brand-new rule materialising (not a property change)
+     and skips the transition entirely, causing those elements to
+     snap while everything else fades.
+     These mirror exactly what Tailwind generates for each class,
+     so they add zero visual difference in light mode.           */
+  .bg-brandDarkBlue {
+    background-color: var(--color-brandDarkBlue);
+  }
+  .toggle-active-surface {
+    background-color: var(--color-brandDarkBlue);
+  }
+  .bg-brandDarkBlue-50 {
+    background-color: var(--color-brandDarkBlue-50);
+  }
+  .bg-brandDarkBlue-800 {
+    background-color: var(--color-brandDarkBlue-800);
+  }
+  .bg-brandWarning-100 {
+    background-color: var(--color-brandWarning-100);
+  }
+  .border-brandWarning-300 {
+    border-color: var(--color-brandWarning-300);
+  }
+  .border-brandDarkBlue-700 {
+    border-color: var(--color-brandDarkBlue-700);
+  }
+  .text-brandBase-50 {
+    color: var(--color-brandBase-50);
+  }
+  .text-brandWarning-700 {
+    color: var(--color-brandWarning-700);
+  }
+  .text-brandWarning-800 {
+    color: var(--color-brandWarning-800);
+  }
+  .bg-brandSuccess-50 {
+    background-color: var(--color-brandSuccess-50);
+  }
+  .border-brandSuccess-100 {
+    border-color: var(--color-brandSuccess-100);
+  }
+  .text-brandSuccess-800 {
+    color: var(--color-brandSuccess-800);
+  }
+  .bg-brandError-50 {
+    background-color: var(--color-brandError-50);
+  }
+  .border-brandError-100 {
+    border-color: var(--color-brandError-100);
+  }
+  .text-brandError-800 {
+    color: var(--color-brandError-800);
+  }
+  .bg-brandWarning-50 {
+    background-color: var(--color-brandWarning-50);
+  }
+  .bg-lightBlue-50 {
+    background-color: var(--color-lightBlue-50);
+  }
+  .border-lightBlue-100 {
+    border-color: var(--color-lightBlue-100);
+  }
+  .text-lightBlue-800 {
+    color: var(--color-lightBlue-800);
+  }
+  .bg-indigo-50 {
+    background-color: var(--color-indigo-50);
+  }
+  .border-indigo-100 {
+    border-color: var(--color-indigo-100);
+  }
+  .text-indigo-800 {
+    color: var(--color-indigo-800);
+  }
+  .text-brandGray-800 {
+    color: var(--color-brandGray-800);
+  }
+  .bg-brandOrange-50 {
+    background-color: var(--color-brandOrange-50);
+  }
+  .border-brandOrange-100 {
+    border-color: var(--color-brandOrange-100);
+  }
+  .text-brandOrange-800 {
+    color: var(--color-brandOrange-800);
+  }
+  .bg-green-50 {
+    background-color: var(--color-green-50);
+  }
+  .border-green-200 {
+    border-color: var(--color-green-200);
+  }
+  .text-green-800 {
+    color: var(--color-green-800);
+  }
+
   :root {
-    scrollbar-color: #ffffff transparent;
+    scrollbar-color: var(--color-brandGray-100) transparent;
     scrollbar-width: thin;
   }
 
@@ -147,7 +396,7 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background-color: #ffffff;
+    background-color: var(--color-brandGray-100);
     border-radius: 9999px;
   }
 

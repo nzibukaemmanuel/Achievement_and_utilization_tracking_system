@@ -24,6 +24,8 @@ import {
   SubmitBatchProjectMetricScoresVars,
   SubmitBatchProjectPiObjectiveScoresResponse,
   SubmitBatchProjectPiObjectiveScoresVars,
+  FinalizePiPeriodResponse,
+  FinalizePiPeriodVars,
 } from '@core/types/pi.types';
 
 export const CREATE_PI_PERIOD = gql<CreatePiPeriodResponse, CreatePiPeriodVars>`
@@ -124,7 +126,6 @@ export const FINALIZE_PROJECT_SCORES = gql<
     computeTargetAchievement(projectId: $projectId, piPeriodId: $piPeriodId) {
       id
       taScore
-      isFinalized
       computedAt
       project {
         id
@@ -144,7 +145,6 @@ export const FINALIZE_ALL_PROJECT_SCORES = gql<
     computePiTargetAchievement(piPeriodId: $piPeriodId) {
       id
       taScore
-      isFinalized
       computedAt
       project {
         id
@@ -255,6 +255,20 @@ export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
         achievementScore
         messages
       }
+    }
+  }
+`;
+
+export const FINALIZE_PI_PERIOD = gql<FinalizePiPeriodResponse, FinalizePiPeriodVars>`
+  mutation FinalizePiPeriod($id: ID!) {
+    finalizePiPeriod(id: $id) {
+      id
+      code
+      startDate
+      endDate
+      status
+      createdAt
+      updatedAt
     }
   }
 `;

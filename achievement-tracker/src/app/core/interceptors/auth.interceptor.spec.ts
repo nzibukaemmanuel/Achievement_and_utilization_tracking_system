@@ -69,6 +69,17 @@ describe('authInterceptor', () => {
       expect(req.request.headers.has('Authorization')).toBe(false);
       req.flush({});
     });
+
+    it('passes SSO requests through for deep paths', () => {
+      mockAuth.token = 'my-token';
+      const ssoUrl = `${SSO_BASE}/oauth/token/introspect`;
+
+      http.get(ssoUrl).subscribe();
+
+      const req = httpMock.expectOne(ssoUrl);
+      expect(req.request.headers.has('Authorization')).toBe(false);
+      req.flush({});
+    });
   });
 
   describe('non-SSO requests with token', () => {
@@ -101,6 +112,36 @@ describe('authInterceptor', () => {
       expect(req.request.headers.has('Authorization')).toBe(false);
       req.flush({});
     });
+
+    it('adds Authorization header to POST requests', () => {
+      mockAuth.token = 'post-token';
+
+      http.post(API_URL, { data: 'value' }).subscribe();
+
+      const req = httpMock.expectOne(API_URL);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer post-token');
+      req.flush({ ok: true });
+    });
+
+    it('adds Authorization header to PUT requests', () => {
+      mockAuth.token = 'put-token';
+
+      http.put(API_URL, { data: 'value' }).subscribe();
+
+      const req = httpMock.expectOne(API_URL);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer put-token');
+      req.flush({ ok: true });
+    });
+
+    it('adds Authorization header to DELETE requests', () => {
+      mockAuth.token = 'delete-token';
+
+      http.delete(API_URL).subscribe();
+
+      const req = httpMock.expectOne(API_URL);
+      expect(req.request.headers.get('Authorization')).toBe('Bearer delete-token');
+      req.flush({ ok: true });
+    });
   });
 
   describe('401 handling', () => {
@@ -111,15 +152,12 @@ describe('authInterceptor', () => {
       const results: unknown[] = [];
       http.get(API_URL).subscribe({ next: (v) => results.push(v) });
 
-      // First request (with old token) fails with 401
       const firstReq = httpMock.expectOne(API_URL);
       expect(firstReq.request.headers.get('Authorization')).toBe('Bearer old-token');
 
-      // Simulate token refresh updating the token
       mockAuth.token = 'new-token';
       firstReq.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
-      // Interceptor retries with new token
       const retryReq = httpMock.expectOne(API_URL);
       expect(retryReq.request.headers.get('Authorization')).toBe('Bearer new-token');
       retryReq.flush({ ok: true });
@@ -163,13 +201,28 @@ describe('authInterceptor', () => {
       http.get(API_URL).subscribe({ error: () => {} });
 
       const firstReq = httpMock.expectOne(API_URL);
-      // After refresh, token is still null for some reason
       mockAuth.token = null;
       firstReq.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
 
       const retryReq = httpMock.expectOne(API_URL);
       expect(retryReq.request.headers.has('Authorization')).toBe(false);
       retryReq.flush({});
+    });
+
+    it('calls refresh exactly once on a 401', () => {
+      mockAuth.token = 'old-token';
+      mockAuth.refresh.mockReturnValue(of(true));
+
+      http.get(API_URL).subscribe({ error: () => {} });
+
+      const firstReq = httpMock.expectOne(API_URL);
+      mockAuth.token = 'new-token';
+      firstReq.flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+
+      const retryReq = httpMock.expectOne(API_URL);
+      retryReq.flush({ ok: true });
+
+      expect(mockAuth.refresh).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -200,6 +253,33 @@ describe('authInterceptor', () => {
       expect(mockAuth.logout).not.toHaveBeenCalled();
       expect(mockAuth.refresh).not.toHaveBeenCalled();
       expect(errors[0]?.status).toBe(403);
+    });
+
+    it('propagates 404 errors without refresh or logout', () => {
+      mockAuth.token = 'valid-token';
+
+      const errors: HttpErrorResponse[] = [];
+      http.get(API_URL).subscribe({ error: (e) => errors.push(e as HttpErrorResponse) });
+
+      const req = httpMock.expectOne(API_URL);
+      req.flush('Not Found', { status: 404, statusText: 'Not Found' });
+
+      expect(mockAuth.logout).not.toHaveBeenCalled();
+      expect(mockAuth.refresh).not.toHaveBeenCalled();
+      expect(errors[0]?.status).toBe(404);
+    });
+
+    it('propagates 400 bad request errors without refresh', () => {
+      mockAuth.token = 'valid-token';
+
+      const errors: HttpErrorResponse[] = [];
+      http.post(API_URL, {}).subscribe({ error: (e) => errors.push(e as HttpErrorResponse) });
+
+      const req = httpMock.expectOne(API_URL);
+      req.flush('Bad Request', { status: 400, statusText: 'Bad Request' });
+
+      expect(mockAuth.refresh).not.toHaveBeenCalled();
+      expect(errors[0]?.status).toBe(400);
     });
   });
 });

@@ -1,0 +1,105 @@
+@if (svc.isLinking()) {
+  <auts-link-project />
+} @else {
+  <div class="flex flex-col gap-4 p-6">
+    @if (svc.pendingLinkProjectName() && canWrite()) {
+      <div
+        class="flex items-start justify-between gap-3 rounded-lg border border-brandDarkBlue-100 bg-brandDarkBlue-50 px-4 py-3"
+      >
+        <div class="flex items-start gap-2">
+          <auts-icon name="info" [size]="16" class="mt-0.5 shrink-0 text-brandDarkBlue" />
+          <p class="font-inter text-sm text-brandDarkBlue">
+            Select sonar projects below to link to
+            <strong>{{ svc.pendingLinkProjectName() }}</strong
+            >, then click <strong>Link Sonar Projects</strong>.
+          </p>
+        </div>
+        <auts-button
+          variant="icon-sm"
+          icon="x"
+          title="Dismiss"
+          (clicked)="svc.dismissPendingLink()"
+        />
+      </div>
+    }
+
+    <!-- Toolbar -->
+    <div class="flex items-center gap-4">
+      <auts-search-bar
+        placeholder="Search by sonar project"
+        [value]="svc.searchQuery()"
+        (searchChange)="svc.onSearch($event)"
+        (searchSubmit)="svc.onSearchSubmit($event)"
+        class="w-96"
+      />
+
+      <auts-dropdown-filter
+        [options]="svc.linkedProjectOptions()"
+        placeholder="Filter by project"
+        [selectedValue]="svc.projectFilter()"
+        (selectedValueChange)="svc.onProjectFilter($event)"
+      />
+
+      <auts-dropdown-filter
+        [options]="linkedFilterOptions"
+        placeholder="Filter by"
+        [selectedValue]="svc.linkedFilter()"
+        (selectedValueChange)="svc.onLinkedFilter($event)"
+      />
+
+      @if (svc.lastSyncedDate()) {
+        <div class="ml-auto flex shrink-0 items-center gap-2">
+          <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+          <span class="font-inter text-sm font-medium text-brandDarkBlue">
+            Last synced: {{ svc.lastSyncedDate() }}
+          </span>
+        </div>
+      }
+    </div>
+
+    @if (svc.filteredProjects().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          [title]="
+            svc.searchQuery() || svc.linkedFilter() || svc.projectFilter()
+              ? 'No Sonar projects found'
+              : 'No Sonar projects yet'
+          "
+          [description]="
+            svc.searchQuery() || svc.linkedFilter() || svc.projectFilter()
+              ? 'Try adjusting your search or filter.'
+              : 'Sonar project records will appear here once data is synced.'
+          "
+          illustrationSrc="/no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [items]="svc.pagination.paginatedItems()"
+        [columns]="columns"
+        [rowActions]="rowActions()"
+        [openMenuId]="openMenuId()"
+        [headerBorder]="true"
+        [selectable]="canWrite()"
+        [selectedIds]="svc.selectedSonarProjectIds()"
+        (selectionChange)="svc.selectedSonarProjectIds.set($event)"
+        (menuToggle)="onMenuToggle($event)"
+        (menuClose)="onMenuClose()"
+      >
+        <auts-pagination
+          [currentPage]="svc.pagination.currentPage()"
+          [totalPages]="svc.pagination.totalPages()"
+          [pageRangeEnd]="svc.pagination.pageRangeEnd()"
+          [totalItems]="svc.filteredProjects().length"
+          [pageSize]="10"
+          [pageNumbers]="svc.pagination.pageNumbers()"
+          (prevClicked)="svc.pagination.prev()"
+          (nextClicked)="svc.pagination.next()"
+          (pageClicked)="svc.pagination.goTo($event)"
+        />
+      </auts-table>
+    }
+  </div>
+}

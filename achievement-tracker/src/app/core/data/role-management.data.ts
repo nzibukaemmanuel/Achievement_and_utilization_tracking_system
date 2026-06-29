@@ -7,9 +7,7 @@ export const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Admin',
   DELIVERY_COACH: 'Delivery Coach',
   STAFFING_TEAM: 'Staffing Team',
-  HR: 'HR',
   FINANCE: 'Finance',
-  EMPLOYEE: 'Employee',
 };
 
 export const ROLE_OPTIONS: FilterOption[] = [
@@ -17,9 +15,7 @@ export const ROLE_OPTIONS: FilterOption[] = [
   { value: 'ADMIN', label: 'Admin' },
   { value: 'DELIVERY_COACH', label: 'Delivery Coach' },
   { value: 'STAFFING_TEAM', label: 'Staffing Team' },
-  { value: 'HR', label: 'HR' },
   { value: 'FINANCE', label: 'Finance' },
-  { value: 'EMPLOYEE', label: 'Employee' },
 ];
 
 export const ROLE_MANAGEMENT_PAGE_SIZE = 10;

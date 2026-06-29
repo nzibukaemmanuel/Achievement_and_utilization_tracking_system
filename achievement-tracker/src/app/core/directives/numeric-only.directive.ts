@@ -1,4 +1,5 @@
 import { Directive, ElementRef, HostListener, Input, inject } from '@angular/core';
+import { NAV_KEYS } from './directive-keys.data';
 
 /**
  * Restricts an input to numeric characters only.
@@ -21,23 +22,9 @@ export class NumericOnlyDirective {
 
   private readonly el = inject(ElementRef<HTMLInputElement>);
 
-  private readonly NAV_KEYS = new Set([
-    'Backspace',
-    'Delete',
-    'Tab',
-    'Escape',
-    'Enter',
-    'ArrowLeft',
-    'ArrowRight',
-    'ArrowUp',
-    'ArrowDown',
-    'Home',
-    'End',
-  ]);
-
   @HostListener('keydown', ['$event'])
   public onKeyDown(event: KeyboardEvent): void {
-    if (this.NAV_KEYS.has(event.key)) return;
+    if (NAV_KEYS.has(event.key)) return;
     if (
       (event.ctrlKey || event.metaKey) &&
       ['a', 'c', 'v', 'x', 'z'].includes(event.key.toLowerCase())
@@ -45,7 +32,8 @@ export class NumericOnlyDirective {
       return;
     if (/^\d$/.test(event.key)) return;
     if (this.allowDecimal && event.key === '.') return;
-    if (this.allowPercent && event.key === '%') return;
+    if (this.allowPercent && event.key === '%' && !this.el.nativeElement.value.includes('%'))
+      return;
     event.preventDefault();
   }
 

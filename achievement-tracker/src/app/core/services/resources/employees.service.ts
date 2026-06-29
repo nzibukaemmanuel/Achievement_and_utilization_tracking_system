@@ -1,8 +1,7 @@
 import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { ToastService } from '@core/services/toast/toast.service';
-import type { Employee, EmployeePosition } from '@core/types/employee.types';
+import type { Employee } from '@core/types/employee.types';
 import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
 import { toInitials } from '@helpers/string.utils';
 import type {
@@ -11,6 +10,7 @@ import type {
   Assignment,
 } from '@core/types/resource.types';
 import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
+import { COUNTRY_FROM_BACKEND, SENIORITY_LEVEL_FROM_BACKEND } from '@core/data/resource.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
@@ -22,11 +22,19 @@ export class EmployeesService {
   // UI state
   public readonly searchQuery = signal('');
   public readonly positionFilter = signal('');
+  public readonly countryFilter = signal('');
   public readonly selectedEmployee = signal<Employee | null>(null);
 
   public readonly filteredEmployees = computed(() => {
     const q = this.searchQuery().toLowerCase();
-    return this.employees().filter((e) => !q || e.name.toLowerCase().includes(q));
+    const pos = this.positionFilter().toLowerCase();
+    const country = this.countryFilter();
+    return this.employees().filter((e) => {
+      if (q && !e.name.toLowerCase().includes(q)) return false;
+      if (pos && (e.position?.name ?? '').toLowerCase() !== pos) return false;
+      if (country && e.country !== country) return false;
+      return true;
+    });
   });
 
   public readonly pagination = usePagination(this.filteredEmployees);
@@ -36,7 +44,6 @@ export class EmployeesService {
   private readonly _assignments = signal<Assignment[]>([]);
 
   private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
 
   constructor() {
     this.employees = this._employees.asReadonly();
@@ -92,19 +99,24 @@ export class EmployeesService {
       this._employees.set(
         empResult.data.employees.content.map((e) => {
           const assignments = assignmentsByEmployee.get(e.id) ?? [];
-          const isBillable = assignments.some((a) => a.billabilityStatus === 'Billable');
           return {
             id: e.id,
             name: e.fullName,
             initials: toInitials(e.fullName),
-            position: (e.seniorityLevel ?? '') as EmployeePosition,
-            isBillable,
+            position: e.seniorityLevel
+              ? {
+                  id: e.seniorityLevel.id,
+                  name:
+                    SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
+                }
+              : null,
+            country: COUNTRY_FROM_BACKEND[e.country],
             projectAssignments: assignments,
           };
         }),
       );
     } catch {
-      this.toast.error('Failed to load employees.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -118,7 +130,11 @@ export class EmployeesService {
   public onPositionFilter(value: string): void {
     this.positionFilter.set(value);
     this.pagination.reset();
-    void this.load(value);
+  }
+
+  public onCountryFilter(value: string): void {
+    this.countryFilter.set(value);
+    this.pagination.reset();
   }
 
   public openEmployeeDetail(employee: Employee): void {

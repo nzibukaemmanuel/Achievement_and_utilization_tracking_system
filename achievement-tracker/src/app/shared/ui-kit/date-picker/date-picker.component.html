@@ -1,19 +1,43 @@
 <div class="relative">
   <!-- Trigger -->
-  <button
-    type="button"
+  <div
+    role="button"
+    tabindex="0"
     (click)="toggleOpen()"
-    class="flex h-11 w-full items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm focus:border-brandDarkBlue focus:outline-none"
+    (keydown.enter)="toggleOpen()"
+    (keydown.space)="$event.preventDefault(); toggleOpen()"
+    class="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none"
+    [class.border-brandError]="hasError()"
+    [class.border-brandDarkBlue-100]="!hasError()"
   >
     <span
-      class="flex-1 text-left font-inter text-sm {{
-        selectedDate() ? 'text-brandDarkBlue' : 'text-brandDarkBlue-300'
-      }}"
+      class="flex-1 text-left font-inter text-sm"
+      [class.text-brandError]="hasError()"
+      [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
+      [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
     >
       {{ label() }}
     </span>
-    <auts-icon name="calendar-days" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
-  </button>
+    @if (selectedDate()) {
+      <button
+        type="button"
+        (click)="clearDate($event)"
+        class="shrink-0 rounded p-0.5 transition-colors"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError()"
+        title="Clear date"
+      >
+        <auts-icon name="x" [size]="14" />
+      </button>
+    }
+    <auts-icon
+      name="calendar-days"
+      [size]="16"
+      class="shrink-0"
+      [class.text-brandError]="hasError()"
+      [class.text-brandDarkBlue-300]="!hasError()"
+    />
+  </div>
 
   <!-- Dropdown -->
   @if (isOpen()) {
@@ -25,8 +49,11 @@
         <auts-icon name="calendar-days" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
         <input
           type="text"
-          placeholder="Select date"
+          placeholder="e.g. Jan 15 2025"
+          [value]="searchText()"
           (click)="$event.stopPropagation()"
+          (input)="onSearchInput($any($event.target).value)"
+          (keydown)="onSearchKeydown($event)"
           class="flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
         />
       </div>

@@ -24,13 +24,16 @@ describe('PiPageComponent', () => {
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    justEndedPi: ReturnType<typeof signal<Pi | null>>;
     meta: ReturnType<
       typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
     >;
     load: ReturnType<typeof vi.fn>;
+    loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
+    finalize: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
   let mockFrameworksService: {
@@ -60,11 +63,14 @@ describe('PiPageComponent', () => {
     mockPiService = {
       piPeriods: signal<Pi[]>([]),
       loading: signal(false),
+      justEndedPi: signal<Pi | null>(null),
       meta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
       load: vi.fn(),
+      loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
+      finalize: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
     };
 
@@ -182,20 +188,6 @@ describe('PiPageComponent', () => {
     expect(mockToast.success).toHaveBeenCalledWith('PI created successfully');
   });
 
-  it('shows error toast when piService.create throws', async () => {
-    mockPiService.create.mockRejectedValue(new Error('API error'));
-    const fixture = createFixture();
-    const s = getStore(fixture);
-
-    await s.createPi({
-      startDate: new Date(),
-      endDate: new Date(),
-      scoringFrameworkId: '',
-    });
-
-    expect(mockToast.error).toHaveBeenCalledWith('API error');
-  });
-
   it('filters PIs by search query (case insensitive)', async () => {
     const allPis = [makePi({ id: '1', code: 'PI-25.1' }), makePi({ id: '2', code: 'PI-26.1' })];
     mockPiService.piPeriods.set(allPis);
@@ -217,7 +209,10 @@ describe('PiPageComponent', () => {
   });
 
   it('filters PIs by status', async () => {
-    const allPis = [makePi({ id: '1', status: 'ACTIVE' }), makePi({ id: '2', status: 'UPCOMING' })];
+    const allPis = [
+      makePi({ id: '1', status: 'ONGOING' }),
+      makePi({ id: '2', status: 'UPCOMING' }),
+    ];
     mockPiService.piPeriods.set(allPis);
     mockPiService.load.mockImplementation((params?: { status?: string }) => {
       const status = params?.status;
@@ -227,15 +222,18 @@ describe('PiPageComponent', () => {
     const fixture = createFixture();
     const s = getStore(fixture);
 
-    await s.filterByStatus('ACTIVE');
+    await s.filterByStatus('ONGOING');
     fixture.detectChanges();
 
     expect(s.piPeriods()).toHaveLength(1);
-    expect(s.piPeriods()[0]?.status).toBe('ACTIVE');
+    expect(s.piPeriods()[0]?.status).toBe('ONGOING');
   });
 
   it('shows all PIs when status filter is cleared', async () => {
-    const allPis = [makePi({ id: '1', status: 'ACTIVE' }), makePi({ id: '2', status: 'UPCOMING' })];
+    const allPis = [
+      makePi({ id: '1', status: 'ONGOING' }),
+      makePi({ id: '2', status: 'UPCOMING' }),
+    ];
     mockPiService.piPeriods.set(allPis);
     mockPiService.load.mockImplementation((params?: { status?: string }) => {
       const status = params?.status;
@@ -245,7 +243,7 @@ describe('PiPageComponent', () => {
     const fixture = createFixture();
     const s = getStore(fixture);
 
-    await s.filterByStatus('ACTIVE');
+    await s.filterByStatus('ONGOING');
     await s.filterByStatus('');
     fixture.detectChanges();
 
@@ -304,19 +302,8 @@ describe('PiPageComponent', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 activated successfully.');
     });
 
-    it('activate handler shows error toast when activate throws', async () => {
-      mockPiService.activate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: '1', code: 'PI-25.1', status: 'UPCOMING' });
-      const fixture = createFixture();
-      const comp = fixture.componentInstance;
-
-      const action = comp['rowActions'].find((a) => a.label === 'Activate')!;
-      await action.handler(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to activate PI-25.1.');
-    });
-
     it('deactivate handler calls piService.deactivate and shows success toast', async () => {
-      const pi = makePi({ id: '1', code: 'PI-25.1', status: 'ACTIVE' });
+      const pi = makePi({ id: '1', code: 'PI-25.1', status: 'ONGOING' });
       mockPiService.piPeriods.set([pi]);
       const fixture = createFixture();
       const comp = fixture.componentInstance;
@@ -325,17 +312,6 @@ describe('PiPageComponent', () => {
       await action.handler(pi);
       expect(mockPiService.deactivate).toHaveBeenCalledWith('1');
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deactivated successfully.');
-    });
-
-    it('deactivate handler shows error toast when deactivate throws', async () => {
-      mockPiService.deactivate.mockRejectedValue(new Error('fail'));
-      const pi = makePi({ id: '1', code: 'PI-25.1', status: 'ACTIVE' });
-      const fixture = createFixture();
-      const comp = fixture.componentInstance;
-
-      const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
-      await action.handler(pi);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to deactivate PI-25.1.');
     });
 
     it('delete handler calls piService.delete and shows success toast', async () => {
@@ -356,24 +332,24 @@ describe('PiPageComponent', () => {
 
       const action = comp['rowActions'].find((a) => a.label === 'Activate')!;
       expect(action.show?.(makePi({ status: 'UPCOMING' }))).toBe(true);
-      expect(action.show?.(makePi({ status: 'ACTIVE' }))).toBe(false);
+      expect(action.show?.(makePi({ status: 'ONGOING' }))).toBe(false);
     });
 
-    it('deactivate show() returns true only for ACTIVE status', () => {
+    it('deactivate show() returns true only for ONGOING status', () => {
       const fixture = createFixture();
       const comp = fixture.componentInstance;
 
       const action = comp['rowActions'].find((a) => a.label === 'Deactivate')!;
-      expect(action.show?.(makePi({ status: 'ACTIVE' }))).toBe(true);
+      expect(action.show?.(makePi({ status: 'ONGOING' }))).toBe(true);
       expect(action.show?.(makePi({ status: 'UPCOMING' }))).toBe(false);
     });
   });
 
   describe('statusConfig', () => {
-    it('maps ACTIVE status to "Active" label', () => {
+    it('maps ONGOING status to "Ongoing" label', () => {
       const fixture = createFixture();
       const comp = fixture.componentInstance;
-      expect(comp['statusConfig'].value(makePi({ status: 'ACTIVE' }))).toBe('Active');
+      expect(comp['statusConfig'].value(makePi({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
     it('maps UPCOMING status to "Upcoming" label', () => {

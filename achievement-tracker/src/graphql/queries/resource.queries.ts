@@ -18,7 +18,11 @@ export const GET_EMPLOYEES = gql<GetEmployeesResponse, EmployeePageInput>`
       content {
         id
         fullName
-        seniorityLevel
+        seniorityLevel {
+          id
+          name
+        }
+        country
       }
       meta {
         totalElements

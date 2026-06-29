@@ -87,7 +87,8 @@ describe('PiObjectiveScoresPageComponent', () => {
   it('requestDeleteRow sets pendingDeleteRowId', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
-    const rowId = store.rows()[0].id;
+    store.addRow();
+    const rowId = store.rows()[1].id;
     store.requestDeleteRow(rowId);
     expect(store.pendingDeleteRowId()).toBe(rowId);
   });
@@ -95,7 +96,8 @@ describe('PiObjectiveScoresPageComponent', () => {
   it('cancelDeleteRow clears pendingDeleteRowId', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
-    const rowId = store.rows()[0].id;
+    store.addRow();
+    const rowId = store.rows()[1].id;
     store.requestDeleteRow(rowId);
     store.cancelDeleteRow();
     expect(store.pendingDeleteRowId()).toBeNull();
@@ -104,7 +106,8 @@ describe('PiObjectiveScoresPageComponent', () => {
   it('confirmDeleteRow removes the pending row and shows a success toast', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
-    const rowId = store.rows()[0].id;
+    store.addRow();
+    const rowId = store.rows()[1].id;
     store.requestDeleteRow(rowId);
     await store.confirmDeleteRow();
     expect(store.rows().some((r) => r.id === rowId)).toBe(false);
@@ -112,11 +115,79 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(store.pendingDeleteRowId()).toBeNull();
   });
 
+  it('confirmDeleteRow does not delete the default row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.requestDeleteRow(store.rows()[0].id);
+    await store.confirmDeleteRow();
+    expect(store.rows().length).toBe(1);
+    expect(store.rows()[0].isDefault).toBe(true);
+  });
+
+  it('restores a default row when the last row is deleted', async () => {
+    mockPiService.getProjectPiObjectives.mockResolvedValue([
+      { id: 'obj-1', achievementScore: 80, businessValue: 5, objective: 'Test' },
+    ]);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [PiObjectiveScoresPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: mockRoute },
+        { provide: PiService, useValue: mockPiService },
+        { provide: ToastService, useValue: mockToast },
+        { provide: Apollo, useValue: mockApollo },
+      ],
+    });
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    store.requestDeleteRow(store.rows()[0].id);
+    await store.confirmDeleteRow();
+    expect(store.rows().length).toBe(1);
+    expect(store.rows()[0].isDefault).toBe(true);
+    expect(store.rows()[0].existingId).toBeUndefined();
+  });
+
   it('confirmDeleteRow does nothing when no pending row', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
     await store.confirmDeleteRow();
     expect(store.rows().length).toBe(1);
+  });
+
+  it('allRowsFilled is false when rows are empty', async () => {
+    const fixture = await create();
+    expect(getStore(fixture.componentInstance).allRowsFilled()).toBe(false);
+  });
+
+  it('allRowsFilled is false when only some fields are filled', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objective', 'Test objective');
+    store.updateRow(rowId, 'objectiveScore', '80');
+    expect(store.allRowsFilled()).toBe(false);
+  });
+
+  it('allRowsFilled is true when all 3 fields are filled on every row', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objective', 'Test objective');
+    store.updateRow(rowId, 'objectiveScore', '80');
+    store.updateRow(rowId, 'businessValue', '5');
+    expect(store.allRowsFilled()).toBe(true);
+  });
+
+  it('allRowsFilled is false when a second row is added but not filled', async () => {
+    const fixture = await create();
+    const store = getStore(fixture.componentInstance);
+    const rowId = store.rows()[0].id;
+    store.updateRow(rowId, 'objective', 'Test objective');
+    store.updateRow(rowId, 'objectiveScore', '80');
+    store.updateRow(rowId, 'businessValue', '5');
+    store.addRow();
+    expect(store.allRowsFilled()).toBe(false);
   });
 
   it('updateRow updates the objectiveScore field with normalised percent', async () => {
@@ -178,14 +249,6 @@ describe('PiObjectiveScoresPageComponent', () => {
     await fixture.whenStable();
     await getStore(fixture.componentInstance).save();
     expect(mockToast.error).toHaveBeenCalledWith('No project selected.');
-  });
-
-  it('save shows error toast on service failure', async () => {
-    mockPiService.submitProjectPiObjectiveScores.mockRejectedValue(new Error('fail'));
-    const fixture = await create();
-    const store = getStore(fixture.componentInstance);
-    await store.save();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to save objective scores.');
   });
 
   it('onScoreInput calls updateRow via the component method', async () => {

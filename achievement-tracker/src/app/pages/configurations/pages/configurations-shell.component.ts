@@ -3,12 +3,19 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { filter, map, startWith } from 'rxjs';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_AND_DELIVERY_COACH, ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import {
+  ADMIN_AND_DELIVERY_COACH,
+  ADMIN_AND_STAFFING,
+  ADMIN_DC_AND_STAFFING,
+  ADMIN_ONLY,
+  hasRole,
+} from '@helpers/permissions';
 import { CONFIGURATION_TABS } from '@core/data/configurations.data';
 import { TabItem } from '@core/types/tab-nav.types';
 import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
 import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
 
 @Component({
   selector: 'auts-configurations-shell',
@@ -21,6 +28,7 @@ export class ConfigurationsShellComponent {
   private readonly userService = inject(UserService);
   private readonly auditLogSvc = inject(AuditLogService);
   protected readonly roleManagementActions = inject(RoleManagementActionsService);
+  protected readonly bonusConfigActions = inject(BonusConfigurationActionsService);
 
   private readonly activeUrl = toSignal(
     this.router.events.pipe(
@@ -35,6 +43,19 @@ export class ConfigurationsShellComponent {
   protected readonly canCreateFramework = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+  protected readonly canAccessScoringFrameworks = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canAccessAuditLog = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canAccessStaffingTabs = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_STAFFING),
+  );
+  protected readonly canSeeBonusTab = computed(() =>
+    hasRole(this.userService.role(), ADMIN_DC_AND_STAFFING),
+  );
+  protected readonly canEditBonusConfig = this.canAccessStaffingTabs;
 
   protected readonly isScoringFrameworks = computed(() =>
     this.activeUrl().includes('/scoring-frameworks'),
@@ -46,6 +67,10 @@ export class ConfigurationsShellComponent {
 
   protected readonly isAuditLog = computed(() => this.activeUrl().includes('/audit-log'));
 
+  protected readonly isBonusConfiguration = computed(() =>
+    this.activeUrl().includes('/bonus-configuration'),
+  );
+
   protected readonly auditLogLoading = this.auditLogSvc.loading;
 
   protected onRefreshAuditLog(): void {
@@ -53,10 +78,20 @@ export class ConfigurationsShellComponent {
   }
 
   protected readonly tabs = computed<TabItem[]>(() =>
-    CONFIGURATION_TABS.map((tab) =>
-      tab.route === 'role-management' || tab.route === 'audit-log'
-        ? { ...tab, visible: this.isAdmin() }
-        : tab,
-    ),
+    CONFIGURATION_TABS.map((tab) => {
+      if (tab.route === 'scoring-frameworks') {
+        return { ...tab, visible: this.canAccessScoringFrameworks() };
+      }
+      if (tab.route === 'role-management') {
+        return { ...tab, visible: this.canAccessStaffingTabs() };
+      }
+      if (tab.route === 'bonus-configuration') {
+        return { ...tab, visible: this.canSeeBonusTab() };
+      }
+      if (tab.route === 'audit-log') {
+        return { ...tab, visible: this.canAccessAuditLog() };
+      }
+      return tab;
+    }),
   );
 }

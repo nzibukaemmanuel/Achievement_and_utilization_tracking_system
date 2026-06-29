@@ -68,7 +68,7 @@ export class ProjectsService {
       if (!result.data) return;
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
     } catch {
-      this.toast.error('Failed to load projects.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -92,7 +92,7 @@ export class ProjectsService {
       if (!result.data) return;
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
     } catch {
-      this.toast.error('Failed to load projects for this PI.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -114,7 +114,6 @@ export class ProjectsService {
       if (!result.data) return [];
       return result.data.projects.content.map((p) => this.mapProject(p));
     } catch {
-      this.toast.error('Failed to fetch projects.');
       return [];
     }
   }
@@ -143,9 +142,10 @@ export class ProjectsService {
         this._projects.update((projects) =>
           projects.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
         );
+        this.toast.success(`Bonus eligibility updated successfully to ${eligibility}.`);
       }
     } catch {
-      this.toast.error('Failed to update bonus eligibility.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -160,7 +160,7 @@ export class ProjectsService {
       await this.load();
       this.toast.success('Resources synced successfully.');
     } catch {
-      this.toast.error('Failed to sync resources.');
+      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -190,6 +190,8 @@ export class ProjectsService {
   }
 
   public selectBonusEligibility(projectId: string, eligibility: BonusEligibility): void {
+    const project = this._projects().find((p) => p.id === projectId);
+    if (project?.type === 'Internal' && eligibility !== 'Internal Approved') return;
     void this.updateBonusEligibility(projectId, eligibility);
     this.openMenuProjectId.set(null);
   }
@@ -207,7 +209,7 @@ export class ProjectsService {
       name: p.name,
       clientName: p.clientName ?? undefined,
       type: mappedType,
-      bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? 'Client',
+      bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? '-',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
     };
   }

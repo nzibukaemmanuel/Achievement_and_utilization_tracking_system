@@ -8,6 +8,7 @@ import {
   withHooks,
 } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
+import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
@@ -43,6 +44,7 @@ export const PiStore = signalStore(
     return {
       piPeriods: computed(() => piService.piPeriods()),
       loading: computed(() => piService.loading()),
+      justEndedPi: computed(() => piService.justEndedPi()),
       frameworkOptions: computed(() =>
         frameworksService.frameworks().map((f) => ({ value: f.id, label: f.name })),
       ),
@@ -60,6 +62,7 @@ export const PiStore = signalStore(
   }),
   withMethods((store) => {
     const piService = inject(PiService);
+    const dashboardService = inject(DashboardService);
     const toast = inject(ToastService);
 
     return {
@@ -104,28 +107,36 @@ export const PiStore = signalStore(
         try {
           await piService.create(input);
           toast.success('PI created successfully');
-        } catch (error) {
-          const message =
-            error instanceof Error && error.message
-              ? error.message
-              : 'PI creation failed. Please try again.';
-          toast.error(message);
+        } catch {
+          // Apollo errorLink handles the toast
         }
       },
       async activate(pi: Pi): Promise<void> {
         try {
           await piService.activate(pi.id);
           toast.success(`${pi.code} activated successfully.`);
+          dashboardService.setActivePiCode(pi.code);
+          void dashboardService.refreshSummary();
         } catch {
-          toast.error(`Failed to activate ${pi.code}.`);
+          // Apollo errorLink handles the toast
         }
       },
       async deactivate(pi: Pi): Promise<void> {
         try {
           await piService.deactivate(pi.id);
           toast.success(`${pi.code} deactivated successfully.`);
+          dashboardService.setActivePiCode(null);
+          void dashboardService.refreshSummary();
         } catch {
-          toast.error(`Failed to deactivate ${pi.code}.`);
+          // Apollo errorLink handles the toast
+        }
+      },
+      async finalize(pi: Pi): Promise<void> {
+        try {
+          await piService.finalize(pi.id);
+          toast.success(`${pi.code} finalized successfully.`);
+        } catch {
+          // Apollo errorLink handles the toast
         }
       },
       openDeleteConfirm(pi: Pi): void {
@@ -142,7 +153,7 @@ export const PiStore = signalStore(
           await piService.delete(pi.id);
           toast.success(`${pi.code} deleted successfully.`);
         } catch {
-          toast.error(`Failed to delete ${pi.code}.`);
+          // Apollo errorLink handles the toast
         }
       },
     };
@@ -151,6 +162,7 @@ export const PiStore = signalStore(
     onInit() {
       const piService = inject(PiService);
       void piService.load();
+      void piService.loadJustEndedPi();
     },
   }),
 );

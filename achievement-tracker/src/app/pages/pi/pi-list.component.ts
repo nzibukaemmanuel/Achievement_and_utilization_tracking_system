@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
@@ -28,6 +21,8 @@ import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
 
+type NullableDate = Date | null;
+
 @Component({
   selector: 'auts-pi-list',
   imports: [
@@ -47,6 +42,7 @@ import { formatStartDate } from '@helpers/date.utils';
   providers: [PiStore],
   templateUrl: './pi-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class PiListComponent {
   private readonly router = inject(Router);
@@ -54,8 +50,8 @@ export class PiListComponent {
   protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly startDate = signal<Date | null>(null);
-  protected readonly endDate = signal<Date | null>(null);
+  protected readonly startDate = signal<NullableDate>(null);
+  protected readonly endDate = signal<NullableDate>(null);
   protected readonly selectedFramework = signal('');
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -63,17 +59,43 @@ export class PiListComponent {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
+  private static readonly VALID_QUARTERS: readonly [number, number][] = [
+    [11, 1],
+    [2, 4],
+    [5, 7],
+    [8, 10],
+  ];
+
   protected readonly dateError = computed<string | null>(() => {
     const start = this.startDate();
     const end = this.endDate();
     if (!start || !end) return null;
     if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
     if (start > end) return 'Start date must be before the end date.';
+    const startMonth = start.getMonth();
+    const endMonth = end.getMonth();
+    const isValidQuarter = PiListComponent.VALID_QUARTERS.some(
+      ([qs, qe]) => startMonth === qs && endMonth === qe,
+    );
+    if (!isValidQuarter)
+      return 'PI dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
+    return null;
+  });
+
+  protected readonly frameworkError = computed<string | null>(() => {
+    if (!this.startDate() || !this.endDate() || this.dateError()) return null;
+    if (!this.selectedFramework()) return 'Please select a scoring framework.';
     return null;
   });
 
   protected readonly isCreatePiValid = computed(
-    () => !!this.startDate() && !!this.endDate() && !!this.selectedFramework() && !this.dateError(),
+    () =>
+      !!this.startDate() &&
+      !!this.endDate() &&
+      !!this.selectedFramework() &&
+      !this.dateError() &&
+      !this.frameworkError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
@@ -95,29 +117,33 @@ export class PiListComponent {
     {
       label: 'Deactivate',
       handler: (pi) => void this.store.deactivate(pi),
-      show: (pi) => pi.status === 'ACTIVE' && this.canManagePi(),
+      show: (pi) => pi.status === 'ONGOING' && this.canManagePi(),
+    },
+    {
+      label: 'Finalize',
+      handler: (pi) => void this.store.finalize(pi),
+      show: (pi) => pi.status === 'COMPUTING' && this.canManagePi(),
     },
     {
       label: 'Delete',
       handler: (pi) => this.store.openDeleteConfirm(pi),
-      show: () => this.canManagePi(),
+      show: (pi) => pi.status === 'UPCOMING' && this.canManagePi(),
     },
   ]);
 
   protected readonly statusConfig: TableStatusConfig<Pi> = {
     value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
-    activeValue: 'Active',
+    activeValue: 'Ongoing',
     activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
     inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
     classesMap: {
-      Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      Ongoing: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
       Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
       Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-      Finalized: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+      Completed: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     },
   };
 
-  @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
     if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
       this.store.closeMenu();
@@ -135,11 +161,11 @@ export class PiListComponent {
     this.selectedFramework.set('');
   }
 
-  protected onStartDateChange(date: Date | null): void {
+  protected onStartDateChange(date: NullableDate): void {
     this.startDate.set(date);
   }
 
-  protected onEndDateChange(date: Date | null): void {
+  protected onEndDateChange(date: NullableDate): void {
     this.endDate.set(date);
   }
 }

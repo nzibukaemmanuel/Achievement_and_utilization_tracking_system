@@ -4,8 +4,8 @@ describe('pi.data', () => {
   // ── PI_STATUS_LABELS ─────────────────────────────────────────────────────────
 
   describe('PI_STATUS_LABELS', () => {
-    it('maps ACTIVE to Active', () => {
-      expect(PI_STATUS_LABELS['ACTIVE']).toBe('Active');
+    it('maps ONGOING to Ongoing', () => {
+      expect(PI_STATUS_LABELS['ONGOING']).toBe('Ongoing');
     });
 
     it('maps UPCOMING to Upcoming', () => {
@@ -16,8 +16,8 @@ describe('pi.data', () => {
       expect(PI_STATUS_LABELS['COMPUTING']).toBe('Computing');
     });
 
-    it('maps FINALIZED to Finalized', () => {
-      expect(PI_STATUS_LABELS['FINALIZED']).toBe('Finalized');
+    it('maps COMPLETED to Completed', () => {
+      expect(PI_STATUS_LABELS['COMPLETED']).toBe('Completed');
     });
 
     it('has exactly 4 entries', () => {
@@ -37,7 +37,7 @@ describe('pi.data', () => {
     });
 
     it('contains an Active option', () => {
-      expect(STATUS_OPTIONS).toContainEqual({ value: 'ACTIVE', label: 'Active' });
+      expect(STATUS_OPTIONS).toContainEqual({ value: 'ONGOING', label: 'Ongoing' });
     });
 
     it('contains an Upcoming option', () => {
@@ -49,7 +49,7 @@ describe('pi.data', () => {
     });
 
     it('contains a Finalized option', () => {
-      expect(STATUS_OPTIONS).toContainEqual({ value: 'FINALIZED', label: 'Finalized' });
+      expect(STATUS_OPTIONS).toContainEqual({ value: 'COMPLETED', label: 'Completed' });
     });
   });
 

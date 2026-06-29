@@ -1,6 +1,13 @@
-import { computed, inject } from '@angular/core';
+import { computed, effect, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -11,29 +18,39 @@ import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;
 const DEFAULT_METRIC_WEIGHT = 0;
+const PI_OBJECTIVES_NAME = 'PI Objectives';
 
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
     metrics: [],
     hasAttemptedSave: false,
-    offendingMetricId: null,
     pendingDeleteId: null,
     showSaveModal: false,
     currentPage: 1,
+    loadingDuplicate: false,
   }),
   withComputed((store) => {
     const globalMetricsService = inject(GlobalMetricsService);
 
     const totalPages = computed(() => Math.max(1, Math.ceil(store.metrics().length / PAGE_SIZE)));
 
+    const totalWeight = computed(() => {
+      const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
+      return roundWeight(sum);
+    });
+
     return {
       availableToAdd: computed(() =>
-        globalMetricsService.metrics().filter((m) => m.status === 'Active'),
+        globalMetricsService
+          .metrics()
+          .filter((m) => m.status === 'Active')
+          .map((m) => ({ ...m, disabled: m.name === PI_OBJECTIVES_NAME })),
       ),
-      totalWeight: computed(() => {
-        const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
-        return roundWeight(sum);
-      }),
+      piObjectivesMetric: computed(
+        () => globalMetricsService.metrics().find((m) => m.name === PI_OBJECTIVES_NAME) ?? null,
+      ),
+      totalWeight,
+      weightExceedsLimit: computed(() => totalWeight() > 1),
       currentMetricIds: computed(() => new Set(store.metrics().map((m) => m.id))),
       totalPages,
       paginatedMetrics: computed(() => {
@@ -55,10 +72,14 @@ export const ConfigurationsEditorStore = signalStore(
 
     return {
       onMetricsApplied(ids: Set<string>): void {
+        const piMetric = store.piObjectivesMetric();
+        const effectiveIds = new Set(ids);
+        if (piMetric) effectiveIds.add(piMetric.id);
+
         const existingById = new Map(store.metrics().map((m) => [m.id, m]));
         const next: PerformanceMetric[] = [];
         for (const available of globalMetricsService.metrics()) {
-          if (available.status !== 'Active' || !ids.has(available.id)) continue;
+          if (available.status !== 'Active' || !effectiveIds.has(available.id)) continue;
           next.push(
             existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT },
           );
@@ -88,6 +109,7 @@ export const ConfigurationsEditorStore = signalStore(
         const target = event.target as HTMLInputElement;
         const parsed = Number(target.value);
         const weight = Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+        if (weight === 0) return;
         patchState(store, (s) => ({
           metrics: s.metrics.map((m) => (m.id === id ? { ...m, weight } : m)),
         }));
@@ -103,25 +125,11 @@ export const ConfigurationsEditorStore = signalStore(
         const total = store.totalWeight();
 
         if (total !== 1) {
-          if (total > 1) {
-            let running = 0;
-            let culprit: string | null = null;
-            for (const metric of store.metrics()) {
-              running = roundWeight(running + metric.weight);
-              if (running > 1) {
-                culprit = metric.id;
-                break;
-              }
-            }
-            patchState(store, { offendingMetricId: culprit });
-          } else {
-            patchState(store, { offendingMetricId: null });
-          }
           toast.error(`Weights must sum to 1.00 — current total is ${total}.`);
           return;
         }
 
-        patchState(store, { offendingMetricId: null, showSaveModal: true });
+        patchState(store, { showSaveModal: true });
       },
       closeSaveModal(): void {
         patchState(store, { showSaveModal: false });
@@ -136,13 +144,28 @@ export const ConfigurationsEditorStore = signalStore(
           patchState(store, {
             showSaveModal: false,
             hasAttemptedSave: false,
-            offendingMetricId: null,
           });
           toast.success('Framework saved successfully');
           await new Promise((resolve) => setTimeout(resolve, 1500));
           await router.navigate(['/configurations']).catch(() => {});
         } catch {
           toast.error('Failed to save framework.');
+        }
+      },
+      async loadForDuplicate(id: string): Promise<void> {
+        patchState(store, { loadingDuplicate: true });
+        try {
+          const framework = await frameworksService.getById(id);
+          const metrics = framework.metrics.map((m) => ({
+            id: m.id,
+            name: m.name,
+            weight: m.weight,
+          }));
+          patchState(store, { metrics, currentPage: 1 });
+        } catch {
+          toast.error('Failed to load framework for duplication.');
+        } finally {
+          patchState(store, { loadingDuplicate: false });
         }
       },
       goToPage(n: number): void {
@@ -157,4 +180,17 @@ export const ConfigurationsEditorStore = signalStore(
       },
     };
   }),
+  withHooks((store) => ({
+    onInit(): void {
+      effect(() => {
+        const piMetric = store.piObjectivesMetric();
+        if (!piMetric) return;
+        const already = store.metrics().some((m) => m.id === piMetric.id);
+        if (already) return;
+        patchState(store, (s) => ({
+          metrics: [{ ...piMetric, weight: DEFAULT_METRIC_WEIGHT }, ...s.metrics],
+        }));
+      });
+    },
+  })),
 );

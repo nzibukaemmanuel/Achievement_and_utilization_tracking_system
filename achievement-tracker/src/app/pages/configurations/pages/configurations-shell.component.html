@@ -39,6 +39,24 @@
         (clicked)="onRefreshAuditLog()"
       />
     }
+
+    @if (isBonusConfiguration() && canEditBonusConfig()) {
+      <div class="flex items-center gap-2">
+        <auts-button
+          label="Cancel"
+          variant="outline"
+          [disabled]="bonusConfigActions.saving() || !bonusConfigActions.hasChanges()"
+          (clicked)="bonusConfigActions.requestCancel()"
+        />
+        <auts-button
+          label="Save changes"
+          icon="save"
+          variant="primary"
+          [disabled]="bonusConfigActions.saving() || !bonusConfigActions.hasChanges()"
+          (clicked)="bonusConfigActions.requestSave()"
+        />
+      </div>
+    }
   </div>
 
   <auts-tab-nav [tabs]="tabs()" />

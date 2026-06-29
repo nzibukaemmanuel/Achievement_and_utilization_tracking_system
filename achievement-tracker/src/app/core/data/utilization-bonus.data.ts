@@ -1,0 +1,16 @@
+export const UTILIZATION_BONUS_EXPORT_HEADERS = [
+  'Employee ID',
+  'Full name',
+  'Start date',
+  'End date',
+  'Max % of salary',
+  'Utilization month 1',
+  'Utilization score 1',
+  'Utilization cap amount 1',
+  'Utilization month 2',
+  'Utilization score 2',
+  'Utilization cap amount 2',
+  'Utilization month 3',
+  'Utilization score 3',
+  'Utilization cap amount 3',
+];

@@ -3,39 +3,36 @@ import { patchState, signalStore, withComputed, withMethods, withState } from '@
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
-import { ToastService } from '@core/services/toast/toast.service';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
-
-type ResourcesState = {
-  activeTab: ResourcePageTab;
-  clockItMonth: number | null;
-  clockItYear: number | null;
-  clockItProjectId: string;
-  tabsLoaded: Record<ResourcePageTab, boolean>;
-};
+import { ResourcesState } from '@core/types/store.types';
 
 export const ResourcesStore = signalStore(
   withState<ResourcesState>({
-    activeTab: 'projects',
     clockItMonth: null,
     clockItYear: null,
     clockItProjectId: '',
-    tabsLoaded: { projects: false, 'clock-it': false, employees: false },
+    tabsLoaded: { projects: false, 'clock-it': false, employees: false, 'sonar-projects': false },
   }),
   withComputed(() => {
     const projectsSvc = inject(ProjectsService);
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
+    const sonarProjectsSvc = inject(SonarProjectsService);
 
     return {
       allProjects: computed(() => projectsSvc.projects()),
       allEmployees: computed(() => employeesSvc.employees()),
       allClockItEntries: computed(() => clockItSvc.entries()),
       loading: computed(
-        () => projectsSvc.loading() || employeesSvc.loading() || clockItSvc.loading(),
+        () =>
+          projectsSvc.loading() ||
+          employeesSvc.loading() ||
+          clockItSvc.loading() ||
+          sonarProjectsSvc.loading(),
       ),
       clockItProjectOptions: computed((): FilterOption[] => [
         { value: '', label: 'All projects' },
@@ -48,13 +45,11 @@ export const ResourcesStore = signalStore(
     const projectsSvc = inject(ProjectsService);
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
+    const sonarProjectsSvc = inject(SonarProjectsService);
     const auditLogSvc = inject(AuditLogService);
-    const toast = inject(ToastService);
 
     return {
-      async activateTab(tab: ResourcePageTab): Promise<void> {
-        patchState(store, { activeTab: tab });
-
+      async loadTab(tab: ResourcePageTab): Promise<void> {
         const isFirstActivation = Object.values(store.tabsLoaded()).every((loaded) => !loaded);
         if (isFirstActivation) {
           void auditLogSvc.loadSyncDates();
@@ -74,11 +69,12 @@ export const ResourcesStore = signalStore(
             case 'clock-it':
               await clockItSvc.load({});
               break;
+            case 'sonar-projects':
+              await sonarProjectsSvc.load();
+              break;
           }
         } catch {
-          // Roll back the loaded flag so the tab can be retried
           patchState(store, { tabsLoaded: { ...store.tabsLoaded(), [tab]: false } });
-          toast.error('Failed to load data. Please try again.');
         }
       },
 
@@ -86,15 +82,7 @@ export const ResourcesStore = signalStore(
         try {
           await projectsSvc.load(type);
         } catch {
-          toast.error('Failed to filter projects.');
-        }
-      },
-
-      async filterEmployeesBySeniority(seniorityLevel: string): Promise<void> {
-        try {
-          await employeesSvc.load(seniorityLevel);
-        } catch {
-          toast.error('Failed to filter employees.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -107,7 +95,7 @@ export const ResourcesStore = signalStore(
             year: store.clockItYear(),
           });
         } catch {
-          toast.error('Failed to filter Clock-IT entries.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -123,7 +111,7 @@ export const ResourcesStore = signalStore(
             year: period?.year ?? null,
           });
         } catch {
-          toast.error('Failed to filter Clock-IT by period.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -134,7 +122,7 @@ export const ResourcesStore = signalStore(
         try {
           await projectsSvc.updateBonusEligibility(projectId, eligibility);
         } catch {
-          toast.error('Failed to update bonus eligibility.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -143,7 +131,7 @@ export const ResourcesStore = signalStore(
           await clockItSvc.syncClockEntries();
           void auditLogSvc.loadSyncDates();
         } catch {
-          toast.error('Failed to sync Clock-IT data.');
+          // Apollo errorLink handles the toast
         }
       },
 
@@ -152,7 +140,15 @@ export const ResourcesStore = signalStore(
           await projectsSvc.syncResources();
           void auditLogSvc.loadSyncDates();
         } catch {
-          toast.error('Failed to sync resources.');
+          // Apollo errorLink handles the toast
+        }
+      },
+
+      async syncSonarProjects(): Promise<void> {
+        try {
+          await sonarProjectsSvc.sync();
+        } catch {
+          // Apollo errorLink handles the toast
         }
       },
     };

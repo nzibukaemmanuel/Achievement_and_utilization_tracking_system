@@ -2,7 +2,7 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { Employee, EmployeePosition } from '@core/types/employee.types';
+import type { Employee } from '@core/types/employee.types';
 import type { ClockItEntry } from '@core/types/clock-it.types';
 import { toInitials } from '@helpers/string.utils';
 import {
@@ -35,6 +35,8 @@ import { MONTH_NAMES } from '@core/data/date.data';
 import {
   BONUS_ELIGIBILITY_TO_BACKEND,
   BONUS_ELIGIBILITY_FROM_BACKEND,
+  SENIORITY_LEVEL_FROM_BACKEND,
+  COUNTRY_FROM_BACKEND,
 } from '@core/data/resource.data';
 import { Project, BonusEligibility } from '@core/types/project.types';
 
@@ -88,7 +90,7 @@ export class ResourceService {
       if (!result.data) return;
       this._allProjects.set(result.data.projects.content.map((p: Project) => this.mapProject(p)));
     } catch {
-      this.toast.error('Failed to load projects.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -150,19 +152,24 @@ export class ResourceService {
       this._allEmployees.set(
         empResult.data.employees.content.map((e: GqlEmployee) => {
           const assignments = assignmentsByEmployee.get(e.id) ?? [];
-          const isBillable = assignments.some((a) => a.billabilityStatus === 'Billable');
           return {
             id: e.id,
             name: e.fullName,
             initials: toInitials(e.fullName),
-            position: (e.seniorityLevel ?? '') as EmployeePosition,
-            isBillable,
+            country: COUNTRY_FROM_BACKEND[e.country],
+            position: e.seniorityLevel
+              ? {
+                  id: e.seniorityLevel.id,
+                  name:
+                    SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
+                }
+              : null,
             projectAssignments: assignments,
           };
         }),
       );
     } catch {
-      this.toast.error('Failed to load employees.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -193,7 +200,7 @@ export class ResourceService {
         })),
       );
     } catch {
-      this.toast.error('Failed to load Clock-IT entries.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -223,7 +230,7 @@ export class ResourceService {
         );
       }
     } catch {
-      this.toast.error('Failed to update bonus eligibility.');
+      // Apollo errorLink handles the toast
     }
   }
 
@@ -243,7 +250,7 @@ export class ResourceService {
       await this.loadClockItEntries({});
       this.toast.success('Clock-IT data synced successfully.');
     } catch {
-      this.toast.error('Failed to sync Clock-IT data.');
+      // Apollo errorLink handles the toast
     }
   }
 

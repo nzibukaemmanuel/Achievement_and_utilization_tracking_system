@@ -12,11 +12,12 @@ import { ClockItToolbarComponent } from '@pages/resources/components/clock-it-to
 import type { ClockItEntry } from '@core/types/clock-it.types';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { TableColumn } from '@core/types/table.types';
 
 @Component({
   selector: 'auts-clock-it-tab',
-  imports: [ClockItToolbarComponent, EmptyStateComponent, TableComponent],
+  imports: [ClockItToolbarComponent, EmptyStateComponent, TableComponent, PaginationComponent],
   templateUrl: './clock-it-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

@@ -125,6 +125,27 @@ pipeline {
             }
         }
 
+        // ── 1d · Gitleaks Scan ────────────────────────────────────────────────
+        // Sweep the git history + working tree for leaked secrets. Report-only:
+        // the script always exits 0 and redacts secret values, so a finding is
+        // visible as an artifact without breaking the build (enforcement stays
+        // with the detect-private-key pre-commit hook).
+        stage('Gitleaks Scan') {
+            options {
+                timeout(time: 10, unit: 'MINUTES')
+            }
+            steps {
+                catchError(buildResult: 'SUCCESS', stageResult: 'UNSTABLE') {
+                    sh 'bash ci/scripts/scan-gitleaks.sh'
+                }
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'gitleaks-report.json', allowEmptyArchive: true
+                }
+            }
+        }
+
         // ── 2 · Code Quality ──────────────────────────────────────────────────
         // Prettier format, ESLint, and TypeScript strict check run in parallel.
         // Non-fatal so a formatter diff does not block security or test stages.
@@ -154,6 +175,9 @@ pipeline {
                         dir('achievement-tracker') {
                             sh 'yarn lint || echo "WARNING: ESLint found issues."'
                         }
+                        // Capture the same lint run as a downloadable JSON report.
+                        // Report-only — never fails the build.
+                        sh 'bash ci/scripts/eslint-report.sh'
                     }
                 }
 
@@ -165,6 +189,11 @@ pipeline {
                     }
                 }
 
+            }
+            post {
+                always {
+                    archiveArtifacts artifacts: 'eslint-report.json', allowEmptyArchive: true
+                }
             }
         }
 
@@ -489,6 +518,16 @@ pipeline {
                             script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_certbot_email --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
                             returnStdout: true).trim()
 
+                        // Central Loki push credentials (SecureString). Fetched here
+                        // because the EC2 instance role can't decrypt SSM SecureStrings.
+                        def lokiUsername = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_username --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
+                        def lokiPassword = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_password --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
+
                         def registry  = env.DEPLOY_IMAGE.split('/')[0]
                         def container = "auts-frontend-${targetEnv}"
 
@@ -499,6 +538,8 @@ pipeline {
                         def remoteBody = readFile('ci/scripts/deploy-remote.sh')
                         def remoteScript = """\
 export OBS_BUNDLE='${obsBundle}'
+export LOKI_USERNAME='${lokiUsername}'
+export LOKI_PASSWORD='${lokiPassword}'
 export BACKEND_HOST='${env.BACKEND_HOST}'
 export BACKEND_PORT='${env.BACKEND_PORT}'
 export REGISTRY='${registry}'

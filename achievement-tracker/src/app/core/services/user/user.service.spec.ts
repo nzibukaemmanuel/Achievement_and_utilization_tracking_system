@@ -81,4 +81,38 @@ describe('UserService', () => {
 
   // Note: user service does not swallow query errors; behavior for thrown observables
   // should be tested via integration where the error is handled upstream.
+
+  describe('reload()', () => {
+    it('updates fullName and role on successful response', async () => {
+      await createService({ data: null });
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            getCurrentUser: { fullName: 'Kwame Asante', email: 'k@x.com', role: 'DELIVERY_COACH' },
+          },
+        }),
+      );
+      await service.reload();
+      expect(service.fullName()).toBe('Kwame Asante');
+      expect(service.role()).toBe('DELIVERY_COACH');
+    });
+
+    it('keeps current signals when reload response data is null', async () => {
+      await createService({
+        data: { getCurrentUser: { fullName: 'Original Name', email: 'o@x.com', role: 'ADMIN' } },
+      });
+      mockApollo.query.mockReturnValue(of({ data: null }));
+      await service.reload();
+      expect(service.fullName()).toBe('Original Name');
+      expect(service.role()).toBe('ADMIN');
+    });
+
+    it('uses fetchPolicy network-only', async () => {
+      await createService({ data: null });
+      mockApollo.query.mockReturnValue(of({ data: null }));
+      await service.reload();
+      const callArg = mockApollo.query.mock.calls.at(-1)?.[0] as { fetchPolicy: string };
+      expect(callArg?.fetchPolicy).toBe('network-only');
+    });
+  });
 });

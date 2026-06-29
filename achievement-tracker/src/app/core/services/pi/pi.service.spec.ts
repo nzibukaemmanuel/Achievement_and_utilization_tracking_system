@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
 import { PiService } from './pi.service';
@@ -73,28 +73,6 @@ describe('PiService', () => {
       setup(null);
       await service.load();
       expect(service.piPeriods()).toHaveLength(0);
-    });
-
-    it('shows toast error when query fails', async () => {
-      TestBed.resetTestingModule();
-      mockApollo = {
-        query: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
-        mutate: vi.fn(),
-      };
-      mockToast = { success: vi.fn(), error: vi.fn() };
-
-      TestBed.configureTestingModule({
-        providers: [
-          PiService,
-          { provide: Apollo, useValue: mockApollo },
-          { provide: ToastService, useValue: mockToast },
-        ],
-      });
-      service = TestBed.inject(PiService);
-
-      await service.load();
-
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load PI periods.');
     });
 
     it('sets loading to false after successful load', async () => {
@@ -171,23 +149,23 @@ describe('PiService', () => {
   });
 
   describe('activate()', () => {
-    it('updates the matching PI status to ACTIVE', async () => {
+    it('updates the matching PI status to ONGOING', async () => {
       const gqlPi = makeGqlPi({ id: '1', status: 'UPCOMING' });
       setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
       await service.load();
 
-      const updatedGqlPi = makeGqlPi({ id: '1', status: 'ACTIVE' });
+      const updatedGqlPi = makeGqlPi({ id: '1', status: 'ONGOING' });
       mockApollo.mutate.mockReturnValue(of({ data: { updatePiPeriod: updatedGqlPi } }));
 
       await service.activate('1');
 
-      expect(service.piPeriods()[0]?.status).toBe('ACTIVE');
+      expect(service.piPeriods()[0]?.status).toBe('ONGOING');
     });
   });
 
   describe('deactivate()', () => {
     it('updates the matching PI status to UPCOMING', async () => {
-      const gqlPi = makeGqlPi({ id: '1', status: 'ACTIVE' });
+      const gqlPi = makeGqlPi({ id: '1', status: 'ONGOING' });
       setup({ piPeriods: { content: [gqlPi], meta: defaultMeta } });
       await service.load();
 

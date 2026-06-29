@@ -2,14 +2,13 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  HostListener,
   OnInit,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, DELIVERY_COACH_ONLY, hasRole } from '@helpers/permissions';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
@@ -18,7 +17,6 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
-import { DropdownMenuComponent } from '@shared/ui-kit/dropdown-menu/dropdown-menu.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
@@ -26,16 +24,27 @@ import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-previ
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import type { PiDetailTab } from '@core/types/store.types';
-import type { PiProject } from '@core/types/project.types';
+import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
-import { TABS } from '@core/data/pi.data';
-import { Metric } from '@core/types/pi.types';
+import { PI_STATUS_LABELS, PROJECT_TYPE_SCORE_FILTER_OPTIONS, TABS } from '@core/data/pi.data';
+import { PiStatus } from '@core/enums/pi-status.enum';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import {
+  BONUS_ELIGIBILITY_OPTIONS,
+  INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
+} from '@core/data/resource.data';
+import { BonusEligibility } from '@core/types/project.types';
+import { ProjectType } from '@core/enum/project-type.enum';
+import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/pi.types';
 
 @Component({
   selector: 'auts-pi-detail',
+  host: { '(document:click)': 'closeDropdowns($event)' },
   imports: [
     CommonModule,
     SpinnerComponent,
@@ -44,7 +53,7 @@ import { Metric } from '@core/types/pi.types';
     CardComponent,
     IconComponent,
     TableComponent,
-    DropdownMenuComponent,
+    PaginationComponent,
     UploadScoresPreviewModalComponent,
     ModalComponent,
     AddModalComponent,
@@ -52,8 +61,10 @@ import { Metric } from '@core/types/pi.types';
     HasRoleDirective,
     NumericOnlyDirective,
     TooltipComponent,
+    RouterLink,
+    DropdownFilterComponent,
   ],
-  providers: [PiDetailStore, ProjectsService],
+  providers: [PiDetailStore, ProjectsService, SonarProjectsService],
   templateUrl: './pi-detail.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -61,10 +72,75 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
+  protected readonly ProjectType = ProjectType;
   protected readonly tabs = TABS;
-  protected readonly bonusOptions = ['Client', 'Internal Approved', 'Internal Unapproved'] as const;
+  protected readonly projectTypeScoreFilterOptions = PROJECT_TYPE_SCORE_FILTER_OPTIONS;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
+
+  protected readonly piObjectivesMenuItems: PiMenuItemConfig[] = [
+    {
+      label: 'Upload PI Objective scores',
+      icon: 'upload',
+      handler: () => this.store.openUploadScores('pi-objectives'),
+    },
+    {
+      label: 'Download PI Objective template',
+      icon: 'download',
+      handler: () => this.store.downloadPiObjectivesTemplate(),
+    },
+  ];
+
+  protected readonly projectScoreMenuItems: PiMenuItemConfig[] = [
+    {
+      label: 'Upload project scores',
+      icon: 'upload',
+      handler: () => this.store.openUploadScores('project-scores'),
+    },
+    {
+      label: 'Download project scores template',
+      icon: 'download',
+      handler: () => this.store.downloadProjectScoresTemplate(),
+    },
+  ];
+
+  protected readonly openBonusProject = computed(() => {
+    const id = this.store.openBonusDropdownId();
+    return id ? (this.store.projects().find((p) => p.id === id) ?? null) : null;
+  });
+
+  protected readonly selectedProjectName = computed(() => {
+    const id = this.store.selectedProjectId();
+    if (!id) return null;
+    return this.store.projectScores().find((ps) => ps.id === id)?.projectName ?? null;
+  });
+
+  protected readonly selectedReturnUrl = computed(() => {
+    const id = this.store.pi()?.id;
+    if (!id) return null;
+    return `/pi/${id}?tab=${this.store.activeTab()}`;
+  });
+
+  protected readonly displayScoreColumns = computed((): readonly TableColumn<ProjectScore>[] => {
+    const cols = this.store.projectScoreColumns();
+    if (!this.store.isEditingScores()) return cols;
+    return cols.map((col): TableColumn<ProjectScore> => {
+      if (col.kind !== 'score') return col;
+      const metricName = col.header;
+      return {
+        ...col,
+        onInput: (row: ProjectScore, value: string) =>
+          this.store.onScoreEdit(row.id, metricName, value),
+        error: (row: ProjectScore) => this.store.scoreEditErrors()[row.id]?.[metricName] ?? null,
+      };
+    });
+  });
+
+  protected eligibilityOptionsFor(type: string): BonusEligibility[] {
+    return type === 'Internal' ? INTERNAL_BONUS_ELIGIBILITY_OPTIONS : BONUS_ELIGIBILITY_OPTIONS;
+  }
+
+  private readonly isCompleted = computed(() => this.store.pi()?.status === 'COMPLETED');
 
   private readonly isDeliveryCoach = computed(() =>
     hasRole(this.userService.role(), DELIVERY_COACH_ONLY),
@@ -73,50 +149,159 @@ export class PiDetailComponent implements OnInit {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  private readonly piStatus = computed(() => this.store.pi()?.status);
+
+  protected readonly piStatusLabel = computed(() => {
+    const status = this.piStatus();
+    return status ? (PI_STATUS_LABELS[status] ?? status) : '';
+  });
+
+  protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
+
+  protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
+    const isEditing = this.store.isEditingScores();
+    const isCompleted = this.isCompletedPi();
+    const activeTab = this.store.activeTab();
+    const completedTooltip = 'Not available for a completed PI';
+    const buttons: HeaderButtonConfig[] = [];
+
+    if (this.canManagePi() && activeTab !== 'project-scores') {
+      buttons.push({
+        label: 'Add Project',
+        icon: 'plus',
+        iconPosition: 'left',
+        iconSize: 14,
+        variant: 'outline',
+        disabled: isCompleted,
+        tooltip: completedTooltip,
+        showTooltip: isCompleted,
+        click: () => this.store.openAddProjectModal(),
+      });
+    }
+
+    if (this.isDeliveryCoach() && activeTab === 'project-scores') {
+      if (isEditing) {
+        buttons.push({
+          label: 'Cancel',
+          variant: 'outline',
+          disabled: false,
+          tooltip: '',
+          showTooltip: false,
+          click: () => this.store.cancelEditScores(),
+        });
+      } else {
+        buttons.push({
+          label: 'Edit Scores',
+          icon: 'pencil',
+          iconPosition: 'left',
+          iconSize: 14,
+          variant: 'outline',
+          disabled: isCompleted,
+          tooltip: completedTooltip,
+          showTooltip: isCompleted,
+          click: () => this.store.enterEditScores(),
+        });
+      }
+    }
+
+    if (this.isDeliveryCoach()) {
+      if (isEditing) {
+        buttons.push({
+          label: 'Save Scores',
+          variant: 'filled',
+          disabled: this.store.isSavingScores(),
+          tooltip: '',
+          showTooltip: false,
+          click: () => this.store.saveAllScores(),
+        });
+      } else {
+        buttons.push({
+          label: 'Submit Scores',
+          icon: 'chevron-down',
+          iconPosition: 'right',
+          iconSize: 14,
+          variant: 'filled',
+          disabled: isCompleted || this.store.projects().length === 0,
+          tooltip: completedTooltip,
+          showTooltip: isCompleted,
+          isDropdownTrigger: true,
+          click: () => {},
+        });
+      }
+    }
+
+    return buttons;
+  });
+
+  protected readonly piStatusBadgeClass = computed(() => {
+    const classes: Record<string, string> = {
+      [PiStatus.Ongoing]: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      [PiStatus.Upcoming]: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      [PiStatus.Computing]: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      [PiStatus.Completed]: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+    };
+    return (
+      classes[this.piStatus() ?? ''] ?? 'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
+    );
+  });
+
   protected readonly frameworkColumns: readonly TableColumn<Metric>[] = [
     { header: 'Performance Metrics', cell: (m) => m.name, colWidth: 'w-1/2' },
     { kind: 'score', header: 'Weight', cell: (m) => String(m.weight), colWidth: 'w-1/2' },
   ];
 
-  protected readonly projectColumns: readonly TableColumn<PiProject>[] = [
+  protected readonly projectColumns = computed((): readonly TableColumn<PiProject>[] => [
     { header: 'Project Name', cell: (p) => p.name },
     { header: 'Project Type', cell: (p) => p.type },
-    {
-      kind: 'icon-text',
-      header: 'Bonus Eligible',
-      cell: (p) => p.bonusEligible,
-      icon: 'chevron-down',
-      onIconClick: (p, event) => {
-        event.stopPropagation();
-        const btn = event.currentTarget as HTMLElement;
-        const rect = btn.getBoundingClientRect();
-        this.store.openBonusDropdown(p.id, { top: rect.bottom + 4, left: rect.left });
-      },
-    },
-  ];
-
-  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => [
-    {
-      label: 'Add Project Scores',
-      handler: (p) => this.store.openAddScoresModal(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Add PI Objectives scores',
-      handler: (p) => this.store.navigateToObjectiveScores(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Compute Score',
-      handler: (p) => void this.store.finalizeProject(p.id),
-      show: () => this.isDeliveryCoach(),
-    },
-    {
-      label: 'Remove Project',
-      handler: (p) => this.store.openDeleteConfirm(p.id),
-      show: () => this.canManagePi(),
-    },
+    this.canManagePi() && !this.isCompletedPi()
+      ? {
+          kind: 'icon-text',
+          header: 'Bonus Eligible',
+          cell: (p) => p.bonusEligible,
+          icon: 'chevron-down',
+          showIcon: (p) => p.type !== 'Internal',
+          onIconClick: (p, event) => {
+            event.stopPropagation();
+            const btn = event.currentTarget as HTMLElement;
+            const rect = btn.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom;
+            const openUp = spaceBelow < 160;
+            this.store.openBonusDropdown(p.id, {
+              top: openUp ? null : rect.bottom + 4,
+              bottom: openUp ? window.innerHeight - rect.top + 4 : null,
+              left: rect.left,
+            });
+          },
+        }
+      : { header: 'Bonus Eligible', cell: (p) => p.bonusEligible },
   ]);
+
+  protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
+    if (!this.canManagePi()) return [];
+    const action = this.isCompleted() ? 'View ' : 'Add ';
+    return [
+      {
+        label: action + 'Project Scores',
+        handler: (p) => this.store.openAddScoresModal(p.id),
+        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
+      },
+      {
+        label: action + 'PI Objectives scores',
+        handler: (p) => this.store.navigateToObjectiveScores(p.id),
+        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
+      },
+      {
+        label: 'Compute Score',
+        handler: (p) => void this.store.finalizeProject(p.id),
+        show: () => !this.isCompleted() && this.isDeliveryCoach(),
+      },
+      {
+        label: 'Remove Project',
+        handler: (p) => this.store.openDeleteConfirm(p.id),
+        show: () => !this.isCompleted() && this.canManagePi(),
+      },
+    ];
+  });
 
   constructor() {
     const destroyRef = inject(DestroyRef);
@@ -130,12 +315,12 @@ export class PiDetailComponent implements OnInit {
     destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
   }
 
-  @HostListener('document:click', ['$event'])
   protected closeDropdowns(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('[data-manage-columns]')) return;
     if (target?.closest?.('[data-add-project-dropdown]')) return;
     if (target?.closest?.('[data-upload-dropdown]')) return;
+    if (target?.closest?.('[data-bonus-menu]')) return;
     this.store.closeAllDropdowns();
   }
 
@@ -193,7 +378,7 @@ export class PiDetailComponent implements OnInit {
       const rect = btn.getBoundingClientRect();
       this.uploadMenuPosition.set({
         top: rect.bottom + 4,
-        left: rect.right - 256,
+        left: rect.right - 288,
       });
     }
     this.store.toggleUploadDropdown();

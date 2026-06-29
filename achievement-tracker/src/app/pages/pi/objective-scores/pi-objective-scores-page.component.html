@@ -9,13 +9,13 @@
       variant="filled"
       iconPosition="left"
       [iconSize]="14"
-      [disabled]="store.saving() || store.loading()"
+      [disabled]="isSaveDisabled()"
       (clicked)="store.save()"
     />
   </div>
 
   <div class="flex items-center justify-between gap-4">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">AUTS PI Objective Scores</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">PI Objective Scores</h1>
   </div>
 
   <section class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm">
@@ -50,37 +50,55 @@
             <div class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
               <div>
                 <input
+                  autsAlphanumeric
                   title="Enter the PI objective description"
                   type="text"
                   placeholder="e.g., Deliver feature X"
-                  [value]="row.objective"
                   (input)="onScoreInput(row.id, 'objective', $event)"
                   class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
                 />
               </div>
-              <div>
+              <div class="flex flex-col gap-1">
                 <input
                   autsNumericOnly
                   [allowPercent]="true"
                   title="Enter a percentage value for the objective score (e.g., 85%)"
                   type="text"
                   placeholder="e.g., 85%"
-                  [value]="row.objectiveScore"
                   (input)="onScoreInput(row.id, 'objectiveScore', $event)"
-                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
+                  class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
+                  [class]="
+                    store.rowErrors()[row.id]?.objectiveScore
+                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
+                  "
                 />
+                @if (store.rowErrors()[row.id]?.objectiveScore) {
+                  <p class="text-xs text-brandError">
+                    {{ store.rowErrors()[row.id]?.objectiveScore }}
+                  </p>
+                }
               </div>
-              <div>
+              <div class="flex flex-col gap-1">
                 <input
                   autsNumericOnly
                   [allowDecimal]="false"
-                  title="Enter the business value for the objective"
+                  title="Enter the business value for the objective (1–10)"
                   type="text"
-                  placeholder="e.g., 30"
-                  [value]="row.businessValue"
+                  placeholder="e.g., 5"
                   (input)="onScoreInput(row.id, 'businessValue', $event)"
-                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
+                  class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
+                  [class]="
+                    store.rowErrors()[row.id]?.businessValue
+                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
+                  "
                 />
+                @if (store.rowErrors()[row.id]?.businessValue) {
+                  <p class="text-xs text-brandError">
+                    {{ store.rowErrors()[row.id]?.businessValue }}
+                  </p>
+                }
               </div>
               <div class="flex justify-start">
                 <auts-button
@@ -88,6 +106,7 @@
                   variant="icon"
                   icon="trash-2"
                   [attr.aria-label]="'Delete row'"
+                  [disabled]="row.isDefault"
                   (clicked)="store.requestDeleteRow(row.id)"
                 />
               </div>

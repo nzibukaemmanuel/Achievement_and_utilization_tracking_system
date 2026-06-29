@@ -4,10 +4,16 @@ import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
 import { EmployeesService } from './employees.service';
 
-const makeEmployee = (id: string, fullName: string, seniorityLevel = 'MID') => ({
+const makeEmployee = (
+  id: string,
+  fullName: string,
+  seniorityLevelName = 'MID',
+  country = 'GHANA',
+) => ({
   id,
   fullName,
-  seniorityLevel,
+  seniorityLevel: { id: `sl-${seniorityLevelName}`, name: seniorityLevelName },
+  country,
 });
 
 const makeAssignment = (employeeId: string) => ({
@@ -74,17 +80,16 @@ describe('EmployeesService', () => {
       expect(service.employees()[0].initials).toBe('MA');
     });
 
-    it('maps billability from BILLABLE assignment', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith')], [makeAssignment('e-1')]);
+    it('maps country from backend GHANA value', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA')], []);
       await service.load();
-      expect(service.employees()[0].isBillable).toBe(true);
+      expect(service.employees()[0].country).toBe('Ghana');
     });
 
-    it('sets isBillable false when no billable assignments', async () => {
-      const nonBillable = { ...makeAssignment('e-1'), billabilityStatus: 'NON_BILLABLE' };
-      setup([makeEmployee('e-1', 'Alice Smith')], [nonBillable]);
+    it('maps country from backend RWANDA value', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith', 'MID', 'RWANDA')], []);
       await service.load();
-      expect(service.employees()[0].isBillable).toBe(false);
+      expect(service.employees()[0].country).toBe('Rwanda');
     });
 
     it('does not reload assignments when already loaded', async () => {
@@ -145,6 +150,28 @@ describe('EmployeesService', () => {
       setup();
       service.onPositionFilter('SENIOR');
       expect(service.positionFilter()).toBe('SENIOR');
+    });
+  });
+
+  describe('onCountryFilter', () => {
+    it('sets the countryFilter signal', () => {
+      setup();
+      service.onCountryFilter('GHANA');
+      expect(service.countryFilter()).toBe('GHANA');
+    });
+
+    it('filters employees by country', async () => {
+      setup(
+        [
+          makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA'),
+          makeEmployee('e-2', 'Bob Jones', 'MID', 'RWANDA'),
+        ],
+        [],
+      );
+      await service.load();
+      service.onCountryFilter('Ghana');
+      expect(service.filteredEmployees().length).toBe(1);
+      expect(service.filteredEmployees()[0].name).toBe('Alice Smith');
     });
   });
 

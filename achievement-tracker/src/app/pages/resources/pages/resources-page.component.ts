@@ -1,33 +1,83 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
-import { ClockItTabComponent } from '@pages/resources/components/clock-it-tab/clock-it-tab.component';
-import { EmployeesTabComponent } from '@pages/resources/components/employees-tab/employees-tab.component';
-import { ProjectsTabComponent } from '@pages/resources/components/projects-tab/projects-tab.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { ResourcesStore } from '@store/resources.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
-import { RESOURCE_PAGE_TABS } from '@core/data/resource.data';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_DELIVERY_COACH, ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
+import type { TabItem } from '@core/types/tab-nav.types';
+import type { ResourcePageTab } from '@core/types/resource.types';
 
 @Component({
   selector: 'auts-resources-page',
-  imports: [
-    ButtonComponent,
-    SpinnerComponent,
-    ClockItTabComponent,
-    EmployeesTabComponent,
-    ProjectsTabComponent,
+  imports: [RouterOutlet, TabNavComponent, ButtonComponent, SpinnerComponent],
+  providers: [
+    ResourcesStore,
+    ProjectsService,
+    EmployeesService,
+    ClockItService,
+    SonarProjectsService,
   ],
-  providers: [ResourcesStore, ProjectsService, EmployeesService, ClockItService],
   templateUrl: './resources-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ResourcesPageComponent implements OnInit {
+export class ResourcesPageComponent {
   protected readonly store = inject(ResourcesStore);
-  protected readonly resourcePageTabs = RESOURCE_PAGE_TABS;
+  protected readonly sonarSvc = inject(SonarProjectsService);
 
-  public ngOnInit(): void {
-    void this.store.activateTab(this.store.activeTab());
+  private readonly router = inject(Router);
+  private readonly userSvc = inject(UserService);
+
+  private readonly activeUrl = toSignal(
+    this.router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
+  protected readonly canSeeSonarTab = computed(() =>
+    hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canSeeClockItTab = computed(() =>
+    hasRole(this.userSvc.role(), ADMIN_AND_STAFFING),
+  );
+  protected readonly canWriteSonar = this.canSeeSonarTab;
+
+  protected readonly isProjects = computed(() => this.activeUrl().includes('/resources/projects'));
+  protected readonly isEmployees = computed(() =>
+    this.activeUrl().includes('/resources/employees'),
+  );
+  protected readonly isClockIt = computed(() => this.activeUrl().includes('/resources/clock-it'));
+  protected readonly isSonarProjects = computed(() =>
+    this.activeUrl().includes('/resources/sonar-projects'),
+  );
+
+  private readonly activeTab = computed((): ResourcePageTab => {
+    if (this.isEmployees()) return 'employees';
+    if (this.isClockIt()) return 'clock-it';
+    if (this.isSonarProjects()) return 'sonar-projects';
+    return 'projects';
+  });
+
+  constructor() {
+    effect(() => {
+      void this.store.loadTab(this.activeTab());
+    });
   }
+
+  protected readonly tabs = computed<TabItem[]>(() => [
+    { label: 'Projects', route: 'projects' },
+    { label: 'Clock-IT Data', route: 'clock-it', visible: this.canSeeClockItTab() },
+    { label: 'Employees', route: 'employees' },
+    { label: 'Sonar Projects', route: 'sonar-projects', visible: this.canSeeSonarTab() },
+  ]);
 }

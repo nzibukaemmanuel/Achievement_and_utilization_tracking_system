@@ -1,11 +1,20 @@
-import { PerformanceMetric } from '@core/types/configuration.types';
-import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
+import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
+import type {
+  ObjectiveScoreRow,
+  PiProject,
+  ProjectScore,
+  ProjectTypeFilter,
+} from '@core/types/project.types';
 import { Pi } from './pi.types';
+import { ResourcePageTab } from './resource.types';
+import { SonarProject } from './sonar-project.types';
+
+type NullableString = string | null;
 
 export type PiDetailTab = 'overview' | 'projects' | 'project-scores';
 
 export type PiDetailState = {
-  piId: string | null;
+  piId: NullableString;
   activeTab: PiDetailTab;
   projects: PiProject[];
   allAvailableProjects: PiProject[];
@@ -18,15 +27,15 @@ export type PiState = {
   searchQuery: string;
   statusFilter: string;
   showCreateModal: boolean;
-  openMenuId: string | null;
+  openMenuId: NullableString;
   currentPage: number;
   pendingDeletePi: Pi | null;
 };
 export type GlobalMetricsState = {
   searchQuery: string;
   selectedStatus: string;
-  editingRowId: string | null;
-  openMenuId: string | null;
+  editingRowId: NullableString;
+  openMenuId: NullableString;
   showAddModal: boolean;
   currentPage: number;
 };
@@ -34,49 +43,59 @@ export type GlobalMetricsState = {
 export type ConfigurationsEditorState = {
   metrics: readonly PerformanceMetric[];
   hasAttemptedSave: boolean;
-  offendingMetricId: string | null;
-  pendingDeleteId: string | null;
+  pendingDeleteId: NullableString;
   showSaveModal: boolean;
   currentPage: number;
+  loadingDuplicate: boolean;
 };
 
 export type ConfigurationsPageState = {
   searchQuery: string;
   selectedStatus: string;
-  openMenuId: string | null;
-  pendingDeleteId: string | null;
-  pendingActivateId: string | null;
-  viewingFrameworkId: string | null;
+  openMenuId: NullableString;
+  pendingDeleteId: NullableString;
+  pendingActivateId: NullableString;
+  viewingFrameworkId: NullableString;
   currentPage: number;
 };
 
 export type UploadScoresType = 'project-scores' | 'pi-objectives';
 
 export type PiDetailStateExtended = PiDetailState & {
+  projectTypeFilter: ProjectTypeFilter;
   detailedPi: Pi | null;
-  pendingDeleteProjectId: string | null;
+  pendingDeleteProjectId: NullableString;
   showUploadModal: boolean;
   showAddScoresModal: boolean;
   showAddProjectModal: boolean;
   showManageColumns: boolean;
   draftMetricColumns: string[];
-  metricScoresMap: Record<string, number | undefined>;
+  metricScoresMap: Record<string, string | undefined>;
+  metricScoreErrors: Record<string, string>;
+  linkedSonarProjects: SonarProject[];
   piObjectivesScore: number | null;
   selectedProjectIds: string[];
-  selectedProjectId: string | null;
+  selectedProjectId: NullableString;
+  projectSearchQuery: string;
   addProjectDropdownOpen: boolean;
-  openBonusDropdownId: string | null;
-  bonusDropdownPos: { top: number; left: number };
-  projectOpenMenuId: string | null;
+  openBonusDropdownId: NullableString;
+  bonusDropdownPos: { top: number | null; bottom: number | null; left: number };
+  projectOpenMenuId: NullableString;
+  projectCurrentPage: number;
+  projectScoresCurrentPage: number;
   uploadDropdownOpen: boolean;
   uploadScoresType: UploadScoresType | null;
-  uploadFileName: string | null;
+  uploadFileName: NullableString;
   uploadPreviewColumns: string[];
   uploadPreviewRows: Record<string, string>[];
-  uploadParseError: string | null;
+  uploadParseError: NullableString;
   uploadSubmitting: boolean;
   duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
   isExporting: boolean;
+  isSavingScores: boolean;
+  isEditingScores: boolean;
+  scoreEdits: Record<string, Record<string, string>>;
+  scoreEditErrors: Record<string, Record<string, string>>;
   uploadRowErrors: Record<number, string[]> | null;
   uploadSavedCount: number | null;
   uploadValidRowCount: number | null;
@@ -84,10 +103,63 @@ export type PiDetailStateExtended = PiDetailState & {
 
 export type PiObjectiveScoresState = {
   piId: string;
-  projectId: string | null;
+  projectId: NullableString;
   piCode: string;
   rows: ObjectiveScoreRow[];
   loading: boolean;
   saving: boolean;
-  pendingDeleteRowId: string | null;
+  pendingDeleteRowId: NullableString;
+};
+
+export type BonusCalculatorState = {
+  piPeriodId: NullableString;
+  employeeSearch: string;
+  selectedMonth: string;
+  currentPage: number;
+};
+
+export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
+export type AllocationViewMode = 'project' | 'team';
+export type BonusViewMode = 'headcount' | 'bonus-fte' | 'max-amount';
+
+export type DashboardState = {
+  openMenuId: NullableString;
+  activeTab: DashboardTab;
+  allocationViewMode: AllocationViewMode;
+  bonusViewMode: BonusViewMode;
+};
+
+export type BonusScoresSelectedEmployee = {
+  id: string;
+  fullName: string;
+  seniorityLevel: string;
+};
+
+export type BonusScoresState = {
+  piPeriodId: string | null;
+  currentPage: number;
+  selectedEmployee: BonusScoresSelectedEmployee | null;
+  search: string;
+  projectFilter: string;
+};
+
+export type ViewFrameworkModalState = {
+  frameworkId: string;
+  loading: boolean;
+  saving: boolean;
+  isEditing: boolean;
+  isAdminOrDeliveryCoach: boolean;
+  frameworkName: string;
+  usage: string;
+  metricRows: FrameworkMetricRow[];
+  piCodes: string[];
+  editName: string;
+  editMetrics: FrameworkMetricRow[];
+};
+
+export type ResourcesState = {
+  clockItMonth: number | null;
+  clockItYear: number | null;
+  clockItProjectId: string;
+  tabsLoaded: Record<ResourcePageTab, boolean>;
 };

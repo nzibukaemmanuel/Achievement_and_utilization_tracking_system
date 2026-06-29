@@ -66,10 +66,10 @@ describe('ConfigurationsEditorComponent', () => {
     expect(heading.textContent?.trim()).toBe('Create Framework');
   });
 
-  it('renders no metrics in the table by default', () => {
+  it('pre-seeds PI Objectives in the table by default', () => {
     const fixture = create();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('No metrics yet');
+    expect(el.textContent).toContain('PI Objectives');
   });
 
   it('renders a "Save Configuration" button', () => {
@@ -83,11 +83,12 @@ describe('ConfigurationsEditorComponent', () => {
 
   // ─── currentMetricIds ────────────────────────────────────────────────────
 
-  it('currentMetricIds() returns the IDs of all metrics currently in the table', () => {
+  it('currentMetricIds() contains PI Objectives by default', () => {
     const fixture = create();
     const s = getStore(fixture);
     const ids = s.currentMetricIds();
-    expect(ids.size).toBe(0);
+    expect(ids.size).toBe(1);
+    expect(ids.has('pi-objectives')).toBe(true);
   });
 
   // ─── onMetricsApplied ────────────────────────────────────────────────────
@@ -179,6 +180,82 @@ describe('ConfigurationsEditorComponent', () => {
     expect(s.totalWeight()).toBe(0);
   });
 
+  // ─── weightExceedsLimit computed ─────────────────────────────────────────
+
+  it('weightExceedsLimit() is false when total weight is 0', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    expect(s.weightExceedsLimit()).toBe(false);
+  });
+
+  it('weightExceedsLimit() is false when total weight equals 1', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [{ id: 'pi-objectives', name: 'PI Objectives', weight: 1 }],
+    });
+    expect(s.weightExceedsLimit()).toBe(false);
+  });
+
+  it('weightExceedsLimit() is true when total weight exceeds 1', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [
+        { id: 'pi-objectives', name: 'PI Objectives', weight: 0.8 },
+        { id: 'code-quality', name: 'Code Quality', weight: 0.5 },
+      ],
+    });
+    expect(s.weightExceedsLimit()).toBe(true);
+  });
+
+  it('weightExceedsLimit() reverts to false when weight is reduced back within the limit', () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [
+        { id: 'pi-objectives', name: 'PI Objectives', weight: 0.8 },
+        { id: 'code-quality', name: 'Code Quality', weight: 0.5 },
+      ],
+    });
+    expect(s.weightExceedsLimit()).toBe(true);
+    patchState(unprotected(s), (st) => ({
+      metrics: st.metrics.map((m: PerformanceMetric) =>
+        m.id === 'code-quality' ? { ...m, weight: 0.2 } : m,
+      ),
+    }));
+    expect(s.weightExceedsLimit()).toBe(false);
+  });
+
+  // ─── Real-time weight warning DOM ─────────────────────────────────────────
+
+  it('shows the over-limit warning text when total weight exceeds 1', async () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [
+        { id: 'pi-objectives', name: 'PI Objectives', weight: 0.8 },
+        { id: 'code-quality', name: 'Code Quality', weight: 0.5 },
+      ],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Total weight exceeds the allowed limit');
+  });
+
+  it('hides the over-limit warning text when total weight is within the limit', async () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.5 }],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('Total weight exceeds the allowed limit');
+  });
+
   // ─── saveConfiguration ────────────────────────────────────────────────────
 
   it('saveConfiguration() does not navigate when metrics list is empty', () => {
@@ -191,18 +268,6 @@ describe('ConfigurationsEditorComponent', () => {
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
-  it('saveConfiguration() sets offendingMetricId when totalWeight > 1', () => {
-    const fixture = create();
-    const s = getStore(fixture);
-    s.onMetricsApplied(new Set(MOCK_METRICS.map((m) => m.id)));
-    patchState(unprotected(s), (st) => ({
-      metrics: st.metrics.map((m: PerformanceMetric) => ({ ...m, weight: 0.2 })),
-    }));
-    s.saveConfiguration();
-    expect(s.hasAttemptedSave()).toBe(true);
-    expect(s.offendingMetricId()).not.toBeNull();
-  });
-
   it('saveConfiguration() does not navigate when totalWeight exceeds 1', () => {
     const fixture = create();
     const s = getStore(fixture);
@@ -213,7 +278,6 @@ describe('ConfigurationsEditorComponent', () => {
     }));
     s.saveConfiguration();
     expect(s.hasAttemptedSave()).toBe(true);
-    expect(s.offendingMetricId()).not.toBeNull();
     expect(navigateSpy).not.toHaveBeenCalled();
   });
 
@@ -225,20 +289,18 @@ describe('ConfigurationsEditorComponent', () => {
     });
     s.saveConfiguration();
     expect(s.showSaveModal()).toBe(true);
-    expect(s.offendingMetricId()).toBeNull();
   });
 
-  it('onSaveConfirmed() resets hasAttemptedSave and offendingMetricId', async () => {
+  it('onSaveConfirmed() resets hasAttemptedSave', async () => {
     vi.useFakeTimers();
     const fixture = create();
     const s = getStore(fixture);
-    patchState(unprotected(s), { hasAttemptedSave: true, offendingMetricId: 'pi-objectives' });
+    patchState(unprotected(s), { hasAttemptedSave: true });
     const promise = s.onSaveConfirmed('Test Framework');
     await vi.runAllTimersAsync();
     await promise;
     vi.useRealTimers();
     expect(s.hasAttemptedSave()).toBe(false);
-    expect(s.offendingMetricId()).toBeNull();
   });
 
   it('confirmDelete() deletes the pending metric and clears pendingDeleteId', () => {
@@ -259,5 +321,67 @@ describe('ConfigurationsEditorComponent', () => {
     patchState(unprotected(s), { pendingDeleteId: null });
     s.confirmDelete();
     expect(s.metrics().length).toBe(countBefore);
+  });
+
+  // ─── Save button disabled state ───────────────────────────────────────────
+
+  it('save button is enabled when total weight does not exceed 1', async () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [{ id: 'pi-objectives', name: 'PI Objectives', weight: 0.5 }],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const saveBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.trim().toLowerCase().includes('save'),
+    );
+    expect(saveBtn?.disabled).toBe(false);
+  });
+
+  it('save button is disabled when total weight exceeds 1', async () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [
+        { id: 'pi-objectives', name: 'PI Objectives', weight: 0.8 },
+        { id: 'code-quality', name: 'Code Quality', weight: 0.5 },
+      ],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const saveBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.trim().toLowerCase().includes('save'),
+    );
+    expect(saveBtn?.disabled).toBe(true);
+  });
+
+  it('save button re-enables when weight is corrected back within the limit', async () => {
+    const fixture = create();
+    const s = getStore(fixture);
+    patchState(unprotected(s), {
+      metrics: [
+        { id: 'pi-objectives', name: 'PI Objectives', weight: 0.8 },
+        { id: 'code-quality', name: 'Code Quality', weight: 0.5 },
+      ],
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    patchState(unprotected(s), (st) => ({
+      metrics: st.metrics.map((m: PerformanceMetric) =>
+        m.id === 'code-quality' ? { ...m, weight: 0.2 } : m,
+      ),
+    }));
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const saveBtn = Array.from(el.querySelectorAll<HTMLButtonElement>('button')).find((b) =>
+      b.textContent?.trim().toLowerCase().includes('save'),
+    );
+    expect(saveBtn?.disabled).toBe(false);
   });
 });

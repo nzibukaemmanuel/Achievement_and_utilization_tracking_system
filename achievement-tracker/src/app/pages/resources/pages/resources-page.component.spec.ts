@@ -1,14 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { provideRouter } from '@angular/router';
 import { ToastService } from '@core/services/toast/toast.service';
 import { ResourcesPageComponent } from './resources-page.component';
 
-const makeEmployee = (id = 'e-1', fullName = 'Alice Boateng') => ({
+const makeEmployee = (id = 'e-1', fullName = 'Alice Boateng', country = 'GHANA') => ({
   id,
   fullName,
-  seniorityLevel: 'Senior',
+  seniorityLevel: { id: 'sl-1', name: 'Senior' },
+  country,
 });
 
 const makeProject = (id = 'p-1', name = 'Acme App') => ({
@@ -33,7 +34,11 @@ describe('ResourcesPageComponent', () => {
     query: ReturnType<typeof vi.fn>;
     mutate: ReturnType<typeof vi.fn>;
   };
-  let mockToast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
+  let mockToast: {
+    error: ReturnType<typeof vi.fn>;
+    success: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
 
   const defaultQueryData = {
     employees: { content: [makeEmployee()] },
@@ -52,7 +57,7 @@ describe('ResourcesPageComponent', () => {
       query: overrides?.apolloQuery ?? vi.fn().mockImplementation(() => of({ data: queryData })),
       mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
-    mockToast = { error: vi.fn(), success: vi.fn() };
+    mockToast = { error: vi.fn(), success: vi.fn(), info: vi.fn() };
 
     TestBed.configureTestingModule({
       imports: [ResourcesPageComponent],
@@ -101,24 +106,16 @@ describe('ResourcesPageComponent', () => {
 
   it('populates allEmployees after activating employees tab', async () => {
     const fixture = await setup();
-    await getStore(fixture).activateTab('employees');
+    await getStore(fixture).loadTab('employees');
     await Promise.resolve();
     expect(getStore(fixture).allEmployees().length).toBeGreaterThan(0);
   });
 
   it('populates allClockItEntries after activating clock-it tab', async () => {
     const fixture = await setup();
-    await getStore(fixture).activateTab('clock-it');
+    await getStore(fixture).loadTab('clock-it');
     await Promise.resolve();
     expect(getStore(fixture).allClockItEntries().length).toBeGreaterThan(0);
-  });
-
-  describe('activateTab()', () => {
-    it('changes the active tab', async () => {
-      const fixture = await setup();
-      await getStore(fixture).activateTab('employees');
-      expect(getStore(fixture).activeTab()).toBe('employees');
-    });
   });
 
   describe('clockItProjectOptions computed', () => {
@@ -135,17 +132,6 @@ describe('ResourcesPageComponent', () => {
     });
   });
 
-  describe('filterEmployeesBySeniority()', () => {
-    it('triggers a reload', async () => {
-      const fixture = await setup();
-      await getStore(fixture).activateTab('employees');
-      const callsBefore = mockApollo.query.mock.calls.length;
-      await getStore(fixture).filterEmployeesBySeniority('Senior');
-      await Promise.resolve();
-      expect(mockApollo.query.mock.calls.length).toBeGreaterThan(callsBefore);
-    });
-  });
-
   describe('filterProjectsByType()', () => {
     it('triggers a reload', async () => {
       const fixture = await setup();
@@ -159,7 +145,7 @@ describe('ResourcesPageComponent', () => {
   describe('filterClockItByProject()', () => {
     it('triggers a reload', async () => {
       const fixture = await setup();
-      await getStore(fixture).activateTab('clock-it');
+      await getStore(fixture).loadTab('clock-it');
       const callsBefore = mockApollo.query.mock.calls.length;
       await getStore(fixture).filterClockItByProject('p-1');
       await Promise.resolve();
@@ -196,13 +182,6 @@ describe('ResourcesPageComponent', () => {
           .some((p) => p.id === 'p-1'),
       ).toBe(true);
     });
-
-    it('shows toast error when mutation fails', async () => {
-      const fixture = await setup();
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('network')));
-      await getStore(fixture).updateProjectBonusEligibility('p-1', 'Client');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to update bonus eligibility.');
-    });
   });
 
   describe('syncClockItData()', () => {
@@ -219,7 +198,7 @@ describe('ResourcesPageComponent', () => {
 
     it('shows success toast after successful sync', async () => {
       const fixture = await setup();
-      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
+      const activePeriod = { id: 'pi-1', status: 'ONGOING' };
       mockApollo.query.mockReturnValue(
         of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
       );
@@ -228,57 +207,22 @@ describe('ResourcesPageComponent', () => {
       await getStore(fixture).syncClockItData();
       expect(mockToast.success).toHaveBeenCalledWith('Clock-IT data synced successfully.');
     });
-
-    it('shows error toast when sync mutation fails', async () => {
-      const fixture = await setup();
-      const activePeriod = { id: 'pi-1', status: 'ACTIVE' };
-      mockApollo.query.mockReturnValue(
-        of({ data: { ...defaultQueryData, piPeriods: { content: [activePeriod] } } }),
-      );
-      mockApollo.mutate.mockReturnValue(throwError(() => new Error('sync failed')));
-
-      await getStore(fixture).syncClockItData();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to sync Clock-IT data.');
-    });
   });
 
-  describe('billable assignment mapping', () => {
-    it('marks employee as billable when they have a Billable assignment', async () => {
+  describe('employee country mapping', () => {
+    it('maps backend country to the display value', async () => {
       const queryData = {
         ...defaultQueryData,
-        assignments: {
-          content: [
-            {
-              id: 'a-1',
-              employee: { id: 'e-1' },
-              project: { id: 'p-1', name: 'Acme App' },
-              status: 'ACTIVE',
-              startDate: '2025-01-01',
-              endDate: '2025-12-31',
-              capacity: '100',
-              billabilityStatus: 'BILLABLE',
-            },
-          ],
-        },
+        employees: { content: [makeEmployee('e-1', 'Alice Boateng', 'RWANDA')] },
       } as unknown as typeof defaultQueryData;
       const fixture = await setup(queryData);
-      await getStore(fixture).activateTab('employees');
+      await getStore(fixture).loadTab('employees');
       await Promise.resolve();
       await Promise.resolve();
       const emp = getStore(fixture)
         .allEmployees()
         .find((e) => e.id === 'e-1');
-      expect(emp?.isBillable).toBe(true);
-    });
-  });
-
-  describe('load error handling', () => {
-    it('shows error toast when projects query fails', async () => {
-      await setup(defaultQueryData, {
-        apolloQuery: vi.fn().mockReturnValue(throwError(() => new Error('network'))),
-        flushTimeout: 10,
-      });
-      expect(mockToast.error).toHaveBeenCalled();
+      expect(emp?.country).toBe('Rwanda');
     });
   });
 });

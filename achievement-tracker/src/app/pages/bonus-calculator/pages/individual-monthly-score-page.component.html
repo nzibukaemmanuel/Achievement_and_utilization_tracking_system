@@ -1,0 +1,114 @@
+<div class="flex flex-col gap-6 p-6">
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
+    <div class="flex items-center gap-3">
+      <auts-button
+        variant="secondary"
+        label="View Bonus Scores"
+        icon="bar-chart-3"
+        iconPosition="left"
+        [iconSize]="12"
+        (clicked)="viewBonusScores()"
+      />
+      @let btn = actionButtonConfig();
+      <auts-button
+        [variant]="btn.variant"
+        [label]="btn.label"
+        [icon]="btn.icon"
+        iconPosition="left"
+        [iconSize]="btn.iconSize"
+        [disabled]="btn.disabled"
+        (clicked)="onActionButtonClicked()"
+      />
+    </div>
+  </div>
+
+  <!-- Admin view tabs -->
+  @if (isAdmin()) {
+    <auts-tab-nav [tabs]="tabs" />
+  }
+
+  <!-- Toolbar -->
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div class="flex flex-wrap items-center gap-4">
+      <auts-search-bar
+        placeholder="Search by name or project"
+        [value]="store.employeeSearch()"
+        (searchChange)="store.setEmployeeSearch($event)"
+        (searchSubmit)="store.searchEmployees($event)"
+        class="w-80"
+      />
+      <auts-dropdown-filter
+        [options]="store.piPeriodOptions()"
+        placeholder="Filter by PI Period"
+        [selectedValue]="store.piPeriodId() ?? ''"
+        (selectedValueChange)="onPiPeriodSelect($event)"
+        width="w-full sm:w-44"
+      />
+      <auts-dropdown-filter
+        [options]="store.piMonthOptions()"
+        placeholder="Filter by month"
+        [selectedValue]="store.selectedMonth()"
+        (selectedValueChange)="store.filterByMonth($event)"
+      />
+    </div>
+    @if (store.lastComputedAt()) {
+      <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
+        <auts-icon name="clock" [size]="20" />
+        <span>Last calculated: {{ lastCalculatedLabel() }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Employee name cell template -->
+  <ng-template #employeeNameTpl let-item>
+    <div class="flex items-center gap-3">
+      <div
+        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+      >
+        {{ toInitials(item.employee.fullName) }}
+      </div>
+      <span class="font-inter text-base font-medium text-brandDarkBlue">{{
+        item.employee.fullName
+      }}</span>
+    </div>
+  </ng-template>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    @if (store.filteredScores().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          title="No Scores Found"
+          description="Select a PI period and calculate monthly scores to see individual utilisation data here."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [groups]="tableGroups()"
+        [columns]="columns()"
+        [groupBadgeColumnIndex]="groupBadgeColumnIndex()"
+        [title]="tableTitle()"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalElements()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    }
+  }
+</div>

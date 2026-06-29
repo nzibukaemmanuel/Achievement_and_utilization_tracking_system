@@ -99,12 +99,6 @@ describe('AuditLogService', () => {
       expect(parsed.stateDiff).toBeNull();
     });
 
-    it('shows error toast on API failure', async () => {
-      mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadAuditLogs();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load audit logs.');
-    });
-
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
       await service.loadAuditLogs();
@@ -127,12 +121,6 @@ describe('AuditLogService', () => {
       expect(service.entries()).toHaveLength(1);
     });
 
-    it('shows error toast on failure', async () => {
-      mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadByEntityType('PI_PERIOD');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load audit log entries.');
-    });
-
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
       await service.loadByEntityType('PI_PERIOD');
@@ -141,33 +129,167 @@ describe('AuditLogService', () => {
   });
 
   describe('loadSyncDates()', () => {
+    const makeLastSyncResult = (performedAt: string | null) =>
+      of({
+        data: {
+          lastSync: performedAt
+            ? { id: '1', performedAt, afterState: null, stateDiff: null, actor: null }
+            : null,
+        },
+      });
+
     it('sets lastResourceSyncDate from the resource sync entry', async () => {
       mockApollo.query
-        .mockReturnValueOnce(
-          of({ data: { auditLog: { content: [{ performedAt: '2025-06-01T10:00:00Z' }] } } }),
-        )
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }));
+        .mockReturnValueOnce(makeLastSyncResult('2025-06-01T10:00:00Z'))
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastResourceSyncDate()).not.toBeNull();
+      expect(service.syncState().lastResourceSyncDate).not.toBeNull();
     });
 
     it('sets lastClockItSyncDate from the clock-it sync entry', async () => {
       mockApollo.query
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }))
-        .mockReturnValueOnce(
-          of({ data: { auditLog: { content: [{ performedAt: '2025-05-15T08:00:00Z' }] } } }),
-        );
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult('2025-05-15T08:00:00Z'))
+        .mockReturnValueOnce(makeLastSyncResult(null));
       await service.loadSyncDates();
-      expect(service.lastClockItSyncDate()).not.toBeNull();
+      expect(service.syncState().lastClockItSyncDate).not.toBeNull();
     });
 
-    it('leaves dates as null when content is empty', async () => {
+    it('sets lastSonarSyncDate from the sonar sync entry', async () => {
       mockApollo.query
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }))
-        .mockReturnValueOnce(of({ data: { auditLog: { content: [] } } }));
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult('2025-04-10T06:00:00Z'));
       await service.loadSyncDates();
-      expect(service.lastResourceSyncDate()).toBeNull();
-      expect(service.lastClockItSyncDate()).toBeNull();
+      expect(service.syncState().lastSonarSyncDate).not.toBeNull();
+    });
+
+    it('leaves dates as null when all sync entries are absent', async () => {
+      mockApollo.query
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null))
+        .mockReturnValueOnce(makeLastSyncResult(null));
+      await service.loadSyncDates();
+      expect(service.syncState().lastResourceSyncDate).toBeNull();
+      expect(service.syncState().lastClockItSyncDate).toBeNull();
+      expect(service.syncState().lastSonarSyncDate).toBeNull();
+    });
+  });
+
+  describe('matchesDateRange()', () => {
+    it('returns true when no range given', () => {
+      expect(service.matchesDateRange('2025-01-15T10:00:00Z', null, null)).toBe(true);
+    });
+
+    it('returns false when entry is before the from date', () => {
+      expect(service.matchesDateRange('2025-01-01T00:00:00Z', new Date('2025-06-01'), null)).toBe(
+        false,
+      );
+    });
+
+    it('returns true when entry falls within the range', () => {
+      expect(
+        service.matchesDateRange(
+          '2025-06-15T00:00:00Z',
+          new Date('2025-06-01'),
+          new Date('2025-06-30'),
+        ),
+      ).toBe(true);
+    });
+
+    it('returns false when entry is after the to date end-of-day', () => {
+      expect(service.matchesDateRange('2025-07-01T00:00:01Z', null, new Date('2025-06-30'))).toBe(
+        false,
+      );
+    });
+  });
+
+  describe('matchesFilters()', () => {
+    const entry = {
+      ...makeEntry(),
+      actor: { fullName: 'Alice Smith', email: 'alice@example.com' },
+    } as ReturnType<typeof makeEntry> & { actor: { fullName: string; email: string } };
+
+    it('returns true when no filters are applied', () => {
+      expect(service.matchesFilters(entry as never, '', '', '', null, null)).toBe(true);
+    });
+
+    it('filters by actor name (case-insensitive)', () => {
+      expect(service.matchesFilters(entry as never, 'alice', '', '', null, null)).toBe(true);
+      expect(service.matchesFilters(entry as never, 'bob', '', '', null, null)).toBe(false);
+    });
+
+    it('filters by actor email', () => {
+      expect(service.matchesFilters(entry as never, 'alice@example.com', '', '', null, null)).toBe(
+        true,
+      );
+    });
+
+    it('filters by action', () => {
+      expect(service.matchesFilters(entry as never, '', 'CREATE', '', null, null)).toBe(true);
+      expect(service.matchesFilters(entry as never, '', 'DELETE', '', null, null)).toBe(false);
+    });
+
+    it('filters by entityType', () => {
+      expect(service.matchesFilters(entry as never, '', '', 'PI_PERIOD', null, null)).toBe(false);
+      expect(service.matchesFilters(entry as never, '', '', '', null, null)).toBe(true);
+    });
+  });
+
+  describe('formatAuditValue()', () => {
+    it('returns "—" for null', () => {
+      expect(service.formatAuditValue(null)).toBe('—');
+    });
+
+    it('returns "—" for undefined', () => {
+      expect(service.formatAuditValue(undefined)).toBe('—');
+    });
+
+    it('formats an empty array as "[ ]"', () => {
+      expect(service.formatAuditValue([])).toBe('[ ]');
+    });
+
+    it('formats a non-empty array as bracketed list', () => {
+      expect(service.formatAuditValue([1, 2, 3])).toBe('[1, 2, 3]');
+    });
+
+    it('formats an object as JSON', () => {
+      expect(service.formatAuditValue({ key: 'val' })).toBe('{"key":"val"}');
+    });
+
+    it('formats primitives as strings', () => {
+      expect(service.formatAuditValue(42)).toBe('42');
+      expect(service.formatAuditValue(true)).toBe('true');
+      expect(service.formatAuditValue('hello')).toBe('hello');
+    });
+  });
+
+  describe('enrich()', () => {
+    it('returns enriched entry with actor fields and no diff when stateDiff is null', () => {
+      const entry = {
+        ...makeEntry(),
+        actor: { fullName: 'Bob Jones', email: 'bob@example.com' },
+        stateDiff: null,
+      } as never;
+      const enriched = service.enrich(entry);
+      expect(enriched.actorName).toBe('Bob Jones');
+      expect(enriched.actorEmail).toBe('bob@example.com');
+      expect(enriched.hasDiff).toBe(false);
+      expect(enriched.diffFields).toHaveLength(0);
+      expect(enriched.diffLabel).toBe('No field changes recorded for this event.');
+    });
+
+    it('maps stateDiff entries to before/after strings', () => {
+      const entry = {
+        ...makeEntry(),
+        stateDiff: { name: { before: 'old', after: 'new' } },
+      } as never;
+      const enriched = service.enrich(entry);
+      expect(enriched.diffFields).toHaveLength(1);
+      expect(enriched.diffFields[0]).toEqual({ key: 'Name', before: 'old', after: 'new' });
+      expect(enriched.hasDiff).toBe(true);
+      expect(enriched.diffLabel).toBe('1 field changed');
     });
   });
 });

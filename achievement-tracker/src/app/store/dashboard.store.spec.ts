@@ -1,0 +1,421 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { DashboardStore } from './dashboard.store';
+import { DashboardService } from '@core/services/dashboard/dashboard.service';
+import { ThemeService } from '@core/services/theme/theme.service';
+import type {
+  DashboardPiRow,
+  DashboardPiItem,
+  TopProject,
+  ProjectTypeSlice,
+  WorkforceTrendData,
+  BonusExpenditureReportData,
+} from '@core/types/dashboard.types';
+
+const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
+  id: '1',
+  code: 'PI-25.1',
+  startDate: '2025-01-01',
+  createdAt: '2025-01-01',
+  status: 'ONGOING',
+  ...overrides,
+});
+
+describe('DashboardStore', () => {
+  let mockService: {
+    loading: ReturnType<typeof signal<boolean>>;
+    justEndedPiCode: ReturnType<typeof signal<string | null>>;
+    totalProjects: ReturnType<typeof signal<number>>;
+    totalInactivePis: ReturnType<typeof signal<number>>;
+    totalConfigurations: ReturnType<typeof signal<number>>;
+    recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
+    topProjects: ReturnType<typeof signal<TopProject[]>>;
+    projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
+    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
+    workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
+    allocationLoading: ReturnType<typeof signal<boolean>>;
+    bonusWorkforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
+    bonusExpenditureReport: ReturnType<typeof signal<BonusExpenditureReportData | null>>;
+    bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
+    bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
+    fetchWorkforceTrend: ReturnType<typeof vi.fn>;
+    fetchBonusExpenditure: ReturnType<typeof vi.fn>;
+  };
+
+  const mockThemeService = { isDark: vi.fn(() => false) };
+
+  const create = () => {
+    TestBed.configureTestingModule({
+      providers: [
+        DashboardStore,
+        { provide: DashboardService, useValue: mockService },
+        { provide: ThemeService, useValue: mockThemeService },
+      ],
+    });
+    return TestBed.inject(DashboardStore);
+  };
+
+  beforeEach(() => {
+    mockService = {
+      loading: signal(false),
+      justEndedPiCode: signal<string | null>('PI-25.1'),
+      totalProjects: signal(10),
+      totalInactivePis: signal(3),
+      totalConfigurations: signal(5),
+      recentPis: signal<DashboardPiRow[]>([]),
+      topProjects: signal<TopProject[]>([]),
+      projectTypeSlices: signal<ProjectTypeSlice[]>([]),
+      allPiPeriods: signal<DashboardPiItem[]>([]),
+      workforceTrend: signal<WorkforceTrendData | null>(null),
+      allocationLoading: signal(false),
+      bonusWorkforceTrend: signal<WorkforceTrendData | null>(null),
+      bonusExpenditureReport: signal<BonusExpenditureReportData | null>(null),
+      bonusCountryReports: signal<{ country: string; grandTotal: number }[]>([]),
+      bonusExpenditureLoading: signal(false),
+      load: vi.fn().mockResolvedValue(undefined),
+      fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
+      fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
+    };
+  });
+
+  afterEach(() => {
+    vi.clearAllMocks();
+    TestBed.resetTestingModule();
+  });
+
+  it('calls service.load() on init', () => {
+    create();
+    expect(mockService.load).toHaveBeenCalledTimes(1);
+  });
+
+  describe('summary selectors', () => {
+    it('exposes loading from the service', () => {
+      mockService.loading.set(true);
+      const store = create();
+      expect(store.loading()).toBe(true);
+    });
+
+    it('builds the four stat cards, formatting numbers as strings', () => {
+      const store = create();
+      expect(store.statCards()).toEqual([
+        { label: 'JUST ENDED PI', value: 'PI-25.1' },
+        { label: 'TOTAL PROJECTS', value: '10' },
+        { label: 'TOTAL CONFIGURATIONS', value: '5' },
+        { label: 'TOTAL INACTIVE PIs', value: '3' },
+      ]);
+    });
+
+    it('falls back to a dash when there is no active PI', () => {
+      mockService.justEndedPiCode.set(null);
+      const store = create();
+      expect(store.statCards()[0].value).toBe('—');
+    });
+
+    it('re-exposes justEndedPiCode and allPiPeriods', () => {
+      const periods = [{ id: 'p1' } as DashboardPiItem];
+      mockService.allPiPeriods.set(periods);
+      const store = create();
+      expect(store.justEndedPiCode()).toBe('PI-25.1');
+      expect(store.allPiPeriods()).toBe(periods);
+    });
+  });
+
+  describe('bar chart selectors', () => {
+    beforeEach(() => {
+      mockService.topProjects.set([
+        { name: 'Alpha', score: 90 },
+        { name: 'Beta', score: 70 },
+      ]);
+    });
+
+    it('maps top projects into a single score series', () => {
+      const store = create();
+      expect(store.barSeries()).toEqual([{ name: 'Score', data: [90, 70] }]);
+    });
+
+    it('uses project names as bar categories', () => {
+      const store = create();
+      expect(store.barCategories()).toEqual(['Alpha', 'Beta']);
+    });
+
+    it('slices the colour palette to the number of projects', () => {
+      const store = create();
+      expect(store.barColors()).toHaveLength(2);
+    });
+
+    it('returns the full palette when there are no projects', () => {
+      mockService.topProjects.set([]);
+      const store = create();
+      expect(store.barColors().length).toBeGreaterThan(0);
+    });
+
+    it('builds legend items pairing each project with a colour', () => {
+      const store = create();
+      const legend = store.barLegendItems();
+      expect(legend).toHaveLength(2);
+      expect(legend[0].name).toBe('Alpha');
+      expect(typeof legend[0].color).toBe('string');
+    });
+  });
+
+  describe('pie chart selectors', () => {
+    beforeEach(() => {
+      mockService.projectTypeSlices.set([
+        { label: 'Client Billable', count: 4, percentage: 50 },
+        { label: 'Internal Approved', count: 4, percentage: 50 },
+      ]);
+    });
+
+    it('maps slices to a percentage series', () => {
+      const store = create();
+      expect(store.pieSeries()).toEqual([50, 50]);
+    });
+
+    it('maps slices to labels', () => {
+      const store = create();
+      expect(store.pieLabels()).toEqual(['Client Billable', 'Internal Approved']);
+    });
+
+    it('assigns one colour per slice', () => {
+      const store = create();
+      expect(store.pieColors()).toHaveLength(2);
+    });
+  });
+
+  describe('allocation selectors', () => {
+    const trend: WorkforceTrendData = {
+      piPeriodId: 'pi-1',
+      piTotalHeadcount: 42,
+      avgPerMonth: 14,
+      largestGroup: 'Associate',
+      monthlyTotals: [],
+      rows: [],
+    };
+
+    it('shows dashes in allocation stat cards when no trend is loaded', () => {
+      const store = create();
+      const cards = store.allocationStatCards();
+      expect(cards.map((c) => c.value)).toEqual(['—', '—', '—']);
+    });
+
+    it('shows TOTAL FTE label and correct values when trend is loaded', () => {
+      mockService.workforceTrend.set(trend);
+      const store = create();
+      const cards = store.allocationStatCards();
+      expect(cards[1].label).toBe('TOTAL FTE');
+      expect(cards[0].value).toBe('42');
+      expect(cards[2].value).toBe('Associate');
+    });
+
+    it('TOTAL FTE label does not change in team mode', () => {
+      mockService.workforceTrend.set(trend);
+      const store = create();
+      store.setAllocationViewMode('team');
+      expect(store.allocationStatCards()[1].label).toBe('TOTAL FTE');
+    });
+
+    it('re-exposes allocationLoading and workforceTrend', () => {
+      mockService.allocationLoading.set(true);
+      mockService.workforceTrend.set(trend);
+      const store = create();
+      expect(store.allocationLoading()).toBe(true);
+      expect(store.workforceTrend()).toBe(trend);
+    });
+  });
+
+  describe('recentPis / piStatusLabels', () => {
+    it('re-exposes recent PIs from the service', () => {
+      const rows = [makePiRow()];
+      mockService.recentPis.set(rows);
+      const store = create();
+      expect(store.recentPis()).toBe(rows);
+    });
+
+    it('exposes the PI status label map', () => {
+      const store = create();
+      expect(store.piStatusLabels()['ONGOING']).toBe('Ongoing');
+    });
+  });
+
+  describe('menu methods', () => {
+    it('toggleMenu opens then closes the same id', () => {
+      const store = create();
+      store.toggleMenu('row-1');
+      expect(store.openMenuId()).toBe('row-1');
+      store.toggleMenu('row-1');
+      expect(store.openMenuId()).toBeNull();
+    });
+
+    it('toggleMenu switches to a different id', () => {
+      const store = create();
+      store.toggleMenu('row-1');
+      store.toggleMenu('row-2');
+      expect(store.openMenuId()).toBe('row-2');
+    });
+
+    it('closeMenu clears the open id', () => {
+      const store = create();
+      store.toggleMenu('row-1');
+      store.closeMenu();
+      expect(store.openMenuId()).toBeNull();
+    });
+  });
+
+  describe('tab + view mode methods', () => {
+    it('setTab updates the active tab', () => {
+      const store = create();
+      store.setTab('allocation-trends');
+      expect(store.activeTab()).toBe('allocation-trends');
+    });
+
+    it('setAllocationViewMode updates the view mode', () => {
+      const store = create();
+      store.setAllocationViewMode('team');
+      expect(store.allocationViewMode()).toBe('team');
+    });
+  });
+
+  describe('loadWorkforceTrend', () => {
+    it('delegates to the service with the given arguments', () => {
+      const store = create();
+      store.loadWorkforceTrend('pi-1', 'GH', 'Engineering');
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', 'GH', 'Engineering');
+    });
+  });
+
+  describe('bonus selectors', () => {
+    it('bonusCountryOptions always returns Ghana and Rwanda', () => {
+      const store = create();
+      expect(store.bonusCountryOptions()).toEqual([
+        { value: 'GHANA', label: 'Ghana' },
+        { value: 'RWANDA', label: 'Rwanda' },
+      ]);
+    });
+
+    it('bonusStatCards returns empty array when there are no country reports and no report', () => {
+      const store = create();
+      expect(store.bonusStatCards()).toEqual([]);
+    });
+
+    it('bonusStatCards returns two cards for a single-country report', () => {
+      mockService.bonusExpenditureReport.set({
+        piPeriodId: 'pi-1',
+        country: 'GHANA',
+        rows: [],
+        grandTotal: 5000,
+        bonusFteTotal: 2.5,
+      });
+      const store = create();
+      const cards = store.bonusStatCards();
+      expect(cards).toHaveLength(2);
+      expect(cards[0].label).toBe('GRAND TOTAL BONUS FOR GHANA');
+      expect(cards[0].value).toBe((5000).toLocaleString());
+      expect(cards[1].label).toBe('BONUS FTE');
+      expect(cards[1].value).toBe('2.50');
+    });
+
+    it('bonusStatCards returns country-specific cards plus FTE when country reports are present', () => {
+      mockService.bonusCountryReports.set([
+        { country: 'GHANA', grandTotal: 3000 },
+        { country: 'RWANDA', grandTotal: 2000 },
+      ]);
+      mockService.bonusExpenditureReport.set({
+        piPeriodId: 'pi-1',
+        country: null,
+        rows: [],
+        grandTotal: 5000,
+        bonusFteTotal: 4.0,
+      });
+      const store = create();
+      const cards = store.bonusStatCards();
+      expect(cards).toHaveLength(3);
+      expect(cards[0].label).toBe('GRAND TOTAL BONUS FOR GHANA');
+      expect(cards[0].value).toBe((3000).toLocaleString());
+      expect(cards[1].label).toBe('GRAND TOTAL BONUS FOR RWANDA');
+      expect(cards[2].label).toBe('BONUS FTE');
+      expect(cards[2].value).toBe('4.00');
+    });
+
+    it('bonusStatCards grand total label has no country part when country is null', () => {
+      mockService.bonusExpenditureReport.set({
+        piPeriodId: 'pi-1',
+        country: null,
+        rows: [],
+        grandTotal: 1000,
+        bonusFteTotal: 1.0,
+      });
+      const store = create();
+      expect(store.bonusStatCards()[0].label).toBe('GRAND TOTAL BONUS');
+    });
+
+    it('bonusExpenditureLoading re-exposes service signal', () => {
+      mockService.bonusExpenditureLoading.set(true);
+      const store = create();
+      expect(store.bonusExpenditureLoading()).toBe(true);
+    });
+
+    it('bonusWorkforceTrend re-exposes service signal', () => {
+      const trendValue = { piPeriodId: 'pi-1' } as WorkforceTrendData;
+      mockService.bonusWorkforceTrend.set(trendValue);
+      const store = create();
+      expect(store.bonusWorkforceTrend()).toBe(trendValue);
+    });
+
+    it('bonusExpenditureReport re-exposes service signal', () => {
+      const reportValue: BonusExpenditureReportData = {
+        piPeriodId: 'pi-1',
+        country: 'GHANA',
+        rows: [],
+        grandTotal: 100,
+        bonusFteTotal: 1.0,
+      };
+      mockService.bonusExpenditureReport.set(reportValue);
+      const store = create();
+      expect(store.bonusExpenditureReport()).toBe(reportValue);
+    });
+
+    it('bonusStatCards uses FTE 0 when countryReports present but report is null', () => {
+      mockService.bonusCountryReports.set([{ country: 'GHANA', grandTotal: 2000 }]);
+      const store = create();
+      const cards = store.bonusStatCards();
+      expect(cards[cards.length - 1]).toEqual({ label: 'BONUS FTE', value: '0.00' });
+    });
+  });
+
+  describe('setBonusViewMode', () => {
+    it('updates the bonus view mode', () => {
+      const store = create();
+      store.setBonusViewMode('bonus-fte');
+      expect(store.bonusViewMode()).toBe('bonus-fte');
+    });
+  });
+
+  describe('loadBonusExpenditure', () => {
+    it('delegates to the service with country', () => {
+      const store = create();
+      store.loadBonusExpenditure('pi-1', 'GHANA');
+      expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('pi-1', 'GHANA');
+    });
+
+    it('delegates to the service with no country', () => {
+      const store = create();
+      store.loadBonusExpenditure('pi-2');
+      expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('pi-2', undefined);
+    });
+  });
+
+  describe('loadWorkforceTrend optional args', () => {
+    it('delegates with only piPeriodId', () => {
+      const store = create();
+      store.loadWorkforceTrend('pi-1');
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', undefined, undefined);
+    });
+
+    it('delegates with null country and null category', () => {
+      const store = create();
+      store.loadWorkforceTrend('pi-1', null, null);
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', null, null);
+    });
+  });
+});

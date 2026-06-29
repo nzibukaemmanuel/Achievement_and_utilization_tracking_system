@@ -22,7 +22,7 @@ const makeDetailedPi = (): Pi => ({
   code: 'PI-25.1',
   startDate: '2025-01-01',
   endDate: '2025-03-31',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   scoringFramework: {
     id: 'fw-1',
     name: 'Standard',
@@ -145,36 +145,62 @@ describe('PiDetailComponent', () => {
     expect(comp['store'].selectedProjectId()).toBeNull();
   });
 
-  it('parseScore parses a plain number', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('75')).toBe(75);
-  });
-
-  it('parseScore strips percent sign', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('85%')).toBe(85);
-  });
-
-  it('parseScore clamps to 100', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('150')).toBe(100);
-  });
-
-  it('parseScore clamps to 0', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('-10')).toBe(0);
-  });
-
-  it('parseScore returns 0 for NaN', async () => {
-    const fixture = await create();
-    expect(fixture.componentInstance['store'].parseScore('abc')).toBe(0);
-  });
-
-  it('onScoreInput updates metricScoresMap', async () => {
+  it('onScoreInput stores raw string in metricScoresMap', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     comp['store'].onScoreInput('m-1', '60');
-    expect(comp['store'].metricScoresMap()['m-1']).toBe(60);
+    expect(comp['store'].metricScoresMap()['m-1']).toBe('60');
+  });
+
+  it('onScoreInput sets no error for a valid score', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '75');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('');
+  });
+
+  it('onScoreInput sets error when score exceeds 100', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '150');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('Score must not exceed 100');
+  });
+
+  it('onScoreInput sets error when score is negative', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '-10');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('Score must be at least 0');
+  });
+
+  it('onScoreInput sets error for non-numeric input', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', 'abc');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe('Score must be a number');
+  });
+
+  it('onScoreInput sets error for more than 2 decimal places', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '12.345');
+    expect(comp['store'].metricScoreErrors()['m-1']).toBe(
+      'Score supports only up to 2 decimal places',
+    );
+  });
+
+  it('hasScoreErrors is true when any metric has a validation error', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '150');
+    expect(comp['store'].hasScoreErrors()).toBe(true);
+  });
+
+  it('hasScoreErrors is false when all scores are valid', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].onScoreInput('m-1', '75');
+    expect(comp['store'].hasScoreErrors()).toBe(false);
   });
 
   it('toggleProjectSelection adds and then removes a project id', async () => {
@@ -240,7 +266,7 @@ describe('PiDetailComponent', () => {
   it('closeDropdowns closes all dropdowns', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['store'].openBonusDropdown('x', { top: 0, left: 0 });
+    comp['store'].openBonusDropdown('x', { top: 0, bottom: null, left: 0 });
     comp['store'].setProjectOpenMenuId('y');
     comp['store'].toggleManageColumns();
     comp['store'].toggleAddProjectDropdown();
@@ -286,7 +312,7 @@ describe('PiDetailComponent', () => {
   it('selectBonusOption updates the project bonus and closes the dropdown', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    comp['store'].openBonusDropdown('p-1', { top: 0, left: 0 });
+    comp['store'].openBonusDropdown('p-1', { top: 0, bottom: null, left: 0 });
     comp['store'].selectBonusOption('p-1', 'Client');
     expect(comp['store'].openBonusDropdownId()).toBeNull();
   });
@@ -555,9 +581,9 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const proj = { id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Internal Approved' };
-    expect((comp['projectColumns'][0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
-    expect((comp['projectColumns'][1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
-    expect((comp['projectColumns'][2] as TextColumn<PiProject>).cell(proj)).toBe(
+    expect((comp['projectColumns']()[0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
+    expect((comp['projectColumns']()[1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
+    expect((comp['projectColumns']()[2] as TextColumn<PiProject>).cell(proj)).toBe(
       'Internal Approved',
     );
   });
@@ -697,22 +723,6 @@ describe('PiDetailComponent', () => {
       undefined,
     );
     expect(mockToast.success).toHaveBeenCalledWith('PI objective scores submitted successfully.');
-  });
-
-  it('submitUploadedScores shows error toast on generic failure', async () => {
-    mockPiService.submitBatchProjectMetricScores = vi.fn().mockRejectedValue(new Error('network'));
-    const fixture = await create();
-    const store = fixture.debugElement.injector.get(PiDetailStore);
-    store.openUploadScores('project-scores');
-    patchState(unprotected(store), {
-      uploadPreviewRows: [{ 'Project ID': 'p-1', Quality: '80' }],
-      uploadFileName: null,
-    });
-    await store.submitUploadedScores();
-    expect(mockToast.error).toHaveBeenCalledWith(
-      'Failed to submit scores. Please check the data and try again.',
-    );
-    expect(store.uploadSubmitting()).toBe(false);
   });
 
   it('confirmDuplicateUpload project-scores calls service with force=true', async () => {

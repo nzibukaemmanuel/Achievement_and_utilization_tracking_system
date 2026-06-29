@@ -1,7 +1,7 @@
 import { PiStatus } from '@core/types/pi.types';
 import { PageInput, FilterById, GqlPage } from './gql-page.types';
 import { Project } from './project.types';
-export type ResourcePageTab = 'projects' | 'clock-it' | 'employees';
+export type ResourcePageTab = 'projects' | 'clock-it' | 'employees' | 'sonar-projects';
 
 export type ResourceStatus = 'Active' | 'On Leave' | 'Inactive';
 
@@ -36,7 +36,8 @@ export type ResourceStats = {
 export type Employee = {
   id: string;
   fullName: string;
-  seniorityLevel: string | null;
+  seniorityLevel: { id: string; name: string } | null;
+  country: string;
   isActive: boolean;
 };
 
@@ -69,6 +70,7 @@ export type EmployeePageInput = {
   page: PageInput;
   role?: string;
   seniorityLevel?: string;
+  country?: string;
 };
 export type ClockitPageInput = {
   projectId?: string;

@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { PiDetailStore } from './pi-detail.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { Pi } from '@core/types/pi.types';
 import { Project } from '@core/types/project.types';
@@ -13,7 +14,7 @@ const makeDetailedPi = (): Pi => ({
   code: 'PI-25.1',
   startDate: '2025-01-01',
   endDate: '2025-03-31',
-  status: 'ACTIVE',
+  status: 'ONGOING',
   scoringFramework: {
     id: 'fw-1',
     name: 'Standard',
@@ -52,6 +53,7 @@ describe('PiDetailStore', () => {
     getAllProjects: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockSonarProjectsService: { fetchLinkedByProject: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     mockPiService = {
@@ -70,6 +72,7 @@ describe('PiDetailStore', () => {
       getAllProjects: vi.fn().mockResolvedValue([]),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
+    mockSonarProjectsService = { fetchLinkedByProject: vi.fn().mockResolvedValue([]) };
 
     TestBed.configureTestingModule({
       providers: [
@@ -78,6 +81,7 @@ describe('PiDetailStore', () => {
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: ToastService, useValue: mockToast },
+        { provide: SonarProjectsService, useValue: mockSonarProjectsService },
       ],
     });
     store = TestBed.inject(PiDetailStore);
@@ -141,12 +145,6 @@ describe('PiDetailStore', () => {
       await store.load('pi-1');
       expect(store.visibleMetricColumns()).toContain('Target Achievement');
     });
-
-    it('shows error toast on failure', async () => {
-      mockPiService.getById.mockRejectedValue(new Error('fail'));
-      await store.load('pi-1');
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to load PI details.');
-    });
   });
 
   describe('setTab', () => {
@@ -203,14 +201,6 @@ describe('PiDetailStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('Project removed from PI successfully.');
       expect(store.pendingDeleteProjectId()).toBeNull();
     });
-
-    it('shows error toast on failure', async () => {
-      await store.load('pi-1');
-      store.openDeleteConfirm('p-1');
-      mockPiService.unassignProjects.mockRejectedValue(new Error('fail'));
-      await store.removeProject();
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to remove project from PI.');
-    });
   });
 
   describe('assignProjects', () => {
@@ -224,13 +214,6 @@ describe('PiDetailStore', () => {
       await store.assignProjects(['p-2']);
       expect(mockPiService.assignProjects).toHaveBeenCalledWith('pi-1', ['p-2']);
       expect(mockToast.success).toHaveBeenCalledWith('Projects assigned to PI successfully.');
-    });
-
-    it('shows error toast on failure', async () => {
-      await store.load('pi-1');
-      mockPiService.assignProjects.mockRejectedValue(new Error('fail'));
-      await store.assignProjects(['p-2']);
-      expect(mockToast.error).toHaveBeenCalledWith('Failed to assign projects to PI.');
     });
   });
 

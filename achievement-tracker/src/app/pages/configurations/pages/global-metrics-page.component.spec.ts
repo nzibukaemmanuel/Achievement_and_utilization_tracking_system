@@ -250,31 +250,6 @@ describe('GlobalMetricsPageComponent', () => {
     expect(s.metrics().some((m) => m.name === 'New Metric')).toBe(true);
   });
 
-  it('onAddMetric() shows error toast on failure', async () => {
-    apolloMock.mutate.mockReturnValue({
-      subscribe: (obs: { error: (e: Error) => void }) => obs.error(new Error('fail')),
-    });
-    const mockToast = { success: vi.fn(), error: vi.fn() };
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [GlobalMetricsPageComponent],
-      providers: [
-        provideRouter([]),
-        { provide: Apollo, useValue: apolloMock },
-        {
-          provide: (await import('@core/services/toast/toast.service')).ToastService,
-          useValue: mockToast,
-        },
-      ],
-    });
-    const fixture2 = TestBed.createComponent(GlobalMetricsPageComponent);
-    fixture2.detectChanges();
-    await flushPromises();
-    const s2 = fixture2.componentInstance['store'];
-    await s2.add('Bad');
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to create metric.');
-  });
-
   // ─── toggleMenu / closeMenu ───────────────────────────────────────────────
 
   it('toggleMenu() opens the menu for a metric id', async () => {
@@ -389,33 +364,5 @@ describe('GlobalMetricsPageComponent', () => {
     fixture.detectChanges();
     expect(s.openMenuId()).toBeNull();
     outside.remove();
-  });
-
-  // ─── loadMetrics error ────────────────────────────────────────────────────
-
-  it('shows error toast when loadMetrics fails', async () => {
-    const mockToast = { success: vi.fn(), error: vi.fn() };
-    TestBed.resetTestingModule();
-    const failingApollo = {
-      query: vi.fn().mockReturnValue({
-        subscribe: (obs: { error: (e: Error) => void }) => obs.error(new Error('net')),
-      }),
-      mutate: vi.fn(),
-    };
-    TestBed.configureTestingModule({
-      imports: [GlobalMetricsPageComponent],
-      providers: [
-        provideRouter([]),
-        { provide: Apollo, useValue: failingApollo },
-        {
-          provide: (await import('@core/services/toast/toast.service')).ToastService,
-          useValue: mockToast,
-        },
-      ],
-    });
-    const fixture2 = TestBed.createComponent(GlobalMetricsPageComponent);
-    fixture2.detectChanges();
-    await flushPromises();
-    expect(mockToast.error).toHaveBeenCalledWith('Failed to load metrics.');
   });
 });
