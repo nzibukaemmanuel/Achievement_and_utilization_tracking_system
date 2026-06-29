@@ -36,7 +36,6 @@
         placeholder="Search by name or project"
         [value]="store.employeeSearch()"
         (searchChange)="store.setEmployeeSearch($event)"
-        (searchSubmit)="store.searchEmployees($event)"
         class="w-80"
       />
       <auts-dropdown-filter

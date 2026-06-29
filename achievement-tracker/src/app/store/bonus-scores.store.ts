@@ -35,10 +35,18 @@ export const BonusScoresStore = signalStore(
 
     const filteredBonuses = computed(() => {
       const project = store.projectFilter();
+      const q = store.search().toLowerCase().trim();
       let bonuses = service.piBonuses();
       if (project) {
         bonuses = bonuses.filter(
           (b) => (service.projectMap().get(b.employee.id) ?? '') === project,
+        );
+      }
+      if (q) {
+        bonuses = bonuses.filter(
+          (b) =>
+            b.employee.fullName.toLowerCase().includes(q) ||
+            (service.projectMap().get(b.employee.id) ?? '').toLowerCase().includes(q),
         );
       }
       return bonuses;
@@ -155,6 +163,7 @@ export const BonusScoresStore = signalStore(
             id: bonus.employee.id,
             fullName: bonus.employee.fullName,
             seniorityLevel,
+            score: bonus.score,
           },
         });
         await service.loadMonthlyGroups({
