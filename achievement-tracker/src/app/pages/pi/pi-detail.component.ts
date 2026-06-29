@@ -115,6 +115,12 @@ export class PiDetailComponent implements OnInit {
     return this.store.projectScores().find((ps) => ps.id === id)?.projectName ?? null;
   });
 
+  protected readonly selectedReturnUrl = computed(() => {
+    const id = this.store.pi()?.id;
+    if (!id) return null;
+    return `/pi/${id}?tab=${this.store.activeTab()}`;
+  });
+
   protected readonly displayScoreColumns = computed((): readonly TableColumn<ProjectScore>[] => {
     const cols = this.store.projectScoreColumns();
     if (!this.store.isEditingScores()) return cols;
