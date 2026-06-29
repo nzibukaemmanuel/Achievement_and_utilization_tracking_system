@@ -25,13 +25,19 @@ vi.mock('exceljs', () => {
     xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)) },
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const WorkbookCtor = vi.fn().mockImplementation(function (this: any) {
+    Object.assign(this, mockWb);
+  });
+
+  // ExcelJS is a CJS package. Vitest resolves `import ExcelJS from 'exceljs'`
+  // differently on Node 20 (Jenkins) vs Node 26+ (local):
+  //   Node 20 → ExcelJS === module.exports  (Workbook lives at root)
+  //   Node 26 → ExcelJS === module.exports.default  (Workbook under .default)
+  // Exposing Workbook at both levels keeps the mock environment-agnostic.
   return {
-    default: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      Workbook: vi.fn().mockImplementation(function (this: any) {
-        Object.assign(this, mockWb);
-      }),
-    },
+    default: { Workbook: WorkbookCtor },
+    Workbook: WorkbookCtor,
   };
 });
 
@@ -44,18 +50,31 @@ vi.mock('jspdf', () => {
     save: vi.fn(),
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const jsPDFCtor = vi.fn().mockImplementation(function (this: any) {
+    Object.assign(this, mockDoc);
+  });
+
+  // jsPDF is a CJS package — same Node 20 vs 26 interop concern as exceljs.
+  // Expose the constructor at both default and root so the mock works on
+  // Jenkins (Node 20) and local (Node 26) without change.
   return {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    default: vi.fn().mockImplementation(function (this: any) {
-      Object.assign(this, mockDoc);
-    }),
+    default: jsPDFCtor,
+    jsPDF: jsPDFCtor,
   };
 });
 
-// Mock autoTable as a direct spy function matching its default import footprint
-vi.mock('jspdf-autotable', () => ({
-  default: vi.fn(),
-}));
+// Mock autoTable as a direct spy function matching its default import footprint.
+// Returning __esModule: true ensures Vitest treats this as an ES module and
+// binds `import autoTable from 'jspdf-autotable'` to the `default` export on
+// both Node 20 (Jenkins) and Node 26+ (local).
+vi.mock('jspdf-autotable', () => {
+  const fn = vi.fn();
+  return {
+    default: fn,
+    __esModule: true,
+  };
+});
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
