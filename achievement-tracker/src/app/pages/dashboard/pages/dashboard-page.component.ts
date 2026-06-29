@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   NgZone,
   computed,
   effect,
@@ -31,6 +32,8 @@ import type {
   AllocationTableItem,
   BarTooltipState,
   BonusExpenditureDetail,
+  BonusExportFormat,
+  BonusExportPayload,
   BonusTableRow,
   DashboardPiRow,
 } from '@core/types/dashboard.types';
@@ -63,7 +66,7 @@ import {
   BASE_BADGE_CLASSES,
   COUNTRY_OPTIONS,
 } from '@core/data/dashboard.data';
-import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
+import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
@@ -81,6 +84,7 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
     TooltipComponent,
   ],
   providers: [DashboardStore],
+  host: { '(document:click)': 'onDocumentClick($event)' },
   templateUrl: './dashboard-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -91,7 +95,7 @@ export class DashboardPageComponent {
   private readonly themeService = inject(ThemeService);
   protected readonly store = inject(DashboardStore);
   private readonly userService = inject(UserService);
-  private readonly exportService = inject(UtilizationBonusExportService);
+  private readonly bonusExportService = inject(BonusExpenditureExportService);
   protected readonly hasActivePi = computed(() => this.store.justEndedPiCode() !== null);
 
   protected readonly tabs = computed(() =>
@@ -99,6 +103,15 @@ export class DashboardPageComponent {
   );
 
   constructor() {
+    const destroyRef = inject(DestroyRef);
+    const onScroll = (event: Event): void => {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest?.('[data-export-dropdown]')) return;
+      this.exportDropdownOpen.set(false);
+    };
+    document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+    destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+
     const tabParam = this.route.snapshot.queryParamMap.get('tab');
     const allowedTabs = this.tabs().map((t) => t.value);
     if (tabParam && (allowedTabs as string[]).includes(tabParam)) {
@@ -107,6 +120,17 @@ export class DashboardPageComponent {
       const firstAllowed = allowedTabs[0] as DashboardTab | undefined;
       if (firstAllowed) this.store.setTab(firstAllowed);
     }
+
+    const savedOverviewPi = localStorage.getItem('dashboard_overview_pi');
+    const savedAllocPi = localStorage.getItem('dashboard_alloc_pi');
+    const savedBonusPi = localStorage.getItem('dashboard_bonus_pi');
+    if (savedOverviewPi) this.selectedOverviewPiPeriod.set(savedOverviewPi);
+    if (savedAllocPi) this.selectedPiPeriod.set(savedAllocPi);
+    if (savedBonusPi) this.selectedBonusPiPeriod.set(savedBonusPi);
+
+    effect(() => localStorage.setItem('dashboard_overview_pi', this.selectedOverviewPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_alloc_pi', this.selectedPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_bonus_pi', this.selectedBonusPiPeriod()));
 
     effect(() => {
       const periods = this.store.allPiPeriods();
@@ -119,6 +143,11 @@ export class DashboardPageComponent {
           if (!this.selectedBonusPiPeriod()) this.selectedBonusPiPeriod.set(active.id);
         }
       }
+    });
+
+    effect(() => {
+      const piPeriodId = this.selectedOverviewPiPeriod();
+      this.store.loadOverview(piPeriodId || null);
     });
 
     effect(() => {
@@ -148,8 +177,14 @@ export class DashboardPageComponent {
   protected readonly barTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly allocationBarTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly pieTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
+  protected readonly pieTooltipPosition = signal<'left' | 'right'>('right');
   protected readonly donutTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly exporting = signal(false);
+  protected readonly exportDropdownOpen = signal(false);
+  protected readonly exportMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
 
   // ── Bar chart ─────────────────────────────────────────────────────────────
 
@@ -189,7 +224,7 @@ export class DashboardPageComponent {
         visible: true,
         name: String(dp.label),
         value: dp.parsed.y ?? 0,
-        top: rect.top + tooltip.caretY,
+        top: rect.top + tooltip.caretY - 16,
         left: rect.left + tooltip.caretX,
       });
     });
@@ -208,7 +243,7 @@ export class DashboardPageComponent {
         visible: true,
         name: String(dp.dataset.label ?? dp.label),
         value: dp.parsed.y ?? 0,
-        top: rect.top + tooltip.caretY,
+        top: rect.top + tooltip.caretY - 16,
         left: rect.left + tooltip.caretX,
       });
     });
@@ -222,7 +257,9 @@ export class DashboardPageComponent {
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
+    const position = tooltip.caretX > chart.canvas.width / 2 ? 'right' : 'left';
     this.zone.run(() => {
+      this.pieTooltipPosition.set(position);
       this.pieTooltipState.set({
         visible: true,
         name: String(dp.label),
@@ -261,7 +298,8 @@ export class DashboardPageComponent {
         {
           data: this.store.pieSeries(),
           backgroundColor: this.store.pieColors(),
-          borderWidth: 0,
+          borderColor: this.themeService.isDark() ? '#222220' : '#fdfdfd',
+          borderWidth: 3,
         },
       ],
     }),
@@ -289,6 +327,10 @@ export class DashboardPageComponent {
       ? `${base} -mb-px border-b-2 border-brandDarkBlue-800`
       : base;
   }
+
+  // ── Overview filters ─────────────────────────────────────────────────────────
+
+  protected readonly selectedOverviewPiPeriod = signal('');
 
   // ── Allocation Trends filters ─────────────────────────────────────────────────
 
@@ -640,15 +682,37 @@ export class DashboardPageComponent {
     { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
   ];
 
-  protected async onBonusExportClicked(): Promise<void> {
+  protected toggleExportDropdown(event: Event): void {
+    event.stopPropagation();
+    if (!this.exportDropdownOpen()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.exportMenuPosition.set({
+        top: rect.bottom + 4,
+        left: rect.right - 224,
+      });
+    }
+    this.exportDropdownOpen.update((v) => !v);
+  }
+
+  protected async onExportFormat(format: BonusExportFormat): Promise<void> {
+    this.exportDropdownOpen.set(false);
     const piPeriodId = this.selectedBonusPiPeriod();
     if (!piPeriodId || this.exporting()) return;
 
     this.exporting.set(true);
     try {
-      await this.exportService.export(piPeriodId);
-    } catch {
-      // Toast handled by the service.
+      const piCode = this.store.allPiPeriods().find((p) => p.id === piPeriodId)?.code ?? piPeriodId;
+      const payload: BonusExportPayload = {
+        piPeriodCode: piCode,
+        country: this.bonusCountryLabel(),
+        headcountDetail: this.bonusExpenditureDetail(),
+        fteDetail: this.bonusFteDetail(),
+        maxAmountDetail: this.bonusMaxAmountDetail(),
+      };
+      if (format === 'excel') await this.bonusExportService.exportAsExcel(payload);
+      else if (format === 'pdf') this.bonusExportService.exportAsPdf(payload);
+      else this.bonusExportService.exportAsCsv(payload);
     } finally {
       this.exporting.set(false);
     }
@@ -793,6 +857,18 @@ export class DashboardPageComponent {
 
   protected navigateToPiDetail(pi: DashboardPiRow): void {
     void this.router.navigate(['/pi', pi.id]);
+  }
+
+  // ── Outside-click handler ────────────────────────────────────────────────────
+
+  protected onDocumentClick(event: Event): void {
+    const target = event.target as HTMLElement;
+    if (!target.closest('[data-dropdown]')) {
+      this.store.closeMenu();
+    }
+    if (!target.closest('[data-export-dropdown]')) {
+      this.exportDropdownOpen.set(false);
+    }
   }
 
   protected navigateToPi(): void {

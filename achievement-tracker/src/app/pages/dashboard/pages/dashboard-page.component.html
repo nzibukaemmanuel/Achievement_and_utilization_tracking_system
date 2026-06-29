@@ -1,33 +1,3 @@
-@if (allocationBarTooltipState().visible) {
-  <div
-    class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full"
-    [style.top.px]="allocationBarTooltipState().top"
-    [style.left.px]="allocationBarTooltipState().left"
-  >
-    <div
-      class="rounded border border-brandDarkBlue-50 bg-brandBase-50 px-3 py-2 text-center font-inter text-sm font-medium text-brandDarkBlue shadow-card"
-    >
-      {{ allocationBarTooltipState().name }}<br />{{ allocationBarTooltipState().value }} headcount
-    </div>
-    <img src="icons/tooltip-arrow.svg" width="34" height="8" alt="" class="mx-auto block" />
-  </div>
-}
-
-@if (barTooltipState().visible) {
-  <div
-    class="pointer-events-none fixed z-50 -translate-x-1/2 -translate-y-full"
-    [style.top.px]="barTooltipState().top"
-    [style.left.px]="barTooltipState().left"
-  >
-    <div
-      class="rounded border border-brandDarkBlue-50 bg-brandBase-50 px-3 py-2 text-center font-inter text-sm font-medium text-brandDarkBlue shadow-card"
-    >
-      {{ barTooltipState().name }}<br />{{ barTooltipState().value }}% performance
-    </div>
-    <img src="icons/tooltip-arrow.svg" width="34" height="8" alt="" class="mx-auto block" />
-  </div>
-}
-
 @if (store.loading()) {
   <div class="flex h-full min-h-screen items-center justify-center">
     <auts-spinner />
@@ -39,15 +9,47 @@
       <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Dashboard</h1>
 
       @if (store.activeTab() === 'bonus-expenditure') {
-        <auts-button
-          variant="filled"
-          label="Export report"
-          icon="download"
-          iconPosition="left"
-          [iconSize]="14"
-          [disabled]="!selectedBonusPiPeriod() || exporting()"
-          (clicked)="onBonusExportClicked()"
-        />
+        <div class="relative" data-export-dropdown>
+          <auts-button
+            variant="filled"
+            label="Export report"
+            icon="chevron-down"
+            iconPosition="right"
+            [iconSize]="14"
+            [disabled]="!selectedBonusPiPeriod() || exporting()"
+            (click)="toggleExportDropdown($event)"
+            (keydown.enter)="toggleExportDropdown($event)"
+          />
+          @if (exportDropdownOpen()) {
+            <div
+              class="fixed z-50 w-56 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+              [style.top.px]="exportMenuPosition().top"
+              [style.left.px]="exportMenuPosition().left"
+            >
+              <auts-button
+                variant="menu-item"
+                label="Export as Excel"
+                icon="download"
+                [iconSize]="14"
+                (clicked)="onExportFormat('excel')"
+              />
+              <auts-button
+                variant="menu-item"
+                label="Export as PDF"
+                icon="download"
+                [iconSize]="14"
+                (clicked)="onExportFormat('pdf')"
+              />
+              <auts-button
+                variant="menu-item"
+                label="Export as CSV"
+                icon="download"
+                [iconSize]="14"
+                (clicked)="onExportFormat('csv')"
+              />
+            </div>
+          }
+        </div>
       }
     </div>
 
@@ -74,23 +76,15 @@
 
     <!-- Overview tab -->
     @if (store.activeTab() === 'overview') {
-      <!-- No active PI inline notice -->
-      @if (!hasActivePi()) {
-        <output
-          class="flex w-4xl items-center gap-3 rounded-lg border border-lightBlue-100 bg-lightBlue-50 px-4 py-3"
-        >
-          <auts-icon
-            name="info"
-            [size]="16"
-            class="shrink-0 text-lightBlue-800"
-            aria-hidden="true"
-          />
-          <p class="font-inter text-sm font-medium text-lightBlue-800">
-            There is currently no ongoing Program Increment (PI). Charts and scores below reflect
-            the most recently ended PI where available.
-          </p>
-        </output>
-      }
+      <!-- Filter row -->
+      <div class="flex items-center gap-3">
+        <auts-dropdown-filter
+          [options]="piPeriodOptions()"
+          placeholder="Filter by PI"
+          width="w-44"
+          [(selectedValue)]="selectedOverviewPiPeriod"
+        />
+      </div>
 
       <!-- Stat cards -->
       <div class="grid grid-cols-4 gap-3">
@@ -159,6 +153,7 @@
             <div class="relative h-70">
               <canvas baseChart [data]="pieData()" [options]="pieOptions()" type="pie"></canvas>
               <auts-tooltip
+                [position]="pieTooltipPosition()"
                 [text]="pieTooltipState().name"
                 [subtitle]="pieTooltipState().value + '%'"
                 [externalVisible]="pieTooltipState().visible"
@@ -356,6 +351,7 @@
                   type="doughnut"
                 ></canvas>
                 <auts-tooltip
+                  position="bottom"
                   [text]="donutTooltipState().name"
                   [subtitle]="donutTooltipState().value + ' headcount'"
                   [externalVisible]="donutTooltipState().visible"
