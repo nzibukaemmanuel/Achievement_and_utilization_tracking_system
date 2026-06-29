@@ -1,7 +1,11 @@
 import type { Chart, ChartOptions, TooltipModel } from 'chart.js';
 import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
-import { ADMIN_AND_DELIVERY_COACH, ADMIN_DC_AND_STAFFING } from '@helpers/permissions';
+import {
+  ADMIN_AND_DELIVERY_COACH,
+  ADMIN_DC_AND_STAFFING,
+  MANAGEMENT_ONLY,
+} from '@helpers/permissions';
 import type {
   AllocationDetail,
   BarTooltipState,
@@ -142,7 +146,7 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
 export const DASHBOARD_TABS = [
   { label: 'Overview', value: 'overview', allowedRoles: ADMIN_AND_DELIVERY_COACH },
   { label: 'Allocation Trends', value: 'allocation-trends', allowedRoles: ADMIN_DC_AND_STAFFING },
-  { label: 'Bonus Expenditure', value: 'bonus-expenditure', allowedRoles: ADMIN_DC_AND_STAFFING },
+  { label: 'Bonus Expenditure', value: 'bonus-expenditure', allowedRoles: MANAGEMENT_ONLY },
 ] as const;
 
 export const MONTH_ABBR = [
