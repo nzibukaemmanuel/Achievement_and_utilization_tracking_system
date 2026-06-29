@@ -22,6 +22,7 @@ export const UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS = gql<
     ) {
       id
       name
+      country
       clientBillableAmt
       clientNonBillableAmt
       internalApprovedAmt

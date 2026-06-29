@@ -1,4 +1,5 @@
 import { Injectable, Signal, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -43,6 +44,7 @@ export class SonarProjectsService {
   // Pending link from redirect
   public readonly pendingLinkProjectId = signal<string | null>(null);
   public readonly pendingLinkProjectName = signal<string | null>(null);
+  public readonly pendingReturnUrl = signal<string | null>(null);
 
   public readonly filteredProjects = computed(() => [...this._sonarProjects()]);
 
@@ -65,6 +67,7 @@ export class SonarProjectsService {
   private readonly _loading = signal(false);
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
+  private readonly router = inject(Router);
 
   constructor() {
     this.loading = this._loading.asReadonly();
@@ -179,14 +182,22 @@ export class SonarProjectsService {
     const sonarProjectIds = this.selectedSonarProjectIds();
     if (!projectId || sonarProjectIds.length === 0) return;
     await this.linkProject(sonarProjectIds, projectId);
-    this.pendingLinkProjectId.set(null);
-    this.pendingLinkProjectName.set(null);
+    const returnUrl = this.pendingReturnUrl();
+    this.clearPendingLink();
     this.cancelLinking();
+    if (returnUrl) {
+      void this.router.navigateByUrl(returnUrl);
+    }
   }
 
   public dismissPendingLink(): void {
+    this.clearPendingLink();
+  }
+
+  private clearPendingLink(): void {
     this.pendingLinkProjectId.set(null);
     this.pendingLinkProjectName.set(null);
+    this.pendingReturnUrl.set(null);
   }
 
   public onSearch(value: string): void {
