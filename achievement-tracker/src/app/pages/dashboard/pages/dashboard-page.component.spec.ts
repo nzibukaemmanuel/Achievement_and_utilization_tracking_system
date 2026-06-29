@@ -8,6 +8,7 @@ import { of } from 'rxjs';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
+import { ThemeService } from '@core/services/theme/theme.service';
 
 // Prevent exceljs / jspdf / file-saver from loading into the shared module registry.
 // With isolate:false (Angular vitest builder default), an unguarded import of the real
@@ -32,6 +33,33 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   createdAt: '2025-01-01',
   status: 'ONGOING',
   ...overrides,
+});
+
+const mockThemeService = { isDark: vi.fn(() => false) };
+
+// DashboardPageComponent accesses localStorage directly and DashboardStore injects
+// ThemeService which also reads localStorage. Node 26 jsdom doesn't expose localStorage
+// by default, so we stub it here for the entire suite.
+const localStorageStore: Record<string, string> = {};
+const localStorageMock = {
+  getItem: (k: string) => localStorageStore[k] ?? null,
+  setItem: (k: string, v: string) => {
+    localStorageStore[k] = v;
+  },
+  removeItem: (k: string) => {
+    delete localStorageStore[k];
+  },
+  clear: () => {
+    Object.keys(localStorageStore).forEach((k) => delete localStorageStore[k]);
+  },
+};
+
+beforeAll(() => {
+  vi.stubGlobal('localStorage', localStorageMock);
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
 });
 
 describe('DashboardPageComponent', () => {
@@ -105,6 +133,7 @@ describe('DashboardPageComponent', () => {
         { provide: Apollo, useValue: mockApollo },
         { provide: DashboardService, useValue: mockService },
         { provide: BonusExpenditureExportService, useValue: mockExportService },
+        { provide: ThemeService, useValue: mockThemeService },
       ],
     });
   });
