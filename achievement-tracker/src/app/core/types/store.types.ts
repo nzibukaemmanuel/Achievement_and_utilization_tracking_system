@@ -90,7 +90,11 @@ export type PiDetailStateExtended = PiDetailState & {
   uploadPreviewRows: Record<string, string>[];
   uploadParseError: NullableString;
   uploadSubmitting: boolean;
-  duplicateFileUploadError: { uploadedAt: string; uploadedBy: string; recordCount: number } | null;
+  duplicateFileUploadError: {
+    uploadedAt: string;
+    uploadedBy: { email: string; firstName: string; lastName: string };
+    recordCount: number;
+  } | null;
   isExporting: boolean;
   isSavingScores: boolean;
   isEditingScores: boolean;

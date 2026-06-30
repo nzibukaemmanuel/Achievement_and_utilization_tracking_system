@@ -102,7 +102,11 @@
     <p class="text-sm text-brandDarkBlue-700">
       This file was already uploaded on
       <strong>{{ duplicateError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
-      by <strong>{{ duplicateError.uploadedBy }}</strong> ({{ duplicateError.recordCount }}
+      by
+      <strong
+        >{{ duplicateError.uploadedBy.firstName }} {{ duplicateError.uploadedBy.lastName }}</strong
+      >
+      ({{ duplicateError.recordCount }}
       records). Do you want to upload it again?
     </p>
   </auts-modal>

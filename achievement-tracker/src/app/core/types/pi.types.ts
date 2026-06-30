@@ -297,7 +297,7 @@ export type FileUploadMetadataInput = {
 export type DuplicateFileUploadError = {
   code: 'DUPLICATE_FILE_UPLOAD';
   uploadedAt: string;
-  uploadedBy: string;
+  uploadedBy: { email: string; firstName: string; lastName: string };
   recordCount: number;
 };
 

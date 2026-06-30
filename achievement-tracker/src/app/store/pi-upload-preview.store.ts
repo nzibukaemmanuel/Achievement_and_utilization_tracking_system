@@ -9,7 +9,11 @@ import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 
 type PreviewRow = Record<string, string> & { id: string };
 
-type DuplicateError = { uploadedAt: string; uploadedBy: string; recordCount: number };
+type DuplicateError = {
+  uploadedAt: string;
+  uploadedBy: { email: string; firstName: string; lastName: string };
+  recordCount: number;
+};
 
 function buildProjectScoresInputs(
   rows: Record<string, string>[],
@@ -205,7 +209,7 @@ export const PiUploadPreviewStore = signalStore(
         ) {
           const ext = error.errors[0].extensions as {
             uploadedAt: string;
-            uploadedBy: string;
+            uploadedBy: { email: string; firstName: string; lastName: string };
             recordCount: number;
           };
           patchState(store, {
