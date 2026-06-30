@@ -163,7 +163,7 @@ export class BonusExpenditureExportService {
           const isSummaryRow = raw[0] === 'Subtotal' || raw[0] === 'Grand Total';
           if (isGroupHeader) {
             data.cell.styles.fontStyle = 'bolditalic';
-            data.cell.styles.fillColor = [245, 247, 250];
+            data.cell.styles.fillColor = [238, 240, 246];
           }
           if (isSummaryRow) {
             data.cell.styles.fontStyle = 'bold';
