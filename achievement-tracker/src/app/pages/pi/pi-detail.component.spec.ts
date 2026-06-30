@@ -661,14 +661,16 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     await fixture.componentInstance['store'].finalizeProject('p-1');
     expect(mockPiService.computeTargetAchievement).toHaveBeenCalledWith('p-1', 'pi-1');
-    expect(mockToast.success).toHaveBeenCalledWith('Project scores finalized successfully.');
+    expect(mockToast.success).toHaveBeenCalledWith('Project score computed successfully.');
   });
 
   it('finalizeAll calls computePiTargetAchievement and shows toast', async () => {
     const fixture = await create();
     await fixture.componentInstance['store'].finalizeAll();
     expect(mockPiService.computePiTargetAchievement).toHaveBeenCalledWith('pi-1');
-    expect(mockToast.success).toHaveBeenCalledWith('All project scores finalized successfully.');
+    expect(mockToast.success).toHaveBeenCalledWith(
+      'Project scores computed successfully for all projects.',
+    );
   });
 
   it('removeProject removes project from list and shows toast', async () => {
