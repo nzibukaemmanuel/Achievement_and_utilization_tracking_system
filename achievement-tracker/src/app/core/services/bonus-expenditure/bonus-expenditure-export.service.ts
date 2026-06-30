@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
+import jsPDF, { type jsPDFOptions } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { BonusExportPayload } from '@core/types/dashboard.types';
 import { SENIORITY_BADGE_CONFIG } from '@core/data/dashboard.data';
@@ -15,10 +15,8 @@ export class BonusExpenditureExportService {
     return new ExcelJS.Workbook();
   }
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  public createPdf(opts: { orientation?: string }): jsPDF {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    return new jsPDF(opts as any);
+  public createPdf(opts?: jsPDFOptions): jsPDF {
+    return new jsPDF(opts);
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
