@@ -210,7 +210,7 @@ export const PiObjectiveScoresStore = signalStore(
         try {
           await piService.submitProjectPiObjectiveScores(projectId, piId, objectives);
           toast.success('Objective scores saved successfully.');
-          void router.navigate(['/pi', piId]);
+          void router.navigate(['/pi', piId], { queryParams: { tab: 'projects' } });
         } catch {
           // Apollo errorLink handles the toast
         } finally {
