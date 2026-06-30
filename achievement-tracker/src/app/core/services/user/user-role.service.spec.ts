@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
+import { UserRole } from '@core/enums/user-role.enum';
 import { UserRoleService } from './user-role.service';
 
 describe('UserRoleService', () => {
@@ -65,18 +66,18 @@ describe('UserRoleService', () => {
         id: '1',
         fullName: 'Alice',
         email: 'a@t.com',
-        role: 'FINANCE',
+        role: UserRole.Finance,
         roleAssignedAt: null,
         roleAssignedBy: null,
       };
       setup(undefined, { data: { updateUserRole: updated } });
-      const result = await service.updateUserRole('1', 'FINANCE');
+      const result = await service.updateUserRole('1', UserRole.Finance);
       expect(result).toEqual(updated);
     });
 
     it('throws when updateUserRole data is null', async () => {
       setup(undefined, { data: { updateUserRole: null } });
-      await expect(service.updateUserRole('1', 'FINANCE')).rejects.toThrow(
+      await expect(service.updateUserRole('1', UserRole.Finance)).rejects.toThrow(
         'Failed to update user role.',
       );
     });
@@ -86,14 +87,14 @@ describe('UserRoleService', () => {
         id: '2',
         fullName: 'Bob',
         email: 'b@t.com',
-        role: 'FINANCE',
+        role: UserRole.Finance,
         roleAssignedAt: null,
         roleAssignedBy: null,
       };
       setup(undefined, { data: { updateUserRole: updated } });
-      await service.updateUserRole('2', 'FINANCE');
+      await service.updateUserRole('2', UserRole.Finance);
       const vars = mockApollo.mutate.mock.calls[0]?.[0]?.variables;
-      expect(vars).toMatchObject({ id: '2', role: 'FINANCE' });
+      expect(vars).toMatchObject({ id: '2', role: UserRole.Finance });
     });
   });
 
