@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { saveAs } from 'file-saver';
 import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
+import jsPDF, { type jsPDFOptions } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import type { BonusExportPayload } from '@core/types/dashboard.types';
 import { SENIORITY_BADGE_CONFIG } from '@core/data/dashboard.data';
@@ -10,6 +10,26 @@ import type { SeniorityLevel } from '@core/types/seniority-level.types';
 
 @Injectable({ providedIn: 'root' })
 export class BonusExpenditureExportService {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public createWorkbook(): ExcelJS.Workbook {
+    return new ExcelJS.Workbook();
+  }
+
+  public createPdf(opts?: jsPDFOptions): jsPDF {
+    return new jsPDF(opts);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  public runAutoTable(doc: jsPDF, opts: Parameters<typeof autoTable>[1]): void {
+    autoTable(doc, opts);
+  }
+
+  public saveFile(blob: Blob, filename: string): void {
+    saveAs(blob, filename);
+  }
+
+  // ── Private helpers ────────────────────────────────────────────────────────
+
   private positionLabel(level: SeniorityLevel): string {
     return SENIORITY_BADGE_CONFIG[level]?.label ?? String(level);
   }
@@ -21,7 +41,7 @@ export class BonusExpenditureExportService {
   }
 
   public async exportAsExcel(payload: BonusExportPayload): Promise<void> {
-    const wb = new ExcelJS.Workbook();
+    const wb = this.createWorkbook();
     wb.creator = 'Achievement Tracker';
 
     const generatedAt = new Date().toLocaleString();
@@ -94,11 +114,11 @@ export class BonusExpenditureExportService {
     const blob = new Blob([buf], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    saveAs(blob, `${this.baseFilename(payload)}.xlsx`);
+    this.saveFile(blob, `${this.baseFilename(payload)}.xlsx`);
   }
 
   public exportAsPdf(payload: BonusExportPayload): void {
-    const doc = new jsPDF({ orientation: 'landscape' });
+    const doc = this.createPdf({ orientation: 'landscape' });
     const generatedAt = new Date().toLocaleString();
     const configs = buildBonusExportSheetConfigs(payload);
 
@@ -147,7 +167,7 @@ export class BonusExpenditureExportService {
         formatter(detail.grandTotalPiTotal),
       ]);
 
-      autoTable(doc, {
+      this.runAutoTable(doc, {
         startY: 33,
         head: [colHeaders],
         body,
@@ -232,6 +252,6 @@ export class BonusExpenditureExportService {
     }
 
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    saveAs(blob, `${this.baseFilename(payload)}.csv`);
+    this.saveFile(blob, `${this.baseFilename(payload)}.csv`);
   }
 }

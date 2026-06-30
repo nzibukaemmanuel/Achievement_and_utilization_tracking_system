@@ -28,8 +28,7 @@
       <auts-search-bar
         placeholder="Search by sonar project"
         [value]="svc.searchQuery()"
-        (searchChange)="svc.onSearch($event)"
-        (searchSubmit)="svc.onSearchSubmit($event)"
+        (searchChange)="svc.onSearchSubmit($event)"
         class="w-96"
       />
 
