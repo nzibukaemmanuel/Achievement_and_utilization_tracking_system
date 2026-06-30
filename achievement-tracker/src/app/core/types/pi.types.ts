@@ -1,5 +1,6 @@
 import { GqlPage, PageInput } from './gql-page.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import type { UploadedByUser } from './user.types';
 
 export type PiMenuItemConfig = {
   label: string;
@@ -297,7 +298,7 @@ export type FileUploadMetadataInput = {
 export type DuplicateFileUploadError = {
   code: 'DUPLICATE_FILE_UPLOAD';
   uploadedAt: string;
-  uploadedBy: { email: string; firstName: string; lastName: string };
+  uploadedBy: UploadedByUser;
   recordCount: number;
 };
 
@@ -307,7 +308,7 @@ export type BatchImportRecord = {
   importType: 'METRIC_SCORES' | 'PI_OBJECTIVES';
   recordCount: number;
   uploadedAt: string;
-  uploadedBy: { email: string; firstName: string; lastName: string };
+  uploadedBy: UploadedByUser;
 };
 
 export type BatchMetricScoreRowError = {

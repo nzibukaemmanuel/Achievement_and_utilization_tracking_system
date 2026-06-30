@@ -1,10 +1,11 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
+import { UserRole } from '@core/enums/user-role.enum';
 import { UserService } from '@core/services/user/user.service';
 import { hasRole } from '@helpers/permissions';
 
 function getHomeRoute(role: string): string {
-  if (role === 'STAFFING_TEAM') return '/bonus-calculator';
+  if (role === UserRole.StaffingTeam) return '/bonus-calculator';
   return '/dashboard';
 }
 

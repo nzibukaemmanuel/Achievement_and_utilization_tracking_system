@@ -8,6 +8,7 @@ import type {
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
+import type { UploadedByUser } from './user.types';
 
 type NullableString = string | null;
 
@@ -92,7 +93,7 @@ export type PiDetailStateExtended = PiDetailState & {
   uploadSubmitting: boolean;
   duplicateFileUploadError: {
     uploadedAt: string;
-    uploadedBy: { email: string; firstName: string; lastName: string };
+    uploadedBy: UploadedByUser;
     recordCount: number;
   } | null;
   isExporting: boolean;
