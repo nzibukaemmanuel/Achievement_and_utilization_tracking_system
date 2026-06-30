@@ -2,20 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
-
-// ── How this spec works ────────────────────────────────────────────────────────
-//
-// BonusExpenditureExportService wraps its third-party library calls
-// (ExcelJS, jsPDF, autoTable, saveAs) in four protected methods:
-//   • createWorkbook()  • createPdf()  • runAutoTable()  • saveFile()
-//
-// We spy on those methods via vi.spyOn() instead of trying to vi.mock() the
-// npm packages at the module level.  This approach is 100 % reliable on both
-// Node 20 (Jenkins CI) and Node 26 (local dev) because it never interacts
-// with the module registry or ESM/CJS hoisting — it simply replaces method
-// references on the live service instance returned by TestBed.
-// ──────────────────────────────────────────────────────────────────────────────
-
 // ── Shared fake implementations ───────────────────────────────────────────────
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
