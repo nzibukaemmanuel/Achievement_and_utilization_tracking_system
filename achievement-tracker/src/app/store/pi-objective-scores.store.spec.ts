@@ -15,9 +15,15 @@ const makePi = (overrides: Partial<{ id: string; code: string }> = {}) => ({
 });
 
 const makeObjective = (
-  overrides: Partial<{ id: string; achievementScore: number; businessValue: number }> = {},
+  overrides: Partial<{
+    id: string;
+    objective: string;
+    achievementScore: number;
+    businessValue: number;
+  }> = {},
 ) => ({
   id: 'obj-1',
+  objective: 'Improve velocity',
   achievementScore: 80,
   businessValue: 5,
   ...overrides,
@@ -141,16 +147,21 @@ describe('PiObjectiveScoresStore', () => {
       expect(store.rows()[0].businessValue).toBe('');
     });
 
-    it('maps fetched objectives to rows with empty input fields', async () => {
+    it('maps fetched objectives to rows with pre-filled values', async () => {
       mockPiService.getProjectPiObjectives.mockResolvedValue([
-        makeObjective({ id: 'obj-1', achievementScore: 75, businessValue: 3 }),
+        makeObjective({
+          id: 'obj-1',
+          objective: 'Improve velocity',
+          achievementScore: 75,
+          businessValue: 3,
+        }),
       ]);
       await store.init('pi-1', 'proj-1');
       expect(store.rows().length).toBe(1);
       expect(store.rows()[0].existingId).toBe('obj-1');
-      expect(store.rows()[0].objective).toBe('');
-      expect(store.rows()[0].objectiveScore).toBe('');
-      expect(store.rows()[0].businessValue).toBe('');
+      expect(store.rows()[0].objective).toBe('Improve velocity');
+      expect(store.rows()[0].objectiveScore).toBe('75%');
+      expect(store.rows()[0].businessValue).toBe('3');
     });
 
     it('provides one empty row when getProjectPiObjectives returns empty array', async () => {
