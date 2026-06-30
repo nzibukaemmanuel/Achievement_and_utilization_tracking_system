@@ -49,10 +49,15 @@ export class NumericOnlyDirective {
     if (!cleaned) return;
 
     const el = this.el.nativeElement;
-    const start = el.selectionStart ?? el.value.length;
-    const end = el.selectionEnd ?? el.value.length;
-    el.value = el.value.slice(0, start) + cleaned + el.value.slice(end);
-    el.setSelectionRange(start + cleaned.length, start + cleaned.length);
+    if (el.selectionStart === null) {
+      // type="number" and similar inputs don't support selection APIs — just replace the value.
+      el.value = cleaned;
+    } else {
+      const start = el.selectionStart;
+      const end = el.selectionEnd ?? el.value.length;
+      el.value = el.value.slice(0, start) + cleaned + el.value.slice(end);
+      el.setSelectionRange(start + cleaned.length, start + cleaned.length);
+    }
     el.dispatchEvent(new Event('input', { bubbles: true }));
   }
 }

@@ -411,7 +411,7 @@
     custom
     title="Add project scores"
     confirmLabel="Save"
-    [isValid]="store.hasScoreInput() && !store.hasScoreErrors()"
+    [isValid]="store.hasScoreInput() && !store.hasScoreErrors() && !isCompletedPi()"
     (confirmed)="store.confirmAddScores()"
     (cancelled)="store.closeAddScoresModal()"
   >
@@ -464,6 +464,7 @@
                   [title]="'Enter a percentage value for ' + metric.name"
                   placeholder="e.g., 85"
                   type="text"
+                  [disabled]="isCompletedPi()"
                   [value]="
                     store.metricScoresMap()[metric.id]
                       ? store.metricScoresMap()[metric.id] + '%'
@@ -472,9 +473,11 @@
                   (input)="store.onScoreInput(metric.id, $any($event.target).value)"
                   [class]="
                     'h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none ' +
-                    (store.metricScoreErrors()[metric.id]
-                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
-                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue')
+                    (isCompletedPi()
+                      ? 'cursor-not-allowed border-brandDarkBlue-100 text-brandDarkBlue-400'
+                      : store.metricScoreErrors()[metric.id]
+                        ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                        : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue')
                   "
                 />
               </div>

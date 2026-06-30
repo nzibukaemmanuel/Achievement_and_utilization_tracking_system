@@ -403,8 +403,18 @@ export const PiDetailStore = signalStore(
 
     const preFillScores = (projectId: string): void => {
       const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
+      const metricScoresMap: Record<string, string> = {};
+      if (scoreRow) {
+        for (const metric of store.metricsWithWeights()) {
+          if (metric.name === 'PI Objectives') continue;
+          const score = scoreRow.scores[metric.name];
+          if (score !== null && score !== undefined && score !== 0) {
+            metricScoresMap[metric.id] = String(score);
+          }
+        }
+      }
       patchState(store, {
-        metricScoresMap: {},
+        metricScoresMap,
         metricScoreErrors: {},
         linkedSonarProjects: [],
         piObjectivesScore: scoreRow?.scores['PI Objectives'] ?? null,
@@ -669,7 +679,7 @@ export const PiDetailStore = signalStore(
         const piId = store.piId();
         if (!piId) return;
         await piService.computeTargetAchievement(projectId, piId);
-        toast.success('Project scores finalized successfully.');
+        toast.success('Project score computed successfully.');
         await loadData(piId);
       },
 
@@ -677,7 +687,7 @@ export const PiDetailStore = signalStore(
         const piId = store.piId();
         if (!piId) return;
         await piService.computePiTargetAchievement(piId);
-        toast.success('All project scores finalized successfully.');
+        toast.success('Project scores computed successfully for all projects.');
         await loadData(piId);
       },
 
