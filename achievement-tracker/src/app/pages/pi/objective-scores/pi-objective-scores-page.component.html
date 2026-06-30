@@ -54,6 +54,7 @@
                   title="Enter the PI objective description"
                   type="text"
                   placeholder="e.g., Deliver feature X"
+                  [value]="row.objective"
                   (input)="onScoreInput(row.id, 'objective', $event)"
                   class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
                 />
@@ -65,6 +66,7 @@
                   title="Enter a percentage value for the objective score (e.g., 85%)"
                   type="text"
                   placeholder="e.g., 85%"
+                  [value]="row.objectiveScore"
                   (input)="onScoreInput(row.id, 'objectiveScore', $event)"
                   class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
                   [class]="
@@ -86,6 +88,7 @@
                   title="Enter the business value for the objective (1–10)"
                   type="text"
                   placeholder="e.g., 5"
+                  [value]="row.businessValue"
                   (input)="onScoreInput(row.id, 'businessValue', $event)"
                   class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
                   [class]="

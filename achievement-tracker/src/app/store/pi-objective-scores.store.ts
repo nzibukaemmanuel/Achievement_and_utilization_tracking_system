@@ -101,9 +101,9 @@ export const PiObjectiveScoresStore = signalStore(
                   id: `row-${nextRowId++}`,
                   isDefault: false,
                   existingId: obj.id,
-                  objective: '',
-                  objectiveScore: '',
-                  businessValue: '',
+                  objective: obj.objective,
+                  objectiveScore: `${obj.achievementScore}%`,
+                  businessValue: `${obj.businessValue}`,
                 }))
               : [createObjectiveScoreRow(`row-${nextRowId++}`)],
         });

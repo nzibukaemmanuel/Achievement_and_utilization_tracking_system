@@ -403,8 +403,18 @@ export const PiDetailStore = signalStore(
 
     const preFillScores = (projectId: string): void => {
       const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
+      const metricScoresMap: Record<string, string> = {};
+      if (scoreRow) {
+        for (const metric of store.metricsWithWeights()) {
+          if (metric.name === 'PI Objectives') continue;
+          const score = scoreRow.scores[metric.name];
+          if (score !== null && score !== undefined && score !== 0) {
+            metricScoresMap[metric.id] = String(score);
+          }
+        }
+      }
       patchState(store, {
-        metricScoresMap: {},
+        metricScoresMap,
         metricScoreErrors: {},
         linkedSonarProjects: [],
         piObjectivesScore: scoreRow?.scores['PI Objectives'] ?? null,
