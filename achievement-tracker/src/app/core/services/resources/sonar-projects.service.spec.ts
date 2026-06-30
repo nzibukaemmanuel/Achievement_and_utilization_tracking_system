@@ -37,6 +37,10 @@ describe('SonarProjectsService', () => {
     expect(svc.loading()).toBe(false);
   });
 
+  it('loadingInitial starts as false', () => {
+    expect(svc.loadingInitial()).toBe(false);
+  });
+
   it('searchQuery starts empty', () => {
     expect(svc.searchQuery()).toBe('');
   });

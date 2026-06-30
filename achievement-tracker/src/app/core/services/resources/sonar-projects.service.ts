@@ -28,6 +28,7 @@ import { formatDate } from '@angular/common';
 @Injectable()
 export class SonarProjectsService {
   public readonly loading: Signal<boolean>;
+  public readonly loadingInitial: Signal<boolean>;
 
   public readonly searchQuery = signal('');
   public readonly projectFilter = signal('');
@@ -65,16 +66,19 @@ export class SonarProjectsService {
   private readonly _sonarProjects = signal<readonly SonarProject[]>([]);
   private readonly _allSonarProjects = signal<readonly SonarProject[]>([]);
   private readonly _loading = signal(false);
+  private readonly _loadingInitial = signal(false);
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
   private readonly router = inject(Router);
 
   constructor() {
     this.loading = this._loading.asReadonly();
+    this.loadingInitial = this._loadingInitial.asReadonly();
   }
 
   public async load(): Promise<void> {
     this._loading.set(true);
+    this._loadingInitial.set(true);
     try {
       const result = await firstValueFrom(
         this.apollo.query<GetSonarProjectsResponse>({
@@ -93,6 +97,7 @@ export class SonarProjectsService {
       // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
+      this._loadingInitial.set(false);
     }
   }
 

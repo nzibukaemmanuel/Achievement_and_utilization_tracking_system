@@ -50,6 +50,7 @@ describe('ResourcesStore', () => {
   };
   let mockSonarSvc: {
     loading: ReturnType<typeof signal<boolean>>;
+    loadingInitial: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
     sync: ReturnType<typeof vi.fn>;
   };
@@ -82,6 +83,7 @@ describe('ResourcesStore', () => {
     };
     mockSonarSvc = {
       loading: signal(false),
+      loadingInitial: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
       sync: vi.fn().mockResolvedValue(undefined),
     };
@@ -169,8 +171,8 @@ describe('ResourcesStore', () => {
     expect(store.loading()).toBe(true);
   });
 
-  it('loading is true when sonarProjectsSvc is loading', () => {
-    mockSonarSvc.loading.set(true);
+  it('loading is true when sonarProjectsSvc is doing its initial load', () => {
+    mockSonarSvc.loadingInitial.set(true);
     expect(store.loading()).toBe(true);
   });
 

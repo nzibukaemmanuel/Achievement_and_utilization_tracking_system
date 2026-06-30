@@ -327,10 +327,15 @@
               >
                 @if (selectable()) {
                   <td class="px-4 py-4" (click)="$event.stopPropagation()">
-                    <label class="flex cursor-pointer items-center">
+                    <label
+                      class="flex items-center"
+                      [class.cursor-pointer]="!disabledIdsSet().has(item.id)"
+                      [class.cursor-not-allowed]="disabledIdsSet().has(item.id)"
+                    >
                       <input
                         type="checkbox"
                         [checked]="selectedIdsSet().has(item.id)"
+                        [disabled]="disabledIdsSet().has(item.id)"
                         (change)="onSelectionToggle(item.id, $event)"
                         class="sr-only"
                         [attr.aria-label]="'Select row'"
@@ -338,13 +343,15 @@
                       <span
                         class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
                         [class]="
-                          selectedIdsSet().has(item.id)
-                            ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-                            : 'border-brandDarkBlue-100 bg-brandGray-50'
+                          disabledIdsSet().has(item.id)
+                            ? 'border-brandDarkBlue-50 bg-brandDarkBlue-50 opacity-50'
+                            : selectedIdsSet().has(item.id)
+                              ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                              : 'border-brandDarkBlue-100 bg-brandGray-50'
                         "
                         aria-hidden="true"
                       >
-                        @if (selectedIdsSet().has(item.id)) {
+                        @if (selectedIdsSet().has(item.id) && !disabledIdsSet().has(item.id)) {
                           <auts-icon
                             name="check"
                             [size]="14"
