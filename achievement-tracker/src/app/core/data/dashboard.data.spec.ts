@@ -76,7 +76,7 @@ describe('dashboard.data', () => {
     });
 
     it('getPieColors returns 3 entries', () => {
-      expect(getPieColors(false)).toHaveLength(3);
+      expect(getPieColors()).toHaveLength(3);
     });
 
     it('getAllocationColors returns the fixed 5-colour ramp', () => {
@@ -439,10 +439,9 @@ describe('dashboard.data', () => {
       expect(formatter(10, ctx)).toEqual(['', '10%']);
     });
 
-    it('datalabels color returns a string', () => {
+    it('datalabels color is a fixed string', () => {
       const options = getPieOptions(() => undefined);
-      const colorFn = asFn(options.plugins?.datalabels?.color);
-      expect(typeof colorFn({})).toBe('string');
+      expect(options.plugins?.datalabels?.color).toBe('#fdfdfd');
     });
 
     it('datalabels display is true for a slice spanning at least 15 degrees', () => {

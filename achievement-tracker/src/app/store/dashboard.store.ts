@@ -65,7 +65,7 @@ export const DashboardStore = signalStore(
       pieLabels: computed(() => service.projectTypeSlices().map((s) => s.label)),
 
       pieColors: computed(() => {
-        const colors = getPieColors(themeService.isDark());
+        const colors = getPieColors();
         return service.projectTypeSlices().map((_, i) => colors[i % colors.length]);
       }),
 
