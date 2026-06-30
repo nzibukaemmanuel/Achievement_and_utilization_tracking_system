@@ -10,13 +10,6 @@ import type { SeniorityLevel } from '@core/types/seniority-level.types';
 
 @Injectable({ providedIn: 'root' })
 export class BonusExpenditureExportService {
-  // ── Thin wrappers around third-party APIs ──────────────────────────────────
-  // Kept public (not private) so unit tests can spy on them with vi.spyOn()
-  // instead of relying on vi.mock() module-level hoisting, which is unreliable
-  // with Angular's vitest builder on Node 20 (Jenkins CI).
-  // These methods are NOT part of the public contract — consumers should call
-  // exportAsExcel / exportAsPdf / exportAsCsv only.
-
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   public createWorkbook(): ExcelJS.Workbook {
     return new ExcelJS.Workbook();
