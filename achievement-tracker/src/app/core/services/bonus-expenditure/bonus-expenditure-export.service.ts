@@ -176,7 +176,7 @@ export class BonusExpenditureExportService {
         formatter(detail.grandTotalPiTotal),
       ]);
 
-      autoTable(doc, {
+      this.runAutoTable(doc, {
         startY: 33,
         head: [colHeaders],
         body,

@@ -557,11 +557,13 @@ describe('PiObjectiveScoresStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('Objective scores saved successfully.');
     });
 
-    it('navigates to /pi/:piId on success', async () => {
+    it('navigates to /pi/:piId with projects tab on success', async () => {
       const navigateSpy = vi.spyOn(router, 'navigate');
       await store.init('pi-1', 'proj-1');
       await store.save();
-      expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1']);
+      expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1'], {
+        queryParams: { tab: 'projects' },
+      });
     });
 
     it('sets saving to false after success', async () => {

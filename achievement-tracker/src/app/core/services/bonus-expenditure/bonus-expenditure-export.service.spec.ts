@@ -205,7 +205,7 @@ describe('BonusExpenditureExportService', () => {
 
     it('includes the PI code and date range in the PDF header metadata', () => {
       svc.exportAsPdf(makePayload());
-      const doc = getLastDoc();
+      const doc = mockDoc;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const metaLine = doc.text.mock.calls.find((c: any) => String(c[0]).startsWith('PI Period:'));
       expect(metaLine).toBeDefined();
