@@ -156,6 +156,7 @@ export class BonusExpenditureExportService {
         didParseCell: (data) => {
           const raw = data.row.raw as string[];
           const isGroupHeader =
+            data.section !== 'head' &&
             data.column.index === 0 &&
             raw[0] !== '' &&
             raw[0] !== 'Subtotal' &&
@@ -163,8 +164,7 @@ export class BonusExpenditureExportService {
           const isSummaryRow = raw[0] === 'Subtotal' || raw[0] === 'Grand Total';
           if (isGroupHeader) {
             data.cell.styles.fontStyle = 'bolditalic';
-            data.cell.styles.fillColor = [2, 7, 105];
-            data.cell.styles.textColor = 255;
+            data.cell.styles.fillColor = [245, 247, 250];
           }
           if (isSummaryRow) {
             data.cell.styles.fontStyle = 'bold';
