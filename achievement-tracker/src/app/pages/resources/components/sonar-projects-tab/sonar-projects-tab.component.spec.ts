@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { SonarProjectsTabComponent } from './sonar-projects-tab.component';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
@@ -48,9 +49,13 @@ describe('SonarProjectsTabComponent', () => {
         prev: vi.fn(),
         reset: vi.fn(),
       },
+      pendingLinkProjectId: Object.assign(signal<string | null>(null), { set: vi.fn() }),
+      pendingLinkProjectName: Object.assign(signal<string | null>(null), { set: vi.fn() }),
+      pendingReturnUrl: Object.assign(signal<string | null>(null), { set: vi.fn() }),
       startLinking: vi.fn(),
       cancelLinking: vi.fn(),
       confirmLinking: vi.fn().mockResolvedValue(undefined),
+      dismissPendingLink: vi.fn(),
       unlinkProject: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onSearchSubmit: vi.fn().mockResolvedValue(undefined),
@@ -156,6 +161,48 @@ describe('SonarProjectsTabComponent', () => {
         expect(openSpy).toHaveBeenCalledWith(MOCK_PROJECT.sonarUrl, '_blank');
         openSpy.mockRestore();
       });
+    });
+  });
+
+  describe('ngOnInit', () => {
+    it('sets pendingLinkProjectId, pendingLinkProjectName, and pendingReturnUrl when projectFilter is present', () => {
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: {
+          queryParams: of({
+            projectFilter: 'proj-1',
+            projectName: 'My Project',
+            returnUrl: '/pi/42?tab=scores',
+          }),
+        },
+      });
+      const fixture = TestBed.createComponent(SonarProjectsTabComponent);
+      fixture.detectChanges();
+
+      expect(mockSvc.pendingLinkProjectId.set).toHaveBeenCalledWith('proj-1');
+      expect(mockSvc.pendingLinkProjectName.set).toHaveBeenCalledWith('My Project');
+      expect(mockSvc.pendingReturnUrl.set).toHaveBeenCalledWith('/pi/42?tab=scores');
+      expect(mockSvc.onProjectFilter).not.toHaveBeenCalled();
+    });
+
+    it('sets pendingReturnUrl to null when returnUrl param is absent', () => {
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: { queryParams: of({ projectFilter: 'proj-1' }) },
+      });
+      const fixture = TestBed.createComponent(SonarProjectsTabComponent);
+      fixture.detectChanges();
+
+      expect(mockSvc.pendingReturnUrl.set).toHaveBeenCalledWith(null);
+    });
+
+    it('does not set pending link state when projectFilter is absent', () => {
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: { queryParams: of({}) },
+      });
+      const fixture = TestBed.createComponent(SonarProjectsTabComponent);
+      fixture.detectChanges();
+
+      expect(mockSvc.pendingLinkProjectId.set).not.toHaveBeenCalled();
+      expect(mockSvc.pendingReturnUrl.set).not.toHaveBeenCalled();
     });
   });
 });

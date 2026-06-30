@@ -61,9 +61,11 @@ export class BonusExpenditureExportService {
       const { detail, formatter } = config;
       const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
 
+      const reportTitleRow = ws.addRow(['Bonus Expenditure Report']);
+      reportTitleRow.font = { bold: true, size: 16 };
       const titleRow = ws.addRow([config.sectionTitle]);
       titleRow.font = { bold: true, size: 13 };
-      ws.addRow([`PI Period: ${payload.piPeriodCode}`]);
+      ws.addRow([`PI Period: ${payload.piPeriodCode} (${payload.period})`]);
       ws.addRow([`Country: ${payload.country}`]);
       ws.addRow([`Generated: ${generatedAt}`]);
       ws.addRow([]);
@@ -134,16 +136,19 @@ export class BonusExpenditureExportService {
       const { detail, formatter, sectionTitle } = configs[i];
       const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
 
-      doc.setFontSize(13);
+      doc.setFontSize(15);
       doc.setFont('helvetica', 'bold');
-      doc.text(sectionTitle, 14, 14);
+      doc.text('Bonus Expenditure Report', 14, 14);
+
+      doc.setFontSize(11);
+      doc.text(sectionTitle, 14, 21);
 
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.text(
-        `PI Period: ${payload.piPeriodCode}   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
+        `PI Period: ${payload.piPeriodCode} (${payload.period})   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
         14,
-        21,
+        27,
       );
 
       const body: string[][] = [];
@@ -171,8 +176,8 @@ export class BonusExpenditureExportService {
         formatter(detail.grandTotalPiTotal),
       ]);
 
-      this.runAutoTable(doc, {
-        startY: 26,
+      autoTable(doc, {
+        startY: 33,
         head: [colHeaders],
         body,
         styles: { fontSize: 8, cellPadding: 2 },
@@ -213,8 +218,9 @@ export class BonusExpenditureExportService {
       const { detail, formatter, sectionTitle } = configs[i];
       const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
 
+      lines.push(escape('Bonus Expenditure Report'));
       lines.push(escape(sectionTitle));
-      lines.push(`${escape('PI Period')},${escape(payload.piPeriodCode)}`);
+      lines.push(`${escape('PI Period')},${escape(`${payload.piPeriodCode} (${payload.period})`)}`);
       lines.push(`${escape('Country')},${escape(payload.country)}`);
       lines.push(`${escape('Generated')},${escape(generatedAt)}`);
       lines.push('');

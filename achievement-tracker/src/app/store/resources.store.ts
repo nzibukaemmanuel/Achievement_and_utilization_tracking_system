@@ -32,7 +32,7 @@ export const ResourcesStore = signalStore(
           projectsSvc.loading() ||
           employeesSvc.loading() ||
           clockItSvc.loading() ||
-          sonarProjectsSvc.loading(),
+          sonarProjectsSvc.loadingInitial(),
       ),
       clockItProjectOptions: computed((): FilterOption[] => [
         { value: '', label: 'All projects' },
