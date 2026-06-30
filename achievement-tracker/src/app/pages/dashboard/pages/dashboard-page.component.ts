@@ -298,8 +298,7 @@ export class DashboardPageComponent {
         {
           data: this.store.pieSeries(),
           backgroundColor: this.store.pieColors(),
-          borderColor: this.themeService.isDark() ? '#222220' : '#fdfdfd',
-          borderWidth: 3,
+          borderWidth: 0,
         },
       ],
     }),

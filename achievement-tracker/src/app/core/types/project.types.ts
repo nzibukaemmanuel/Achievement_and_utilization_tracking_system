@@ -13,7 +13,7 @@ export type Project = {
   externalId?: string | null;
   name: string;
   clientName?: string | null;
-  type: string;
+  type: string | null;
   bonusEligibility: string | null;
   status: string | null;
   createdAt?: string | null;
@@ -23,7 +23,7 @@ export type Project = {
 export type PiProject = {
   id: string;
   name: string;
-  type: string;
+  type: string | null;
   bonusEligible: string;
 };
 

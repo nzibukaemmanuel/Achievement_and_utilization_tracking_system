@@ -67,7 +67,7 @@ export class ProjectsTabComponent {
 
   protected readonly columns = computed((): TableColumn<Project>[] => [
     { kind: 'text', header: 'Project', cell: (p) => p.name },
-    { kind: 'text', header: 'Project Type', cell: (p) => p.type },
+    { kind: 'text', header: 'Project Type', cell: (p) => p.type ?? '—' },
     { kind: 'template', header: 'Bonus Eligible', templateRef: this.bonusCell() },
   ]);
 

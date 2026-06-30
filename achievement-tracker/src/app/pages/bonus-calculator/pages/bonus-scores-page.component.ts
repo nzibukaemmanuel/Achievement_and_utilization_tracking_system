@@ -92,6 +92,12 @@ export class BonusScoresPageComponent implements OnInit {
     return SENIORITY_LABELS[emp.seniorityLevel] ?? emp.seniorityLevel;
   });
 
+  protected readonly bonusTotalScore = computed(() => {
+    const emp = this.store.selectedEmployee();
+    if (!emp) return '';
+    return `${emp.score.toFixed(2)}%`;
+  });
+
   protected readonly bonusRows = computed<BonusDetailRow[]>(() => {
     const allItems = this.store.monthlyGroups().flatMap((g) => [g.primary, ...g.extras]);
 
@@ -107,7 +113,7 @@ export class BonusScoresPageComponent implements OnInit {
       )
       .map((item) => ({
         month: MONTH_NAMES[item.periodMonth - 1] ?? '',
-        project: item.project.name,
+        maxBonus: item.maxBonus != null ? String(item.maxBonus) : '—',
         bonus: `${item.score.toFixed(2)}%`,
       }));
   });

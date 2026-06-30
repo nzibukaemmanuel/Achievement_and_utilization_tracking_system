@@ -31,13 +31,14 @@ import { SonarProjectsService } from '@core/services/resources/sonar-projects.se
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
-import { PI_STATUS_LABELS, PROJECT_TYPE_SCORE_FILTER_OPTIONS, TABS } from '@core/data/pi.data';
-import { PiStatus } from '@core/enums/pi-status.enum';
-import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
+  PROJECT_TYPE_FILTER_OPTIONS,
 } from '@core/data/resource.data';
+import { PiStatus } from '@core/enums/pi-status.enum';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { BonusEligibility } from '@core/types/project.types';
 import { ProjectType } from '@core/enum/project-type.enum';
 import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/pi.types';
@@ -74,7 +75,9 @@ export class PiDetailComponent implements OnInit {
   protected readonly store = inject(PiDetailStore);
   protected readonly ProjectType = ProjectType;
   protected readonly tabs = TABS;
-  protected readonly projectTypeScoreFilterOptions = PROJECT_TYPE_SCORE_FILTER_OPTIONS;
+  protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS.filter(
+    (o) => o.value !== '',
+  ).map((o) => ({ ...o, label: o.label + ' Project' }));
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -136,7 +139,7 @@ export class PiDetailComponent implements OnInit {
     });
   });
 
-  protected eligibilityOptionsFor(type: string): BonusEligibility[] {
+  protected eligibilityOptionsFor(type: string | null): BonusEligibility[] {
     return type === 'Internal' ? INTERNAL_BONUS_ELIGIBILITY_OPTIONS : BONUS_ELIGIBILITY_OPTIONS;
   }
 
@@ -252,7 +255,7 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectColumns = computed((): readonly TableColumn<PiProject>[] => [
     { header: 'Project Name', cell: (p) => p.name },
-    { header: 'Project Type', cell: (p) => p.type },
+    { header: 'Project Type', cell: (p) => p.type ?? '—' },
     this.canManagePi() && !this.isCompletedPi()
       ? {
           kind: 'icon-text',

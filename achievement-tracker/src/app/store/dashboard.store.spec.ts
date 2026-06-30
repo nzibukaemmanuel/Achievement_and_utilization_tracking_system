@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { DashboardStore } from './dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
+import { ThemeService } from '@core/services/theme/theme.service';
 import type {
   DashboardPiRow,
   DashboardPiItem,
@@ -42,9 +43,15 @@ describe('DashboardStore', () => {
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
   };
 
+  const mockThemeService = { isDark: vi.fn(() => false) };
+
   const create = () => {
     TestBed.configureTestingModule({
-      providers: [DashboardStore, { provide: DashboardService, useValue: mockService }],
+      providers: [
+        DashboardStore,
+        { provide: DashboardService, useValue: mockService },
+        { provide: ThemeService, useValue: mockThemeService },
+      ],
     });
     return TestBed.inject(DashboardStore);
   };

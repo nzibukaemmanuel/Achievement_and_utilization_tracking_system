@@ -133,6 +133,7 @@ export type BonusScoresSelectedEmployee = {
   id: string;
   fullName: string;
   seniorityLevel: string;
+  score: number;
 };
 
 export type BonusScoresState = {
