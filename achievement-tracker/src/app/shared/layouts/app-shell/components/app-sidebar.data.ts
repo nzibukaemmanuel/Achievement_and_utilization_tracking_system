@@ -2,6 +2,7 @@ import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_DC_AND_STAFFING,
   ADMIN_STAFFING_AND_FINANCE,
+  MANAGEMENT_ONLY,
 } from '@helpers/permissions';
 import type { NavItem } from '../app-shell.interfaces';
 
@@ -10,7 +11,7 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     label: 'Dashboard',
     route: '/dashboard',
     iconSrc: 'icons/dashboard.svg',
-    allowedRoles: ADMIN_DC_AND_STAFFING,
+    allowedRoles: MANAGEMENT_ONLY,
   },
   {
     label: 'Resources',

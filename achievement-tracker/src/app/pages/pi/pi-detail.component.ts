@@ -371,7 +371,7 @@ export class PiDetailComponent implements OnInit {
   });
 
   protected readonly frameworkFooterCells = computed(
-    () => ['', 'Total weight:' + this.store.totalWeight()] as const,
+    () => ['', 'Total weight: ' + this.store.totalWeight().toFixed(2)] as const,
   );
 
   protected toggleUploadDropdown(event: Event): void {

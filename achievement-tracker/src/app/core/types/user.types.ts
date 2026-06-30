@@ -1,4 +1,12 @@
-export type UserRole = 'ADMIN' | 'DELIVERY_COACH' | 'STAFFING_TEAM' | 'FINANCE';
+import { UserRole } from '@core/enums/user-role.enum';
+
+export { UserRole };
+
+export type UploadedByUser = {
+  email: string;
+  firstName: string;
+  lastName: string;
+};
 
 export type CurrentUser = {
   id: string;

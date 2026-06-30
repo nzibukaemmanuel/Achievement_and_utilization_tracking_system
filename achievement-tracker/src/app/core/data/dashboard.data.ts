@@ -34,8 +34,8 @@ export function getBarColors(dark: boolean): readonly string[] {
     : ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
 }
 
-export function getPieColors(dark: boolean): readonly string[] {
-  return [dark ? '#fdfdfd' : '#08283b', '#7e3af2', '#16bdca'];
+export function getPieColors(): readonly string[] {
+  return ['#08283b', '#7e3af2', '#16bdca'];
 }
 
 function formatChartLabel(value: unknown): string {
@@ -107,7 +107,7 @@ export function getPieOptions(
           onTooltip(chart, tooltip),
       },
       datalabels: {
-        color: () => cssVar('--color-brandBase-50'),
+        color: '#fdfdfd',
         anchor: 'center',
         align: 'center',
         font: { family: 'Inter, sans-serif', size: 11, weight: 600 },

@@ -217,7 +217,7 @@ export const PiDetailStore = signalStore(
       return fw.metricConfigurations.map((mc) => ({
         id: mc.metric.id,
         name: mc.metric.name,
-        weight: mc.weight * 100,
+        weight: mc.weight,
       }));
     });
 

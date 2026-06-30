@@ -398,8 +398,10 @@
     <p class="text-sm text-brandDarkBlue-700">
       This file was already uploaded on
       <strong>{{ dupError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
-      by <strong>{{ dupError.uploadedBy }}</strong> ({{ dupError.recordCount }} records). Do you
-      want to upload it again?
+      by <strong>{{ dupError.uploadedBy.firstName }} {{ dupError.uploadedBy.lastName }}</strong> ({{
+        dupError.recordCount
+      }}
+      records). Do you want to upload it again?
     </p>
   </auts-modal>
 }
