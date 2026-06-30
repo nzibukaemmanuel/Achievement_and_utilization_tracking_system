@@ -151,6 +151,7 @@ export class BonusExpenditureExportService {
         startY: 33,
         head: [colHeaders],
         body,
+        showHead: 'firstPage',
         styles: { fontSize: 8, cellPadding: 2 },
         headStyles: { fillColor: [2, 7, 105], textColor: 255, fontStyle: 'bold' },
         didParseCell: (data) => {
