@@ -1,12 +1,4 @@
-import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
-import { saveAs } from 'file-saver';
-import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
-import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
-import { SeniorityLevel } from '@core/types/seniority-level.types';
-import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
 // ── Library mocks ─────────────────────────────────────────────────────────────
 
@@ -25,13 +17,19 @@ vi.mock('exceljs', () => {
     xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)) },
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const WorkbookCtor = vi.fn().mockImplementation(function (this: any) {
+    Object.assign(this, mockWb);
+  });
+
+  // ExcelJS is a CJS package. Vitest resolves `import ExcelJS from 'exceljs'`
+  // differently on Node 20 (Jenkins) vs Node 26+ (local):
+  //   Node 20 → ExcelJS === module.exports  (Workbook lives at root)
+  //   Node 26 → ExcelJS === module.exports.default  (Workbook under .default)
+  // Exposing Workbook at both levels keeps the mock environment-agnostic.
   return {
-    default: {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      Workbook: vi.fn().mockImplementation(function (this: any) {
-        Object.assign(this, mockWb);
-      }),
-    },
+    default: { Workbook: WorkbookCtor },
+    Workbook: WorkbookCtor,
   };
 });
 
@@ -44,18 +42,42 @@ vi.mock('jspdf', () => {
     save: vi.fn(),
   };
 
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const jsPDFCtor = vi.fn().mockImplementation(function (this: any) {
+    Object.assign(this, mockDoc);
+  });
+
+  // jsPDF is a CJS package — same Node 20 vs 26 interop concern as exceljs.
+  // Expose the constructor at both default and root so the mock works on
+  // Jenkins (Node 20) and local (Node 26) without change.
   return {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    default: vi.fn().mockImplementation(function (this: any) {
-      Object.assign(this, mockDoc);
-    }),
+    default: jsPDFCtor,
+    jsPDF: jsPDFCtor,
   };
 });
 
-// Mock autoTable as a direct spy function matching its default import footprint
-vi.mock('jspdf-autotable', () => ({
-  default: vi.fn(),
-}));
+// Mock autoTable as a direct spy function matching its default import footprint.
+// Returning __esModule: true ensures Vitest treats this as an ES module and
+// binds `import autoTable from 'jspdf-autotable'` to the `default` export on
+// both Node 20 (Jenkins) and Node 26+ (local).
+vi.mock('jspdf-autotable', () => {
+  const fn = vi.fn();
+  return {
+    default: fn,
+    __esModule: true,
+  };
+});
+
+// ── Standard imports ──────────────────────────────────────────────────────────
+
+import { TestBed } from '@angular/core/testing';
+import { saveAs } from 'file-saver';
+import ExcelJS from 'exceljs';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
+import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
+import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
 // ── Test helpers ──────────────────────────────────────────────────────────────
 
@@ -86,6 +108,7 @@ const makeDetail = (monthHeaders = ['Jan', 'Feb']): BonusExpenditureDetail => ({
 
 const makePayload = (overrides: Partial<BonusExportPayload> = {}): BonusExportPayload => ({
   piPeriodCode: 'PI 25.1',
+  period: 'January - March',
   country: 'Ghana',
   headcountDetail: makeDetail(),
   fteDetail: makeDetail(),
@@ -195,14 +218,25 @@ describe('BonusExpenditureExportService', () => {
       expect(opts).toHaveProperty('body');
     });
 
-    it('renders a section title text for each sheet', () => {
+    it('renders the report title and section title text for each sheet', () => {
       svc.exportAsPdf(makePayload());
       const doc = getLastDoc();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const texts = doc.text.mock.calls.map((c: any) => c[0]);
+      expect(texts).toContain('Bonus Expenditure Report');
       expect(texts).toContain('Headcount by Position');
       expect(texts).toContain('Bonus FTE by Position');
       expect(texts).toContain('Max Bonus Amount by Position');
+    });
+
+    it('includes the PI code and date range in the PDF header metadata', () => {
+      svc.exportAsPdf(makePayload());
+      const doc = getLastDoc();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const metaLine = doc.text.mock.calls.find((c: any) => String(c[0]).startsWith('PI Period:'));
+      expect(metaLine).toBeDefined();
+      expect(metaLine![0]).toContain('PI 25.1');
+      expect(metaLine![0]).toContain('January - March');
     });
 
     it('didParseCell marks group header rows as bolditalic', () => {
@@ -277,18 +311,21 @@ describe('BonusExpenditureExportService', () => {
       expect(blob.type).toContain('text/csv');
     });
 
-    it('CSV includes the section titles for all three sheets', async () => {
+    it('CSV includes the report title and section titles for all three sheets', async () => {
       svc.exportAsCsv(makePayload());
       const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      expect(csv).toContain('Bonus Expenditure Report');
       expect(csv).toContain('Headcount by Position');
       expect(csv).toContain('Bonus FTE by Position');
       expect(csv).toContain('Max Bonus Amount by Position');
     });
 
-    it('CSV includes the PI period code', async () => {
-      svc.exportAsCsv(makePayload({ piPeriodCode: 'PI-TEST' }));
+    it('CSV includes the PI code and date range under the "PI Period" label', async () => {
+      svc.exportAsCsv(makePayload({ piPeriodCode: 'PI-TEST', period: 'April - June' }));
       const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      expect(csv).toContain('"PI Period"');
       expect(csv).toContain('PI-TEST');
+      expect(csv).toContain('April - June');
     });
 
     it('CSV includes Grand Total and Subtotal rows', async () => {

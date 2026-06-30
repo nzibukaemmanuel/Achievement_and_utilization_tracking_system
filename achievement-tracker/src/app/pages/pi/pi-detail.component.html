@@ -151,27 +151,28 @@
         [emptyMessage]="'No projects have been added to this PI yet. Use the Add Project button above to get started.'"
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
-      />
-      @if (store.projectTotalPages() > 1) {
-        <auts-pagination
-          [currentPage]="store.projectCurrentPage()"
-          [totalPages]="store.projectTotalPages()"
-          [pageRangeEnd]="store.projectPageRangeEnd()"
-          [totalItems]="store.projects().length"
-          [pageSize]="10"
-          [pageNumbers]="store.projectPageNumbers()"
-          (prevClicked)="store.prevProjectPage()"
-          (nextClicked)="store.nextProjectPage()"
-          (pageClicked)="store.setProjectPage($event)"
-        />
-      }
+      >
+        @if (store.projectTotalPages() > 1) {
+          <auts-pagination
+            [currentPage]="store.projectCurrentPage()"
+            [totalPages]="store.projectTotalPages()"
+            [pageRangeEnd]="store.projectPageRangeEnd()"
+            [totalItems]="store.projects().length"
+            [pageSize]="10"
+            [pageNumbers]="store.projectPageNumbers()"
+            (prevClicked)="store.prevProjectPage()"
+            (nextClicked)="store.nextProjectPage()"
+            (pageClicked)="store.setProjectPage($event)"
+          />
+        }
+      </auts-table>
     }
 
     <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
       <div class="flex flex-col gap-3">
         <auts-dropdown-filter
-          [options]="projectTypeScoreFilterOptions"
+          [options]="projectTypeFilterOptions"
           placeholder="Filter by Project Type"
           [selectedValue]="store.projectTypeFilter()"
           (selectedValueChange)="store.onProjectTypeFilter($event)"
@@ -311,20 +312,20 @@
               />
             }
           </div>
+          @if (store.projectScoresTotalPages() > 1) {
+            <auts-pagination
+              [currentPage]="store.projectScoresCurrentPage()"
+              [totalPages]="store.projectScoresTotalPages()"
+              [pageRangeEnd]="store.projectScoresPageRangeEnd()"
+              [totalItems]="store.projectScores().length"
+              [pageSize]="10"
+              [pageNumbers]="store.projectScoresPageNumbers()"
+              (prevClicked)="store.prevProjectScoresPage()"
+              (nextClicked)="store.nextProjectScoresPage()"
+              (pageClicked)="store.setProjectScoresPage($event)"
+            />
+          }
         </auts-table>
-        @if (store.projectScoresTotalPages() > 1) {
-          <auts-pagination
-            [currentPage]="store.projectScoresCurrentPage()"
-            [totalPages]="store.projectScoresTotalPages()"
-            [pageRangeEnd]="store.projectScoresPageRangeEnd()"
-            [totalItems]="store.projectScores().length"
-            [pageSize]="10"
-            [pageNumbers]="store.projectScoresPageNumbers()"
-            (prevClicked)="store.prevProjectScoresPage()"
-            (nextClicked)="store.nextProjectScoresPage()"
-            (pageClicked)="store.setProjectScoresPage($event)"
-          />
-        }
       </div>
     }
   }

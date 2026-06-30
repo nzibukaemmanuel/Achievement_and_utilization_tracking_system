@@ -26,7 +26,15 @@ export const BonusCalculatorStore = signalStore(
     const piService = inject(PiService);
 
     const filteredScores = computed(() => {
-      return service.scores();
+      const q = store.employeeSearch().toLowerCase().trim();
+      if (!q) return service.scores();
+      return service
+        .scores()
+        .filter(
+          (g) =>
+            g.primary.employee.fullName.toLowerCase().includes(q) ||
+            g.primary.project.name.toLowerCase().includes(q),
+        );
     });
 
     const selectedPiPeriod = computed(

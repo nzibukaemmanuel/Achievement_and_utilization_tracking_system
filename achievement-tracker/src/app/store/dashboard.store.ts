@@ -25,15 +25,13 @@ export const DashboardStore = signalStore(
     allocationViewMode: 'project',
     bonusViewMode: 'headcount',
   }),
-  withComputed((store) => {
+  withComputed(() => {
     const service = inject(DashboardService);
     const themeService = inject(ThemeService);
 
     return {
       loading: computed(() => service.loading()),
       overviewLoading: computed(() => service.overviewLoading()),
-      activeTab: computed(() => store.activeTab()),
-      allocationViewMode: computed(() => store.allocationViewMode()),
 
       statCards: computed(() => [
         { label: 'JUST ENDED PI', value: service.justEndedPiCode() ?? '—' },
@@ -75,8 +73,6 @@ export const DashboardStore = signalStore(
 
       piStatusLabels: computed(() => PI_STATUS_LABELS),
 
-      openMenuId: computed(() => store.openMenuId()),
-
       allocationLoading: computed(() => service.allocationLoading()),
 
       workforceTrend: computed(() => service.workforceTrend()),
@@ -100,7 +96,6 @@ export const DashboardStore = signalStore(
 
       justEndedPiCode: computed(() => service.justEndedPiCode()),
 
-      bonusViewMode: computed(() => store.bonusViewMode()),
       bonusExpenditureLoading: computed(() => service.bonusExpenditureLoading()),
       bonusWorkforceTrend: computed(() => service.bonusWorkforceTrend()),
       bonusExpenditureReport: computed(() => service.bonusExpenditureReport()),

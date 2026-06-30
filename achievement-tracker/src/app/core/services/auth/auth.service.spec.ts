@@ -11,6 +11,28 @@ vi.mock('jwt-decode', () => ({
   jwtDecode: vi.fn(),
 }));
 
+const localStorageStore: Record<string, string> = {};
+const localStorageMock = {
+  getItem: (k: string) => localStorageStore[k] ?? null,
+  setItem: (k: string, v: string) => {
+    localStorageStore[k] = v;
+  },
+  removeItem: (k: string) => {
+    delete localStorageStore[k];
+  },
+  clear: () => {
+    Object.keys(localStorageStore).forEach((k) => delete localStorageStore[k]);
+  },
+};
+
+beforeAll(() => {
+  vi.stubGlobal('localStorage', localStorageMock);
+});
+
+afterAll(() => {
+  vi.unstubAllGlobals();
+});
+
 const mockJwtDecode = vi.mocked(jwtDecode);
 
 const SSO_BASE = environment.ssoBaseUrl;
@@ -59,6 +81,7 @@ describe('AuthService', () => {
   afterEach(() => {
     http.verify();
     vi.clearAllMocks();
+    localStorage.clear();
     Object.defineProperty(globalThis, 'location', {
       configurable: true,
       writable: true,

@@ -70,7 +70,7 @@ export class LinkProjectComponent implements OnInit {
     {
       kind: 'text',
       header: 'Project Type',
-      cell: (p) => p.type,
+      cell: (p) => p.type ?? '—',
       colWidth: 'w-1/2',
     },
   ]);

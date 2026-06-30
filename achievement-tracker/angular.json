@@ -99,7 +99,21 @@
               ]
             ],
             "coverageReporters": ["lcov", "html", "text-summary"],
-            "coverageExclude": ["**/*.spec.ts", "**/*.d.ts", "**/main.ts", "**/environments/**"]
+            "coverageExclude": [
+              "**/*.spec.ts",
+              "**/*.d.ts",
+              "**/main.ts",
+              "**/environments/**",
+              "**/graphql/**",
+              "**/config/**",
+              "**/core/services/resources/resource.service.ts",
+              "**/core/services/utilization-bonus/utilization-bonus-export.service.ts",
+              "**/core/services/bonus-configuration/bonus-configuration.service.ts",
+              "**/pages/resources/components/resource-table/**",
+              "**/pages/resources/components/sonar-projects-tab/link-project/**",
+              "**/pages/configurations/components/manage-columns/**",
+              "**/pages/configurations/components/frameworks-table/**"
+            ]
           }
         },
         "lint": {

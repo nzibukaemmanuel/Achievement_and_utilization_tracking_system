@@ -148,9 +148,28 @@ describe('BonusScoresStore', () => {
       expect(store.filteredBonuses()).toHaveLength(2);
     });
 
-    it('setSearch updates state without filtering filteredBonuses (name search is server-side)', () => {
+    it('filters by name when search is set', () => {
       store.setSearch('alice');
       expect(store.search()).toBe('alice');
+      expect(store.filteredBonuses()).toHaveLength(1);
+      expect(store.filteredBonuses()[0]?.employee.fullName).toBe('Alice Smith');
+    });
+
+    it('filters by project name when search matches a project', () => {
+      projectMapSignal.set(
+        new Map([
+          ['emp-1', 'Project Alpha'],
+          ['emp-2', 'Project Beta'],
+        ]),
+      );
+      store.setSearch('alpha');
+      expect(store.filteredBonuses()).toHaveLength(1);
+      expect(store.filteredBonuses()[0]?.employee.id).toBe('emp-1');
+    });
+
+    it('returns all bonuses when search is cleared', () => {
+      store.setSearch('alice');
+      store.setSearch('');
       expect(store.filteredBonuses()).toHaveLength(2);
     });
 
