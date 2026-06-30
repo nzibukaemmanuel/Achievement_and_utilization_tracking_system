@@ -1,85 +1,46 @@
-import { vi } from 'vitest';
-
-// ── Library mocks ─────────────────────────────────────────────────────────────
-
-vi.mock('file-saver', () => ({
-  saveAs: vi.fn(),
-}));
-
-vi.mock('exceljs', () => {
-  const mockWs = {
-    addRow: vi.fn().mockReturnValue({ font: {}, fill: {} }),
-    getColumn: vi.fn().mockReturnValue({ width: 0 }),
-  };
-  const mockWb = {
-    creator: '',
-    addWorksheet: vi.fn().mockReturnValue(mockWs),
-    xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)) },
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const WorkbookCtor = vi.fn().mockImplementation(function (this: any) {
-    Object.assign(this, mockWb);
-  });
-
-  // ExcelJS is a CJS package. Vitest resolves `import ExcelJS from 'exceljs'`
-  // differently on Node 20 (Jenkins) vs Node 26+ (local):
-  //   Node 20 → ExcelJS === module.exports  (Workbook lives at root)
-  //   Node 26 → ExcelJS === module.exports.default  (Workbook under .default)
-  // Exposing Workbook at both levels keeps the mock environment-agnostic.
-  return {
-    default: { Workbook: WorkbookCtor },
-    Workbook: WorkbookCtor,
-  };
-});
-
-vi.mock('jspdf', () => {
-  const mockDoc = {
-    setFontSize: vi.fn(),
-    setFont: vi.fn(),
-    text: vi.fn(),
-    addPage: vi.fn(),
-    save: vi.fn(),
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const jsPDFCtor = vi.fn().mockImplementation(function (this: any) {
-    Object.assign(this, mockDoc);
-  });
-
-  // jsPDF is a CJS package — same Node 20 vs 26 interop concern as exceljs.
-  // Expose the constructor at both default and root so the mock works on
-  // Jenkins (Node 20) and local (Node 26) without change.
-  return {
-    default: jsPDFCtor,
-    jsPDF: jsPDFCtor,
-  };
-});
-
-// Mock autoTable as a direct spy function matching its default import footprint.
-// Returning __esModule: true ensures Vitest treats this as an ES module and
-// binds `import autoTable from 'jspdf-autotable'` to the `default` export on
-// both Node 20 (Jenkins) and Node 26+ (local).
-vi.mock('jspdf-autotable', () => {
-  const fn = vi.fn();
-  return {
-    default: fn,
-    __esModule: true,
-  };
-});
-
-// ── Standard imports ──────────────────────────────────────────────────────────
-
 import { TestBed } from '@angular/core/testing';
-import { saveAs } from 'file-saver';
-import ExcelJS from 'exceljs';
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
 import { BonusExpenditureExportService } from './bonus-expenditure-export.service';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { BonusExpenditureDetail, BonusExportPayload } from '@core/types/dashboard.types';
 
-// ── Test helpers ──────────────────────────────────────────────────────────────
+// ── How this spec works ────────────────────────────────────────────────────────
+//
+// BonusExpenditureExportService wraps its third-party library calls
+// (ExcelJS, jsPDF, autoTable, saveAs) in four protected methods:
+//   • createWorkbook()  • createPdf()  • runAutoTable()  • saveFile()
+//
+// We spy on those methods via vi.spyOn() instead of trying to vi.mock() the
+// npm packages at the module level.  This approach is 100 % reliable on both
+// Node 20 (Jenkins CI) and Node 26 (local dev) because it never interacts
+// with the module registry or ESM/CJS hoisting — it simply replaces method
+// references on the live service instance returned by TestBed.
+// ──────────────────────────────────────────────────────────────────────────────
+
+// ── Shared fake implementations ───────────────────────────────────────────────
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const makeMockWs = (): any => ({
+  addRow: vi.fn().mockReturnValue({ font: {}, fill: {} }),
+  getColumn: vi.fn().mockReturnValue({ width: 0 }),
+});
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const makeMockWb = (ws = makeMockWs()): any => ({
+  creator: '',
+  addWorksheet: vi.fn().mockReturnValue(ws),
+  xlsx: { writeBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)) },
+});
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const makeMockDoc = (): any => ({
+  setFontSize: vi.fn(),
+  setFont: vi.fn(),
+  text: vi.fn(),
+  addPage: vi.fn(),
+  save: vi.fn(),
+});
+
+// ── Test data helpers ──────────────────────────────────────────────────────────
 
 const makeDetail = (monthHeaders = ['Jan', 'Feb']): BonusExpenditureDetail => ({
   monthHeaders,
@@ -115,113 +76,126 @@ const makePayload = (overrides: Partial<BonusExportPayload> = {}): BonusExportPa
   ...overrides,
 });
 
-// Access the workbook/doc instances created during the last export call.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getLastWb = (): any => vi.mocked(ExcelJS.Workbook).mock.instances.at(-1);
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const getLastDoc = (): any => vi.mocked(jsPDF).mock.instances.at(-1);
-
-// ── Suite ─────────────────────────────────────────────────────────────────────
+// ── Suite ──────────────────────────────────────────────────────────────────────
 
 describe('BonusExpenditureExportService', () => {
   let svc: BonusExpenditureExportService;
-  const mockSaveAs = vi.mocked(saveAs);
+
+  // Per-test spies — set up in beforeEach so they are fresh for every test.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mockWb: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mockDoc: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mockAutoTable: any;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  let mockSaveFile: any;
 
   beforeEach(() => {
-    vi.clearAllMocks();
     TestBed.configureTestingModule({});
     svc = TestBed.inject(BonusExpenditureExportService);
+
+    mockWb = makeMockWb();
+    mockDoc = makeMockDoc();
+    mockAutoTable = vi.fn();
+    mockSaveFile = vi.fn();
+
+    vi.spyOn(svc, 'createWorkbook').mockReturnValue(mockWb);
+    vi.spyOn(svc, 'createPdf').mockReturnValue(mockDoc);
+    vi.spyOn(svc, 'runAutoTable').mockImplementation(mockAutoTable);
+    vi.spyOn(svc, 'saveFile').mockImplementation(mockSaveFile);
   });
 
-  // ── exportAsExcel ───────────────────────────────────────────────────────────
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // ── exportAsExcel ────────────────────────────────────────────────────────────
 
   describe('exportAsExcel()', () => {
-    it('calls saveAs with an xlsx filename derived from piPeriodCode and country', async () => {
+    it('calls saveFile with an xlsx filename derived from piPeriodCode and country', async () => {
       await svc.exportAsExcel(makePayload());
-      expect(mockSaveAs).toHaveBeenCalledOnce();
-      expect(mockSaveAs.mock.calls[0][1]).toBe('bonus-expenditure-PI-25.1-Ghana.xlsx');
+      expect(mockSaveFile).toHaveBeenCalledOnce();
+      expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-25.1-Ghana.xlsx');
     });
 
     it('replaces spaces with dashes in the xlsx filename', async () => {
       await svc.exportAsExcel(makePayload({ piPeriodCode: 'PI 2025 Q1', country: 'South Africa' }));
-      expect(mockSaveAs.mock.calls[0][1]).toBe('bonus-expenditure-PI-2025-Q1-South-Africa.xlsx');
+      expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-2025-Q1-South-Africa.xlsx');
     });
 
     it('creates three worksheets — Headcount, Bonus FTE, Max Bonus Amount', async () => {
       await svc.exportAsExcel(makePayload());
-      const wb = getLastWb();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const names = wb.addWorksheet.mock.calls.map((c: any) => c[0]);
+      const names = mockWb.addWorksheet.mock.calls.map((c: any) => c[0]);
       expect(names).toEqual(['Headcount', 'Bonus FTE', 'Max Bonus Amount']);
     });
 
-    it('passes a spreadsheetml Blob to saveAs', async () => {
+    it('passes a spreadsheetml Blob to saveFile', async () => {
       await svc.exportAsExcel(makePayload());
-      const blob = mockSaveAs.mock.calls[0][0] as Blob;
+      const blob = mockSaveFile.mock.calls[0][0] as Blob;
       expect(blob).toBeInstanceOf(Blob);
       expect(blob.type).toContain('spreadsheetml');
     });
 
     it('adds at least 10 rows to the first worksheet', async () => {
       await svc.exportAsExcel(makePayload());
-      const ws = getLastWb().addWorksheet.mock.results[0].value;
+      const ws = mockWb.addWorksheet.mock.results[0].value;
       expect(ws.addRow.mock.calls.length).toBeGreaterThan(10);
     });
 
     it('sets column widths on each worksheet', async () => {
       await svc.exportAsExcel(makePayload());
-      const ws = getLastWb().addWorksheet.mock.results[0].value;
+      const ws = mockWb.addWorksheet.mock.results[0].value;
       expect(ws.getColumn).toHaveBeenCalled();
     });
 
-    it('uses the ExcelJS Workbook constructor', async () => {
+    it('calls createWorkbook()', async () => {
       await svc.exportAsExcel(makePayload());
-      expect(ExcelJS.Workbook).toHaveBeenCalled();
+      expect(svc.createWorkbook).toHaveBeenCalled();
     });
   });
 
-  // ── exportAsPdf ─────────────────────────────────────────────────────────────
+  // ── exportAsPdf ──────────────────────────────────────────────────────────────
 
   describe('exportAsPdf()', () => {
     it('saves with a pdf filename derived from piPeriodCode and country', () => {
       svc.exportAsPdf(makePayload());
-      expect(getLastDoc().save).toHaveBeenCalledWith('bonus-expenditure-PI-25.1-Ghana.pdf');
+      expect(mockDoc.save).toHaveBeenCalledWith('bonus-expenditure-PI-25.1-Ghana.pdf');
     });
 
     it('replaces spaces with dashes in the pdf filename', () => {
       svc.exportAsPdf(makePayload({ piPeriodCode: 'PI 2025 Q1', country: 'South Africa' }));
-      expect(getLastDoc().save).toHaveBeenCalledWith(
-        'bonus-expenditure-PI-2025-Q1-South-Africa.pdf',
-      );
+      expect(mockDoc.save).toHaveBeenCalledWith('bonus-expenditure-PI-2025-Q1-South-Africa.pdf');
     });
 
     it('creates a landscape jsPDF document', () => {
       svc.exportAsPdf(makePayload());
-      expect(jsPDF).toHaveBeenCalledWith({ orientation: 'landscape' });
+      expect(svc.createPdf).toHaveBeenCalledWith({ orientation: 'landscape' });
     });
 
     it('calls addPage twice for 3 sheets', () => {
       svc.exportAsPdf(makePayload());
-      expect(getLastDoc().addPage).toHaveBeenCalledTimes(2);
+      expect(mockDoc.addPage).toHaveBeenCalledTimes(2);
     });
 
-    it('calls autoTable once per sheet (3 times)', () => {
+    it('calls runAutoTable once per sheet (3 times)', () => {
       svc.exportAsPdf(makePayload());
-      expect(autoTable).toHaveBeenCalledTimes(3);
+      expect(svc.runAutoTable).toHaveBeenCalledTimes(3);
     });
 
-    it('passes head and body to autoTable', () => {
+    it('passes head and body to runAutoTable', () => {
       svc.exportAsPdf(makePayload());
-      const [, opts] = vi.mocked(autoTable).mock.calls[0];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [, opts] = (svc.runAutoTable as any).mock.calls[0];
       expect(opts).toHaveProperty('head');
       expect(opts).toHaveProperty('body');
     });
 
     it('renders a section title text for each sheet', () => {
       svc.exportAsPdf(makePayload());
-      const doc = getLastDoc();
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const texts = doc.text.mock.calls.map((c: any) => c[0]);
+      const texts = mockDoc.text.mock.calls.map((c: any) => c[0]);
       expect(texts).toContain('Headcount by Position');
       expect(texts).toContain('Bonus FTE by Position');
       expect(texts).toContain('Max Bonus Amount by Position');
@@ -229,7 +203,8 @@ describe('BonusExpenditureExportService', () => {
 
     it('didParseCell marks group header rows as bolditalic', () => {
       svc.exportAsPdf(makePayload());
-      const [, opts] = vi.mocked(autoTable).mock.calls[0];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [, opts] = (svc.runAutoTable as any).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
       /* eslint-disable @typescript-eslint/no-explicit-any */
       opts.didParseCell!({
@@ -244,7 +219,8 @@ describe('BonusExpenditureExportService', () => {
 
     it('didParseCell marks Subtotal rows as bold', () => {
       svc.exportAsPdf(makePayload());
-      const [, opts] = vi.mocked(autoTable).mock.calls[0];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [, opts] = (svc.runAutoTable as any).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
       /* eslint-disable @typescript-eslint/no-explicit-any */
       opts.didParseCell!({ row: { raw: ['Subtotal', '', ''] }, column: { index: 0 }, cell } as any);
@@ -255,7 +231,8 @@ describe('BonusExpenditureExportService', () => {
 
     it('didParseCell marks Grand Total rows as bold with a dark fill', () => {
       svc.exportAsPdf(makePayload());
-      const [, opts] = vi.mocked(autoTable).mock.calls[0];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [, opts] = (svc.runAutoTable as any).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
       /* eslint-disable @typescript-eslint/no-explicit-any */
       opts.didParseCell!({
@@ -270,7 +247,8 @@ describe('BonusExpenditureExportService', () => {
 
     it('didParseCell does not style a plain data cell', () => {
       svc.exportAsPdf(makePayload());
-      const [, opts] = vi.mocked(autoTable).mock.calls[0];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [, opts] = (svc.runAutoTable as any).mock.calls[0];
       const cell = { styles: {} as Record<string, unknown> };
       /* eslint-disable @typescript-eslint/no-explicit-any */
       opts.didParseCell!({ row: { raw: ['', 'Expert', '1'] }, column: { index: 1 }, cell } as any);
@@ -279,29 +257,29 @@ describe('BonusExpenditureExportService', () => {
     });
   });
 
-  // ── exportAsCsv ─────────────────────────────────────────────────────────────
+  // ── exportAsCsv ──────────────────────────────────────────────────────────────
 
   describe('exportAsCsv()', () => {
-    it('calls saveAs with a csv filename', () => {
+    it('calls saveFile with a csv filename', () => {
       svc.exportAsCsv(makePayload());
-      expect(mockSaveAs.mock.calls[0][1]).toBe('bonus-expenditure-PI-25.1-Ghana.csv');
+      expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-25.1-Ghana.csv');
     });
 
     it('replaces spaces with dashes in the csv filename', () => {
       svc.exportAsCsv(makePayload({ piPeriodCode: 'PI 2025 Q1', country: 'South Africa' }));
-      expect(mockSaveAs.mock.calls[0][1]).toBe('bonus-expenditure-PI-2025-Q1-South-Africa.csv');
+      expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-2025-Q1-South-Africa.csv');
     });
 
-    it('passes a text/csv Blob to saveAs', () => {
+    it('passes a text/csv Blob to saveFile', () => {
       svc.exportAsCsv(makePayload());
-      const blob = mockSaveAs.mock.calls[0][0] as Blob;
+      const blob = mockSaveFile.mock.calls[0][0] as Blob;
       expect(blob).toBeInstanceOf(Blob);
       expect(blob.type).toContain('text/csv');
     });
 
     it('CSV includes the section titles for all three sheets', async () => {
       svc.exportAsCsv(makePayload());
-      const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('Headcount by Position');
       expect(csv).toContain('Bonus FTE by Position');
       expect(csv).toContain('Max Bonus Amount by Position');
@@ -309,20 +287,20 @@ describe('BonusExpenditureExportService', () => {
 
     it('CSV includes the PI period code', async () => {
       svc.exportAsCsv(makePayload({ piPeriodCode: 'PI-TEST' }));
-      const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('PI-TEST');
     });
 
     it('CSV includes Grand Total and Subtotal rows', async () => {
       svc.exportAsCsv(makePayload());
-      const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('Grand Total');
       expect(csv).toContain('Subtotal');
     });
 
     it('CSV includes position labels from SENIORITY_BADGE_CONFIG', async () => {
       svc.exportAsCsv(makePayload());
-      const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('Expert');
       expect(csv).toContain('Associate');
     });
@@ -333,7 +311,7 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsCsv(
         makePayload({ headcountDetail: detail, fteDetail: detail, maxAmountDetail: detail }),
       );
-      const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('A ""quoted"" label');
     });
   });
@@ -360,7 +338,7 @@ describe('BonusExpenditureExportService', () => {
       svc.exportAsCsv(
         makePayload({ headcountDetail: detail, fteDetail: detail, maxAmountDetail: detail }),
       );
-      const csv = await (mockSaveAs.mock.calls[0][0] as Blob).text();
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('UNKNOWN_LEVEL');
     });
   });
