@@ -1,0 +1,59 @@
+<div class="flex flex-col gap-6 px-6 py-6">
+  <!-- Filter row -->
+  <div class="flex items-center gap-3">
+    <auts-dropdown-filter
+      [options]="piPeriodOptions()"
+      placeholder="Filter by PI"
+      width="w-44"
+      [selectedValue]="store.selectedBonusPiPeriod()"
+      (selectedValueChange)="store.setBonusPiPeriod($event)"
+    />
+    <auts-dropdown-filter
+      [options]="countryOptions()"
+      placeholder="Filter by country"
+      width="w-44"
+      [selectedValue]="store.selectedBonusCountry()"
+      (selectedValueChange)="store.setBonusCountry($event)"
+    />
+    <!-- View mode toggle -->
+    <div class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
+      @for (mode of bonusViewModes; track mode.value; let last = $last) {
+        <auts-button
+          [variant]="store.bonusViewMode() === mode.value ? 'toggle-active' : 'toggle-inactive'"
+          [label]="mode.label"
+          (clicked)="store.setBonusViewMode(mode.value)"
+        >
+          <auts-icon [name]="mode.icon" [size]="16" />
+        </auts-button>
+        @if (!last) {
+          <div class="w-px bg-brandDarkBlue-50"></div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Stat cards -->
+  @if (store.bonusStatCards().length) {
+    <div class="grid grid-cols-3 gap-3">
+      @for (card of store.bonusStatCards(); track card.label) {
+        <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+      }
+    </div>
+  }
+
+  <!-- Bonus expenditure combined table -->
+  @if (store.bonusExpenditureLoading()) {
+    <div
+      class="flex h-48 items-center justify-center rounded-lg border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-spinner />
+    </div>
+  } @else {
+    <auts-table
+      [title]="bonusTableTitle()"
+      [groupedDetail]="activeBonusTableDetail()"
+      [groupedFormatValue]="bonusValueFormatter()"
+      emptyMessage="Select a PI period to view bonus expenditure detail."
+    />
+  }
+</div>

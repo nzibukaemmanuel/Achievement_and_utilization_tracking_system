@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { vi } from 'vitest';
 import { DashboardStore } from './dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type {
   DashboardPiRow,
   DashboardPiItem,
@@ -44,6 +46,11 @@ describe('DashboardStore', () => {
   };
 
   const mockThemeService = { isDark: vi.fn(() => false) };
+  const mockExportService = {
+    exportAsExcel: vi.fn().mockResolvedValue(undefined),
+    exportAsPdf: vi.fn(),
+    exportAsCsv: vi.fn(),
+  };
 
   const create = () => {
     TestBed.configureTestingModule({
@@ -51,6 +58,7 @@ describe('DashboardStore', () => {
         DashboardStore,
         { provide: DashboardService, useValue: mockService },
         { provide: ThemeService, useValue: mockThemeService },
+        { provide: BonusExpenditureExportService, useValue: mockExportService },
       ],
     });
     return TestBed.inject(DashboardStore);
@@ -416,6 +424,138 @@ describe('DashboardStore', () => {
       const store = create();
       store.loadWorkforceTrend('pi-1', null, null);
       expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', null, null);
+    });
+  });
+
+  describe('bonus filter state', () => {
+    it('selectedBonusPiPeriod starts empty', () => {
+      expect(create().selectedBonusPiPeriod()).toBe('');
+    });
+
+    it('setBonusPiPeriod updates the value', () => {
+      const store = create();
+      store.setBonusPiPeriod('pi-1');
+      expect(store.selectedBonusPiPeriod()).toBe('pi-1');
+    });
+
+    it('selectedBonusCountry starts empty', () => {
+      expect(create().selectedBonusCountry()).toBe('');
+    });
+
+    it('setBonusCountry updates the value', () => {
+      const store = create();
+      store.setBonusCountry('GHANA');
+      expect(store.selectedBonusCountry()).toBe('GHANA');
+    });
+  });
+
+  describe('export dropdown state', () => {
+    it('exportDropdownOpen starts false', () => {
+      expect(create().exportDropdownOpen()).toBe(false);
+    });
+
+    it('setExportMenuOpen opens the menu and sets position', () => {
+      const store = create();
+      store.setExportMenuOpen(true, { top: 100, left: 200 });
+      expect(store.exportDropdownOpen()).toBe(true);
+      expect(store.exportMenuPosition()).toEqual({ top: 100, left: 200 });
+    });
+
+    it('setExportMenuOpen closes the menu', () => {
+      const store = create();
+      store.setExportMenuOpen(true, { top: 100, left: 200 });
+      store.setExportMenuOpen(false);
+      expect(store.exportDropdownOpen()).toBe(false);
+    });
+
+    it('closeExportDropdown sets open to false', () => {
+      const store = create();
+      store.setExportMenuOpen(true, { top: 0, left: 0 });
+      store.closeExportDropdown();
+      expect(store.exportDropdownOpen()).toBe(false);
+    });
+  });
+
+  describe('bonusExpenditureDetail / bonusFteDetail / bonusMaxAmountDetail', () => {
+    const trend: WorkforceTrendData = {
+      piPeriodId: 'pi-1',
+      piTotalHeadcount: 4,
+      avgPerMonth: 2,
+      largestGroup: 'Associate',
+      monthlyTotals: [{ periodMonth: 1, periodYear: 2026, total: 4 }],
+      rows: [
+        {
+          periodMonth: 1,
+          periodYear: 2026,
+          projectCategory: 'CLIENT',
+          seniorityLevel: 'Associate',
+          headcount: 4,
+          totalCapacity: 0.5,
+        },
+      ],
+    };
+
+    it('bonusExpenditureDetail returns empty when no trend', () => {
+      const store = create();
+      expect(store.bonusExpenditureDetail().monthHeaders).toEqual([]);
+    });
+
+    it('bonusExpenditureDetail builds groups from headcount', () => {
+      mockService.bonusWorkforceTrend.set(trend);
+      const store = create();
+      expect(store.bonusExpenditureDetail().monthHeaders).toEqual(['JAN']);
+      expect(store.bonusExpenditureDetail().groups).toHaveLength(3);
+    });
+
+    it('bonusFteDetail uses totalCapacity', () => {
+      mockService.bonusWorkforceTrend.set(trend);
+      const store = create();
+      const client = store.bonusFteDetail().groups.find((g) => g.category === 'CLIENT');
+      expect(client?.subtotalPiTotal).toBeCloseTo(0.5, 1);
+    });
+
+    it('bonusMaxAmountDetail returns empty when report is missing', () => {
+      mockService.bonusWorkforceTrend.set(trend);
+      const store = create();
+      expect(store.bonusMaxAmountDetail().monthHeaders).toEqual([]);
+    });
+  });
+
+  describe('onExportFormat', () => {
+    it('does nothing when no bonus PI period is selected', async () => {
+      const store = create();
+      await store.onExportFormat('excel');
+      expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();
+    });
+
+    it('calls exportAsExcel and resets exporting on success', async () => {
+      const store = create();
+      store.setBonusPiPeriod('pi-1');
+      await store.onExportFormat('excel');
+      expect(mockExportService.exportAsExcel).toHaveBeenCalled();
+      expect(store.exporting()).toBe(false);
+    });
+
+    it('calls exportAsPdf when format is pdf', async () => {
+      const store = create();
+      store.setBonusPiPeriod('pi-1');
+      await store.onExportFormat('pdf');
+      expect(mockExportService.exportAsPdf).toHaveBeenCalled();
+    });
+
+    it('calls exportAsCsv when format is csv', async () => {
+      const store = create();
+      store.setBonusPiPeriod('pi-1');
+      await store.onExportFormat('csv');
+      expect(mockExportService.exportAsCsv).toHaveBeenCalled();
+    });
+
+    it('resets exporting flag even when export throws', async () => {
+      mockExportService.exportAsExcel.mockRejectedValueOnce(new Error('fail'));
+      const store = create();
+      store.setBonusPiPeriod('pi-1');
+      await expect(store.onExportFormat('excel')).rejects.toThrow('fail');
+      expect(store.exporting()).toBe(false);
     });
   });
 });
