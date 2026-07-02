@@ -1,7 +1,11 @@
 import type { Chart, ChartOptions, TooltipModel } from 'chart.js';
 import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
-import { ADMIN_AND_DELIVERY_COACH, ADMIN_DC_AND_STAFFING } from '@helpers/permissions';
+import {
+  ADMIN_AND_DELIVERY_COACH,
+  ADMIN_DC_AND_STAFFING,
+  MANAGEMENT_ONLY,
+} from '@helpers/permissions';
 import type {
   AllocationDetail,
   BarTooltipState,
@@ -30,8 +34,8 @@ export function getBarColors(dark: boolean): readonly string[] {
     : ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
 }
 
-export function getPieColors(dark: boolean): readonly string[] {
-  return [dark ? '#fdfdfd' : '#08283b', '#7e3af2', '#16bdca'];
+export function getPieColors(): readonly string[] {
+  return ['#08283b', '#7e3af2', '#16bdca'];
 }
 
 function formatChartLabel(value: unknown): string {
@@ -103,7 +107,7 @@ export function getPieOptions(
           onTooltip(chart, tooltip),
       },
       datalabels: {
-        color: () => cssVar('--color-brandBase-50'),
+        color: '#fdfdfd',
         anchor: 'center',
         align: 'center',
         font: { family: 'Inter, sans-serif', size: 11, weight: 600 },
@@ -142,7 +146,7 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
 export const DASHBOARD_TABS = [
   { label: 'Overview', value: 'overview', allowedRoles: ADMIN_AND_DELIVERY_COACH },
   { label: 'Allocation Trends', value: 'allocation-trends', allowedRoles: ADMIN_DC_AND_STAFFING },
-  { label: 'Bonus Expenditure', value: 'bonus-expenditure', allowedRoles: ADMIN_DC_AND_STAFFING },
+  { label: 'Bonus Expenditure', value: 'bonus-expenditure', allowedRoles: MANAGEMENT_ONLY },
 ] as const;
 
 export const MONTH_ABBR = [

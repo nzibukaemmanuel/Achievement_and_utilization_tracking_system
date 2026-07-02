@@ -31,12 +31,15 @@ describe('ProjectsToolbarComponent', () => {
   });
 
   it('should emit projectSearchChange when the search input changes', () => {
+    vi.useFakeTimers();
     let emittedValue: string | undefined;
     component.projectSearchChange.subscribe((value: string) => (emittedValue = value));
 
     const searchInput = fixture.nativeElement.querySelector('input');
     searchInput.value = 'Zebrabox';
     searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
 
     expect(emittedValue).toBe('Zebrabox');
   });

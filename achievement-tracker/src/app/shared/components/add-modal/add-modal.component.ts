@@ -18,7 +18,7 @@ import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 
 export type AddModalVariant = 'default' | 'role-assignment' | 'add-user' | 'bonus-detail';
-export type BonusDetailRow = { month: string; project: string; bonus: string };
+export type BonusDetailRow = { month: string; maxBonus: string; bonus: string };
 
 @Component({
   selector: 'auts-add-modal',
@@ -61,6 +61,7 @@ export class AddModalComponent {
   public readonly bonusInitials = input<string>('');
   public readonly bonusSeniorityLabel = input<string>('');
   public readonly bonusRows = input<BonusDetailRow[]>([]);
+  public readonly bonusTotalScore = input<string>('');
   public readonly bonusLoading = input<boolean>(false);
   public readonly bonusPiPeriodLabel = input<string | null>(null);
 

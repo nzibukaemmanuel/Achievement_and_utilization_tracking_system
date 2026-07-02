@@ -298,8 +298,7 @@ export class DashboardPageComponent {
         {
           data: this.store.pieSeries(),
           backgroundColor: this.store.pieColors(),
-          borderColor: this.themeService.isDark() ? '#222220' : '#fdfdfd',
-          borderWidth: 3,
+          borderWidth: 0,
         },
       ],
     }),
@@ -702,9 +701,10 @@ export class DashboardPageComponent {
 
     this.exporting.set(true);
     try {
-      const piCode = this.store.allPiPeriods().find((p) => p.id === piPeriodId)?.code ?? piPeriodId;
+      const pi = this.store.allPiPeriods().find((p) => p.id === piPeriodId);
       const payload: BonusExportPayload = {
-        piPeriodCode: piCode,
+        piPeriodCode: pi?.code ?? piPeriodId,
+        period: pi ? formatPiMonthRange(pi.startDate, pi.endDate) : '',
         country: this.bonusCountryLabel(),
         headcountDetail: this.bonusExpenditureDetail(),
         fteDetail: this.bonusFteDetail(),

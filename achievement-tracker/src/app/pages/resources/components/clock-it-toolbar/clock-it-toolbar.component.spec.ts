@@ -34,12 +34,15 @@ describe('ClockItToolbarComponent', () => {
   });
 
   it('should emit searchChange when the search input changes', () => {
+    vi.useFakeTimers();
     let emittedValue: string | undefined;
     component.searchChange.subscribe((value: string) => (emittedValue = value));
 
     const searchInput = fixture.nativeElement.querySelector('input');
     searchInput.value = 'Anna';
     searchInput.dispatchEvent(new Event('input'));
+    vi.advanceTimersByTime(300);
+    vi.useRealTimers();
 
     expect(emittedValue).toBe('Anna');
   });

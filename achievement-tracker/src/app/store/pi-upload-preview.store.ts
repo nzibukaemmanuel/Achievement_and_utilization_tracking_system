@@ -6,10 +6,15 @@ import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import type { UploadedByUser } from '@core/types/user.types';
 
 type PreviewRow = Record<string, string> & { id: string };
 
-type DuplicateError = { uploadedAt: string; uploadedBy: string; recordCount: number };
+type DuplicateError = {
+  uploadedAt: string;
+  uploadedBy: UploadedByUser;
+  recordCount: number;
+};
 
 function buildProjectScoresInputs(
   rows: Record<string, string>[],
@@ -205,7 +210,7 @@ export const PiUploadPreviewStore = signalStore(
         ) {
           const ext = error.errors[0].extensions as {
             uploadedAt: string;
-            uploadedBy: string;
+            uploadedBy: UploadedByUser;
             recordCount: number;
           };
           patchState(store, {

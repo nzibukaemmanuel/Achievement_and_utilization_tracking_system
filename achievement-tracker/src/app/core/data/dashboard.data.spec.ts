@@ -76,7 +76,7 @@ describe('dashboard.data', () => {
     });
 
     it('getPieColors returns 3 entries', () => {
-      expect(getPieColors(false)).toHaveLength(3);
+      expect(getPieColors()).toHaveLength(3);
     });
 
     it('getAllocationColors returns the fixed 5-colour ramp', () => {
@@ -195,6 +195,18 @@ describe('dashboard.data', () => {
         'allocation-trends',
         'bonus-expenditure',
       ]);
+    });
+
+    it('bonus-expenditure tab allows FINANCE role', () => {
+      const tab = DASHBOARD_TABS.find((t) => t.value === 'bonus-expenditure')!;
+      expect(tab.allowedRoles).toContain('FINANCE');
+    });
+
+    it('bonus-expenditure tab still allows ADMIN, DELIVERY_COACH, and STAFFING_TEAM', () => {
+      const tab = DASHBOARD_TABS.find((t) => t.value === 'bonus-expenditure')!;
+      expect(tab.allowedRoles).toContain('ADMIN');
+      expect(tab.allowedRoles).toContain('DELIVERY_COACH');
+      expect(tab.allowedRoles).toContain('STAFFING_TEAM');
     });
   });
 
@@ -427,10 +439,9 @@ describe('dashboard.data', () => {
       expect(formatter(10, ctx)).toEqual(['', '10%']);
     });
 
-    it('datalabels color returns a string', () => {
+    it('datalabels color is a fixed string', () => {
       const options = getPieOptions(() => undefined);
-      const colorFn = asFn(options.plugins?.datalabels?.color);
-      expect(typeof colorFn({})).toBe('string');
+      expect(options.plugins?.datalabels?.color).toBe('#fdfdfd');
     });
 
     it('datalabels display is true for a slice spanning at least 15 degrees', () => {

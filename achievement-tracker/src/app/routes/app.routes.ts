@@ -8,6 +8,7 @@ import {
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
   ADMIN_STAFFING_AND_FINANCE,
+  MANAGEMENT_ONLY,
   hasRole,
 } from '@helpers/permissions';
 import { AppShellComponent } from '@shared/layouts/app-shell/app-shell.component';
@@ -27,7 +28,7 @@ export const routes: Routes = [
         path: 'dashboard',
         title: 'Dashboard – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
           import('@pages/dashboard/pages/dashboard-page.component').then(
             (m) => m.DashboardPageComponent,

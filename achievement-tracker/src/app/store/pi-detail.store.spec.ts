@@ -112,7 +112,7 @@ describe('PiDetailStore', () => {
       await store.load('pi-1');
       expect(store.metricsWithWeights().length).toBe(2);
       expect(store.metricsWithWeights()[0].name).toBe('Quality');
-      expect(store.metricsWithWeights()[0].weight).toBe(50);
+      expect(store.metricsWithWeights()[0].weight).toBe(0.5);
     });
 
     it('computes piPeriod from start and end dates', async () => {
@@ -231,7 +231,7 @@ describe('PiDetailStore', () => {
 
     it('sums metric weights after load', async () => {
       await store.load('pi-1');
-      expect(store.totalWeight()).toBe(100);
+      expect(store.totalWeight()).toBe(1);
     });
   });
 });

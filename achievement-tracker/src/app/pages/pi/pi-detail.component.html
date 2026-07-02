@@ -151,27 +151,28 @@
         [emptyMessage]="'No projects have been added to this PI yet. Use the Add Project button above to get started.'"
         (menuToggle)="store.setProjectOpenMenuId($event)"
         (menuClose)="store.setProjectOpenMenuId(null)"
-      />
-      @if (store.projectTotalPages() > 1) {
-        <auts-pagination
-          [currentPage]="store.projectCurrentPage()"
-          [totalPages]="store.projectTotalPages()"
-          [pageRangeEnd]="store.projectPageRangeEnd()"
-          [totalItems]="store.projects().length"
-          [pageSize]="10"
-          [pageNumbers]="store.projectPageNumbers()"
-          (prevClicked)="store.prevProjectPage()"
-          (nextClicked)="store.nextProjectPage()"
-          (pageClicked)="store.setProjectPage($event)"
-        />
-      }
+      >
+        @if (store.projectTotalPages() > 1) {
+          <auts-pagination
+            [currentPage]="store.projectCurrentPage()"
+            [totalPages]="store.projectTotalPages()"
+            [pageRangeEnd]="store.projectPageRangeEnd()"
+            [totalItems]="store.projects().length"
+            [pageSize]="10"
+            [pageNumbers]="store.projectPageNumbers()"
+            (prevClicked)="store.prevProjectPage()"
+            (nextClicked)="store.nextProjectPage()"
+            (pageClicked)="store.setProjectPage($event)"
+          />
+        }
+      </auts-table>
     }
 
     <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
       <div class="flex flex-col gap-3">
         <auts-dropdown-filter
-          [options]="projectTypeScoreFilterOptions"
+          [options]="projectTypeFilterOptions"
           placeholder="Filter by Project Type"
           [selectedValue]="store.projectTypeFilter()"
           (selectedValueChange)="store.onProjectTypeFilter($event)"
@@ -311,20 +312,20 @@
               />
             }
           </div>
+          @if (store.projectScoresTotalPages() > 1) {
+            <auts-pagination
+              [currentPage]="store.projectScoresCurrentPage()"
+              [totalPages]="store.projectScoresTotalPages()"
+              [pageRangeEnd]="store.projectScoresPageRangeEnd()"
+              [totalItems]="store.projectScores().length"
+              [pageSize]="10"
+              [pageNumbers]="store.projectScoresPageNumbers()"
+              (prevClicked)="store.prevProjectScoresPage()"
+              (nextClicked)="store.nextProjectScoresPage()"
+              (pageClicked)="store.setProjectScoresPage($event)"
+            />
+          }
         </auts-table>
-        @if (store.projectScoresTotalPages() > 1) {
-          <auts-pagination
-            [currentPage]="store.projectScoresCurrentPage()"
-            [totalPages]="store.projectScoresTotalPages()"
-            [pageRangeEnd]="store.projectScoresPageRangeEnd()"
-            [totalItems]="store.projectScores().length"
-            [pageSize]="10"
-            [pageNumbers]="store.projectScoresPageNumbers()"
-            (prevClicked)="store.prevProjectScoresPage()"
-            (nextClicked)="store.nextProjectScoresPage()"
-            (pageClicked)="store.setProjectScoresPage($event)"
-          />
-        }
       </div>
     }
   }
@@ -397,8 +398,10 @@
     <p class="text-sm text-brandDarkBlue-700">
       This file was already uploaded on
       <strong>{{ dupError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
-      by <strong>{{ dupError.uploadedBy }}</strong> ({{ dupError.recordCount }} records). Do you
-      want to upload it again?
+      by <strong>{{ dupError.uploadedBy.firstName }} {{ dupError.uploadedBy.lastName }}</strong> ({{
+        dupError.recordCount
+      }}
+      records). Do you want to upload it again?
     </p>
   </auts-modal>
 }
@@ -408,7 +411,7 @@
     custom
     title="Add project scores"
     confirmLabel="Save"
-    [isValid]="store.hasScoreInput() && !store.hasScoreErrors()"
+    [isValid]="store.hasScoreInput() && !store.hasScoreErrors() && !isCompletedPi()"
     (confirmed)="store.confirmAddScores()"
     (cancelled)="store.closeAddScoresModal()"
   >
@@ -461,6 +464,7 @@
                   [title]="'Enter a percentage value for ' + metric.name"
                   placeholder="e.g., 85"
                   type="text"
+                  [disabled]="isCompletedPi()"
                   [value]="
                     store.metricScoresMap()[metric.id]
                       ? store.metricScoresMap()[metric.id] + '%'
@@ -469,9 +473,11 @@
                   (input)="store.onScoreInput(metric.id, $any($event.target).value)"
                   [class]="
                     'h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none ' +
-                    (store.metricScoreErrors()[metric.id]
-                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
-                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue')
+                    (isCompletedPi()
+                      ? 'cursor-not-allowed border-brandDarkBlue-100 text-brandDarkBlue-400'
+                      : store.metricScoreErrors()[metric.id]
+                        ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                        : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue')
                   "
                 />
               </div>

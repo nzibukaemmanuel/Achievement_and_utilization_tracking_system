@@ -81,6 +81,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly selectable = input<boolean>(false);
   /** The currently selected item IDs (full set, across all pages). */
   public readonly selectedIds = input<readonly string[]>([]);
+  /** IDs that cannot be selected (checkbox shown as disabled). */
+  public readonly disabledIds = input<readonly string[]>([]);
 
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
@@ -103,16 +105,19 @@ export class TableComponent<T extends { id: string }> {
   });
 
   protected readonly selectedIdsSet = computed(() => new Set(this.selectedIds()));
+  protected readonly disabledIdsSet = computed(() => new Set(this.disabledIds()));
 
   protected readonly allPageSelected = computed(() => {
     const ids = this.selectedIdsSet();
-    const pageItems = this.items();
+    const disabled = this.disabledIdsSet();
+    const pageItems = this.items().filter((item) => !disabled.has(item.id));
     return pageItems.length > 0 && pageItems.every((item) => ids.has(item.id));
   });
 
   protected readonly somePageSelected = computed(() => {
     const ids = this.selectedIdsSet();
-    const pageItems = this.items();
+    const disabled = this.disabledIdsSet();
+    const pageItems = this.items().filter((item) => !disabled.has(item.id));
     return pageItems.some((item) => ids.has(item.id)) && !this.allPageSelected();
   });
 
@@ -150,13 +155,17 @@ export class TableComponent<T extends { id: string }> {
 
   protected onSelectionToggle(id: string, event: Event): void {
     event.stopPropagation();
+    if (this.disabledIdsSet().has(id)) return;
     const current = this.selectedIds();
     const newSelected = current.includes(id) ? current.filter((i) => i !== id) : [...current, id];
     this.selectionChange.emit(newSelected);
   }
 
   protected onSelectAll(): void {
-    const pageIds = this.items().map((i) => i.id);
+    const disabled = this.disabledIdsSet();
+    const pageIds = this.items()
+      .filter((i) => !disabled.has(i.id))
+      .map((i) => i.id);
     const current = this.selectedIds();
     if (this.allPageSelected()) {
       this.selectionChange.emit(current.filter((id) => !pageIds.includes(id)));
@@ -214,7 +223,7 @@ export class TableComponent<T extends { id: string }> {
     const btn = event.currentTarget as HTMLElement;
     const rect = btn.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
-    const openUp = spaceBelow < 120;
+    const openUp = spaceBelow < 160;
     this.menuPosition.set({
       top: openUp ? null : rect.bottom + 4,
       bottom: openUp ? window.innerHeight - rect.top + 4 : null,

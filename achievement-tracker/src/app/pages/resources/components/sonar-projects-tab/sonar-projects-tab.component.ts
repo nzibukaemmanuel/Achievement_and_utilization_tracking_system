@@ -49,6 +49,13 @@ export class SonarProjectsTabComponent implements OnInit {
     hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
+  protected readonly disabledSonarIds = computed(() =>
+    this.svc
+      .filteredProjects()
+      .filter((sp) => sp.linkedProjectId !== null)
+      .map((sp) => sp.id),
+  );
+
   protected readonly rowActions = computed((): readonly TableRowAction<SonarProject>[] => {
     if (!this.canWrite()) return [];
     return [
@@ -70,10 +77,11 @@ export class SonarProjectsTabComponent implements OnInit {
     this.route.queryParams.pipe(take(1)).subscribe((params) => {
       const projectFilter = params['projectFilter'] as string | undefined;
       const projectName = params['projectName'] as string | undefined;
+      const returnUrl = params['returnUrl'] as string | undefined;
       if (projectFilter) {
         this.svc.pendingLinkProjectId.set(projectFilter);
         this.svc.pendingLinkProjectName.set(projectName ?? null);
-        void this.svc.onProjectFilter(projectFilter);
+        this.svc.pendingReturnUrl.set(returnUrl ?? null);
       }
     });
   }

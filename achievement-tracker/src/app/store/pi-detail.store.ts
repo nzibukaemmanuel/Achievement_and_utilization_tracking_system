@@ -9,7 +9,7 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
+import type { BonusEligibility, ProjectScore, ProjectTypeFilter } from '@core/types/project.types';
 import { ProjectType } from '@core/enum/project-type.enum';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
@@ -217,7 +217,7 @@ export const PiDetailStore = signalStore(
       return fw.metricConfigurations.map((mc) => ({
         id: mc.metric.id,
         name: mc.metric.name,
-        weight: mc.weight * 100,
+        weight: mc.weight,
       }));
     });
 
@@ -403,8 +403,18 @@ export const PiDetailStore = signalStore(
 
     const preFillScores = (projectId: string): void => {
       const scoreRow = store.projectScores().find((ps) => ps.id === projectId);
+      const metricScoresMap: Record<string, string> = {};
+      if (scoreRow) {
+        for (const metric of store.metricsWithWeights()) {
+          if (metric.name === 'PI Objectives') continue;
+          const score = scoreRow.scores[metric.name];
+          if (score !== null && score !== undefined && score !== 0) {
+            metricScoresMap[metric.id] = String(score);
+          }
+        }
+      }
       patchState(store, {
-        metricScoresMap: {},
+        metricScoresMap,
         metricScoreErrors: {},
         linkedSonarProjects: [],
         piObjectivesScore: scoreRow?.scores['PI Objectives'] ?? null,
@@ -607,7 +617,10 @@ export const PiDetailStore = signalStore(
       },
 
       onProjectTypeFilter(value: string): void {
-        patchState(store, { projectTypeFilter: value as ProjectType, projectScoresCurrentPage: 1 });
+        patchState(store, {
+          projectTypeFilter: value as ProjectTypeFilter,
+          projectScoresCurrentPage: 1,
+        });
       },
 
       updateProjectBonusEligible(id: string, bonusEligible: string): void {
@@ -666,7 +679,7 @@ export const PiDetailStore = signalStore(
         const piId = store.piId();
         if (!piId) return;
         await piService.computeTargetAchievement(projectId, piId);
-        toast.success('Project scores finalized successfully.');
+        toast.success('Project score computed successfully.');
         await loadData(piId);
       },
 
@@ -674,7 +687,7 @@ export const PiDetailStore = signalStore(
         const piId = store.piId();
         if (!piId) return;
         await piService.computePiTargetAchievement(piId);
-        toast.success('All project scores finalized successfully.');
+        toast.success('Project scores computed successfully for all projects.');
         await loadData(piId);
       },
 
