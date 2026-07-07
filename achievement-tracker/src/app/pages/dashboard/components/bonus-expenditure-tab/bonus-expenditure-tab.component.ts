@@ -6,7 +6,6 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { DashboardStore } from '@store/dashboard.store';
-import type { BonusViewMode } from '@core/types/store.types';
 import type { BonusExpenditureDetail } from '@core/types/dashboard.types';
 import type { GroupedDynamicDetail } from '@core/types/table.types';
 import type { FilterOption } from '@core/types/filter-option.types';
@@ -14,8 +13,8 @@ import {
   SENIORITY_BADGE_CONFIG,
   formatPiMonthRange,
   BASE_BADGE_CLASSES,
+  BONUS_VIEW_MODES,
 } from '@core/data/dashboard.data';
-import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 @Component({
   selector: 'auts-bonus-expenditure-tab',
@@ -69,15 +68,7 @@ export class BonusExpenditureTabComponent {
     ...(this.store.bonusCountryOptions() ?? []),
   ]);
 
-  protected readonly bonusViewModes: readonly {
-    label: string;
-    value: BonusViewMode;
-    icon: IconName;
-  }[] = [
-    { label: 'Headcount', value: 'headcount', icon: 'users' },
-    { label: 'Bonus FTE', value: 'bonus-fte', icon: 'bar-chart-3' },
-    { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
-  ];
+  protected readonly bonusViewModes = BONUS_VIEW_MODES;
 
   protected readonly activeBonusDetail = computed((): BonusExpenditureDetail => {
     const mode = this.store.bonusViewMode();

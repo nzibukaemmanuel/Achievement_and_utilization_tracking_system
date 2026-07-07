@@ -4,6 +4,7 @@ import { signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
+import type { Chart, TooltipModel } from 'chart.js';
 import { OverviewTabComponent } from './overview-tab.component';
 import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
@@ -259,6 +260,108 @@ describe('OverviewTabComponent', () => {
 
     it('pieOptions returns a valid options object', () => {
       expect(create().componentInstance['pieOptions']()).toBeDefined();
+    });
+
+    it('pieSingleCategory returns the sole category when it spans the full circle', () => {
+      mockService.projectTypeSlices.set([{ label: 'Client Billable', count: 2, percentage: 100 }]);
+      const result = create().componentInstance['pieSingleCategory']();
+      expect(result).toEqual({ label: 'Client Billable', value: 100 });
+    });
+
+    it('pieSingleCategory returns null when multiple categories are present', () => {
+      mockService.projectTypeSlices.set([
+        { label: 'Client Billable', count: 1, percentage: 50 },
+        { label: 'Internal Approved', count: 1, percentage: 50 },
+      ]);
+      const result = create().componentInstance['pieSingleCategory']();
+      expect(result).toBeNull();
+    });
+
+    it('pieSingleCategory returns null when there is no data', () => {
+      mockService.projectTypeSlices.set([]);
+      const result = create().componentInstance['pieSingleCategory']();
+      expect(result).toBeNull();
+    });
+
+    it('onPieTooltip anchors just past the centered label for a single full-circle category', () => {
+      mockService.projectTypeSlices.set([{ label: 'Client Billable', count: 2, percentage: 100 }]);
+      const instance = create().componentInstance;
+      const chart = {
+        canvas: { getBoundingClientRect: () => ({ top: 10, left: 20 }), width: 200 },
+      } as unknown as Chart;
+      const tooltip = {
+        opacity: 1,
+        caretX: 5,
+        caretY: 5,
+        dataPoints: [
+          { label: 'Client Billable', parsed: 100, element: { x: 100, y: 80, outerRadius: 90 } },
+        ],
+      } as unknown as TooltipModel<'pie'>;
+      instance['onPieTooltip'](chart, tooltip);
+      const state = instance['pieTooltipState']();
+      expect(state).toEqual({
+        visible: true,
+        name: 'Client Billable',
+        value: 100,
+        top: 90,
+        left: 130,
+      });
+      expect(instance['pieTooltipPosition']()).toBe('right');
+    });
+
+    it('onPieTooltip nudges past the in-slice label for a multi-category pie', () => {
+      mockService.projectTypeSlices.set([
+        { label: 'Client Billable', count: 1, percentage: 50 },
+        { label: 'Internal Approved', count: 1, percentage: 50 },
+      ]);
+      const instance = create().componentInstance;
+      const chart = {
+        canvas: { getBoundingClientRect: () => ({ top: 10, left: 20 }), width: 200 },
+      } as unknown as Chart;
+      const tooltip = {
+        opacity: 1,
+        caretX: 190,
+        caretY: 100,
+        dataPoints: [
+          { label: 'Client Billable', parsed: 50, element: { x: 100, y: 100, outerRadius: 90 } },
+        ],
+      } as unknown as TooltipModel<'pie'>;
+      instance['onPieTooltip'](chart, tooltip);
+      const state = instance['pieTooltipState']();
+      expect(state).toEqual({
+        visible: true,
+        name: 'Client Billable',
+        value: 50,
+        top: 110,
+        left: 220,
+      });
+      expect(instance['pieTooltipPosition']()).toBe('right');
+    });
+  });
+
+  describe('onWindowScroll', () => {
+    it('hides the bar and pie tooltips when visible', () => {
+      const fixture = create();
+      const instance = fixture.componentInstance;
+      instance['barTooltipState'].set({ visible: true, name: 'Alpha', value: 1, top: 1, left: 1 });
+      instance['pieTooltipState'].set({ visible: true, name: 'Beta', value: 2, top: 2, left: 2 });
+
+      instance['onWindowScroll']();
+
+      expect(instance['barTooltipState']().visible).toBe(false);
+      expect(instance['pieTooltipState']().visible).toBe(false);
+    });
+
+    it('is a no-op when tooltips are already hidden', () => {
+      const fixture = create();
+      const instance = fixture.componentInstance;
+      const bar = instance['barTooltipState']();
+      const pie = instance['pieTooltipState']();
+
+      instance['onWindowScroll']();
+
+      expect(instance['barTooltipState']()).toBe(bar);
+      expect(instance['pieTooltipState']()).toBe(pie);
     });
   });
 

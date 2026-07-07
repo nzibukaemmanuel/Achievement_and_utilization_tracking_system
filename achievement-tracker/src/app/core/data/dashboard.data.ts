@@ -17,6 +17,8 @@ import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
+import type { BonusViewMode } from '@core/types/store.types';
+import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
@@ -86,6 +88,7 @@ export const PIE_OPTIONS: ChartOptions<'pie'> = {
       display: (ctx: DataLabelsContext): boolean => {
         const vals = ctx.dataset.data as number[];
         const total = vals.reduce((a, b) => a + b, 0);
+        if (vals[ctx.dataIndex] === total) return false;
         return total > 0 && (vals[ctx.dataIndex] / total) * 360 >= 15;
       },
     },
@@ -118,6 +121,7 @@ export function getPieOptions(
         display: (ctx: DataLabelsContext): boolean => {
           const vals = ctx.dataset.data as number[];
           const total = vals.reduce((a, b) => a + b, 0);
+          if (vals[ctx.dataIndex] === total) return false;
           return total > 0 && (vals[ctx.dataIndex] / total) * 360 >= 15;
         },
       },
@@ -466,4 +470,14 @@ export const COUNTRY_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },
   { value: 'GHANA', label: 'Ghana' },
   { value: 'RWANDA', label: 'Rwanda' },
+];
+
+export const BONUS_VIEW_MODES: readonly {
+  label: string;
+  value: BonusViewMode;
+  icon: IconName;
+}[] = [
+  { label: 'Headcount', value: 'headcount', icon: 'users' },
+  { label: 'Bonus FTE', value: 'bonus-fte', icon: 'bar-chart-3' },
+  { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
 ];

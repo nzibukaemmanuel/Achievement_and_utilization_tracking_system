@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   NgZone,
   computed,
   effect,
@@ -66,6 +67,7 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
 export class AllocationTrendsTabComponent {
   protected readonly store = inject(DashboardStore);
   private readonly zone = inject(NgZone);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly selectedPiPeriod = signal('');
   protected readonly selectedCountry = signal('');
@@ -75,6 +77,12 @@ export class AllocationTrendsTabComponent {
     if (savedPi) this.selectedPiPeriod.set(savedPi);
 
     effect(() => localStorage.setItem('dashboard_alloc_pi', this.selectedPiPeriod()));
+
+    // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
+    // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
+    const onScroll = () => this.onWindowScroll();
+    document.addEventListener('scroll', onScroll, true);
+    this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
     effect(() => {
       const periods = this.store.allPiPeriods();
@@ -464,5 +472,10 @@ export class AllocationTrendsTabComponent {
         left: rect.left + tooltip.caretX,
       });
     });
+  }
+
+  protected onWindowScroll(): void {
+    this.allocationBarTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
+    this.donutTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
   }
 }

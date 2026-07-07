@@ -584,4 +584,36 @@ describe('AllocationTrendsTabComponent', () => {
       expect(fixture.componentInstance['isCountryFiltered']()).toBe(true);
     });
   });
+
+  describe('onWindowScroll', () => {
+    it('hides the allocation bar and donut tooltips when visible', () => {
+      const fixture = create();
+      const instance = fixture.componentInstance;
+      instance['allocationBarTooltipState'].set({
+        visible: true,
+        name: 'Alpha',
+        value: 1,
+        top: 1,
+        left: 1,
+      });
+      instance['donutTooltipState'].set({ visible: true, name: 'Beta', value: 2, top: 2, left: 2 });
+
+      instance['onWindowScroll']();
+
+      expect(instance['allocationBarTooltipState']().visible).toBe(false);
+      expect(instance['donutTooltipState']().visible).toBe(false);
+    });
+
+    it('is a no-op when tooltips are already hidden', () => {
+      const fixture = create();
+      const instance = fixture.componentInstance;
+      const bar = instance['allocationBarTooltipState']();
+      const donut = instance['donutTooltipState']();
+
+      instance['onWindowScroll']();
+
+      expect(instance['allocationBarTooltipState']()).toBe(bar);
+      expect(instance['donutTooltipState']()).toBe(donut);
+    });
+  });
 });
