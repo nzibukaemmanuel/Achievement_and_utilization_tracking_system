@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { vi } from 'vitest';
 import { BonusConfigurationPageComponent } from './bonus-configuration-page.component';
@@ -6,6 +6,7 @@ import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
 import { UserService } from '@core/services/user/user.service';
 import { AmountField } from '@core/enums/amount-field.enum';
+import { SeniorityLevel } from '@core/types/seniority-level.types';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 
 const ENTRY_A: BonusConfigEntry = {
@@ -307,5 +308,193 @@ describe('BonusConfigurationPageComponent', () => {
       await Promise.resolve();
       expect(mockStore.saveAll).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('BonusConfigurationPageComponent - real template', () => {
+  const GHANA_ENTRY: BonusConfigEntry = {
+    id: 'lvl-ghana',
+    name: 'Junior Associate',
+    country: 'GHANA',
+    clientBillableAmt: 100,
+    clientNonBillableAmt: 50,
+    internalApprovedAmt: 75,
+  };
+  const RWANDA_ENTRY: BonusConfigEntry = {
+    id: 'lvl-rwanda',
+    name: SeniorityLevel.Expert,
+    country: 'RWANDA',
+    clientBillableAmt: 200,
+    clientNonBillableAmt: null,
+    internalApprovedAmt: 150,
+  };
+
+  let mockStore: {
+    entries: ReturnType<typeof signal<BonusConfigEntry[]>>;
+    loading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
+    saveAll: ReturnType<typeof vi.fn>;
+  };
+  let mockActions: {
+    saving: ReturnType<typeof signal<boolean>>;
+    hasChanges: ReturnType<typeof signal<boolean>>;
+    saveCounter: ReturnType<typeof signal<number>>;
+    cancelCounter: ReturnType<typeof signal<number>>;
+  };
+
+  function setup(role: string | null = 'ADMIN'): ComponentFixture<BonusConfigurationPageComponent> {
+    TestBed.configureTestingModule({
+      imports: [BonusConfigurationPageComponent],
+      providers: [
+        { provide: BonusConfigurationActionsService, useValue: mockActions },
+        { provide: UserService, useValue: { role: signal(role) } },
+      ],
+    });
+    TestBed.overrideComponent(BonusConfigurationPageComponent, {
+      set: { providers: [{ provide: BonusConfigurationStore, useValue: mockStore }] },
+    });
+    // No template override here — the real templateUrl HTML is rendered.
+    return TestBed.createComponent(BonusConfigurationPageComponent);
+  }
+
+  beforeEach(() => {
+    mockStore = {
+      entries: signal<BonusConfigEntry[]>([]),
+      loading: signal(false),
+      load: vi.fn().mockResolvedValue(undefined),
+      saveAll: vi.fn().mockResolvedValue(undefined),
+    };
+    mockActions = {
+      saving: signal(false),
+      hasChanges: signal(false),
+      saveCounter: signal(0),
+      cancelCounter: signal(0),
+    };
+  });
+
+  afterEach(() => vi.clearAllMocks());
+
+  it('shows the spinner while loading and hides the filter/table/empty-state', () => {
+    mockStore.loading.set(true);
+    const fixture = setup();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('auts-spinner')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-dropdown-filter')).toBeNull();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+    expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
+  });
+
+  it('shows the empty-state when there are no entries', () => {
+    const fixture = setup();
+    fixture.detectChanges();
+
+    const emptyState = fixture.nativeElement.querySelector('auts-empty-state');
+    expect(emptyState).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+    expect(fixture.nativeElement.querySelector('auts-spinner')).toBeNull();
+  });
+
+  it('renders the country filter and a table per country when entries exist', () => {
+    mockStore.entries.set([GHANA_ENTRY, RWANDA_ENTRY]);
+    const fixture = setup();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('auts-dropdown-filter')).toBeTruthy();
+    const tables = fixture.nativeElement.querySelectorAll('auts-table');
+    expect(tables.length).toBe(2);
+    expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
+  });
+
+  it('shows the editing warning banner for admins (not read-only)', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Editing bonus amounts');
+  });
+
+  it('hides the editing warning banner and renders read-only values for non-admin roles', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('DELIVERY_COACH');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Editing bonus amounts');
+    // Read-only cells render as plain text, not editable inputs.
+    expect(fixture.nativeElement.querySelector('input[type="number"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('100');
+  });
+
+  it('renders editable inputs with currency codes for admins', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
+    // billable + non-billable + internal-approved cells all editable for a non-locked entry.
+    expect(inputs.length).toBe(3);
+    expect(fixture.nativeElement.textContent).toContain('GHS');
+  });
+
+  it('locks the non-billable cell for Expert/Principal seniority levels', () => {
+    mockStore.entries.set([RWANDA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    // Only billable + internal-approved should be editable; non-billable is locked ("—").
+    const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
+    expect(inputs.length).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('—');
+  });
+
+  it('updates the billable amount via user input and reflects the new value', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement;
+    input.value = '250';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance['getFormValue']('lvl-ghana', AmountField.ClientBillable)).toBe(
+      '250',
+    );
+    expect(input.value).toBe('250');
+  });
+
+  it('shows a validation error message under the input after an invalid entry', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    const input = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement;
+    input.value = '-5';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Amount cannot be negative');
+  });
+
+  it('filters tables down to the selected country', () => {
+    mockStore.entries.set([GHANA_ENTRY, RWANDA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    fixture.componentInstance['selectedCountry'].set('GHANA');
+    fixture.detectChanges();
+
+    const tables = fixture.nativeElement.querySelectorAll('auts-table');
+    expect(tables.length).toBe(1);
+    expect(fixture.nativeElement.textContent).toContain('GHANA');
+    expect(fixture.nativeElement.textContent).not.toContain('RWANDA-');
+  });
+
+  it('groups entries with no country under UNKNOWN', () => {
+    mockStore.entries.set([ENTRY_A]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('UNKNOWN');
   });
 });

@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { provideRouter, Router } from '@angular/router';
 import { EMPTY } from 'rxjs';
 import { signal } from '@angular/core';
 import { ConfigurationsShellComponent } from './configurations-shell.component';
@@ -7,6 +8,7 @@ import { UserService } from '@core/services/user/user.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
+import { UserRole } from '@core/enums/user-role.enum';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const asAny = (x: unknown) => x as any;
@@ -17,7 +19,7 @@ const mockRouter = {
   navigate: vi.fn().mockResolvedValue(true),
 };
 
-const mockUserService = { role: vi.fn(() => null) };
+const mockUserService = { role: vi.fn((): string | null => null) };
 
 const mockAuditLogSvc = {
   loading: signal(false).asReadonly(),
@@ -42,6 +44,10 @@ const mockBonusConfigActions = {
 describe('ConfigurationsShellComponent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(null);
+    mockAuditLogSvc.loading = signal(false).asReadonly();
+    mockBonusConfigActions.saving = signal(false).asReadonly();
+    mockBonusConfigActions.hasChanges = signal(false).asReadonly();
     TestBed.configureTestingModule({
       imports: [ConfigurationsShellComponent],
       providers: [
@@ -185,6 +191,242 @@ describe('ConfigurationsShellComponent', () => {
       fixture.detectChanges();
       asAny(fixture.componentInstance).onRefreshAuditLog();
       expect(mockAuditLogSvc.loadAuditLogs).toHaveBeenCalledWith(0, 500);
+    });
+  });
+
+  // ─── Real template rendering ──────────────────────────────────────────────
+  // No TestBed.overrideComponent here — the actual HTML renders so its
+  // @if branches, tab list and router-outlet are exercised for coverage.
+  // Each block resets the TestBed (to discard the outer beforeEach's
+  // stubbed-template override) and wires up a REAL Router via provideRouter
+  // so RouterLink/RouterLinkActive inside auts-tab-nav resolve correctly,
+  // then navigates it to the URL under test.
+
+  // The shell's tabs use RouterLink with a route relative to "configurations"
+  // (e.g. "scoring-frameworks"), so the component must actually be activated
+  // under a "configurations/**" path for RouterLinkActive to resolve the
+  // absolute URL correctly. RouterTestingHarness drives real navigation; we
+  // then read the routed ConfigurationsShellComponent off of it directly so
+  // tests can use the same nativeElement/componentInstance/detectChanges
+  // shape as a plain ComponentFixture.
+  const configureReal = async (url: string) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: 'configurations',
+            component: ConfigurationsShellComponent,
+            children: [{ path: '**', children: [] }],
+          },
+        ]),
+        { provide: UserService, useValue: mockUserService },
+        { provide: AuditLogService, useValue: mockAuditLogSvc },
+        { provide: RoleManagementActionsService, useValue: mockRoleManagementActions },
+        { provide: BonusConfigurationActionsService, useValue: mockBonusConfigActions },
+      ],
+    });
+    const harness = await RouterTestingHarness.create(url);
+    const routeDebugElement = harness.routeDebugElement!;
+    return {
+      nativeElement: routeDebugElement.nativeElement as HTMLElement,
+      componentInstance: routeDebugElement.componentInstance as ConfigurationsShellComponent,
+      detectChanges: () => harness.detectChanges(),
+    };
+  };
+
+  describe('rendered template — /configurations (no tab-specific header action)', () => {
+    const setup = async () => {
+      const harness = await configureReal('/configurations');
+      return harness;
+    };
+
+    it('renders the page heading', async () => {
+      const fixture = await setup();
+      const heading = fixture.nativeElement.querySelector('h1');
+      expect(heading?.textContent?.trim()).toBe('Configurations');
+    });
+
+    it('renders the tab nav with a tab per visible CONFIGURATION_TABS entry', async () => {
+      const fixture = await setup();
+      const tabLinks = fixture.nativeElement.querySelectorAll('auts-tab-nav a');
+      const tabs = asAny(fixture.componentInstance).tabs();
+      const visibleCount = tabs.filter((t: { visible?: boolean }) => t.visible !== false).length;
+      expect(tabLinks.length).toBe(visibleCount);
+    });
+
+    it('renders the router-outlet', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.querySelector('router-outlet')).toBeTruthy();
+    });
+
+    it('does not render the scoring-frameworks header actions', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).not.toContain('Global metrics');
+      expect(fixture.nativeElement.textContent).not.toContain('New scoring framework');
+    });
+
+    it('does not render the Add User button', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).not.toContain('Add User');
+    });
+
+    it('does not render the Refresh button', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).not.toContain('Refresh');
+    });
+
+    it('does not render the bonus configuration Save/Cancel actions', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).not.toContain('Save changes');
+      expect(fixture.nativeElement.textContent).not.toContain('Cancel');
+    });
+  });
+
+  describe('rendered template — /configurations/scoring-frameworks', () => {
+    const setup = async (role: string | null = null) => {
+      mockUserService.role.mockReturnValue(role);
+      const harness = await configureReal('/configurations/scoring-frameworks');
+      return harness;
+    };
+
+    it('renders the "Global metrics" button', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).toContain('Global metrics');
+    });
+
+    it('hides "New scoring framework" for a non-admin/delivery-coach role', async () => {
+      const fixture = await setup(UserRole.StaffingTeam);
+      expect(fixture.nativeElement.textContent).not.toContain('New scoring framework');
+    });
+
+    it('shows "New scoring framework" for an admin role', async () => {
+      const fixture = await setup(UserRole.Admin);
+      expect(fixture.nativeElement.textContent).toContain('New scoring framework');
+    });
+
+    it('highlights the Scoring Frameworks tab as active', async () => {
+      // The Scoring Frameworks tab itself is only visible to
+      // admin/delivery-coach roles, so it must be granted here too.
+      const fixture = await setup(UserRole.Admin);
+      fixture.detectChanges();
+      const activeLink = Array.from(fixture.nativeElement.querySelectorAll('auts-tab-nav a')).find(
+        (a) => (a as HTMLAnchorElement).classList.contains('border-brandDarkBlue'),
+      ) as HTMLAnchorElement | undefined;
+      expect(activeLink?.textContent?.trim()).toBe('Scoring Frameworks');
+    });
+  });
+
+  describe('rendered template — /configurations/role-management', () => {
+    const setup = async (role: string | null) => {
+      mockUserService.role.mockReturnValue(role);
+      const harness = await configureReal('/configurations/role-management');
+      return harness;
+    };
+
+    it('does not render "Add User" when the user is not an admin', async () => {
+      const fixture = await setup(UserRole.StaffingTeam);
+      expect(fixture.nativeElement.textContent).not.toContain('Add User');
+    });
+
+    it('renders "Add User" when the user is an admin', async () => {
+      const fixture = await setup(UserRole.Admin);
+      expect(fixture.nativeElement.textContent).toContain('Add User');
+    });
+
+    it('clicking "Add User" invokes roleManagementActions.open()', async () => {
+      const fixture = await setup(UserRole.Admin);
+      const button = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Add User',
+      ) as HTMLElement;
+      button.querySelector('button')?.dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+      expect(mockRoleManagementActions.open).toHaveBeenCalled();
+    });
+  });
+
+  describe('rendered template — /configurations/audit-log', () => {
+    const setup = async () => {
+      const harness = await configureReal('/configurations/audit-log');
+      return harness;
+    };
+
+    it('renders the "Refresh" button', async () => {
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).toContain('Refresh');
+    });
+
+    it('disables "Refresh" while audit log is loading', async () => {
+      mockAuditLogSvc.loading = signal(true).asReadonly();
+      const fixture = await setup();
+      const button = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Refresh',
+      ) as HTMLElement;
+      expect(button.querySelector('button')?.disabled).toBe(true);
+    });
+
+    it('clicking "Refresh" invokes onRefreshAuditLog', async () => {
+      const fixture = await setup();
+      const button = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Refresh',
+      ) as HTMLElement;
+      button.querySelector('button')?.dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+      expect(mockAuditLogSvc.loadAuditLogs).toHaveBeenCalledWith(0, 500);
+    });
+  });
+
+  describe('rendered template — /configurations/bonus-configuration', () => {
+    const setup = async () => {
+      const harness = await configureReal('/configurations/bonus-configuration');
+      return harness;
+    };
+
+    it('does not render Save/Cancel actions when the user cannot edit bonus config', async () => {
+      mockUserService.role.mockReturnValue(null);
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).not.toContain('Save changes');
+    });
+
+    it('renders Save/Cancel actions when the user can edit bonus config', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).toContain('Save changes');
+      expect(fixture.nativeElement.textContent).toContain('Cancel');
+    });
+
+    it('disables Save/Cancel while saving', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.saving = signal(true).asReadonly();
+      const fixture = await setup();
+      const saveButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Save changes',
+      ) as HTMLElement;
+      expect(saveButton.querySelector('button')?.disabled).toBe(true);
+    });
+
+    it('clicking "Save changes" invokes bonusConfigActions.requestSave()', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.hasChanges = signal(true).asReadonly();
+      const fixture = await setup();
+      const saveButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Save changes',
+      ) as HTMLElement;
+      saveButton.querySelector('button')?.dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+      expect(mockBonusConfigActions.requestSave).toHaveBeenCalled();
+    });
+
+    it('clicking "Cancel" invokes bonusConfigActions.requestCancel()', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.hasChanges = signal(true).asReadonly();
+      const fixture = await setup();
+      const cancelButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Cancel',
+      ) as HTMLElement;
+      cancelButton.querySelector('button')?.dispatchEvent(new Event('click'));
+      fixture.detectChanges();
+      expect(mockBonusConfigActions.requestCancel).toHaveBeenCalled();
     });
   });
 });

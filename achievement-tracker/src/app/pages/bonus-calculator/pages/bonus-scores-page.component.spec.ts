@@ -1,25 +1,27 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { BonusScoresPageComponent } from './bonus-scores-page.component';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
+import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const asAny = (x: unknown) => x as any;
 
 const mockBonusScoresService = {
-  piBonuses: vi.fn(() => []),
+  piBonuses: vi.fn<() => PiEarnedBonusItem[]>(() => []),
   piMeta: vi.fn(() => ({ totalPages: 0, totalElements: 0 })),
   piLoading: vi.fn(() => false),
   computing: vi.fn(() => false),
   monthlyLoading: vi.fn(() => false),
-  monthlyGroups: vi.fn(() => []),
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  monthlyGroups: vi.fn<() => any[]>(() => []),
   seniorityMap: vi.fn(() => new Map<string, string>()),
   projectMap: vi.fn(() => new Map<string, string>()),
-  lastComputedAt: vi.fn(() => null),
+  lastComputedAt: vi.fn<() => string | null>(() => null),
   loadPiBonuses: vi.fn().mockResolvedValue(undefined),
   loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
   computeScores: vi.fn().mockResolvedValue(undefined),
@@ -33,7 +35,7 @@ const mockPiService = {
 };
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockUserService = { role: vi.fn(() => null) };
+const mockUserService = { role: vi.fn<() => string | null>(() => null) };
 const mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
 const mockRoute = {
   params: of({ view: 'staffing' }),
@@ -208,5 +210,180 @@ describe('BonusScoresPageComponent', () => {
       c.openModal(bonus);
       expect(c.store.selectEmployee).toHaveBeenCalledWith(bonus);
     });
+  });
+});
+
+describe('BonusScoresPageComponent - real template', () => {
+  const makeBonus = (overrides: Partial<PiEarnedBonusItem> = {}): PiEarnedBonusItem => ({
+    id: 'b-1',
+    employee: { id: 'emp-1', fullName: 'Jane Doe' },
+    score: 85.5,
+    amount: 1200,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    // Reset service mocks to their default (non-loading, empty) behaviour before each test
+    // since previous tests may have overridden them via mockReturnValueOnce/mockImplementation.
+    mockBonusScoresService.piBonuses.mockReturnValue([]);
+    mockBonusScoresService.piMeta.mockReturnValue({ totalPages: 0, totalElements: 0 });
+    mockBonusScoresService.piLoading.mockReturnValue(false);
+    mockBonusScoresService.computing.mockReturnValue(false);
+    mockBonusScoresService.monthlyLoading.mockReturnValue(false);
+    mockBonusScoresService.monthlyGroups.mockReturnValue([]);
+    mockBonusScoresService.seniorityMap.mockReturnValue(new Map<string, string>());
+    mockBonusScoresService.projectMap.mockReturnValue(new Map<string, string>());
+    mockBonusScoresService.lastComputedAt.mockReturnValue(null);
+    mockUserService.role.mockReturnValue(null);
+
+    TestBed.configureTestingModule({
+      imports: [BonusScoresPageComponent],
+      providers: [
+        { provide: BonusScoresService, useValue: mockBonusScoresService },
+        { provide: PiService, useValue: mockPiService },
+        { provide: ToastService, useValue: mockToast },
+        { provide: UserService, useValue: mockUserService },
+        { provide: Router, useValue: mockRouter },
+        { provide: ActivatedRoute, useValue: mockRoute },
+      ],
+    });
+    // No template override here — the real templateUrl HTML is rendered.
+  });
+
+  it('shows the spinner while loading and hides the table/empty-state', () => {
+    mockBonusScoresService.piLoading.mockReturnValue(true);
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    const spinner = fixture.nativeElement.querySelector('auts-spinner');
+    expect(spinner).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+  });
+
+  it('shows the empty-state when there are no bonuses', () => {
+    mockBonusScoresService.piBonuses.mockReturnValue([]);
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    const emptyState = fixture.nativeElement.querySelector('auts-empty-state');
+    expect(emptyState).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+  });
+
+  it('renders the table with rows when there are bonuses', () => {
+    mockBonusScoresService.piBonuses.mockReturnValue([
+      makeBonus(),
+      makeBonus({ id: 'b-2', employee: { id: 'emp-2', fullName: 'John Smith' }, score: 40 }),
+    ]);
+    mockBonusScoresService.piMeta.mockReturnValue({ totalPages: 1, totalElements: 2 });
+
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    const table = fixture.nativeElement.querySelector('auts-table');
+    expect(table).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('Jane Doe');
+    expect(fixture.nativeElement.textContent).toContain('John Smith');
+    expect(fixture.nativeElement.querySelector('auts-pagination')).toBeTruthy();
+  });
+
+  it('shows the admin tab-nav when isAdmin() is true', () => {
+    mockUserService.role.mockReturnValue('ADMIN');
+    // auts-tab-nav uses routerLinkActive, which subscribes to real router events, so this
+    // test needs a real Router (provideRouter) instead of the plain { navigate } stub.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      imports: [BonusScoresPageComponent],
+      providers: [
+        { provide: BonusScoresService, useValue: mockBonusScoresService },
+        { provide: PiService, useValue: mockPiService },
+        { provide: ToastService, useValue: mockToast },
+        { provide: UserService, useValue: mockUserService },
+        { provide: ActivatedRoute, useValue: mockRoute },
+        provideRouter([]),
+      ],
+    });
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeTruthy();
+  });
+
+  it('hides the admin tab-nav when isAdmin() is false', () => {
+    mockUserService.role.mockReturnValue('DELIVERY_COACH');
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeNull();
+  });
+
+  it('shows the bonus detail modal once an employee is selected', async () => {
+    const bonus = makeBonus();
+    mockBonusScoresService.piBonuses.mockReturnValue([bonus]);
+    mockBonusScoresService.seniorityMap.mockReturnValue(new Map([['emp-1', 'SA']]));
+
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('auts-add-modal')).toBeNull();
+
+    const c = asAny(fixture.componentInstance);
+    await c.store.selectEmployee(bonus);
+    fixture.detectChanges();
+
+    const modal = fixture.nativeElement.querySelector('auts-add-modal');
+    expect(modal).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('Jane Doe');
+  });
+
+  it('closes the modal when store.closeModal is invoked', async () => {
+    const bonus = makeBonus();
+    mockBonusScoresService.piBonuses.mockReturnValue([bonus]);
+
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+    const c = asAny(fixture.componentInstance);
+    await c.store.selectEmployee(bonus);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('auts-add-modal')).toBeTruthy();
+
+    c.store.closeModal();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('auts-add-modal')).toBeNull();
+  });
+
+  it('opens the modal via a row click on the rendered table', async () => {
+    const bonus = makeBonus();
+    mockBonusScoresService.piBonuses.mockReturnValue([bonus]);
+
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    const c = asAny(fixture.componentInstance);
+    vi.spyOn(c.store, 'selectEmployee');
+    const row = fixture.nativeElement.querySelector('tbody tr');
+    expect(row).toBeTruthy();
+    row.dispatchEvent(new Event('click', { bubbles: true }));
+    fixture.detectChanges();
+
+    expect(c.store.selectEmployee).toHaveBeenCalledWith(bonus);
+  });
+
+  it('shows the "Last calculated" label when lastComputedAt is set', () => {
+    mockBonusScoresService.lastComputedAt.mockReturnValue('2026-05-01T00:00:00.000Z');
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('Last calculated:');
+  });
+
+  it('does not show the "Last calculated" label when lastComputedAt is null', () => {
+    mockBonusScoresService.lastComputedAt.mockReturnValue(null);
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Last calculated:');
   });
 });
