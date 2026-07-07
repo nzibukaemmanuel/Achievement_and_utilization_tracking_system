@@ -98,6 +98,9 @@ export class BonusCalculatorPageComponent implements OnInit {
       hasRole(this.userService.role(), FINANCE_ONLY) || (this.isAdmin() && this.isFinanceView()),
   );
 
+  /** True only when an admin is browsing the Finance tab, not for actual Finance-role users. */
+  protected readonly isAdminViewingFinance = computed(() => this.isAdmin() && this.isFinanceView());
+
   public ngOnInit() {
     this.route.params.subscribe((params) => {
       this.isFinanceView.set(params['view'] === 'finance');
