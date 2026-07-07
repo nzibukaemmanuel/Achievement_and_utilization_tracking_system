@@ -15,6 +15,14 @@ import { UTILIZATION_BONUS_EXPORT_HEADERS } from '@core/data/utilization-bonus.d
 export class UtilizationBonusExportService {
   private readonly apollo = inject(Apollo);
 
+  public createWorkbook(): ExcelJS.Workbook {
+    return new ExcelJS.Workbook();
+  }
+
+  public saveFile(blob: Blob, filename: string): void {
+    saveAs(blob, filename);
+  }
+
   public async export(piPeriodId: string): Promise<void> {
     const pageSize = 250;
     const all: UtilizationBonusExportItem[] = [];
@@ -47,7 +55,7 @@ export class UtilizationBonusExportService {
   }
 
   private async buildAndSaveWorkbook(items: UtilizationBonusExportItem[], piPeriodId: string) {
-    const wb = new ExcelJS.Workbook();
+    const wb = this.createWorkbook();
     wb.creator = 'Achievement Tracker';
 
     const ws = wb.addWorksheet('Utilization bonus');
@@ -76,6 +84,6 @@ export class UtilizationBonusExportService {
     const blob = new Blob([buf], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    saveAs(blob, `utilization-bonus-${piPeriodId}.xlsx`);
+    this.saveFile(blob, `utilization-bonus-${piPeriodId}.xlsx`);
   }
 }
