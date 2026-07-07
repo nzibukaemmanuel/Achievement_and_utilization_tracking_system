@@ -1,12 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ClockItToolbarComponent } from './clock-it-toolbar.component';
 
-const MOCK_PROJECT_FILTER_OPTIONS = [
-  { value: '', label: 'All projects' },
-  { value: 'AUTS', label: 'AUTS' },
-  { value: 'Generali', label: 'Generali' },
-];
-
 describe('ClockItToolbarComponent', () => {
   let fixture: ComponentFixture<ClockItToolbarComponent>;
   let component: ClockItToolbarComponent;
@@ -18,7 +12,6 @@ describe('ClockItToolbarComponent', () => {
 
     fixture = TestBed.createComponent(ClockItToolbarComponent);
     component = fixture.componentInstance;
-    fixture.componentRef.setInput('projectFilterOptions', MOCK_PROJECT_FILTER_OPTIONS);
     fixture.detectChanges();
   });
 
@@ -26,9 +19,9 @@ describe('ClockItToolbarComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should render the employee search input', () => {
+  it('should render the search input', () => {
     const searchInput = fixture.nativeElement.querySelector(
-      'input[placeholder="Search by employee name"]',
+      'input[placeholder="Search by name or project"]',
     );
     expect(searchInput).toBeTruthy();
   });
@@ -67,15 +60,6 @@ describe('ClockItToolbarComponent', () => {
 
     const content = fixture.nativeElement.textContent;
     expect(content).toContain('29 May 2026');
-  });
-
-  it('should emit projectFilterChange when a project filter option is selected', () => {
-    let emittedValue: string | undefined;
-    component.projectFilterChange.subscribe((value: string) => (emittedValue = value));
-
-    component.projectFilterChange.emit('AUTS');
-
-    expect(emittedValue).toBe('AUTS');
   });
 
   it('onDateSelected() emits formatted period string when a date is provided', () => {
