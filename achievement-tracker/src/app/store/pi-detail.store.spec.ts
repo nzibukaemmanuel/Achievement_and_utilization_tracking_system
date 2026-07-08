@@ -740,13 +740,13 @@ describe('PiDetailStore', () => {
   });
 
   describe('navigateToObjectiveScores', () => {
-    it('navigates to the objective-scores route with the projectId query param', async () => {
+    it('navigates to the objective-scores route with the projectId and tab query params', async () => {
       const router = TestBed.inject(Router);
       const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
       await store.load('pi-1');
       store.navigateToObjectiveScores('p-1');
       expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'objective-scores'], {
-        queryParams: { projectId: 'p-1' },
+        queryParams: { projectId: 'p-1', tab: store.activeTab() },
       });
     });
   });
