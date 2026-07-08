@@ -119,6 +119,7 @@ describe('BonusCalculatorPageComponent', () => {
     });
 
     it('does not call loadJustEndedPi when piPeriodId is in queryParams', async () => {
+      expect.assertions(1);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
@@ -228,6 +229,7 @@ describe('BonusCalculatorPageComponent', () => {
 
   describe('onExportClicked()', () => {
     it('does nothing when piPeriodId is null', async () => {
+      expect.assertions(1);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await asAny(fixture.componentInstance).onExportClicked();

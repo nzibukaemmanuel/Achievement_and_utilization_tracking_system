@@ -215,7 +215,7 @@ export class PiDetailComponent implements OnInit {
           disabled: this.store.isSavingScores(),
           tooltip: '',
           showTooltip: false,
-          click: () => this.store.saveAllScores(),
+          click: () => void this.store.saveAllScores(),
         });
       } else {
         buttons.push({

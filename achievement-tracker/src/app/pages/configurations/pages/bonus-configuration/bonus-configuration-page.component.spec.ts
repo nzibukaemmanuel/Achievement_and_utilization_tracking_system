@@ -286,6 +286,7 @@ describe('BonusConfigurationPageComponent', () => {
     });
 
     it('handleSave does not call store.saveAll when there are no dirty changes', async () => {
+      expect.assertions(1);
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       fixture.detectChanges();
@@ -296,6 +297,7 @@ describe('BonusConfigurationPageComponent', () => {
     });
 
     it('handleSave does not call store.saveAll when dirty values fail validation', async () => {
+      expect.assertions(1);
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       fixture.detectChanges();
