@@ -9,4 +9,3 @@ export * from './projects-tab/projects-tab.component';
 export * from './projects-toolbar/projects-toolbar.component';
 export * from './resource-filter/resource-filter.component';
 export * from './resource-stats-card/resource-stats-card.component';
-export * from './resource-table/resource-table.component';
