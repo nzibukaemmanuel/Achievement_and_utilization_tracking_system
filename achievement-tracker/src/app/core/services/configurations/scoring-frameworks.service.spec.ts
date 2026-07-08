@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
+import { CombinedGraphQLErrors } from '@apollo/client';
 import { ScoringFrameworksService } from './scoring-frameworks.service';
 
 const makeGqlFramework = (
@@ -93,6 +94,150 @@ describe('ScoringFrameworksService', () => {
       await setup({ scoringFrameworks: { content: [] } });
       expect(service.loading()).toBe(false);
     });
+
+    it('maps createdAt to a formatted date string when present', async () => {
+      await setup({
+        scoringFrameworks: {
+          content: [makeGqlFramework({ createdAt: '2025-01-15T00:00:00.000Z' })],
+        },
+      });
+      expect(service.frameworks()[0]?.createdAt).toMatch(/\d/);
+    });
+
+    it('defaults createdBy to empty string when missing', async () => {
+      await setup({
+        scoringFrameworks: {
+          content: [makeGqlFramework({ createdBy: undefined })],
+        },
+      });
+      expect(service.frameworks()[0]?.createdBy).toBe('');
+    });
+
+    it('defaults weights to an empty record when metricConfigurations is missing', async () => {
+      await setup({
+        scoringFrameworks: {
+          content: [makeGqlFramework({ metricConfigurations: undefined })],
+        },
+      });
+      expect(service.frameworks()[0]?.weights).toEqual({});
+    });
+
+    it('silently swallows a FORBIDDEN GraphQL error and keeps frameworks empty', async () => {
+      TestBed.resetTestingModule();
+      const forbiddenError = new CombinedGraphQLErrors({
+        data: null,
+        errors: [{ message: 'Forbidden', extensions: { classification: 'FORBIDDEN' } }],
+      });
+      mockApollo = {
+        query: vi.fn().mockReturnValue(throwError(() => forbiddenError)),
+        mutate: vi.fn().mockReturnValue(of({ data: null })),
+      };
+      TestBed.configureTestingModule({
+        providers: [ScoringFrameworksService, { provide: Apollo, useValue: mockApollo }],
+      });
+      service = TestBed.inject(ScoringFrameworksService);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(service.frameworks()).toHaveLength(0);
+      expect(service.loading()).toBe(false);
+    });
+
+    it('swallows a non-FORBIDDEN error (handled by errorLink) without throwing', async () => {
+      TestBed.resetTestingModule();
+      mockApollo = {
+        query: vi.fn().mockReturnValue(throwError(() => new Error('network down'))),
+        mutate: vi.fn().mockReturnValue(of({ data: null })),
+      };
+      TestBed.configureTestingModule({
+        providers: [ScoringFrameworksService, { provide: Apollo, useValue: mockApollo }],
+      });
+      service = TestBed.inject(ScoringFrameworksService);
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(service.frameworks()).toHaveLength(0);
+      expect(service.loading()).toBe(false);
+    });
+  });
+
+  describe('getById()', () => {
+    it('maps a framework detail including metrics and piCodes', async () => {
+      await setup();
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            scoringFramework: {
+              id: 'fw-1',
+              name: 'Standard Framework',
+              isActive: true,
+              metricConfigurations: [
+                { id: 'mc-1', metric: { id: 'm-1', name: 'Quality' }, weight: 40 },
+              ],
+              piPeriods: [{ id: 'p-1', code: 'PI-1' }],
+            },
+          },
+        }),
+      );
+
+      const detail = await service.getById('fw-1');
+
+      expect(detail.status).toBe('Active');
+      expect(detail.metrics).toEqual([
+        { id: 'm-1', configId: 'mc-1', name: 'Quality', weight: 40 },
+      ]);
+      expect(detail.piCodes).toEqual(['PI-1']);
+    });
+
+    it('maps status "Deactivated" and defaults metrics/piCodes to empty arrays when missing', async () => {
+      await setup();
+      mockApollo.query.mockReturnValue(
+        of({
+          data: {
+            scoringFramework: {
+              id: 'fw-2',
+              name: 'Other Framework',
+              isActive: false,
+              metricConfigurations: undefined,
+              piPeriods: undefined,
+            },
+          },
+        }),
+      );
+
+      const detail = await service.getById('fw-2');
+
+      expect(detail.status).toBe('Deactivated');
+      expect(detail.metrics).toEqual([]);
+      expect(detail.piCodes).toEqual([]);
+    });
+  });
+
+  describe('update()', () => {
+    it('updates the matching framework in the list on success', async () => {
+      const fw = makeGqlFramework({ id: 'fw-1', name: 'Old Name' });
+      await setup({ scoringFrameworks: { content: [fw] } });
+
+      const updatedGql = makeGqlFramework({ id: 'fw-1', name: 'New Name' });
+      mockApollo.mutate.mockReturnValue(of({ data: { updateScoringFramework: updatedGql } }));
+
+      await service.update('fw-1', 'New Name', [{ metricId: 'm-1', weight: 100 }]);
+
+      expect(service.frameworks()[0]?.name).toBe('New Name');
+    });
+
+    it('leaves the list unchanged when mutation returns no data', async () => {
+      const fw = makeGqlFramework({ id: 'fw-1', name: 'Old Name' });
+      await setup({ scoringFrameworks: { content: [fw] } });
+
+      mockApollo.mutate.mockReturnValue(of({ data: null }));
+
+      await service.update('fw-1', 'New Name', []);
+
+      expect(service.frameworks()[0]?.name).toBe('Old Name');
+    });
   });
 
   describe('activate()', () => {
@@ -106,6 +251,32 @@ describe('ScoringFrameworksService', () => {
       await service.activate('fw-1');
 
       expect(service.frameworks()[0]?.status).toBe('Active');
+    });
+
+    it('deactivates other previously active frameworks when a new one is activated', async () => {
+      const fw1 = makeGqlFramework({ id: 'fw-1', isActive: true });
+      const fw2 = makeGqlFramework({ id: 'fw-2', name: 'Alt Framework', isActive: false });
+      await setup({ scoringFrameworks: { content: [fw1, fw2] } });
+
+      const updatedFw2 = makeGqlFramework({ id: 'fw-2', name: 'Alt Framework', isActive: true });
+      mockApollo.mutate.mockReturnValue(of({ data: { activateScoringFramework: updatedFw2 } }));
+
+      await service.activate('fw-2');
+
+      const list = service.frameworks();
+      expect(list.find((f) => f.id === 'fw-2')?.status).toBe('Active');
+      expect(list.find((f) => f.id === 'fw-1')?.status).toBe('Deactivated');
+    });
+
+    it('leaves the list unchanged when mutation returns no data', async () => {
+      const fw = makeGqlFramework({ id: 'fw-1', isActive: false });
+      await setup({ scoringFrameworks: { content: [fw] } });
+
+      mockApollo.mutate.mockReturnValue(of({ data: null }));
+
+      await service.activate('fw-1');
+
+      expect(service.frameworks()[0]?.status).toBe('Deactivated');
     });
   });
 
