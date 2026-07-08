@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -65,6 +66,14 @@ export class TooltipComponent {
   );
 
   private readonly el = inject(ElementRef);
+
+  constructor() {
+    // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
+    // catches it from any scrollable ancestor.
+    const onScroll = () => this.hoverVisible.set(false);
+    document.addEventListener('scroll', onScroll, true);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+  }
 
   protected show(): void {
     if (this.externalVisible() !== undefined) return;

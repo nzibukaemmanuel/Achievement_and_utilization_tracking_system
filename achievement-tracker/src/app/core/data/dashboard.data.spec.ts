@@ -152,6 +152,11 @@ describe('dashboard.data', () => {
       const display = asFn(PIE_OPTIONS.plugins?.datalabels?.display);
       expect(display({ dataset: { data: [0, 0] }, dataIndex: 0 })).toBe(false);
     });
+
+    it('datalabels display is false for a single category spanning the full circle', () => {
+      const display = asFn(PIE_OPTIONS.plugins?.datalabels?.display);
+      expect(display({ dataset: { data: [100] }, dataIndex: 0 })).toBe(false);
+    });
   });
 
   describe('PI_TABLE_COLUMNS', () => {
@@ -454,6 +459,12 @@ describe('dashboard.data', () => {
       const options = getPieOptions(() => undefined);
       const display = asFn(options.plugins?.datalabels?.display);
       expect(display({ dataset: { data: [0, 0] }, dataIndex: 0 })).toBe(false);
+    });
+
+    it('datalabels display is false for a single category spanning the full circle', () => {
+      const options = getPieOptions(() => undefined);
+      const display = asFn(options.plugins?.datalabels?.display);
+      expect(display({ dataset: { data: [100] }, dataIndex: 0 })).toBe(false);
     });
   });
 

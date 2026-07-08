@@ -132,6 +132,11 @@ export type DashboardState = {
   activeTab: DashboardTab;
   allocationViewMode: AllocationViewMode;
   bonusViewMode: BonusViewMode;
+  selectedBonusPiPeriod: string;
+  selectedBonusCountry: string;
+  exporting: boolean;
+  exportDropdownOpen: boolean;
+  exportMenuPosition: { top: number; left: number };
 };
 
 export type BonusScoresSelectedEmployee = {

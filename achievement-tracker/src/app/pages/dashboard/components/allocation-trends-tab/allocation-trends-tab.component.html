@@ -1,0 +1,189 @@
+<div class="flex flex-col gap-6 px-6 py-6">
+  <!-- Filter row -->
+  <div class="flex items-center gap-3">
+    <auts-dropdown-filter
+      [options]="piPeriodOptions()"
+      placeholder="Filter by PI"
+      width="w-44"
+      [(selectedValue)]="selectedPiPeriod"
+    />
+
+    <auts-dropdown-filter
+      [options]="countryOptions()"
+      placeholder="Filter by country"
+      width="w-44"
+      [(selectedValue)]="selectedCountry"
+    />
+
+    <!-- Project Types / Positions toggle -->
+    <div class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
+      <auts-button
+        [variant]="store.allocationViewMode() === 'project' ? 'toggle-active' : 'toggle-inactive'"
+        label="Project Types"
+        (clicked)="store.setAllocationViewMode('project')"
+      >
+        <auts-icon name="folders" [size]="16" aria-hidden="true" class="shrink-0" />
+      </auts-button>
+      <div class="w-px bg-brandDarkBlue-50"></div>
+      <auts-button
+        [variant]="store.allocationViewMode() === 'team' ? 'toggle-active' : 'toggle-inactive'"
+        label="Positions"
+        (clicked)="store.setAllocationViewMode('team')"
+      >
+        <auts-icon name="users" [size]="16" aria-hidden="true" class="shrink-0" />
+      </auts-button>
+    </div>
+  </div>
+
+  <!-- Stat cards -->
+  <div class="grid grid-cols-3 gap-3">
+    @for (card of store.allocationStatCards(); track card.label) {
+      <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+    }
+  </div>
+
+  <!-- Charts row -->
+  <div class="grid grid-cols-5 gap-6">
+    <!-- Headcount by month bar chart -->
+    <div
+      class="col-span-3 flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
+    >
+      <div class="flex items-start gap-4">
+        <div class="flex flex-1 flex-col gap-0.5">
+          <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">Headcount by month</h2>
+          <p class="font-inter text-base text-brandDarkBlue-400">{{ chartSubtitle() }}</p>
+        </div>
+        @if (isCountryFiltered()) {
+          <span
+            class="inline-flex shrink-0 items-center rounded-md border border-brandOrange-100 bg-brandOrange-50 px-2.5 py-0.5 text-xs font-medium text-brandOrange-800"
+          >
+            {{ allocationCountryLabel() }}
+          </span>
+        } @else {
+          <span
+            class="inline-flex shrink-0 items-center rounded-md border border-purple-200 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-700"
+          >
+            All countries
+          </span>
+        }
+      </div>
+
+      @if (hasAllocationData()) {
+        <div class="relative h-55">
+          <canvas
+            baseChart
+            [data]="allocationBarData()"
+            [options]="allocationBarOptions()"
+            type="bar"
+          ></canvas>
+          <auts-tooltip
+            [text]="allocationBarTooltipState().name"
+            [subtitle]="allocationBarTooltipState().value + ' headcount'"
+            [externalVisible]="allocationBarTooltipState().visible"
+            [externalPosition]="{
+              top: allocationBarTooltipState().top,
+              left: allocationBarTooltipState().left,
+            }"
+          />
+        </div>
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
+          @for (item of allocationLegendItems(); track item.label) {
+            <div class="flex items-center gap-1.5">
+              <span
+                class="size-5 shrink-0 rounded-full"
+                [style.background-color]="item.color"
+              ></span>
+              <span class="font-inter text-xs text-brandDarkBlue">{{ item.label }}</span>
+            </div>
+          }
+        </div>
+      } @else {
+        <!-- Always-visible legend even on empty state -->
+        <div class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
+          @for (item of allocationLegendItems(); track item.label) {
+            <div class="flex items-center gap-1.5">
+              <span
+                class="size-5 shrink-0 rounded-full"
+                [style.background-color]="item.color"
+              ></span>
+              <span class="font-inter text-xs text-brandDarkBlue">{{ item.label }}</span>
+            </div>
+          }
+        </div>
+        <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+          No allocation data available.
+        </div>
+      }
+    </div>
+
+    <!-- Monthly Totals donut chart -->
+    <div
+      class="col-span-2 flex flex-col justify-between rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+    >
+      <div class="flex flex-col gap-0.5">
+        <h2 class="font-inter text-xl font-bold leading-tight text-brandDarkBlue-800">
+          Monthly Headcount Totals
+        </h2>
+        <p class="font-inter text-sm font-medium text-brandDarkBlue-700">
+          {{ selectedPiCode() }}
+        </p>
+      </div>
+
+      @if (store.workforceTrend()) {
+        <div class="relative h-55">
+          <canvas
+            baseChart
+            [data]="donutData()"
+            [options]="donutOptions()"
+            type="doughnut"
+          ></canvas>
+          <auts-tooltip
+            [position]="donutTooltipPosition()"
+            [text]="donutTooltipState().name"
+            [subtitle]="donutTooltipState().value + ' headcount'"
+            [externalVisible]="donutTooltipState().visible"
+            [externalPosition]="{
+              top: donutTooltipState().top,
+              left: donutTooltipState().left,
+            }"
+          />
+          <div
+            class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center"
+          >
+            <span class="font-inter text-3xl font-bold leading-none text-brandDarkBlue-900">
+              {{ piTotalHeadcount() }}
+            </span>
+            <span class="font-inter text-base text-brandDarkBlue-400">PI Total</span>
+          </div>
+        </div>
+        <div class="flex flex-wrap justify-center gap-1.5">
+          @for (item of donutLegendItems(); track item.month) {
+            <div class="flex items-center gap-1">
+              <span
+                class="size-2 shrink-0 rounded-full"
+                [style.background-color]="item.color"
+              ></span>
+              <span class="font-inter text-xs text-brandDarkBlue-700">
+                {{ item.month }}
+                <span class="font-semibold text-brandDarkBlue-900">{{ item.total }}</span>
+              </span>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+          Select a PI period to view monthly totals.
+        </div>
+      }
+    </div>
+  </div>
+
+  <!-- Allocation Detail table -->
+  <auts-table
+    title="Allocation Detail"
+    [items]="allocationTableItems()"
+    [columns]="allocationTableColumns()"
+    [footerCells]="allocationTableFooter()"
+    emptyMessage="Select a PI period to view allocation detail."
+  />
+</div>

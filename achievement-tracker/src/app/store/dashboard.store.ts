@@ -9,14 +9,85 @@ import {
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type {
   DashboardState,
   DashboardTab,
   AllocationViewMode,
   BonusViewMode,
 } from '@core/types/store.types';
-import { getBarColors, getPieColors } from '@core/data/dashboard.data';
+import type {
+  BonusExpenditureDetail,
+  BonusExpenditureGroup,
+  BonusExportFormat,
+  BonusExportPayload,
+  BonusTableRow,
+} from '@core/types/dashboard.types';
+import {
+  getBarColors,
+  getPieColors,
+  MONTH_ABBR,
+  SENIORITY_ROW_ORDER,
+  SENIORITY_BADGE_CONFIG,
+  BASE_BADGE_CLASSES,
+  BONUS_ELIGIBILITY_LABELS,
+  BONUS_CATEGORY_ORDER,
+  EMPTY_BONUS_EXPENDITURE_DETAIL,
+  formatPiMonthRange,
+} from '@core/data/dashboard.data';
+import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
+import type { GroupedDynamicDetail } from '@core/types/table.types';
+
+function buildBonusDetailFromRows<
+  T extends {
+    periodMonth: number;
+    periodYear: number;
+    projectCategory: string;
+    seniorityLevel: string;
+  },
+>(
+  sortedMonths: { periodMonth: number; periodYear: number; total: number }[],
+  rows: T[],
+  getValue: (row: T) => number,
+): BonusExpenditureDetail {
+  const monthHeaders = sortedMonths.map((m) => (MONTH_ABBR[m.periodMonth - 1] ?? '').toUpperCase());
+
+  const groups = BONUS_CATEGORY_ORDER.map((cat) => {
+    const categoryLabel = BONUS_ELIGIBILITY_LABELS[cat] ?? cat;
+    const tableRows: BonusTableRow[] = SENIORITY_ROW_ORDER.map((level) => {
+      const counts = sortedMonths.map((month) =>
+        rows
+          .filter(
+            (r) =>
+              r.projectCategory === cat &&
+              r.periodMonth === month.periodMonth &&
+              r.periodYear === month.periodYear &&
+              SENIORITY_CODE_TO_LEVEL[r.seniorityLevel] === level,
+          )
+          .reduce((sum, r) => sum + getValue(r), 0),
+      );
+      return { id: `${cat}-${level}`, level, counts, piTotal: counts.reduce((a, b) => a + b, 0) };
+    });
+    const subtotalCounts = sortedMonths.map((_, i) =>
+      tableRows.reduce((sum, r) => sum + (r.counts[i] ?? 0), 0),
+    );
+    return {
+      category: cat,
+      categoryLabel,
+      rows: tableRows,
+      subtotalCounts,
+      subtotalPiTotal: tableRows.reduce((sum, r) => sum + r.piTotal, 0),
+    };
+  });
+
+  const grandTotalCounts = sortedMonths.map((_, i) =>
+    groups.reduce((sum, g) => sum + (g.subtotalCounts[i] ?? 0), 0),
+  );
+  const grandTotalPiTotal = groups.reduce((sum, g) => sum + g.subtotalPiTotal, 0);
+
+  return { monthHeaders, groups, grandTotalCounts, grandTotalPiTotal };
+}
 
 export const DashboardStore = signalStore(
   withState<DashboardState>({
@@ -24,6 +95,11 @@ export const DashboardStore = signalStore(
     activeTab: 'overview',
     allocationViewMode: 'project',
     bonusViewMode: 'headcount',
+    selectedBonusPiPeriod: '',
+    selectedBonusCountry: '',
+    exporting: false,
+    exportDropdownOpen: false,
+    exportMenuPosition: { top: 0, left: 0 },
   }),
   withComputed(() => {
     const service = inject(DashboardService);
@@ -123,10 +199,45 @@ export const DashboardStore = signalStore(
           { label: 'BONUS FTE', value: report.bonusFteTotal.toFixed(2) },
         ];
       }),
+
+      bonusExpenditureDetail: computed((): BonusExpenditureDetail => {
+        const trend = service.bonusWorkforceTrend();
+        if (!trend) return EMPTY_BONUS_EXPENDITURE_DETAIL;
+        const sorted = [...trend.monthlyTotals].sort((a, b) =>
+          a.periodYear !== b.periodYear
+            ? a.periodYear - b.periodYear
+            : a.periodMonth - b.periodMonth,
+        );
+        return buildBonusDetailFromRows(sorted, trend.rows, (r) => r.headcount);
+      }),
+
+      bonusFteDetail: computed((): BonusExpenditureDetail => {
+        const trend = service.bonusWorkforceTrend();
+        if (!trend) return EMPTY_BONUS_EXPENDITURE_DETAIL;
+        const sorted = [...trend.monthlyTotals].sort((a, b) =>
+          a.periodYear !== b.periodYear
+            ? a.periodYear - b.periodYear
+            : a.periodMonth - b.periodMonth,
+        );
+        return buildBonusDetailFromRows(sorted, trend.rows, (r) => r.totalCapacity);
+      }),
+
+      bonusMaxAmountDetail: computed((): BonusExpenditureDetail => {
+        const report = service.bonusExpenditureReport();
+        const trend = service.bonusWorkforceTrend();
+        if (!report || !trend) return EMPTY_BONUS_EXPENDITURE_DETAIL;
+        const sorted = [...trend.monthlyTotals].sort((a, b) =>
+          a.periodYear !== b.periodYear
+            ? a.periodYear - b.periodYear
+            : a.periodMonth - b.periodMonth,
+        );
+        return buildBonusDetailFromRows(sorted, report.rows, (r) => r.maxAmount);
+      }),
     };
   }),
   withMethods((store) => {
     const service = inject(DashboardService);
+    const exportService = inject(BonusExpenditureExportService);
     return {
       toggleMenu(id: string): void {
         patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
@@ -158,6 +269,74 @@ export const DashboardStore = signalStore(
       },
       loadTopProjects(piPeriodId: string): void {
         void service.fetchOverviewByPi(piPeriodId);
+      },
+      setBonusPiPeriod(id: string): void {
+        patchState(store, { selectedBonusPiPeriod: id });
+      },
+      setBonusCountry(country: string): void {
+        patchState(store, { selectedBonusCountry: country });
+      },
+      setExportMenuOpen(open: boolean, pos?: { top: number; left: number }): void {
+        patchState(store, (s) => ({
+          exportDropdownOpen: open,
+          exportMenuPosition: pos ?? s.exportMenuPosition,
+        }));
+      },
+      closeExportDropdown(): void {
+        patchState(store, { exportDropdownOpen: false });
+      },
+      activeBonusTableDetail(): GroupedDynamicDetail {
+        const mode = store.bonusViewMode();
+        const detail =
+          mode === 'bonus-fte'
+            ? store.bonusFteDetail()
+            : mode === 'max-amount'
+              ? store.bonusMaxAmountDetail()
+              : store.bonusExpenditureDetail();
+        return {
+          monthHeaders: detail.monthHeaders,
+          grandTotalCounts: detail.grandTotalCounts,
+          grandTotalPiTotal: detail.grandTotalPiTotal,
+          groups: detail.groups.map((g: BonusExpenditureGroup) => ({
+            category: g.category,
+            label: g.categoryLabel,
+            subtotalCounts: g.subtotalCounts,
+            subtotalPiTotal: g.subtotalPiTotal,
+            rows: g.rows.map((r) => ({
+              id: r.id,
+              badgeLabel: SENIORITY_BADGE_CONFIG[r.level].label,
+              badgeClasses: `${BASE_BADGE_CLASSES} ${SENIORITY_BADGE_CONFIG[r.level].classes}`,
+              counts: r.counts,
+              piTotal: r.piTotal,
+            })),
+          })),
+        };
+      },
+      async onExportFormat(format: BonusExportFormat): Promise<void> {
+        patchState(store, { exportDropdownOpen: false });
+        const piPeriodId = store.selectedBonusPiPeriod();
+        if (!piPeriodId || store.exporting()) return;
+        patchState(store, { exporting: true });
+        try {
+          const pi = store.allPiPeriods().find((p) => p.id === piPeriodId);
+          const country = store.selectedBonusCountry();
+          const countryLabel = country
+            ? country.charAt(0).toUpperCase() + country.slice(1).toLowerCase()
+            : 'All Countries';
+          const payload: BonusExportPayload = {
+            piPeriodCode: pi?.code ?? piPeriodId,
+            period: pi ? formatPiMonthRange(pi.startDate, pi.endDate) : '',
+            country: countryLabel,
+            headcountDetail: store.bonusExpenditureDetail(),
+            fteDetail: store.bonusFteDetail(),
+            maxAmountDetail: store.bonusMaxAmountDetail(),
+          };
+          if (format === 'excel') await exportService.exportAsExcel(payload);
+          else if (format === 'pdf') exportService.exportAsPdf(payload);
+          else exportService.exportAsCsv(payload);
+        } finally {
+          patchState(store, { exporting: false });
+        }
       },
     };
   }),
