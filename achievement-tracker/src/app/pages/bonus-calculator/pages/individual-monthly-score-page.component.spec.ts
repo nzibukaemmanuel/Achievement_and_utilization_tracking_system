@@ -9,7 +9,7 @@ vi.mock('@core/services/utilization-bonus/utilization-bonus-export.service', () 
 }));
 
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { BonusCalculatorPageComponent } from './individual-monthly-score-page.component';
@@ -284,11 +284,11 @@ describe('BonusCalculatorPageComponent — Finance role', () => {
     expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
   });
 
-  it('hides the "View Bonus Scores" button for Finance users', () => {
+  it('shows the "View Bonus Scores" button for Finance users', () => {
     const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
     fixture.detectChanges();
     const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
-    expect(button).toBeNull();
+    expect(button).not.toBeNull();
   });
 
   it('shows the "Export Monthly Bonus" action button for Finance users', () => {
@@ -296,5 +296,43 @@ describe('BonusCalculatorPageComponent — Finance role', () => {
     fixture.detectChanges();
     const config = asAny(fixture.componentInstance).actionButtonConfig();
     expect(config.label).toBe('Export Monthly Bonus');
+  });
+});
+
+describe('BonusCalculatorPageComponent — Admin viewing Finance tab', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    TestBed.configureTestingModule({
+      imports: [BonusCalculatorPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: Apollo, useValue: mockApollo },
+        { provide: ToastService, useValue: mockToast },
+        { provide: PiService, useValue: mockPiService },
+        { provide: BonusCalculatorService, useValue: mockBonusService },
+        { provide: UserService, useValue: { role: () => 'ADMIN' } },
+        { provide: UtilizationBonusExportService, useValue: mockExportService },
+        {
+          provide: ActivatedRoute,
+          useValue: {
+            params: of({ view: 'finance' }),
+            snapshot: { queryParams: {}, params: { view: 'finance' } },
+          },
+        },
+      ],
+    });
+  });
+
+  it('isAdminViewingFinance is true', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    expect(asAny(fixture.componentInstance).isAdminViewingFinance()).toBe(true);
+  });
+
+  it('hides the "View Bonus Scores" button', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
+    expect(button).toBeNull();
   });
 });

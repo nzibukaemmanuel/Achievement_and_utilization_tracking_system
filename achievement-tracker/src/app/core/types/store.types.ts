@@ -110,6 +110,7 @@ export type PiObjectiveScoresState = {
   piId: string;
   projectId: NullableString;
   piCode: string;
+  returnTab: string;
   rows: ObjectiveScoreRow[];
   loading: boolean;
   saving: boolean;

@@ -12,6 +12,7 @@ export const PiObjectiveScoresStore = signalStore(
     piId: '',
     projectId: null,
     piCode: '',
+    returnTab: 'projects',
     rows: [],
     loading: false,
     saving: false,
@@ -20,7 +21,11 @@ export const PiObjectiveScoresStore = signalStore(
   withComputed((store) => ({
     breadcrumbItems: computed(() => [
       { label: 'Program Increments', routerLink: '/pi' },
-      { label: store.piCode() || store.piId(), routerLink: `/pi/${store.piId()}` },
+      {
+        label: store.piCode() || store.piId(),
+        routerLink: `/pi/${store.piId()}`,
+        queryParams: { tab: store.returnTab() },
+      },
       { label: 'PI Objective Scores' },
     ]),
     rowErrors: computed(() => {
@@ -116,8 +121,8 @@ export const PiObjectiveScoresStore = signalStore(
     };
 
     return {
-      async init(piId: string, projectId: string | null): Promise<void> {
-        patchState(store, { piId, projectId });
+      async init(piId: string, projectId: string | null, returnTab = 'projects'): Promise<void> {
+        patchState(store, { piId, projectId, returnTab });
         if (piId) {
           piService
             .getById(piId)
@@ -210,7 +215,7 @@ export const PiObjectiveScoresStore = signalStore(
         try {
           await piService.submitProjectPiObjectiveScores(projectId, piId, objectives);
           toast.success('Objective scores saved successfully.');
-          void router.navigate(['/pi', piId], { queryParams: { tab: 'projects' } });
+          void router.navigate(['/pi', piId], { queryParams: { tab: store.returnTab() } });
         } catch {
           // Apollo errorLink handles the toast
         } finally {

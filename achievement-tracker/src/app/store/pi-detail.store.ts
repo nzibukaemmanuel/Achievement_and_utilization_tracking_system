@@ -926,7 +926,9 @@ export const PiDetailStore = signalStore(
 
       navigateToObjectiveScores(projectId: string): void {
         const piId = store.piId();
-        void router.navigate(['/pi', piId, 'objective-scores'], { queryParams: { projectId } });
+        void router.navigate(['/pi', piId, 'objective-scores'], {
+          queryParams: { projectId, tab: store.activeTab() },
+        });
       },
 
       toggleUploadDropdown(): void {
