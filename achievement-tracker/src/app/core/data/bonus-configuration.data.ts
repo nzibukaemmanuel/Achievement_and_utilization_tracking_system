@@ -32,7 +32,7 @@ export function buildCountryOptions(entries: BonusConfigEntry[]): FilterOption[]
     ...new Set(
       entries.map((e) => e.country?.toUpperCase()).filter((c): c is string => c !== undefined),
     ),
-  ].sort();
+  ].sort((a, b) => a.localeCompare(b));
   return [
     { value: '', label: 'All Countries' },
     ...countries.map((c) => ({ value: c, label: COUNTRY_DISPLAY_NAME[c] ?? c })),
@@ -49,7 +49,7 @@ export function groupEntriesByCountry(
     if (!countryMap.has(key)) countryMap.set(key, []);
     countryMap.get(key)!.push(e);
   }
-  const allKeys = [...countryMap.keys()].sort();
+  const allKeys = [...countryMap.keys()].sort((a, b) => a.localeCompare(b));
   const visibleKeys = selected ? allKeys.filter((k) => k === selected) : allKeys;
   return visibleKeys.map((country) => ({ country, entries: countryMap.get(country) ?? [] }));
 }

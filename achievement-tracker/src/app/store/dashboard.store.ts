@@ -24,7 +24,8 @@ import type {
   BonusTableRow,
 } from '@core/types/dashboard.types';
 import {
-  getBarColors,
+  getBarColorsDark,
+  getBarColorsLight,
   getPieColors,
   MONTH_ABBR,
   SENIORITY_ROW_ORDER,
@@ -38,6 +39,31 @@ import {
 import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import type { GroupedDynamicDetail } from '@core/types/table.types';
+
+function sumRowsForCategoryLevelMonth<
+  T extends {
+    periodMonth: number;
+    periodYear: number;
+    projectCategory: string;
+    seniorityLevel: string;
+  },
+>(
+  rows: T[],
+  cat: string,
+  level: string,
+  month: { periodMonth: number; periodYear: number },
+  getValue: (row: T) => number,
+): number {
+  return rows
+    .filter(
+      (r) =>
+        r.projectCategory === cat &&
+        r.periodMonth === month.periodMonth &&
+        r.periodYear === month.periodYear &&
+        SENIORITY_CODE_TO_LEVEL[r.seniorityLevel] === level,
+    )
+    .reduce((sum, r) => sum + getValue(r), 0);
+}
 
 function buildBonusDetailFromRows<
   T extends {
@@ -57,15 +83,7 @@ function buildBonusDetailFromRows<
     const categoryLabel = BONUS_ELIGIBILITY_LABELS[cat] ?? cat;
     const tableRows: BonusTableRow[] = SENIORITY_ROW_ORDER.map((level) => {
       const counts = sortedMonths.map((month) =>
-        rows
-          .filter(
-            (r) =>
-              r.projectCategory === cat &&
-              r.periodMonth === month.periodMonth &&
-              r.periodYear === month.periodYear &&
-              SENIORITY_CODE_TO_LEVEL[r.seniorityLevel] === level,
-          )
-          .reduce((sum, r) => sum + getValue(r), 0),
+        sumRowsForCategoryLevelMonth(rows, cat, level, month, getValue),
       );
       return { id: `${cat}-${level}`, level, counts, piTotal: counts.reduce((a, b) => a + b, 0) };
     });
@@ -123,13 +141,13 @@ export const DashboardStore = signalStore(
       barCategories: computed(() => service.topProjects().map((p) => p.name)),
 
       barColors: computed(() => {
-        const colors = getBarColors(themeService.isDark());
+        const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
         const count = service.topProjects().length;
         return count > 0 ? colors.slice(0, count) : [...colors];
       }),
 
       barLegendItems: computed(() => {
-        const colors = getBarColors(themeService.isDark());
+        const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
         return service.topProjects().map((p, i) => ({
           name: p.name,
           color: colors[i % colors.length],
@@ -287,12 +305,14 @@ export const DashboardStore = signalStore(
       },
       activeBonusTableDetail(): GroupedDynamicDetail {
         const mode = store.bonusViewMode();
-        const detail =
-          mode === 'bonus-fte'
-            ? store.bonusFteDetail()
-            : mode === 'max-amount'
-              ? store.bonusMaxAmountDetail()
-              : store.bonusExpenditureDetail();
+        let detail: BonusExpenditureDetail;
+        if (mode === 'bonus-fte') {
+          detail = store.bonusFteDetail();
+        } else if (mode === 'max-amount') {
+          detail = store.bonusMaxAmountDetail();
+        } else {
+          detail = store.bonusExpenditureDetail();
+        }
         return {
           monthHeaders: detail.monthHeaders,
           grandTotalCounts: detail.grandTotalCounts,

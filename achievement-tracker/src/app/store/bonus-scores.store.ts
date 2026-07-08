@@ -67,7 +67,9 @@ export const BonusScoresStore = signalStore(
         service.projectMap().forEach((name) => projects.add(name));
         return [
           { value: '', label: 'All Projects' },
-          ...[...projects].sort().map((name) => ({ value: name, label: name })),
+          ...[...projects]
+            .sort((a, b) => a.localeCompare(b))
+            .map((name) => ({ value: name, label: name })),
         ];
       }),
       totalPages: computed(() => meta().totalPages),
