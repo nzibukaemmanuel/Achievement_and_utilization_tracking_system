@@ -523,6 +523,7 @@ describe('DashboardStore', () => {
 
   describe('onExportFormat', () => {
     it('does nothing when no bonus PI period is selected', async () => {
+      expect.assertions(1);
       const store = create();
       await store.onExportFormat('excel');
       expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();

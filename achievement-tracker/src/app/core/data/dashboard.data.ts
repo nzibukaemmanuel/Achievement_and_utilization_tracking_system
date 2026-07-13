@@ -30,10 +30,12 @@ export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
   left: 0,
 };
 
-export function getBarColors(dark: boolean): readonly string[] {
-  return dark
-    ? ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4']
-    : ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
+export function getBarColorsDark(): readonly string[] {
+  return ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4'];
+}
+
+export function getBarColorsLight(): readonly string[] {
+  return ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
 }
 
 export function getPieColors(): readonly string[] {

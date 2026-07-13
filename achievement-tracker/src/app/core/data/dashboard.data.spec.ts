@@ -1,6 +1,6 @@
 import {
   INITIAL_BAR_TOOLTIP_STATE,
-  getBarColors,
+  getBarColorsLight,
   getPieColors,
   getAllocationColors,
   getAllocationProjectColors,
@@ -71,8 +71,8 @@ describe('dashboard.data', () => {
   });
 
   describe('colour palettes', () => {
-    it('getBarColors returns 6 entries', () => {
-      expect(getBarColors(false)).toHaveLength(6);
+    it('getBarColorsLight returns 6 entries', () => {
+      expect(getBarColorsLight()).toHaveLength(6);
     });
 
     it('getPieColors returns 3 entries', () => {

@@ -204,20 +204,23 @@ export class BonusExpenditureExportService {
     const configs = buildBonusExportSheetConfigs(payload);
     const lines: string[] = [];
 
-    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const escape = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
 
     for (let i = 0; i < configs.length; i++) {
       if (i > 0) lines.push('', '');
       const { detail, formatter, sectionTitle } = configs[i];
       const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
 
-      lines.push(escape('Bonus Expenditure Report'));
-      lines.push(escape(sectionTitle));
-      lines.push(`${escape('PI Period')},${escape(`${payload.piPeriodCode} (${payload.period})`)}`);
-      lines.push(`${escape('Country')},${escape(payload.country)}`);
-      lines.push(`${escape('Generated')},${escape(generatedAt)}`);
-      lines.push('');
-      lines.push(colHeaders.map(escape).join(','));
+      const piPeriodLabel = `${payload.piPeriodCode} (${payload.period})`;
+      lines.push(
+        escape('Bonus Expenditure Report'),
+        escape(sectionTitle),
+        `${escape('PI Period')},${escape(piPeriodLabel)}`,
+        `${escape('Country')},${escape(payload.country)}`,
+        `${escape('Generated')},${escape(generatedAt)}`,
+        '',
+        colHeaders.map(escape).join(','),
+      );
 
       for (const group of detail.groups) {
         lines.push([escape(group.categoryLabel), ...colHeaders.slice(1).map(() => '""')].join(','));
