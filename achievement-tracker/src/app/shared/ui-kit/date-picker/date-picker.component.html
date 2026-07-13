@@ -41,23 +41,7 @@
 
   <!-- Dropdown -->
   @if (isOpen()) {
-    <div class="absolute left-0 top-full z-20 mt-1 flex flex-col gap-2">
-      <!-- Search bar -->
-      <div
-        class="flex items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3"
-      >
-        <auts-icon name="calendar-days" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
-        <input
-          type="text"
-          placeholder="e.g. Jan 15 2025"
-          [value]="searchText()"
-          (click)="$event.stopPropagation()"
-          (input)="onSearchInput($any($event.target).value)"
-          (keydown)="onSearchKeydown($event)"
-          class="flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-        />
-      </div>
-
+    <div class="absolute left-0 top-full z-20 mt-1 flex min-w-64 flex-col gap-2">
       <!-- Calendar card -->
       <div class="rounded-lg bg-brandBase-50 shadow-dropdown">
         @if (mode() === 'month') {
