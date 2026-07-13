@@ -1,23 +1,31 @@
 <div class="relative">
   <!-- Trigger -->
   <div
-    role="button"
-    tabindex="0"
-    (click)="toggleOpen()"
-    (keydown.enter)="toggleOpen()"
-    (keydown.space)="$event.preventDefault(); toggleOpen()"
-    class="flex h-11 w-full cursor-pointer items-center gap-2.5 rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none"
+    class="flex h-11 w-full items-center gap-2.5 rounded-lg border bg-brandGray-50 px-4 font-inter text-sm"
     [class.border-brandError]="hasError()"
     [class.border-brandDarkBlue-100]="!hasError()"
   >
-    <span
-      class="flex-1 text-left font-inter text-sm"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
-      [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
+    <button
+      type="button"
+      (click)="toggleOpen()"
+      class="flex flex-1 cursor-pointer items-center gap-2.5 font-inter text-sm focus:outline-none"
     >
-      {{ label() }}
-    </span>
+      <span
+        class="flex-1 text-left font-inter text-sm"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
+        [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
+      >
+        {{ label() }}
+      </span>
+      <auts-icon
+        name="calendar-days"
+        [size]="16"
+        class="shrink-0"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError()"
+      />
+    </button>
     @if (selectedDate()) {
       <button
         type="button"
@@ -30,13 +38,6 @@
         <auts-icon name="x" [size]="14" />
       </button>
     }
-    <auts-icon
-      name="calendar-days"
-      [size]="16"
-      class="shrink-0"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-300]="!hasError()"
-    />
   </div>
 
   <!-- Dropdown -->

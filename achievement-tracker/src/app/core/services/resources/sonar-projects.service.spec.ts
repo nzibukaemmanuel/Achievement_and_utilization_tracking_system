@@ -121,6 +121,7 @@ describe('SonarProjectsService', () => {
 
   describe('confirmLinking', () => {
     it('does nothing when selectedSonarProjectIds is empty', async () => {
+      expect.assertions(1);
       const spy = vi
         .spyOn(
           svc as SonarProjectsService & {
@@ -134,6 +135,7 @@ describe('SonarProjectsService', () => {
     });
 
     it('does nothing when selectedLinkProjectId is null', async () => {
+      expect.assertions(1);
       svc.selectedSonarProjectIds.set(['sp-1']);
       const spy = vi
         .spyOn(
@@ -178,6 +180,7 @@ describe('SonarProjectsService', () => {
     it('swallows an Apollo query error without surfacing its own toast', async () => {
       // The service delegates error toasts to Apollo's errorLink to avoid
       // duplicates, so the catch block must not call toast.error directly.
+      expect.assertions(2);
       mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
       await expect(svc.onSearchSubmit('anything')).resolves.toBeUndefined();
       expect(mockToast.error).not.toHaveBeenCalled();
@@ -198,6 +201,7 @@ describe('SonarProjectsService', () => {
     });
 
     it('does not call pagination.goTo when given "..."', () => {
+      expect.assertions(1);
       const spy = vi.spyOn(svc.pagination, 'goTo');
       svc.navigateToPage('...');
       expect(spy).not.toHaveBeenCalled();

@@ -195,6 +195,7 @@ describe('SonarProjectsTabComponent', () => {
     });
 
     it('does not set pending link state when projectFilter is absent', () => {
+      expect.assertions(2);
       TestBed.overrideProvider(ActivatedRoute, {
         useValue: { queryParams: of({}) },
       });

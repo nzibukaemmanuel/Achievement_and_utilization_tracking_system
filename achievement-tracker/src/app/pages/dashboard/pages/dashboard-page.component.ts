@@ -1,8 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { Router, RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map, startWith } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd } from '@angular/router';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
