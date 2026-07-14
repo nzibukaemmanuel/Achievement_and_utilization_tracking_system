@@ -1,0 +1,80 @@
+import type { GqlPage, PageInput } from './gql-page.types';
+import type { Pi } from './pi.types';
+
+export type BonusStatus = 'UPCOMING' | 'ACTIVE' | 'COMPUTING' | 'FINALIZED';
+
+export type BonusPeriodLoadParams = {
+  code?: string;
+  status?: string;
+  page?: number;
+};
+
+export type BonusPeriodProjectRef = {
+  id: string;
+  name: string;
+};
+
+export type BonusPeriodListItem = {
+  id: string;
+  code: string;
+  startDate: string;
+  endDate: string;
+  status: BonusStatus;
+  createdAt: string | null;
+  updatedAt: string | null;
+};
+
+export type BonusPeriod = BonusPeriodListItem & {
+  piPeriod: Pi | null;
+  clientProjects: BonusPeriodProjectRef[];
+  createdBy: { id: string; fullName: string; email: string };
+};
+
+export type BonusPeriodProjectScore = {
+  id: string;
+  name: string;
+  targetAchievement: number;
+};
+
+export type CreateBonusPeriodInput = {
+  startDate: Date | null;
+  endDate: Date | null;
+};
+
+export type UpdateBonusPeriodInput = {
+  startDate: Date | null;
+  endDate: Date | null;
+};
+
+export type ListBonusPeriodsResponse = { bonusPeriods: GqlPage<BonusPeriodListItem> };
+export type ListBonusPeriodsVars = {
+  input: { code?: string | null; status?: string | null; page: PageInput };
+};
+
+export type GetBonusPeriodResponse = { bonusPeriod: BonusPeriod };
+export type GetBonusPeriodVars = { id: string };
+
+export type CreateBonusPeriodResponse = { createBonusPeriod: BonusPeriodListItem };
+export type CreateBonusPeriodVars = { input: { startDate: string; endDate: string } };
+
+export type UpdateBonusPeriodResponse = { updateBonusPeriod: BonusPeriodListItem };
+export type UpdateBonusPeriodVars = {
+  id: string;
+  input: { startDate?: string; endDate?: string; status?: BonusStatus };
+};
+
+export type DeleteBonusPeriodResponse = { deleteBonusPeriod: { message: string } };
+export type DeleteBonusPeriodVars = { id: string };
+
+export type FinalizeBonusPeriodResponse = { finalizeBonusPeriod: BonusPeriodListItem };
+export type FinalizeBonusPeriodVars = { id: string };
+
+export type AssignPiPeriodResponse = { assignPiPeriodToBonusPeriod: BonusPeriod };
+export type AssignPiPeriodVars = { input: { bonusPeriodId: string; piPeriodId: string } };
+
+export type UnassignPiPeriodResponse = { unassignPiPeriodFromBonusPeriod: BonusPeriod };
+export type UnassignPiPeriodVars = { bonusPeriodId: string };
+
+export type AssignClientProjectsResponse = { assignClientProjectsToBonusPeriod: BonusPeriod };
+export type UnassignClientProjectsResponse = { unassignClientProjectsFromBonusPeriod: BonusPeriod };
+export type AssignClientProjectsVars = { input: { bonusPeriodId: string; projectIds: string[] } };
