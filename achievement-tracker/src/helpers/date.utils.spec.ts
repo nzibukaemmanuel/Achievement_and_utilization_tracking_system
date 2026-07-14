@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   formatStartDate,
+  formatMonthYear,
   shortMonth,
   formatDateLong,
   formatDateShort,
@@ -32,6 +33,25 @@ describe('date.utils', () => {
 
     it('formats February correctly', () => {
       expect(formatStartDate('2024-02-29')).toBe('29 February 2024');
+    });
+  });
+
+  describe('formatMonthYear', () => {
+    it('formats an ISO date to "Month Year"', () => {
+      expect(formatMonthYear('2025-01-15')).toBe('January 2025');
+    });
+
+    it('ignores the day component', () => {
+      expect(formatMonthYear('2025-01-01')).toBe('January 2025');
+      expect(formatMonthYear('2025-01-31')).toBe('January 2025');
+    });
+
+    it('formats December correctly', () => {
+      expect(formatMonthYear('2024-12-25')).toBe('December 2024');
+    });
+
+    it('handles datetime strings by ignoring the time component', () => {
+      expect(formatMonthYear('2025-03-20T08:30:00')).toBe('March 2025');
     });
   });
 

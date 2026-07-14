@@ -1,33 +1,54 @@
 <div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
-  <button
-    type="button"
-    aria-haspopup="menu"
-    [attr.aria-expanded]="dropdownOpen()"
-    (click)="toggleDropdown()"
-    class="flex h-11 items-center justify-between rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none dropdown-button"
+  <div
+    class="flex h-11 items-center rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue dropdown-button"
     [class.border-brandError]="hasError()"
-    [class.focus:border-brandError]="hasError()"
     [class.border-brandDarkBlue-100]="!hasError()"
-    [class.focus:border-brandDarkBlue]="!hasError()"
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
   >
-    <span
-      class="dropdown-label min-w-0 truncate"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
-      >{{ selectedLabel() }}</span
+    <button
+      type="button"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="dropdownOpen()"
+      (click)="toggleDropdown()"
+      class="min-w-0 truncate text-left focus:outline-none"
+      [class.focus:border-brandError]="hasError()"
+      [class.focus:border-brandDarkBlue]="!hasError()"
     >
-    <auts-icon
-      name="chevron-down"
-      [size]="16"
-      aria-hidden="true"
-      class="shrink-0 transition-transform"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-300]="!hasError()"
-      [class.rotate-180]="dropdownOpen()"
-    />
-  </button>
+      <span
+        class="dropdown-label min-w-0 truncate"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
+        >{{ selectedLabel() }}</span
+      >
+    </button>
+    @if (clearable() && selectedValue()) {
+      <button
+        type="button"
+        (click)="clearSelection($event)"
+        class="shrink-0 rounded p-0.5 text-brandDarkBlue-300 transition-colors"
+        title="Clear selection"
+      >
+        <auts-icon name="x" [size]="14" />
+      </button>
+    }
+    <button
+      type="button"
+      (click)="toggleDropdown()"
+      class="ml-auto flex shrink-0 items-center focus:outline-none"
+      aria-label="Toggle dropdown"
+    >
+      <auts-icon
+        name="chevron-down"
+        [size]="16"
+        aria-hidden="true"
+        class="shrink-0 transition-transform"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError()"
+        [class.rotate-180]="dropdownOpen()"
+      />
+    </button>
+  </div>
 
   @if (dropdownOpen()) {
     <div

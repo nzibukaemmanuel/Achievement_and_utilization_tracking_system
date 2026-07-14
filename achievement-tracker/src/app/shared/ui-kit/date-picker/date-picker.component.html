@@ -8,23 +8,12 @@
     <button
       type="button"
       (click)="toggleOpen()"
-      class="flex flex-1 cursor-pointer items-center gap-2.5 font-inter text-sm focus:outline-none"
+      class="min-w-0 cursor-pointer truncate text-left font-inter text-sm focus:outline-none"
+      [class.text-brandError]="hasError()"
+      [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
+      [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
     >
-      <span
-        class="flex-1 text-left font-inter text-sm"
-        [class.text-brandError]="hasError()"
-        [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
-        [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
-      >
-        {{ label() }}
-      </span>
-      <auts-icon
-        name="calendar-days"
-        [size]="16"
-        class="shrink-0"
-        [class.text-brandError]="hasError()"
-        [class.text-brandDarkBlue-300]="!hasError()"
-      />
+      {{ label() }}
     </button>
     @if (selectedDate()) {
       <button
@@ -38,6 +27,20 @@
         <auts-icon name="x" [size]="14" />
       </button>
     }
+    <button
+      type="button"
+      (click)="toggleOpen()"
+      class="ml-auto flex shrink-0 cursor-pointer items-center focus:outline-none"
+      aria-label="Open date picker"
+    >
+      <auts-icon
+        name="calendar-days"
+        [size]="16"
+        class="shrink-0"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError()"
+      />
+    </button>
   </div>
 
   <!-- Dropdown -->

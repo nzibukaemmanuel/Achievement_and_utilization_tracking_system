@@ -82,6 +82,57 @@ describe('DropdownFilterComponent', () => {
     });
   });
 
+  describe('clearable', () => {
+    it('does not render a clear button when clearable is false (default)', () => {
+      const fixture = create('client');
+      const clearBtn = fixture.nativeElement.querySelector('button[title="Clear selection"]');
+      expect(clearBtn).toBeNull();
+    });
+
+    it('does not render a clear button when clearable is true but nothing is selected', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('clearable', true);
+      fixture.detectChanges();
+      const clearBtn = fixture.nativeElement.querySelector('button[title="Clear selection"]');
+      expect(clearBtn).toBeNull();
+    });
+
+    it('renders a clear button when clearable is true and a value is selected', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('clearable', true);
+      fixture.componentRef.setInput('selectedValue', 'client');
+      fixture.detectChanges();
+      const clearBtn = fixture.nativeElement.querySelector('button[title="Clear selection"]');
+      expect(clearBtn).not.toBeNull();
+    });
+
+    it('clearSelection() resets selectedValue and closes the dropdown', () => {
+      const fixture = create('client');
+      fixture.componentInstance['dropdownOpen'].set(true);
+      const event = new MouseEvent('click');
+      fixture.componentInstance['clearSelection'](event);
+      expect(fixture.componentInstance.selectedValue()).toBe('');
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+
+    it('clicking the clear button via DOM clears the selection without opening the dropdown', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('clearable', true);
+      fixture.componentRef.setInput('selectedValue', 'client');
+      fixture.detectChanges();
+      const clearBtn = fixture.nativeElement.querySelector(
+        'button[title="Clear selection"]',
+      ) as HTMLButtonElement;
+      clearBtn.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedValue()).toBe('');
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+  });
+
   describe('onDocumentClick()', () => {
     it('closes the dropdown when clicking outside the component', () => {
       const fixture = create();
