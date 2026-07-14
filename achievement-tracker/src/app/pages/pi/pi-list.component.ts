@@ -20,6 +20,7 @@ import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
+import { predictPiCode } from '@helpers/pi.utils';
 
 type NullableDate = Date | null;
 
@@ -74,13 +75,22 @@ export class PiListComponent {
     return null;
   });
 
+  protected readonly codeError = computed<string | null>(() => {
+    const start = this.startDate();
+    if (!start || this.dateError()) return null;
+    const predictedCode = predictPiCode(start, this.store.piPeriods());
+    const alreadyExists = this.store.piPeriods().some((pi) => pi.code === predictedCode);
+    return alreadyExists ? `PI period with code '${predictedCode}' already exists` : null;
+  });
+
   protected readonly isCreatePiValid = computed(
     () =>
       !!this.startDate() &&
       !!this.endDate() &&
       !!this.selectedFramework() &&
       !this.dateError() &&
-      !this.frameworkError(),
+      !this.frameworkError() &&
+      !this.codeError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
