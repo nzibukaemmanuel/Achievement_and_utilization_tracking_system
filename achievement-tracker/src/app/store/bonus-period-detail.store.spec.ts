@@ -1,0 +1,215 @@
+import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
+import { BonusPeriodDetailStore } from './bonus-period-detail.store';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import { PiService } from '@core/services/pi/pi.service';
+import { ProjectsService } from '@core/services/resources/projects.service';
+import type { BonusPeriod } from '@core/types/bonus-period.types';
+import type { Project } from '@core/types/project.types';
+
+const makeBonusPeriodDetail = (overrides: Partial<BonusPeriod> = {}): BonusPeriod => ({
+  id: 'bp-1',
+  code: 'BP-26.3',
+  startDate: '2026-01-01',
+  endDate: '2026-04-30',
+  status: 'ACTIVE',
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  piPeriod: {
+    id: 'pi-1',
+    code: 'PI-26.1',
+    startDate: '2026-01-01',
+    endDate: '2026-03-31',
+    status: 'COMPLETED',
+  },
+  clientProjects: [{ id: 'p-client-1', name: 'Squadron' }],
+  createdBy: { id: 'u1', fullName: 'Jane Doe', email: 'jane@example.com' },
+  ...overrides,
+});
+
+const makeProject = (overrides: Partial<Project> = {}): Project => ({
+  id: 'p-client-1',
+  name: 'Squadron',
+  type: 'Client',
+  bonusEligibility: 'Client',
+  status: 'Active',
+  ...overrides,
+});
+
+describe('BonusPeriodDetailStore', () => {
+  let store: InstanceType<typeof BonusPeriodDetailStore>;
+  let projectsSignal: ReturnType<typeof signal<Project[]>>;
+  let mockBonusPeriodService: { getById: ReturnType<typeof vi.fn> };
+  let mockProjectsService: {
+    projects: ReturnType<typeof signal<Project[]>>;
+    loadByPiPeriod: ReturnType<typeof vi.fn>;
+  };
+  let mockPiService: { getProjectScores: ReturnType<typeof vi.fn> };
+
+  beforeEach(() => {
+    projectsSignal = signal<Project[]>([]);
+
+    mockBonusPeriodService = {
+      getById: vi.fn().mockResolvedValue(makeBonusPeriodDetail()),
+    };
+    mockProjectsService = {
+      projects: projectsSignal,
+      loadByPiPeriod: vi.fn().mockResolvedValue(undefined),
+    };
+    mockPiService = {
+      getProjectScores: vi.fn().mockResolvedValue({
+        piPeriod: { id: 'pi-1', code: 'PI-26.1' },
+        metricColumns: [],
+        projectScores: [],
+      }),
+    };
+
+    TestBed.configureTestingModule({
+      providers: [
+        BonusPeriodDetailStore,
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
+        { provide: PiService, useValue: mockPiService },
+        { provide: ProjectsService, useValue: mockProjectsService },
+      ],
+    });
+    store = TestBed.inject(BonusPeriodDetailStore);
+  });
+
+  afterEach(() => vi.clearAllMocks());
+
+  // ── Initial state ─────────────────────────────────────────────────────────
+
+  it('initialises activeTab as client', () => {
+    expect(store.activeTab()).toBe('client');
+  });
+
+  it('initialises clientCurrentPage and internalCurrentPage as 1', () => {
+    expect(store.clientCurrentPage()).toBe(1);
+    expect(store.internalCurrentPage()).toBe(1);
+  });
+
+  it('initialises bonusPeriod as null', () => {
+    expect(store.bonusPeriod()).toBeNull();
+  });
+
+  // ── load ──────────────────────────────────────────────────────────────────
+
+  describe('load', () => {
+    it('calls getById, loadByPiPeriod and getProjectScores with the resolved PI period id', async () => {
+      await store.load('bp-1');
+      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-1');
+      expect(mockProjectsService.loadByPiPeriod).toHaveBeenCalledWith('pi-1');
+      expect(mockPiService.getProjectScores).toHaveBeenCalledWith('pi-1');
+    });
+
+    it('populates bonusPeriod from the service response', async () => {
+      await store.load('bp-1');
+      expect(store.bonusPeriod()?.code).toBe('BP-26.3');
+    });
+
+    it('skips project score lookups when no PI period is assigned', async () => {
+      mockBonusPeriodService.getById.mockResolvedValue(
+        makeBonusPeriodDetail({ piPeriod: null, clientProjects: [] }),
+      );
+      await store.load('bp-1');
+      expect(mockProjectsService.loadByPiPeriod).not.toHaveBeenCalled();
+      expect(store.paginatedClientProjects()).toHaveLength(0);
+    });
+
+    it('propagates the error when project score lookups fail', async () => {
+      mockPiService.getProjectScores.mockRejectedValue(new Error('Network error'));
+
+      await expect(store.load('bp-1')).rejects.toThrow('Network error');
+    });
+
+    it('scopes client projects to those assigned on the bonus period', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'Client' }),
+        makeProject({ id: 'p-client-2', name: 'Mesh', type: 'Client' }),
+      ]);
+      mockPiService.getProjectScores.mockResolvedValue({
+        piPeriod: { id: 'pi-1', code: 'PI-26.1' },
+        metricColumns: [],
+        projectScores: [
+          {
+            project: { id: 'p-client-1', name: 'Squadron', status: 'Active' },
+            metricScores: [],
+            targetAchievement: 90,
+          },
+          {
+            project: { id: 'p-client-2', name: 'Mesh', status: 'Active' },
+            metricScores: [],
+            targetAchievement: 70,
+          },
+        ],
+      });
+
+      await store.load('bp-1');
+
+      expect(store.paginatedClientProjects()).toEqual([
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 90 },
+      ]);
+    });
+
+    it('includes all internal-type projects with their target achievement', async () => {
+      projectsSignal.set([makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' })]);
+      mockPiService.getProjectScores.mockResolvedValue({
+        piPeriod: { id: 'pi-1', code: 'PI-26.1' },
+        metricColumns: [],
+        projectScores: [
+          {
+            project: { id: 'p-internal-1', name: 'AUTS', status: 'Active' },
+            metricScores: [],
+            targetAchievement: 80,
+          },
+        ],
+      });
+
+      await store.load('bp-1');
+      store.setTab('internal');
+
+      expect(store.paginatedInternalProjectScores()).toEqual([
+        { id: 'p-internal-1', name: 'AUTS', targetAchievement: 80 },
+      ]);
+    });
+  });
+
+  // ── setTab ────────────────────────────────────────────────────────────────
+
+  describe('setTab', () => {
+    it('switches the active tab', () => {
+      store.setTab('internal');
+      expect(store.activeTab()).toBe('internal');
+    });
+  });
+
+  // ── pagination ────────────────────────────────────────────────────────────
+
+  describe('goToPage', () => {
+    it('sets the current page for the active tab', () => {
+      store.goToPage(3);
+      expect(store.clientCurrentPage()).toBe(3);
+      expect(store.internalCurrentPage()).toBe(1);
+    });
+  });
+
+  describe('nextPage', () => {
+    it('does not exceed totalPages', () => {
+      store.nextPage();
+      expect(store.clientCurrentPage()).toBe(1);
+    });
+  });
+
+  describe('prevPage', () => {
+    it('decrements currentPage when above 1', () => {
+      store.goToPage(2);
+      store.prevPage();
+      expect(store.clientCurrentPage()).toBe(1);
+    });
+
+    it('does not go below 1', () => {
+      store.prevPage();
+      expect(store.clientCurrentPage()).toBe(1);
+    });
+  });
+});
