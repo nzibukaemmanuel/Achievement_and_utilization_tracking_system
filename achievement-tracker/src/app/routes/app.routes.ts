@@ -154,6 +154,29 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'bonus-period',
+        canActivate: [roleGuard],
+        data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
+        children: [
+          {
+            path: '',
+            title: 'Bonus Period – AUTS',
+            loadComponent: () =>
+              import('@pages/bonus-period/bonus-period-list.component').then(
+                (m) => m.BonusPeriodListComponent,
+              ),
+          },
+          {
+            path: ':id',
+            title: 'Bonus Period Details – AUTS',
+            loadComponent: () =>
+              import('@pages/bonus-period/bonus-period-detail.component').then(
+                (m) => m.BonusPeriodDetailComponent,
+              ),
+          },
+        ],
+      },
+      {
         path: 'bonus-calculator',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
