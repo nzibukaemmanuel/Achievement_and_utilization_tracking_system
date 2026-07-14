@@ -152,6 +152,34 @@ describe('PiListComponent', () => {
     expect(comp['isCreatePiValid']()).toBe(true);
   });
 
+  it('allows a date range that does not align with a calendar quarter', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2025-01-15'));
+    comp['endDate'].set(new Date('2025-01-29'));
+    comp['selectedFramework'].set('fw-1');
+    expect(comp['dateError']()).toBeNull();
+    expect(comp['isCreatePiValid']()).toBe(true);
+  });
+
+  it('allows a date range longer than a calendar quarter', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2025-01-01'));
+    comp['endDate'].set(new Date('2025-12-31'));
+    comp['selectedFramework'].set('fw-1');
+    expect(comp['dateError']()).toBeNull();
+    expect(comp['isCreatePiValid']()).toBe(true);
+  });
+
+  it('rejects a date range where start date is not before end date', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2025-05-31'));
+    comp['endDate'].set(new Date('2025-03-01'));
+    expect(comp['dateError']()).toBe('Start date must be before the end date.');
+  });
+
   it('onCreatePiConfirmed calls store.createPi and resets form', async () => {
     const fixture = create();
     const comp = fixture.componentInstance;
