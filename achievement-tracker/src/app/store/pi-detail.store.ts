@@ -9,12 +9,18 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { ExcelService } from '@core/services/excel/excel.service';
 import type { PiDetailStateExtended, PiDetailTab, UploadScoresType } from '@core/types/store.types';
 import type { ProjectScoreResult } from '@core/types/pi.types';
-import type { BonusEligibility, ProjectScore, ProjectTypeFilter } from '@core/types/project.types';
-import { ProjectType } from '@core/enum/project-type.enum';
+import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
+import { BONUS_ELIGIBILITY_OPTIONS } from '@core/data/resource.data';
+
+const NOT_ASSIGNABLE_TO_PI_MESSAGE = 'Only internal projects can be assigned to a PI period.';
+
+function isAssignableToPi(bonusEligible: string): boolean {
+  return !(BONUS_ELIGIBILITY_OPTIONS as readonly string[]).includes(bonusEligible);
+}
 
 function resolveMetricScore(
   metricScores: Array<{ metricName: string; achievedScore: number | null }>,
@@ -155,7 +161,6 @@ export const PiDetailStore = signalStore(
     piId: null,
     detailedPi: null,
     activeTab: 'overview',
-    projectTypeFilter: ProjectType.Internal,
     projects: [],
     allAvailableProjects: [],
     projectScores: [],
@@ -231,35 +236,7 @@ export const PiDetailStore = signalStore(
         store.draftMetricColumns().length === allMetricColumnNames().length,
     );
 
-    const filteredProjectScores = computed(() => {
-      const filter = store.projectTypeFilter();
-      if (!filter) return store.projectScores();
-      const projects = store.projects();
-      return store.projectScores().filter((score) => {
-        const project = projects.find((p) => p.id === score.id);
-        if (!project) return true;
-        return filter === ProjectType.Client
-          ? project.type === ProjectType.Client
-          : project.type === ProjectType.Internal;
-      });
-    });
-
     const projectScoreColumns = computed<readonly TableColumn<ProjectScore>[]>(() => {
-      if (store.projectTypeFilter() === ProjectType.Client) {
-        return [
-          { header: 'Projects', cell: (row: ProjectScore) => row.projectName, colWidth: 'w-36' },
-          {
-            header: 'Target Achievement',
-            splitHeader: true,
-            cell: (row: ProjectScore) => {
-              const v = row.scores?.['Target Achievement'];
-              return v === null || v === undefined ? '-' : String(v);
-            },
-            colWidth: 'w-36',
-          },
-        ];
-      }
-
       const visible = store.visibleMetricColumns();
       const allColumns = allMetricColumnNames();
       const metricNames =
@@ -311,9 +288,12 @@ export const PiDetailStore = signalStore(
       selectedProjectCount: computed(() => store.selectedProjectIds().length),
       assignedProjectIds: computed(() => new Set(store.projects().map((p) => p.id))),
       filteredAvailableProjects: computed(() => {
+        const assignable = store
+          .allAvailableProjects()
+          .filter((p) => isAssignableToPi(p.bonusEligible));
         const query = store.projectSearchQuery().trim().toLowerCase();
-        if (!query) return store.allAvailableProjects();
-        return store.allAvailableProjects().filter((p) => p.name.toLowerCase().includes(query));
+        if (!query) return assignable;
+        return assignable.filter((p) => p.name.toLowerCase().includes(query));
       }),
       newlySelectedProjectCount: computed(() => {
         const assignedIds = new Set(store.projects().map((p) => p.id));
@@ -329,7 +309,12 @@ export const PiDetailStore = signalStore(
         const assignedIds = new Set(store.projects().map((p) => p.id));
         return store
           .allAvailableProjects()
-          .filter((p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id));
+          .filter(
+            (p) =>
+              isAssignableToPi(p.bonusEligible) &&
+              store.selectedProjectIds().includes(p.id) &&
+              !assignedIds.has(p.id),
+          );
       }),
       projectScoreColumns,
       hasScoreErrors: computed(() =>
@@ -349,22 +334,28 @@ export const PiDetailStore = signalStore(
         buildPageNumbers(projectTotalPages(), store.projectCurrentPage()),
       ),
       projectScoresTotalPages: computed(() =>
-        Math.max(1, Math.ceil(filteredProjectScores().length / PAGE_SIZE)),
+        Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE)),
       ),
       paginatedProjectScores: computed(() => {
         const page = store.projectScoresCurrentPage();
         const start = (page - 1) * PAGE_SIZE;
-        return filteredProjectScores().slice(start, start + PAGE_SIZE);
+        return store.projectScores().slice(start, start + PAGE_SIZE);
       }),
       projectScoresPageRangeEnd: computed(() =>
-        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, filteredProjectScores().length),
+        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, store.projectScores().length),
       ),
       projectScoresPageNumbers: computed(() =>
         buildPageNumbers(
-          Math.max(1, Math.ceil(filteredProjectScores().length / PAGE_SIZE)),
+          Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE)),
           store.projectScoresCurrentPage(),
         ),
       ),
+      canComputeAll: computed(() => {
+        const metricColumns = store.metricColumns();
+        const scores = store.projectScores();
+        if (metricColumns.length === 0 || scores.length === 0) return false;
+        return scores.every((score) => metricColumns.every((m) => score.scores?.[m] != null));
+      }),
     };
   }),
   withMethods((store) => {
@@ -616,13 +607,6 @@ export const PiDetailStore = signalStore(
         });
       },
 
-      onProjectTypeFilter(value: string): void {
-        patchState(store, {
-          projectTypeFilter: value as ProjectTypeFilter,
-          projectScoresCurrentPage: 1,
-        });
-      },
-
       updateProjectBonusEligible(id: string, bonusEligible: string): void {
         patchState(store, (state) => ({
           projects: state.projects.map((p) => (p.id === id ? { ...p, bonusEligible } : p)),
@@ -672,7 +656,17 @@ export const PiDetailStore = signalStore(
       async assignProjects(projectIds: string[]): Promise<void> {
         const piId = store.piId();
         if (!piId) return;
-        await assignProjectsToPI(piId, projectIds);
+        const bonusEligibleById = new Map(
+          store.allAvailableProjects().map((p) => [p.id, p.bonusEligible]),
+        );
+        const assignableIds = projectIds.filter((id) =>
+          isAssignableToPi(bonusEligibleById.get(id) ?? ''),
+        );
+        if (assignableIds.length < projectIds.length) {
+          toast.error(NOT_ASSIGNABLE_TO_PI_MESSAGE);
+        }
+        if (assignableIds.length === 0) return;
+        await assignProjectsToPI(piId, assignableIds);
       },
 
       async finalizeProject(projectId: string): Promise<void> {
@@ -849,10 +843,19 @@ export const PiDetailStore = signalStore(
       async confirmAddProjects(): Promise<void> {
         const assignedIds = new Set(store.projects().map((p) => p.id));
         const newIds = store.selectedProjectIds().filter((id) => !assignedIds.has(id));
+        const bonusEligibleById = new Map(
+          store.allAvailableProjects().map((p) => [p.id, p.bonusEligible]),
+        );
+        const assignableIds = newIds.filter((id) =>
+          isAssignableToPi(bonusEligibleById.get(id) ?? ''),
+        );
+        if (assignableIds.length < newIds.length) {
+          toast.error(NOT_ASSIGNABLE_TO_PI_MESSAGE);
+        }
         const piId = store.piId();
-        if (newIds.length > 0 && piId) {
+        if (assignableIds.length > 0 && piId) {
           try {
-            await assignProjectsToPI(piId, newIds);
+            await assignProjectsToPI(piId, assignableIds);
           } catch {
             // Apollo errorLink handles the toast
           }

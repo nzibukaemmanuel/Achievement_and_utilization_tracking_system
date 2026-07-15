@@ -35,13 +35,10 @@ import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
-  PROJECT_TYPE_FILTER_OPTIONS,
   PROJECT_TYPE_LABELS,
 } from '@core/data/resource.data';
 import { PiStatus } from '@core/enums/pi-status.enum';
-import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { BonusEligibility } from '@core/types/project.types';
-import { ProjectType } from '@core/enum/project-type.enum';
 import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/pi.types';
 
 @Component({
@@ -64,7 +61,6 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     NumericOnlyDirective,
     TooltipComponent,
     RouterLink,
-    DropdownFilterComponent,
   ],
   providers: [PiDetailStore, ProjectsService, SonarProjectsService],
   templateUrl: './pi-detail.component.html',
@@ -74,11 +70,7 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
-  protected readonly ProjectType = ProjectType;
   protected readonly tabs = TABS;
-  protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS.filter(
-    (o) => o.value !== '',
-  ).map((o) => ({ ...o, label: o.label + ' Project' }));
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -161,6 +153,12 @@ export class PiDetailComponent implements OnInit {
   });
 
   protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
+
+  protected readonly computeAllTooltipText = computed(() =>
+    this.isCompletedPi()
+      ? 'Not available for a completed PI'
+      : 'All project scores must be filled before computing',
+  );
 
   protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
     const isEditing = this.store.isEditingScores();
