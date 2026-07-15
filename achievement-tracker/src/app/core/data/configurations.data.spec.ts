@@ -43,7 +43,7 @@ describe('configurations.data', () => {
     it('every tab has a non-empty label and route', () => {
       for (const tab of CONFIGURATION_TABS) {
         expect(tab.label.length).toBeGreaterThan(0);
-        expect(tab.route.length).toBeGreaterThan(0);
+        expect(tab.route?.length).toBeGreaterThan(0);
       }
     });
   });

@@ -1,0 +1,267 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { HasRoleDirective } from '@core/directives/has-role.directive';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { DatePickerComponent } from '@shared/ui-kit/date-picker/date-picker.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
+import { PAGE_SIZE } from '@helpers/pagination.utils';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
+import { BonusPeriodStore } from '@store/bonus-period.store';
+import { BONUS_PERIOD_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/bonus-period.data';
+import { formatMonthYear } from '@helpers/date.utils';
+
+type NullableDate = Date | null;
+
+@Component({
+  selector: 'auts-bonus-period-list',
+  imports: [
+    ButtonComponent,
+    EmptyStateComponent,
+    SearchBarComponent,
+    DropdownFilterComponent,
+    TableComponent,
+    PaginationComponent,
+    AddModalComponent,
+    DatePickerComponent,
+    IconComponent,
+    ConfirmDeleteModalComponent,
+    HasRoleDirective,
+    SpinnerComponent,
+  ],
+  providers: [BonusPeriodStore],
+  templateUrl: './bonus-period-list.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:click)': 'onDocumentClick($event)' },
+})
+export class BonusPeriodListComponent {
+  private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+  protected readonly store = inject(BonusPeriodStore);
+  protected readonly statusOptions = STATUS_OPTIONS;
+  protected readonly pageSize = PAGE_SIZE;
+  protected readonly startDate = signal<NullableDate>(null);
+  protected readonly endDate = signal<NullableDate>(null);
+  protected readonly filterStartDate = signal<NullableDate>(null);
+  protected readonly filterEndDate = signal<NullableDate>(null);
+  protected readonly selectedPi = signal('');
+  protected readonly hasAssignedPi = signal(false);
+  protected readonly piError = signal<string | null>(null);
+  protected readonly piPeriodsInUse = signal<ReadonlySet<string>>(new Set());
+  protected readonly editingBonusPeriod = signal<BonusPeriodListItem | null>(null);
+  protected readonly adminOnly = ADMIN_ONLY;
+
+  protected readonly modalTitle = computed(() =>
+    this.editingBonusPeriod() ? 'Edit Bonus Period' : 'Create new Bonus Period',
+  );
+
+  private readonly canManageBonusPeriod = computed(() =>
+    hasRole(this.userService.role(), ADMIN_ONLY),
+  );
+
+  // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
+  private static readonly VALID_QUARTERS: readonly [number, number][] = [
+    [11, 1],
+    [2, 4],
+    [5, 7],
+    [8, 10],
+  ];
+
+  protected readonly dateError = computed<string | null>(() => {
+    const start = this.startDate();
+    const end = this.endDate();
+    if (!start || !end) return null;
+    if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
+    if (start > end) return 'Start date must be before the end date.';
+    const startMonth = start.getMonth();
+    const endMonth = end.getMonth();
+    const isValidQuarter = BonusPeriodListComponent.VALID_QUARTERS.some(
+      ([qs, qe]) => startMonth === qs && endMonth === qe,
+    );
+    if (!isValidQuarter)
+      return 'Bonus period dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
+    if (this.overlapsExistingBonusPeriod(start, end))
+      return 'Bonus period dates overlap with an existing bonus period.';
+    return null;
+  });
+
+  protected readonly piSelectionError = computed<string | null>(() => {
+    const pi = this.selectedPi();
+    if (!pi || !this.piPeriodsInUse().has(pi)) return null;
+    const label = this.store.piOptions().find((o) => o.value === pi)?.label ?? pi;
+    return `PI period ${label} is already linked to another bonus period.`;
+  });
+
+  protected readonly isCreateBonusPeriodValid = computed(
+    () => !!this.startDate() && !!this.endDate() && !this.dateError() && !this.piSelectionError(),
+  );
+
+  protected readonly columns: readonly TableColumn<BonusPeriodListItem>[] = [
+    { header: 'Name', cell: (bp) => bp.code },
+    { header: 'Start Date', cell: (bp) => formatMonthYear(bp.startDate) },
+    { header: 'End Date', cell: (bp) => (bp.endDate ? formatMonthYear(bp.endDate) : '—') },
+  ];
+
+  protected readonly rowActions = computed((): readonly TableRowAction<BonusPeriodListItem>[] => [
+    {
+      label: 'View',
+      handler: (bp) => void this.router.navigate(['/bonus-period', bp.id]),
+    },
+    {
+      label: 'Edit',
+      handler: (bp) => this.onEditBonusPeriod(bp),
+      show: (bp) =>
+        (bp.status === 'UPCOMING' || bp.status === 'ACTIVE') && this.canManageBonusPeriod(),
+    },
+    {
+      label: 'Activate',
+      handler: (bp) => void this.store.activate(bp),
+      show: (bp) => bp.status === 'UPCOMING' && this.canManageBonusPeriod(),
+    },
+    {
+      label: 'Finalize',
+      handler: (bp) => void this.store.finalize(bp),
+      show: (bp) => bp.status === 'COMPUTING' && this.canManageBonusPeriod(),
+    },
+    {
+      label: 'Delete',
+      handler: (bp) => this.store.openDeleteConfirm(bp),
+      show: (bp) => bp.status === 'UPCOMING' && this.canManageBonusPeriod(),
+    },
+  ]);
+
+  protected readonly statusConfig: TableStatusConfig<BonusPeriodListItem> = {
+    value: (bp) => BONUS_PERIOD_STATUS_LABELS[bp.status] ?? bp.status,
+    activeValue: 'Active',
+    activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+    classesMap: {
+      Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+      Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+    },
+  };
+
+  protected onDocumentClick(event: Event): void {
+    if (!(event.target as HTMLElement).closest('[data-dropdown]')) {
+      this.store.closeMenu();
+    }
+  }
+
+  protected async onCreateBonusPeriodConfirmed(): Promise<void> {
+    if (this.piSelectionError()) return;
+    const startDate = this.startDate();
+    const endDate = this.endDate();
+    if (!startDate || !endDate) return;
+    const editing = this.editingBonusPeriod();
+    const piId = this.selectedPi();
+    const hadAssignedPi = this.hasAssignedPi();
+    this.piError.set(null);
+
+    if (editing) {
+      await this.store.updateBonusPeriod(editing.id, { startDate, endDate });
+      try {
+        if (piId) {
+          await this.store.assignPiPeriod(editing.id, piId);
+        } else if (hadAssignedPi) {
+          await this.store.unassignPiPeriod(editing.id);
+        }
+      } catch (error) {
+        this.piError.set(this.extractErrorMessage(error));
+        return;
+      }
+    } else {
+      await this.store.createBonusPeriod({ startDate, endDate });
+    }
+    this.store.closeCreateModal();
+    this.resetModalForm();
+  }
+
+  protected onPiSelectionChange(value: string): void {
+    this.selectedPi.set(value);
+    this.piError.set(null);
+  }
+
+  protected async onEditBonusPeriod(bonusPeriod: BonusPeriodListItem): Promise<void> {
+    this.editingBonusPeriod.set(bonusPeriod);
+    this.startDate.set(this.parseIsoDate(bonusPeriod.startDate));
+    this.endDate.set(bonusPeriod.endDate ? this.parseIsoDate(bonusPeriod.endDate) : null);
+    this.selectedPi.set('');
+    this.hasAssignedPi.set(false);
+    this.piError.set(null);
+    this.piPeriodsInUse.set(new Set());
+    this.store.openCreateModal();
+    const [assignedPiId, piPeriodsInUse] = await Promise.all([
+      this.store.getAssignedPiPeriodId(bonusPeriod.id),
+      this.store.getPiPeriodsInUse(bonusPeriod.id),
+    ]);
+    if (this.editingBonusPeriod()?.id !== bonusPeriod.id) return;
+    this.selectedPi.set(assignedPiId ?? '');
+    this.hasAssignedPi.set(!!assignedPiId);
+    this.piPeriodsInUse.set(piPeriodsInUse);
+  }
+
+  protected onCancelModal(): void {
+    this.store.closeCreateModal();
+    this.resetModalForm();
+  }
+
+  protected onStartDateChange(date: NullableDate): void {
+    this.startDate.set(date);
+  }
+
+  protected onEndDateChange(date: NullableDate): void {
+    this.endDate.set(date);
+  }
+
+  protected onFilterStartDateChange(date: NullableDate): void {
+    this.filterStartDate.set(date);
+    this.store.setDateRangeStart(date);
+  }
+
+  protected onFilterEndDateChange(date: NullableDate): void {
+    this.filterEndDate.set(date);
+    this.store.setDateRangeEnd(date);
+  }
+
+  private resetModalForm(): void {
+    this.startDate.set(null);
+    this.endDate.set(null);
+    this.selectedPi.set('');
+    this.hasAssignedPi.set(false);
+    this.piError.set(null);
+    this.piPeriodsInUse.set(new Set());
+    this.editingBonusPeriod.set(null);
+  }
+
+  private parseIsoDate(iso: string): Date {
+    const [year, month, day] = iso.split('T')[0].split('-').map(Number);
+    return new Date(year, month - 1, day);
+  }
+
+  private extractErrorMessage(error: unknown): string {
+    if (error instanceof Error && error.message) return error.message;
+    return 'Failed to assign PI period.';
+  }
+
+  private overlapsExistingBonusPeriod(start: Date, end: Date): boolean {
+    const editingId = this.editingBonusPeriod()?.id;
+    return this.store.bonusPeriods().some((bp) => {
+      if (bp.id === editingId) return false;
+      const bpStart = this.parseIsoDate(bp.startDate);
+      const bpEnd = this.parseIsoDate(bp.endDate);
+      return start <= bpEnd && bpStart <= end;
+    });
+  }
+}

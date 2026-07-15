@@ -1,0 +1,109 @@
+<div class="flex flex-col gap-3 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Bonus Periods', routerLink: '/bonus-period' },
+      { label: store.bonusPeriod()?.code ?? '' },
+    ]"
+  />
+
+  <!-- Page header -->
+  <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+    {{ store.bonusPeriod()?.code }}-Projects
+  </h1>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <!-- Tabs -->
+    <auts-tab-nav
+      [tabs]="tabs"
+      [activeValue]="store.activeTab()"
+      (tabSelected)="onTabSelect($event)"
+    />
+
+    <!-- Summary cards -->
+    <div class="flex items-stretch gap-3">
+      <auts-card variant="detail">
+        <div class="flex flex-col gap-0.5">
+          <div class="flex items-center gap-2.5 px-2.5 py-2">
+            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <p class="font-inter text-base text-brandDarkBlue-400">
+              Bonus Period: <span class="font-semibold">{{ bonusPeriodRange() }}</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 px-2.5 py-2">
+            <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <p class="font-inter text-base text-brandDarkBlue-400">
+              Created: <span class="font-bold">{{ createdAtLabel() }}</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 px-2.5 py-2">
+            <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <p class="font-inter text-base text-brandDarkBlue-400">
+              Author:
+              <span class="font-bold">{{ store.bonusPeriod()?.createdBy?.fullName ?? '—' }}</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 px-2.5 py-2">
+            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <p class="font-inter text-base text-brandDarkBlue-400">
+              PI Period: <span class="font-bold">{{ piPeriodLabel() }}</span>
+            </p>
+          </div>
+        </div>
+      </auts-card>
+
+      <auts-card variant="detail" title="TOTAL PROJECTS">
+        <div class="flex items-center gap-2.5 px-2.5 py-2">
+          <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+          <p class="font-inter text-brandDarkBlue-400">
+            <span class="text-2xl font-semibold">{{ store.totalProjects() }}</span>
+            <span class="text-base font-normal"> active projects</span>
+          </p>
+        </div>
+      </auts-card>
+    </div>
+
+    <!-- Projects table -->
+    @if (store.activeTab() === 'client') {
+      <auts-table
+        [items]="store.paginatedClientProjects()"
+        [columns]="projectColumns"
+        [emptyMessage]="'No client projects found for this bonus period.'"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalProjects()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    } @else {
+      <auts-table
+        [items]="store.paginatedInternalProjectScores()"
+        [columns]="projectColumns"
+        [emptyMessage]="'No internal project scores found for this bonus period.'"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalProjects()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    }
+  }
+</div>

@@ -1,0 +1,186 @@
+<div class="flex flex-col gap-6 p-6">
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Periods</h1>
+    <auts-button
+      *autsHasRole="adminOnly"
+      label="Create BP"
+      icon="plus"
+      iconPosition="left"
+      [iconSize]="14"
+      (clicked)="store.openCreateModal()"
+    />
+  </div>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <!-- Toolbar -->
+    <div class="flex items-center gap-4">
+      <auts-search-bar
+        placeholder="Search by Bonus Period name"
+        [value]="store.searchQuery()"
+        (searchChange)="store.setSearchQuery($event)"
+        class="w-91"
+      />
+      <auts-dropdown-filter
+        [options]="statusOptions"
+        placeholder="Filter"
+        [selectedValue]="store.statusFilter()"
+        (selectedValueChange)="store.filterByStatus($event)"
+      />
+      <div class="flex items-center gap-2">
+        <auts-date-picker
+          placeholder="Start date"
+          [mode]="'month'"
+          [selectedDate]="filterStartDate()"
+          (selectedDateChange)="onFilterStartDateChange($event)"
+        />
+        <auts-icon name="arrow-right" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+        <auts-date-picker
+          placeholder="End Date"
+          [mode]="'month'"
+          [selectedDate]="filterEndDate()"
+          (selectedDateChange)="onFilterEndDateChange($event)"
+        />
+      </div>
+    </div>
+
+    <!-- Table or empty state -->
+    @if (store.filteredBonusPeriods().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          title="Nothing Here Yet"
+          description="You haven't added any Bonus Periods. Get started by creating your first entry."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [items]="store.paginatedBonusPeriods()"
+        [columns]="columns"
+        [rowActions]="rowActions()"
+        [statusConfig]="statusConfig"
+        [openMenuId]="store.openMenuId()"
+        (menuToggle)="store.toggleMenu($event)"
+        (menuClose)="store.closeMenu()"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.filteredBonusPeriods().length"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    }
+  }
+</div>
+
+<!-- Delete Bonus Period confirmation modal -->
+@if (store.pendingDeleteBonusPeriod()) {
+  <auts-confirm-delete-modal
+    [message]="
+      'Bonus Period ' +
+      store.pendingDeleteBonusPeriod()!.code +
+      '? All associated data will be permanently removed.'
+    "
+    (confirmed)="store.confirmDelete()"
+    (cancelled)="store.cancelDelete()"
+  />
+}
+
+<!-- Create Bonus Period modal (Admin/Staffing/Finance only) -->
+@if (store.showCreateModal()) {
+  <auts-add-modal
+    custom
+    [title]="modalTitle()"
+    confirmLabel="Save"
+    [isValid]="isCreateBonusPeriodValid()"
+    (confirmed)="onCreateBonusPeriodConfirmed()"
+    (cancelled)="onCancelModal()"
+  >
+    <!-- Content group: subtitle + fields -->
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        @if (editingBonusPeriod()) {
+          Update the details for this Bonus Period
+        } @else {
+          Fill in the details to add a new Bonus Period
+        }
+      </p>
+
+      <!-- Fields -->
+      <div class="flex flex-col gap-3">
+        <!-- Bonus period range -->
+        <div class="flex flex-col gap-2">
+          <div class="flex items-baseline gap-2">
+            <p class="font-inter text-sm font-medium text-brandDarkBlue">
+              Bonus period (Start-End)
+            </p>
+            <span class="font-inter text-xs text-brandDarkBlue-300"
+              >Must span exactly 3 months</span
+            >
+          </div>
+          <div class="flex items-center gap-2">
+            <auts-date-picker
+              class="flex-1"
+              placeholder="Start month"
+              [mode]="'month'"
+              [selectedDate]="startDate()"
+              [hasError]="!!dateError()"
+              (selectedDateChange)="onStartDateChange($event)"
+            />
+            <auts-icon
+              name="arrow-right"
+              [size]="16"
+              class="shrink-0"
+              [class.text-brandError]="!!dateError()"
+              [class.text-brandDarkBlue-300]="!dateError()"
+            />
+            <auts-date-picker
+              class="flex-1"
+              placeholder="End month"
+              [mode]="'month'"
+              [selectedDate]="endDate()"
+              [hasError]="!!dateError()"
+              (selectedDateChange)="onEndDateChange($event)"
+            />
+          </div>
+          @if (dateError()) {
+            <p class="font-inter text-xs text-brandError">{{ dateError() }}</p>
+          }
+        </div>
+
+        <!-- PI (edit only) -->
+        @if (editingBonusPeriod()) {
+          <div class="flex flex-col gap-2">
+            <p class="font-inter text-sm font-medium text-brandDarkBlue">PI</p>
+            <auts-dropdown-filter
+              [options]="store.piOptions()"
+              placeholder="Select PI"
+              width="w-full"
+              [clearable]="true"
+              [hasError]="!!piSelectionError() || !!piError()"
+              [selectedValue]="selectedPi()"
+              (selectedValueChange)="onPiSelectionChange($event)"
+            />
+            @if (piSelectionError() || piError()) {
+              <p class="font-inter text-xs text-brandError">
+                {{ piSelectionError() ?? piError() }}
+              </p>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  </auts-add-modal>
+}
