@@ -18,25 +18,11 @@
     </div>
   } @else {
     <!-- Tabs -->
-    <div
-      role="tablist"
-      aria-label="Bonus period projects navigation"
-      class="flex border-b border-brandDarkBlue-100"
-    >
-      @for (tab of tabs; track tab.value) {
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="store.activeTab() === tab.value"
-          [attr.aria-controls]="'tab-panel-' + tab.value"
-          [id]="'tab-' + tab.value"
-          [class]="tabClass(tab.value)"
-          (click)="onTabSelect(tab.value)"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </div>
+    <auts-tab-nav
+      [tabs]="tabs"
+      [activeValue]="store.activeTab()"
+      (tabSelected)="onTabSelect($event)"
+    />
 
     <!-- Summary cards -->
     <div class="flex items-stretch gap-3">
@@ -62,7 +48,7 @@
             </p>
           </div>
           <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="calendar-days" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
             <p class="font-inter text-base text-brandDarkBlue-400">
               PI Period: <span class="font-bold">{{ piPeriodLabel() }}</span>
             </p>

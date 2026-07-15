@@ -6,9 +6,11 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { BonusPeriodDetailStore } from '@store/bonus-period-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { BONUS_PERIOD_DETAIL_TABS } from '@core/data/bonus-period.data';
+import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusPeriodDetailTab } from '@core/types/store.types';
 import type { BonusPeriodProjectScore } from '@core/types/bonus-period.types';
 import type { TableColumn } from '@core/types/table.types';
@@ -24,6 +26,7 @@ import { formatMonthYear, shortMonth } from '@helpers/date.utils';
     TableComponent,
     PaginationComponent,
     SpinnerComponent,
+    TabNavComponent,
   ],
   providers: [BonusPeriodDetailStore, ProjectsService],
   templateUrl: './bonus-period-detail.component.html',
@@ -33,7 +36,7 @@ export class BonusPeriodDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   protected readonly store = inject(BonusPeriodDetailStore);
-  protected readonly tabs = BONUS_PERIOD_DETAIL_TABS;
+  protected readonly tabs: TabItem[] = BONUS_PERIOD_DETAIL_TABS;
   protected readonly pageSize = PAGE_SIZE;
 
   protected readonly bonusPeriodRange = computed(() => {
@@ -68,16 +71,9 @@ export class BonusPeriodDetailComponent implements OnInit {
     if (tab === 'client' || tab === 'internal') this.store.setTab(tab);
   }
 
-  protected onTabSelect(tab: BonusPeriodDetailTab): void {
-    this.store.setTab(tab);
-    void this.router.navigate([], { queryParams: { tab }, queryParamsHandling: 'merge' });
-  }
-
-  protected tabClass(tab: BonusPeriodDetailTab): string {
-    const base =
-      'flex flex-1 flex-col items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors';
-    return this.store.activeTab() === tab
-      ? `${base} -mb-px border-b-2 border-brandDarkBlue-800`
-      : base;
+  protected onTabSelect(tab: string): void {
+    const value = tab as BonusPeriodDetailTab;
+    this.store.setTab(value);
+    void this.router.navigate([], { queryParams: { tab: value }, queryParamsHandling: 'merge' });
   }
 }
