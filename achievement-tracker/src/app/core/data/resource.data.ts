@@ -16,9 +16,15 @@ export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
 
 export const PROJECT_TYPE_FILTER_OPTIONS: FilterOption[] = [
   { value: '', label: 'All Types' },
-  { value: 'Client', label: 'Client' },
+  { value: 'External', label: 'Client' },
   { value: 'Internal', label: 'Internal' },
 ];
+
+// Maps backend ProjectType enum values ('External'/'Internal') to frontend display labels
+export const PROJECT_TYPE_LABELS: Record<string, string> = {
+  External: 'Client',
+  Internal: 'Internal',
+};
 
 export const BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Client', 'Client Non-Billable'];
 

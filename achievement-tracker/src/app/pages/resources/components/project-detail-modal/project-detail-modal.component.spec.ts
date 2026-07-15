@@ -6,7 +6,7 @@ import { Project } from '@core/types/project.types';
 const MOCK_PROJECT: Project = {
   id: 'proj-001',
   name: 'Zebrabox',
-  type: 'Client',
+  type: 'External',
   bonusEligibility: 'Client',
   clientName: 'Zebrabox AG',
   status: 'Active',
@@ -36,6 +36,11 @@ describe('ProjectDetailModalComponent', () => {
   it('should render the project name', () => {
     const content = fixture.nativeElement.textContent;
     expect(content).toContain('Zebrabox');
+  });
+
+  it('should render "Client" as the project type label for the backend "External" type', () => {
+    const content = fixture.nativeElement.textContent;
+    expect(content).toContain('Project Type: Client');
   });
 
   it('should render "Yes" for bonus eligible when eligibility is not Internal Unapproved', () => {

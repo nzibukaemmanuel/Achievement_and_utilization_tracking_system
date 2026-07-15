@@ -36,6 +36,7 @@ import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
   PROJECT_TYPE_FILTER_OPTIONS,
+  PROJECT_TYPE_LABELS,
 } from '@core/data/resource.data';
 import { PiStatus } from '@core/enums/pi-status.enum';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -255,7 +256,10 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectColumns = computed((): readonly TableColumn<PiProject>[] => [
     { header: 'Project Name', cell: (p) => p.name },
-    { header: 'Project Type', cell: (p) => p.type ?? '—' },
+    {
+      header: 'Project Type',
+      cell: (p) => (p.type ? (PROJECT_TYPE_LABELS[p.type] ?? p.type) : '—'),
+    },
     this.canManagePi() && !this.isCompletedPi()
       ? {
           kind: 'icon-text',

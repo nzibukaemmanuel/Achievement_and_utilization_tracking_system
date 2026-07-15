@@ -8,7 +8,7 @@ const makeRaw = (overrides: Record<string, unknown> = {}) => ({
   id: 'p-1',
   name: 'Test Project',
   clientName: 'ACME',
-  type: 'CLIENT',
+  type: 'EXTERNAL',
   bonusEligibility: 'CLIENT',
   status: 'ACTIVE',
   ...overrides,
@@ -98,9 +98,9 @@ describe('ProjectsService', () => {
     });
 
     it('passes type as uppercase in the query variables', async () => {
-      await svc.load('client');
+      await svc.load('external');
       const calledVars = mockApollo.query.mock.calls[0][0].variables;
-      expect(calledVars.input.type).toBe('CLIENT');
+      expect(calledVars.input.type).toBe('EXTERNAL');
     });
 
     it('omits type from variables when not provided', async () => {
@@ -113,13 +113,13 @@ describe('ProjectsService', () => {
   // ── mapProject() (tested via load) ─────────────────────────────────────────
 
   describe('mapProject()', () => {
-    it('maps CLIENT type to Client', async () => {
-      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ type: 'CLIENT' })]));
+    it('maps EXTERNAL type to External', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ type: 'EXTERNAL' })]));
       await svc.load();
-      expect(svc.projects()[0].type).toBe('Client');
+      expect(svc.projects()[0].type).toBe('External');
     });
 
-    it('maps non-CLIENT type to Internal', async () => {
+    it('maps non-EXTERNAL type to Internal', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ type: 'INTERNAL' })]));
       await svc.load();
       expect(svc.projects()[0].type).toBe('Internal');
@@ -302,12 +302,12 @@ describe('ProjectsService', () => {
 
   describe('onTypeFilter()', () => {
     it('updates typeFilter', () => {
-      svc.onTypeFilter('Client');
-      expect(svc.typeFilter()).toBe('Client');
+      svc.onTypeFilter('External');
+      expect(svc.typeFilter()).toBe('External');
     });
 
     it('calls load with the filter value', async () => {
-      await svc.onTypeFilter('Client');
+      await svc.onTypeFilter('External');
       expect(mockApollo.query).toHaveBeenCalled();
     });
   });

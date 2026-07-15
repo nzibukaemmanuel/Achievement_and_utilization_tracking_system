@@ -21,6 +21,7 @@ import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
   PROJECT_TYPE_FILTER_OPTIONS,
+  PROJECT_TYPE_LABELS,
 } from '@core/data/resource.data';
 import { BonusEligibility, Project } from '@core/types/project.types';
 
@@ -67,7 +68,11 @@ export class ProjectsTabComponent {
 
   protected readonly columns = computed((): TableColumn<Project>[] => [
     { kind: 'text', header: 'Project', cell: (p) => p.name },
-    { kind: 'text', header: 'Project Type', cell: (p) => p.type ?? '—' },
+    {
+      kind: 'text',
+      header: 'Project Type',
+      cell: (p) => (p.type ? (PROJECT_TYPE_LABELS[p.type] ?? p.type) : '—'),
+    },
     { kind: 'template', header: 'Bonus Eligible', templateRef: this.bonusCell() },
   ]);
 
