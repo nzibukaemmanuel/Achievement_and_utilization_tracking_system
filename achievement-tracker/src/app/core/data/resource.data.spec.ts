@@ -11,6 +11,7 @@ import {
   BONUS_ELIGIBILITY_TO_BACKEND,
   BONUS_ELIGIBILITY_OPTIONS,
   PROJECT_TYPE_FILTER_OPTIONS,
+  PROJECT_TYPE_LABELS,
   POSITION_FILTER_OPTIONS,
   SONAR_LINKED_FILTER_OPTIONS,
   SONAR_PROJECT_COLUMNS,
@@ -101,8 +102,8 @@ describe('resource.data', () => {
       expect(PROJECT_TYPE_FILTER_OPTIONS[0]).toEqual({ value: '', label: 'All Types' });
     });
 
-    it('contains a Client option', () => {
-      expect(PROJECT_TYPE_FILTER_OPTIONS).toContainEqual({ value: 'Client', label: 'Client' });
+    it('contains an External option labeled Client', () => {
+      expect(PROJECT_TYPE_FILTER_OPTIONS).toContainEqual({ value: 'External', label: 'Client' });
     });
 
     it('contains an Internal option', () => {
@@ -110,6 +111,18 @@ describe('resource.data', () => {
         value: 'Internal',
         label: 'Internal',
       });
+    });
+  });
+
+  // ── PROJECT_TYPE_LABELS ────────────────────────────────────────────────────────
+
+  describe('PROJECT_TYPE_LABELS', () => {
+    it('maps the backend External type to the Client display label', () => {
+      expect(PROJECT_TYPE_LABELS['External']).toBe('Client');
+    });
+
+    it('maps the backend Internal type to the Internal display label', () => {
+      expect(PROJECT_TYPE_LABELS['Internal']).toBe('Internal');
     });
   });
 

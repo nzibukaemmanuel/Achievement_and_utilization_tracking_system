@@ -312,9 +312,9 @@ describe('PiDetailStore', () => {
       expect(store.paginatedProjectScores().some((s) => s.id === 'unknown')).toBe(true);
     });
 
-    it('filters to only Client projects when the filter is Client', async () => {
+    it('filters to only Client projects when the filter is External', async () => {
       mockProjectsService.projects.set([
-        makeProject({ id: 'p-1', type: 'Client' }),
+        makeProject({ id: 'p-1', type: 'External' }),
         makeProject({ id: 'p-2', type: 'Internal' }),
       ]);
       mockPiService.getProjectScores.mockResolvedValue({
@@ -325,15 +325,15 @@ describe('PiDetailStore', () => {
         metricColumns: [],
       });
       await store.load('pi-1');
-      store.onProjectTypeFilter('Client');
+      store.onProjectTypeFilter('External');
       expect(store.paginatedProjectScores().map((s) => s.id)).toEqual(['p-1']);
       expect(store.projectScoresPageRangeEnd()).toBe(1);
     });
   });
 
   describe('projectScoreColumns computed', () => {
-    it('returns the Target Achievement column layout when filter is Client', () => {
-      store.onProjectTypeFilter('Client');
+    it('returns the Target Achievement column layout when filter is External', () => {
+      store.onProjectTypeFilter('External');
       const columns = store.projectScoreColumns();
       expect(columns.map((c) => c.header)).toEqual(['Projects', 'Target Achievement']);
     });

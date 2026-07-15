@@ -30,7 +30,7 @@ const makeBonusPeriodDetail = (overrides: Partial<BonusPeriod> = {}): BonusPerio
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-client-1',
   name: 'Squadron',
-  type: 'Client',
+  type: 'External',
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,
@@ -124,8 +124,8 @@ describe('BonusPeriodDetailStore', () => {
 
     it('scopes client projects to those assigned on the bonus period', async () => {
       projectsSignal.set([
-        makeProject({ id: 'p-client-1', type: 'Client' }),
-        makeProject({ id: 'p-client-2', name: 'Mesh', type: 'Client' }),
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
       mockPiService.getProjectScores.mockResolvedValue({
         piPeriod: { id: 'pi-1', code: 'PI-26.1' },

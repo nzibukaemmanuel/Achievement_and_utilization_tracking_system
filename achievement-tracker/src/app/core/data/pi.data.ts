@@ -18,7 +18,7 @@ export const STATUS_OPTIONS: FilterOption[] = [
 ];
 
 export const PROJECT_TYPE_SCORE_FILTER_OPTIONS: FilterOption[] = [
-  { value: 'client', label: 'Client Project' },
+  { value: 'external', label: 'External Project' },
   { value: 'internal', label: 'Internal Project' },
 ];
 
