@@ -83,14 +83,17 @@ export class PiListComponent {
     return alreadyExists ? `PI period with code '${predictedCode}' already exists` : null;
   });
 
+  protected readonly periodError = computed<string | null>(
+    () => this.dateError() ?? this.codeError(),
+  );
+
   protected readonly isCreatePiValid = computed(
     () =>
       !!this.startDate() &&
       !!this.endDate() &&
       !!this.selectedFramework() &&
-      !this.dateError() &&
-      !this.frameworkError() &&
-      !this.codeError(),
+      !this.periodError() &&
+      !this.frameworkError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
