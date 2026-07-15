@@ -9,7 +9,7 @@ export type CardVariant = 'default' | 'detail' | 'stat';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CardComponent {
-  public readonly title = input.required<string>();
+  public readonly title = input<string>('');
   public readonly variant = input<CardVariant>('default');
   public readonly subtitle = input<string>('');
 

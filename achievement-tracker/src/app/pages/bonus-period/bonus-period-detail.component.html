@@ -40,7 +40,7 @@
 
     <!-- Summary cards -->
     <div class="flex items-stretch gap-3">
-      <auts-card variant="detail" title="BONUS PERIOD" [subtitle]="piPeriodLabel()">
+      <auts-card variant="detail">
         <div class="flex flex-col gap-0.5">
           <div class="flex items-center gap-2.5 px-2.5 py-2">
             <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
@@ -59,6 +59,12 @@
             <p class="font-inter text-base text-brandDarkBlue-400">
               Author:
               <span class="font-bold">{{ store.bonusPeriod()?.createdBy?.fullName ?? '—' }}</span>
+            </p>
+          </div>
+          <div class="flex items-center gap-2.5 px-2.5 py-2">
+            <auts-icon name="calendar-days" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <p class="font-inter text-base text-brandDarkBlue-400">
+              PI Period: <span class="font-bold">{{ piPeriodLabel() }}</span>
             </p>
           </div>
         </div>
