@@ -161,9 +161,10 @@ export class BonusPeriodListComponent {
 
   protected async onCreateBonusPeriodConfirmed(): Promise<void> {
     if (this.piSelectionError()) return;
-    const editing = this.editingBonusPeriod();
     const startDate = this.startDate();
     const endDate = this.endDate();
+    if (!startDate || !endDate) return;
+    const editing = this.editingBonusPeriod();
     const piId = this.selectedPi();
     const hadAssignedPi = this.hasAssignedPi();
     this.piError.set(null);
