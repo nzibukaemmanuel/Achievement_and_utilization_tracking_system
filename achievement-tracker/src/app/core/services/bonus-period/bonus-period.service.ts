@@ -1,6 +1,7 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
+import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { PageMeta } from '@core/types/gql-page.types';
 import type {
   AssignClientProjectsResponse,
@@ -60,13 +61,12 @@ export class BonusPeriodService {
               status: params.status || null,
               page: {
                 page: (params.page ?? 1) - 1,
-                pageSize: 1000,
+                pageSize: params.pageSize ?? PAGE_SIZE,
                 sortBy: 'startDate',
                 sortDirection: 'DESC',
               },
             },
           },
-          fetchPolicy: 'network-only',
         }),
       );
       if (data) {
@@ -83,7 +83,6 @@ export class BonusPeriodService {
       this.apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
         query: GET_BONUS_PERIOD,
         variables: { id },
-        fetchPolicy: 'network-only',
       }),
     );
     if (!data?.bonusPeriod) throw new Error('Bonus period not found.');
@@ -91,7 +90,6 @@ export class BonusPeriodService {
   }
 
   public async create(input: CreateBonusPeriodInput): Promise<void> {
-    if (!input.startDate || !input.endDate) throw new Error('Start and end dates are required.');
     const result = await firstValueFrom(
       this.apollo.mutate<CreateBonusPeriodResponse, CreateBonusPeriodVars>({
         mutation: CREATE_BONUS_PERIOD,
@@ -108,7 +106,6 @@ export class BonusPeriodService {
   }
 
   public async update(id: string, input: UpdateBonusPeriodInput): Promise<void> {
-    if (!input.startDate || !input.endDate) throw new Error('Start and end dates are required.');
     const result = await firstValueFrom(
       this.apollo.mutate<UpdateBonusPeriodResponse, UpdateBonusPeriodVars>({
         mutation: UPDATE_BONUS_PERIOD,

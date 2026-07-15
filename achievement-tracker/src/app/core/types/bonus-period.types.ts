@@ -7,6 +7,7 @@ export type BonusPeriodLoadParams = {
   code?: string;
   status?: string;
   page?: number;
+  pageSize?: number;
 };
 
 export type BonusPeriodProjectRef = {
@@ -37,13 +38,13 @@ export type BonusPeriodProjectScore = {
 };
 
 export type CreateBonusPeriodInput = {
-  startDate: Date | null;
-  endDate: Date | null;
+  startDate: Date;
+  endDate: Date;
 };
 
 export type UpdateBonusPeriodInput = {
-  startDate: Date | null;
-  endDate: Date | null;
+  startDate: Date;
+  endDate: Date;
 };
 
 export type ListBonusPeriodsResponse = { bonusPeriods: GqlPage<BonusPeriodListItem> };
