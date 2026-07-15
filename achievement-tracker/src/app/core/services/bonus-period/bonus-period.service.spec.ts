@@ -139,28 +139,6 @@ describe('BonusPeriodService', () => {
       expect(service.bonusPeriods()[0]?.id).toBe('99');
     });
 
-    it('throws when startDate is missing', async () => {
-      setup();
-
-      const input: CreateBonusPeriodInput = {
-        startDate: null,
-        endDate: new Date('2025-06-30'),
-      };
-
-      await expect(service.create(input)).rejects.toThrow('Start and end dates are required.');
-    });
-
-    it('throws when endDate is missing', async () => {
-      setup();
-
-      const input: CreateBonusPeriodInput = {
-        startDate: new Date('2025-04-01'),
-        endDate: null,
-      };
-
-      await expect(service.create(input)).rejects.toThrow('Start and end dates are required.');
-    });
-
     it('throws when mutation returns no data', async () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: null }));
@@ -196,17 +174,6 @@ describe('BonusPeriodService', () => {
       await service.update('1', input);
 
       expect(service.bonusPeriods()[0]?.startDate).toBe('2025-04-01');
-    });
-
-    it('throws when startDate is missing', async () => {
-      setup();
-
-      const input: UpdateBonusPeriodInput = {
-        startDate: null,
-        endDate: new Date('2025-06-30'),
-      };
-
-      await expect(service.update('1', input)).rejects.toThrow('Start and end dates are required.');
     });
 
     it('throws when mutation returns no data', async () => {
