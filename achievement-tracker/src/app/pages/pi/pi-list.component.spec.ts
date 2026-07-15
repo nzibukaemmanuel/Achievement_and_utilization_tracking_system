@@ -152,6 +152,56 @@ describe('PiListComponent', () => {
     expect(comp['isCreatePiValid']()).toBe(true);
   });
 
+  it('allows a date range that does not align with a calendar quarter', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2025-01-15'));
+    comp['endDate'].set(new Date('2025-01-29'));
+    comp['selectedFramework'].set('fw-1');
+    expect(comp['dateError']()).toBeNull();
+    expect(comp['isCreatePiValid']()).toBe(true);
+  });
+
+  it('allows a date range longer than a calendar quarter', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2025-01-01'));
+    comp['endDate'].set(new Date('2025-12-31'));
+    comp['selectedFramework'].set('fw-1');
+    expect(comp['dateError']()).toBeNull();
+    expect(comp['isCreatePiValid']()).toBe(true);
+  });
+
+  it('rejects a date range where start date is not before end date', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2025-05-31'));
+    comp['endDate'].set(new Date('2025-03-01'));
+    expect(comp['dateError']()).toBe('Start date must be before the end date.');
+  });
+
+  it('codeError blocks creation when the predicted code already exists', () => {
+    mockPiService.piPeriods.set([makePi({ code: 'PI-26.1', startDate: '2025-12-01' })]);
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2026-02-01'));
+    comp['endDate'].set(new Date('2026-04-01'));
+    comp['selectedFramework'].set('fw-1');
+    expect(comp['codeError']()).toBe("PI period with code 'PI-26.1' already exists");
+    expect(comp['isCreatePiValid']()).toBe(false);
+  });
+
+  it('codeError is null when the predicted code is unused', () => {
+    mockPiService.piPeriods.set([makePi({ code: 'PI-25.1', startDate: '2025-01-01' })]);
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['startDate'].set(new Date('2026-02-01'));
+    comp['endDate'].set(new Date('2026-04-01'));
+    comp['selectedFramework'].set('fw-1');
+    expect(comp['codeError']()).toBeNull();
+    expect(comp['isCreatePiValid']()).toBe(true);
+  });
+
   it('onCreatePiConfirmed calls store.createPi and resets form', async () => {
     const fixture = create();
     const comp = fixture.componentInstance;

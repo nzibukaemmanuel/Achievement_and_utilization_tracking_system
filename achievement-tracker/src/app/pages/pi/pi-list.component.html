@@ -101,37 +101,32 @@
       <div class="flex flex-col gap-3">
         <!-- PI period -->
         <div class="flex flex-col gap-2">
-          <div class="flex items-baseline gap-2">
-            <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
-            <span class="font-inter text-xs text-brandDarkBlue-300"
-              >Must span exactly 3 months</span
-            >
-          </div>
+          <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
           <div class="flex items-center gap-2">
             <auts-date-picker
               class="flex-1"
               placeholder="Start date"
               [selectedDate]="startDate()"
-              [hasError]="!!dateError()"
+              [hasError]="!!periodError()"
               (selectedDateChange)="onStartDateChange($event)"
             />
             <auts-icon
               name="arrow-right"
               [size]="16"
               class="shrink-0"
-              [class.text-brandError]="!!dateError()"
-              [class.text-brandDarkBlue-300]="!dateError()"
+              [class.text-brandError]="!!periodError()"
+              [class.text-brandDarkBlue-300]="!periodError()"
             />
             <auts-date-picker
               class="flex-1"
               placeholder="End date"
               [selectedDate]="endDate()"
-              [hasError]="!!dateError()"
+              [hasError]="!!periodError()"
               (selectedDateChange)="onEndDateChange($event)"
             />
           </div>
-          @if (dateError()) {
-            <p class="font-inter text-xs text-brandError">{{ dateError() }}</p>
+          @if (periodError()) {
+            <p class="font-inter text-xs text-brandError">{{ periodError() }}</p>
           }
         </div>
 
