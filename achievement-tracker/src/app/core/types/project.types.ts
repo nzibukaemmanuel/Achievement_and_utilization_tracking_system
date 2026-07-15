@@ -1,8 +1,4 @@
-import type { ProjectType } from '@core/enum/project-type.enum';
-
 export type { ProjectType } from '@core/enum/project-type.enum';
-
-export type ProjectTypeFilter = ProjectType | '';
 
 export type BonusEligibility = 'Client' | 'Internal Approved' | 'Client Non-Billable';
 
