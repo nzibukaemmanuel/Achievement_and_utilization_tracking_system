@@ -14,11 +14,18 @@ vi.mock('@core/services/utilization-bonus/utilization-bonus-export.service', () 
 import { Routes } from '@angular/router';
 import { routes } from './routes/app.routes';
 
-const collectLoaders = (entries: Routes): (() => Promise<unknown>)[] =>
-  entries.flatMap((route) => [
-    ...(route.loadComponent ? [route.loadComponent as () => Promise<unknown>] : []),
-    ...(route.children ? collectLoaders(route.children) : []),
-  ]);
+const collectLoaders = async (entries: Routes): Promise<(() => Promise<unknown>)[]> => {
+  const loaders: (() => Promise<unknown>)[] = [];
+  for (const route of entries) {
+    if (route.loadComponent) loaders.push(route.loadComponent as () => Promise<unknown>);
+    if (route.children) loaders.push(...(await collectLoaders(route.children)));
+    if (route.loadChildren) {
+      const children = await (route.loadChildren as () => Promise<Routes>)();
+      loaders.push(...(await collectLoaders(children)));
+    }
+  }
+  return loaders;
+};
 
 describe('app routes', () => {
   it('exposes a non-empty route table', () => {
@@ -26,7 +33,7 @@ describe('app routes', () => {
   });
 
   it('every lazy-loaded component resolves to a real class', async () => {
-    const loaders = collectLoaders(routes);
+    const loaders = await collectLoaders(routes);
     expect(loaders.length).toBeGreaterThan(0);
 
     const modules = await Promise.all(loaders.map((load) => load()));

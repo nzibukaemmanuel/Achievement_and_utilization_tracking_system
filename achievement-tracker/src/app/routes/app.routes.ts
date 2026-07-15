@@ -9,12 +9,6 @@ import {
 } from '@helpers/permissions';
 import { AppShellComponent } from '@shared/layouts/app-shell/app-shell.component';
 import { AUTH_ROUTES } from '@routes/auth.routes';
-import { BONUS_CALCULATOR_ROUTES } from '@routes/bonus-calculator.routes';
-import { BONUS_PERIOD_ROUTES } from '@routes/bonus-period.routes';
-import { CONFIGURATIONS_ROUTES } from '@routes/configurations.routes';
-import { DASHBOARD_ROUTES } from '@routes/dashboard.routes';
-import { PI_ROUTES } from '@routes/pi.routes';
-import { RESOURCES_ROUTES } from '@routes/resources.routes';
 
 export const routes: Routes = [
   {
@@ -35,7 +29,7 @@ export const routes: Routes = [
           import('@pages/dashboard/pages/dashboard-page.component').then(
             (m) => m.DashboardPageComponent,
           ),
-        children: DASHBOARD_ROUTES,
+        loadChildren: () => import('@routes/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
         path: 'resources',
@@ -45,31 +39,34 @@ export const routes: Routes = [
           import('@pages/resources/pages/resources-page.component').then(
             (m) => m.ResourcesPageComponent,
           ),
-        children: RESOURCES_ROUTES,
+        loadChildren: () => import('@routes/resources.routes').then((m) => m.RESOURCES_ROUTES),
       },
       {
         path: 'pi',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
-        children: PI_ROUTES,
+        loadChildren: () => import('@routes/pi.routes').then((m) => m.PI_ROUTES),
       },
       {
         path: 'bonus-period',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
-        children: BONUS_PERIOD_ROUTES,
+        loadChildren: () =>
+          import('@routes/bonus-period.routes').then((m) => m.BONUS_PERIOD_ROUTES),
       },
       {
         path: 'bonus-calculator',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
-        children: BONUS_CALCULATOR_ROUTES,
+        loadChildren: () =>
+          import('@routes/bonus-calculator.routes').then((m) => m.BONUS_CALCULATOR_ROUTES),
       },
       {
         path: 'configurations',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_DC_AND_STAFFING },
-        children: CONFIGURATIONS_ROUTES,
+        loadChildren: () =>
+          import('@routes/configurations.routes').then((m) => m.CONFIGURATIONS_ROUTES),
       },
     ],
   },
