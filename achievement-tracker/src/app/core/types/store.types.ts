@@ -5,6 +5,11 @@ import type {
   ProjectScore,
   ProjectTypeFilter,
 } from '@core/types/project.types';
+import type {
+  BonusPeriod,
+  BonusPeriodListItem,
+  BonusPeriodProjectScore,
+} from './bonus-period.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
@@ -31,6 +36,30 @@ export type PiState = {
   openMenuId: NullableString;
   currentPage: number;
   pendingDeletePi: Pi | null;
+};
+
+export type BonusPeriodState = {
+  searchQuery: string;
+  statusFilter: string;
+  dateRangeStart: NullableString;
+  dateRangeEnd: NullableString;
+  showCreateModal: boolean;
+  openMenuId: NullableString;
+  currentPage: number;
+  pendingDeleteBonusPeriod: BonusPeriodListItem | null;
+};
+
+export type BonusPeriodDetailTab = 'client' | 'internal';
+
+export type BonusPeriodDetailState = {
+  bonusPeriodId: NullableString;
+  detailedBonusPeriod: BonusPeriod | null;
+  activeTab: BonusPeriodDetailTab;
+  clientCurrentPage: number;
+  internalCurrentPage: number;
+  clientProjectScores: BonusPeriodProjectScore[];
+  internalProjectScores: BonusPeriodProjectScore[];
+  detailLoading: boolean;
 };
 export type GlobalMetricsState = {
   searchQuery: string;
