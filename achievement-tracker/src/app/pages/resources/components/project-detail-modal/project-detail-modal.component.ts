@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { Project } from '@core/types/project.types';
+import { PROJECT_TYPE_LABELS } from '@core/data/resource.data';
 
 @Component({
   selector: 'auts-project-detail-modal',
@@ -29,6 +30,11 @@ export class ProjectDetailModalComponent {
   protected readonly bonusEligibleLabel = computed(() =>
     this.project().bonusEligibility === 'Internal Unapproved' ? 'No' : 'Yes',
   );
+
+  protected readonly projectTypeLabel = computed(() => {
+    const type = this.project().type;
+    return type ? (PROJECT_TYPE_LABELS[type] ?? type) : '—';
+  });
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;

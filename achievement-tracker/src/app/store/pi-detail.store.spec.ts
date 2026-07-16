@@ -33,7 +33,7 @@ const makeDetailedPi = (): Pi => ({
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-1',
   name: 'Project Alpha',
-  type: 'Client',
+  type: 'External',
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,
@@ -246,6 +246,32 @@ describe('PiDetailStore', () => {
       expect(mockPiService.assignProjects).toHaveBeenCalledWith('pi-1', ['p-2']);
       expect(mockToast.success).toHaveBeenCalledWith('Projects assigned to PI successfully.');
     });
+
+    it('blocks Client and Client Non-Billable projects with a validation message', async () => {
+      mockProjectsService.getAllProjects.mockResolvedValue([
+        makeProject({ id: 'p-1', bonusEligibility: 'Client' }),
+        makeProject({ id: 'p-2', bonusEligibility: 'Client Non-Billable' }),
+        makeProject({ id: 'p-3', bonusEligibility: 'Internal Approved' }),
+      ]);
+      await store.load('pi-1');
+      await store.assignProjects(['p-1', 'p-2', 'p-3']);
+      expect(mockPiService.assignProjects).toHaveBeenCalledWith('pi-1', ['p-3']);
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Only internal projects can be assigned to a PI period.',
+      );
+    });
+
+    it('does not call assignProjects when every selected project is ineligible', async () => {
+      mockProjectsService.getAllProjects.mockResolvedValue([
+        makeProject({ id: 'p-1', bonusEligibility: 'Client' }),
+      ]);
+      await store.load('pi-1');
+      await store.assignProjects(['p-1']);
+      expect(mockPiService.assignProjects).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Only internal projects can be assigned to a PI period.',
+      );
+    });
   });
 
   describe('setVisibleColumns', () => {
@@ -287,8 +313,8 @@ describe('PiDetailStore', () => {
     });
   });
 
-  describe('filteredProjectScores computed', () => {
-    it('returns all project scores when projectTypeFilter is falsy', async () => {
+  describe('projectScores computed', () => {
+    it('returns all project scores', async () => {
       mockPiService.getProjectScores.mockResolvedValue({
         projectScores: [
           { project: { id: 'p-1', name: 'Alpha' }, targetAchievement: 80, metricScores: [] },
@@ -296,7 +322,6 @@ describe('PiDetailStore', () => {
         metricColumns: [],
       });
       await store.load('pi-1');
-      store.onProjectTypeFilter('');
       expect(store.paginatedProjectScores().length).toBe(1);
     });
 
@@ -308,43 +333,17 @@ describe('PiDetailStore', () => {
         metricColumns: [],
       });
       await store.load('pi-1');
-      store.onProjectTypeFilter('Internal');
       expect(store.paginatedProjectScores().some((s) => s.id === 'unknown')).toBe(true);
-    });
-
-    it('filters to only Client projects when the filter is Client', async () => {
-      mockProjectsService.projects.set([
-        makeProject({ id: 'p-1', type: 'Client' }),
-        makeProject({ id: 'p-2', type: 'Internal' }),
-      ]);
-      mockPiService.getProjectScores.mockResolvedValue({
-        projectScores: [
-          { project: { id: 'p-1', name: 'Alpha' }, targetAchievement: 80, metricScores: [] },
-          { project: { id: 'p-2', name: 'Beta' }, targetAchievement: 60, metricScores: [] },
-        ],
-        metricColumns: [],
-      });
-      await store.load('pi-1');
-      store.onProjectTypeFilter('Client');
-      expect(store.paginatedProjectScores().map((s) => s.id)).toEqual(['p-1']);
-      expect(store.projectScoresPageRangeEnd()).toBe(1);
     });
   });
 
   describe('projectScoreColumns computed', () => {
-    it('returns the Target Achievement column layout when filter is Client', () => {
-      store.onProjectTypeFilter('Client');
-      const columns = store.projectScoreColumns();
-      expect(columns.map((c) => c.header)).toEqual(['Projects', 'Target Achievement']);
-    });
-
     it('marks metric columns as editable score cells while editing', async () => {
       mockPiService.getProjectScores.mockResolvedValue({
         projectScores: [],
         metricColumns: ['Quality'],
       });
       await store.load('pi-1');
-      store.onProjectTypeFilter('Internal');
       store.enterEditScores();
       const columns = store.projectScoreColumns();
       const qualityColumn = columns.find((c) => c.header === 'Quality');
@@ -361,11 +360,61 @@ describe('PiDetailStore', () => {
         metricColumns: [],
       });
       await store.load('pi-1');
-      store.onProjectTypeFilter('Internal');
       const columns = store.projectScoreColumns();
       const targetColumn = columns.find((c) => c.header === 'Target Achievement');
       const cell = targetColumn && 'cell' in targetColumn ? targetColumn.cell : undefined;
       expect(cell?.(store.projectScores()[0])).toBe('-');
+    });
+  });
+
+  describe('canComputeAll computed', () => {
+    it('is false when there are no project scores', () => {
+      expect(store.canComputeAll()).toBe(false);
+    });
+
+    it('is false when there are no metric columns', async () => {
+      mockPiService.getProjectScores.mockResolvedValue({
+        projectScores: [
+          {
+            project: { id: 'p-1', name: 'Alpha' },
+            targetAchievement: null,
+            metricScores: [],
+          },
+        ],
+        metricColumns: [],
+      });
+      await store.load('pi-1');
+      expect(store.canComputeAll()).toBe(false);
+    });
+
+    it('is false when some project scores are missing a metric value', async () => {
+      mockPiService.getProjectScores.mockResolvedValue({
+        projectScores: [
+          {
+            project: { id: 'p-1', name: 'Alpha' },
+            targetAchievement: null,
+            metricScores: [{ metricName: 'Quality', achievedScore: null }],
+          },
+        ],
+        metricColumns: ['Quality'],
+      });
+      await store.load('pi-1');
+      expect(store.canComputeAll()).toBe(false);
+    });
+
+    it('is true when every project score has all metric values filled', async () => {
+      mockPiService.getProjectScores.mockResolvedValue({
+        projectScores: [
+          {
+            project: { id: 'p-1', name: 'Alpha' },
+            targetAchievement: null,
+            metricScores: [{ metricName: 'Quality', achievedScore: 90 }],
+          },
+        ],
+        metricColumns: ['Quality'],
+      });
+      await store.load('pi-1');
+      expect(store.canComputeAll()).toBe(true);
     });
   });
 
@@ -413,11 +462,11 @@ describe('PiDetailStore', () => {
     });
 
     it('updates bonusEligible on projects and allAvailableProjects on success', async () => {
-      mockProjectsService.projects.set([makeProject({ id: 'p-1', type: 'Client' })]);
+      mockProjectsService.projects.set([makeProject({ id: 'p-1', type: 'External' })]);
       mockProjectsService.getAllProjects.mockResolvedValue([makeProject({ id: 'p-1' })]);
       await store.load('pi-1');
       mockProjectsService.projects.set([
-        makeProject({ id: 'p-1', type: 'Client', bonusEligibility: 'Client Approved' }),
+        makeProject({ id: 'p-1', type: 'External', bonusEligibility: 'Client Approved' }),
       ]);
       await store.selectBonusOption('p-1', 'Client Approved');
       expect(mockProjectsService.updateBonusEligibility).toHaveBeenCalledWith(
@@ -428,7 +477,7 @@ describe('PiDetailStore', () => {
     });
 
     it('does nothing further when the updated project cannot be found', async () => {
-      mockProjectsService.projects.set([makeProject({ id: 'p-1', type: 'Client' })]);
+      mockProjectsService.projects.set([makeProject({ id: 'p-1', type: 'External' })]);
       await store.load('pi-1');
       mockProjectsService.projects.set([]);
       await expect(store.selectBonusOption('p-1', 'Client Approved')).resolves.toBeUndefined();
@@ -563,11 +612,21 @@ describe('PiDetailStore', () => {
 
     it('setProjectSearchQuery updates the query and filters available projects', async () => {
       mockProjectsService.getAllProjects.mockResolvedValue([
-        makeProject({ id: 'p-1', name: 'Alpha' }),
-        makeProject({ id: 'p-2', name: 'Beta' }),
+        makeProject({ id: 'p-1', name: 'Alpha', bonusEligibility: 'Internal Approved' }),
+        makeProject({ id: 'p-2', name: 'Beta', bonusEligibility: 'Internal Approved' }),
       ]);
       await store.load('pi-1');
       store.setProjectSearchQuery('alp');
+      expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
+    });
+
+    it('excludes Client and Client Non-Billable projects from filteredAvailableProjects', async () => {
+      mockProjectsService.getAllProjects.mockResolvedValue([
+        makeProject({ id: 'p-1', bonusEligibility: 'Internal Approved' }),
+        makeProject({ id: 'p-2', bonusEligibility: 'Client' }),
+        makeProject({ id: 'p-3', bonusEligibility: 'Client Non-Billable' }),
+      ]);
+      await store.load('pi-1');
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
     });
   });
@@ -631,6 +690,21 @@ describe('PiDetailStore', () => {
       store.toggleProjectSelection('new-project');
       await expect(store.confirmAddProjects()).resolves.toBeUndefined();
       expect(store.showAddProjectModal()).toBe(false);
+    });
+
+    it('blocks Client and Client Non-Billable projects with a validation message', async () => {
+      mockProjectsService.getAllProjects.mockResolvedValue([
+        makeProject({ id: 'p-1', bonusEligibility: 'Client' }),
+        makeProject({ id: 'p-2', bonusEligibility: 'Internal Approved' }),
+      ]);
+      await store.load('pi-1');
+      store.toggleProjectSelection('p-1');
+      store.toggleProjectSelection('p-2');
+      await store.confirmAddProjects();
+      expect(mockPiService.assignProjects).toHaveBeenCalledWith('pi-1', ['p-2']);
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Only internal projects can be assigned to a PI period.',
+      );
     });
   });
 
@@ -1099,8 +1173,8 @@ describe('PiDetailStore', () => {
     it('selectedProjects excludes already-assigned projects', async () => {
       mockProjectsService.projects.set([makeProject({ id: 'p-1' })]);
       mockProjectsService.getAllProjects.mockResolvedValue([
-        makeProject({ id: 'p-1', name: 'Alpha' }),
-        makeProject({ id: 'p-2', name: 'Beta' }),
+        makeProject({ id: 'p-1', name: 'Alpha', bonusEligibility: 'Internal Approved' }),
+        makeProject({ id: 'p-2', name: 'Beta', bonusEligibility: 'Internal Approved' }),
       ]);
       await store.load('pi-1');
       store.toggleProjectSelection('p-1');

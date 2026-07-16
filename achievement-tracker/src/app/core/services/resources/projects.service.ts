@@ -203,7 +203,7 @@ export class ProjectsService {
   }
 
   private mapProject(p: Project): Project {
-    const mappedType = p.type?.toUpperCase() === 'CLIENT' ? 'Client' : 'Internal';
+    const mappedType = p.type?.toUpperCase() === 'EXTERNAL' ? 'External' : 'Internal';
     return {
       id: p.id,
       name: p.name,

@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
-import { PROJECT_TYPE_FILTER_OPTIONS } from '@core/data/resource.data';
+import { PROJECT_TYPE_FILTER_OPTIONS, PROJECT_TYPE_LABELS } from '@core/data/resource.data';
 import { usePagination } from '@helpers/pagination.utils';
 import type { TableColumn } from '@core/types/table.types';
 import type { Project } from '@core/types/project.types';
@@ -70,7 +70,7 @@ export class LinkProjectComponent implements OnInit {
     {
       kind: 'text',
       header: 'Project Type',
-      cell: (p) => p.type ?? '—',
+      cell: (p) => (p.type ? (PROJECT_TYPE_LABELS[p.type] ?? p.type) : '—'),
       colWidth: 'w-1/2',
     },
   ]);
