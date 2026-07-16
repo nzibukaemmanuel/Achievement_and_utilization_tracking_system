@@ -58,7 +58,6 @@ describe('BonusPeriodStore', () => {
     assignPiPeriod: ReturnType<typeof vi.fn>;
     unassignPiPeriod: ReturnType<typeof vi.fn>;
     getById: ReturnType<typeof vi.fn>;
-    listAll: ReturnType<typeof vi.fn>;
   };
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
@@ -83,7 +82,6 @@ describe('BonusPeriodStore', () => {
       assignPiPeriod: vi.fn().mockResolvedValue(undefined),
       unassignPiPeriod: vi.fn().mockResolvedValue(undefined),
       getById: vi.fn().mockResolvedValue({ id: 'bp-1', piPeriod: null }),
-      listAll: vi.fn().mockResolvedValue([]),
     };
     mockPiService = {
       piPeriods: piPeriodsSignal,
@@ -367,6 +365,12 @@ describe('BonusPeriodStore', () => {
       expect(mockToast.success).not.toHaveBeenCalled();
     });
 
+    it('suppresses the success toast when silent is true', async () => {
+      await store.updateBonusPeriod('bp-1', makeUpdateInput(), true);
+      expect(mockBonusPeriodService.update).toHaveBeenCalledWith('bp-1', makeUpdateInput());
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+
     it.each(['UPCOMING', 'ACTIVE'] as const)(
       'allows editing a bonus period with status %s',
       async (status) => {
@@ -443,73 +447,6 @@ describe('BonusPeriodStore', () => {
     it('returns null when no PI period is assigned', async () => {
       mockBonusPeriodService.getById.mockResolvedValue({ id: 'bp-1', piPeriod: null });
       await expect(store.getAssignedPiPeriodId('bp-1')).resolves.toBeNull();
-    });
-  });
-
-  // ── getPiPeriodsInUse ─────────────────────────────────────────────────────
-
-  describe('getPiPeriodsInUse', () => {
-    it('collects the PI period ids assigned to other bonus periods', async () => {
-      mockBonusPeriodService.listAll.mockResolvedValue([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-2' }),
-        makeBonusPeriod({ id: 'bp-3' }),
-      ]);
-      mockBonusPeriodService.getById.mockImplementation((id: string) =>
-        Promise.resolve(
-          id === 'bp-2'
-            ? { id, piPeriod: { id: 'pi-1', code: 'PI-25.1' } }
-            : { id, piPeriod: null },
-        ),
-      );
-
-      const result = await store.getPiPeriodsInUse('bp-1');
-
-      expect(result).toEqual(new Set(['pi-1']));
-      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-2');
-      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-3');
-    });
-
-    it('excludes the given bonus period from the lookup', async () => {
-      mockBonusPeriodService.listAll.mockResolvedValue([makeBonusPeriod({ id: 'bp-1' })]);
-
-      await store.getPiPeriodsInUse('bp-1');
-
-      expect(mockBonusPeriodService.getById).not.toHaveBeenCalled();
-    });
-
-    it('returns an empty set when no other bonus period has a PI assigned', async () => {
-      mockBonusPeriodService.listAll.mockResolvedValue([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-2' }),
-      ]);
-      mockBonusPeriodService.getById.mockResolvedValue({ id: 'bp-2', piPeriod: null });
-
-      const result = await store.getPiPeriodsInUse('bp-1');
-
-      expect(result.size).toBe(0);
-    });
-
-    it('checks bonus periods beyond the first loaded page, not just store.bonusPeriods()', async () => {
-      // store.bonusPeriods() only ever holds one server page (PAGE_SIZE items);
-      // listAll() must be used so a conflict outside that page is still caught live.
-      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1' })]);
-      mockBonusPeriodService.listAll.mockResolvedValue([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-11' }),
-      ]);
-      mockBonusPeriodService.getById.mockImplementation((id: string) =>
-        Promise.resolve(
-          id === 'bp-11'
-            ? { id, piPeriod: { id: 'pi-9', code: 'PI-25.9' } }
-            : { id, piPeriod: null },
-        ),
-      );
-
-      const result = await store.getPiPeriodsInUse('bp-1');
-
-      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-11');
-      expect(result).toEqual(new Set(['pi-9']));
     });
   });
 

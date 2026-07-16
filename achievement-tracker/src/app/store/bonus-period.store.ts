@@ -121,26 +121,22 @@ export const BonusPeriodStore = signalStore(
         await bonusPeriodService.create(input);
         toast.success('Bonus period created successfully');
       },
-      async updateBonusPeriod(id: string, input: UpdateBonusPeriodInput): Promise<void> {
+      async updateBonusPeriod(
+        id: string,
+        input: UpdateBonusPeriodInput,
+        silent = false,
+      ): Promise<void> {
         const bonusPeriod = store.bonusPeriods().find((bp) => bp.id === id);
         if (bonusPeriod && bonusPeriod.status !== 'UPCOMING' && bonusPeriod.status !== 'ACTIVE') {
           toast.error('Only a bonus period that is Upcoming or Active can be edited.');
           return;
         }
         await bonusPeriodService.update(id, input);
-        toast.success('Bonus period updated successfully');
+        if (!silent) toast.success('Bonus period updated successfully');
       },
       async getAssignedPiPeriodId(bonusPeriodId: string): Promise<string | null> {
         const detail = await bonusPeriodService.getById(bonusPeriodId);
         return detail.piPeriod?.id ?? null;
-      },
-      async getPiPeriodsInUse(excludeBonusPeriodId: string): Promise<ReadonlySet<string>> {
-        const all = await bonusPeriodService.listAll();
-        const others = all.filter((bp) => bp.id !== excludeBonusPeriodId);
-        const details = await Promise.all(others.map((bp) => bonusPeriodService.getById(bp.id)));
-        return new Set(
-          details.map((detail) => detail.piPeriod?.id).filter((id): id is string => !!id),
-        );
       },
       async assignPiPeriod(bonusPeriodId: string, piPeriodId: string): Promise<void> {
         await bonusPeriodService.assignPiPeriod(bonusPeriodId, piPeriodId);

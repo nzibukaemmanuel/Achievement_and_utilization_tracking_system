@@ -57,9 +57,12 @@ export class BonusPeriodListComponent {
   protected readonly selectedPi = signal('');
   protected readonly hasAssignedPi = signal(false);
   protected readonly piError = signal<string | null>(null);
-  protected readonly piPeriodsInUse = signal<ReadonlySet<string>>(new Set());
   protected readonly editingBonusPeriod = signal<BonusPeriodListItem | null>(null);
   protected readonly adminOnly = ADMIN_ONLY;
+
+  private readonly originalStartDate = signal<NullableDate>(null);
+  private readonly originalEndDate = signal<NullableDate>(null);
+  private readonly originalSelectedPi = signal('');
 
   protected readonly modalTitle = computed(() =>
     this.editingBonusPeriod() ? 'Edit Bonus Period' : 'Create new Bonus Period',
@@ -95,15 +98,22 @@ export class BonusPeriodListComponent {
     return null;
   });
 
-  protected readonly piSelectionError = computed<string | null>(() => {
-    const pi = this.selectedPi();
-    if (!pi || !this.piPeriodsInUse().has(pi)) return null;
-    const label = this.store.piOptions().find((o) => o.value === pi)?.label ?? pi;
-    return `PI period ${label} is already linked to another bonus period.`;
+  private readonly hasUnsavedChanges = computed(() => {
+    if (!this.editingBonusPeriod()) return true;
+    return (
+      this.startDate()?.getTime() !== this.originalStartDate()?.getTime() ||
+      this.endDate()?.getTime() !== this.originalEndDate()?.getTime() ||
+      this.selectedPi() !== this.originalSelectedPi()
+    );
   });
 
   protected readonly isCreateBonusPeriodValid = computed(
-    () => !!this.startDate() && !!this.endDate() && !this.dateError() && !this.piSelectionError(),
+    () =>
+      !!this.startDate() &&
+      !!this.endDate() &&
+      !this.dateError() &&
+      !this.piError() &&
+      this.hasUnsavedChanges(),
   );
 
   protected readonly columns: readonly TableColumn<BonusPeriodListItem>[] = [
@@ -160,7 +170,6 @@ export class BonusPeriodListComponent {
   }
 
   protected async onCreateBonusPeriodConfirmed(): Promise<void> {
-    if (this.piSelectionError()) return;
     const startDate = this.startDate();
     const endDate = this.endDate();
     if (!startDate || !endDate) return;
@@ -170,7 +179,8 @@ export class BonusPeriodListComponent {
     this.piError.set(null);
 
     if (editing) {
-      await this.store.updateBonusPeriod(editing.id, { startDate, endDate });
+      const changesPiAssignment = !!piId || hadAssignedPi;
+      await this.store.updateBonusPeriod(editing.id, { startDate, endDate }, changesPiAssignment);
       try {
         if (piId) {
           await this.store.assignPiPeriod(editing.id, piId);
@@ -195,21 +205,21 @@ export class BonusPeriodListComponent {
 
   protected async onEditBonusPeriod(bonusPeriod: BonusPeriodListItem): Promise<void> {
     this.editingBonusPeriod.set(bonusPeriod);
-    this.startDate.set(this.parseIsoDate(bonusPeriod.startDate));
-    this.endDate.set(bonusPeriod.endDate ? this.parseIsoDate(bonusPeriod.endDate) : null);
+    const startDate = this.parseIsoDate(bonusPeriod.startDate);
+    const endDate = bonusPeriod.endDate ? this.parseIsoDate(bonusPeriod.endDate) : null;
+    this.startDate.set(startDate);
+    this.endDate.set(endDate);
+    this.originalStartDate.set(startDate);
+    this.originalEndDate.set(endDate);
     this.selectedPi.set('');
     this.hasAssignedPi.set(false);
     this.piError.set(null);
-    this.piPeriodsInUse.set(new Set());
     this.store.openCreateModal();
-    const [assignedPiId, piPeriodsInUse] = await Promise.all([
-      this.store.getAssignedPiPeriodId(bonusPeriod.id),
-      this.store.getPiPeriodsInUse(bonusPeriod.id),
-    ]);
+    const assignedPiId = await this.store.getAssignedPiPeriodId(bonusPeriod.id);
     if (this.editingBonusPeriod()?.id !== bonusPeriod.id) return;
     this.selectedPi.set(assignedPiId ?? '');
+    this.originalSelectedPi.set(assignedPiId ?? '');
     this.hasAssignedPi.set(!!assignedPiId);
-    this.piPeriodsInUse.set(piPeriodsInUse);
   }
 
   protected onCancelModal(): void {
@@ -241,8 +251,10 @@ export class BonusPeriodListComponent {
     this.selectedPi.set('');
     this.hasAssignedPi.set(false);
     this.piError.set(null);
-    this.piPeriodsInUse.set(new Set());
     this.editingBonusPeriod.set(null);
+    this.originalStartDate.set(null);
+    this.originalEndDate.set(null);
+    this.originalSelectedPi.set('');
   }
 
   private parseIsoDate(iso: string): Date {

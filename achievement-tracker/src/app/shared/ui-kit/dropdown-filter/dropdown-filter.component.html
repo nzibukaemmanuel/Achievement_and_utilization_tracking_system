@@ -7,36 +7,46 @@
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
   >
-    <button
-      type="button"
-      aria-haspopup="menu"
-      [attr.aria-expanded]="dropdownOpen()"
-      (click)="toggleDropdown()"
-      class="min-w-0 flex-1 truncate text-left focus:outline-none"
-      [class.focus:border-brandError]="hasError()"
-      [class.focus:border-brandDarkBlue]="!hasError()"
-    >
-      <span
-        class="dropdown-label min-w-0 truncate"
-        [class.text-brandError]="hasError()"
-        [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
-        >{{ selectedLabel() }}</span
-      >
-    </button>
-    @if (clearable() && selectedValue()) {
+    <div class="flex min-w-0 items-center gap-1">
       <button
         type="button"
-        (click)="clearSelection($event)"
-        class="shrink-0 rounded p-0.5 text-brandDarkBlue-300 transition-colors"
-        title="Clear selection"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="dropdownOpen()"
+        (click)="toggleDropdown()"
+        class="min-w-0 truncate text-left focus:outline-none"
+        [class.focus:border-brandError]="hasError()"
+        [class.focus:border-brandDarkBlue]="!hasError()"
       >
-        <auts-icon name="x" [size]="14" />
+        <span
+          class="dropdown-label min-w-0 truncate"
+          [class.text-brandError]="hasError()"
+          [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
+          >{{ selectedLabel() }}</span
+        >
       </button>
-    }
+      @if (clearable() && selectedValue()) {
+        <button
+          type="button"
+          (click)="clearSelection($event)"
+          class="shrink-0 rounded p-0.5 transition-colors"
+          [class.text-brandError]="hasError()"
+          [class.text-brandDarkBlue-300]="!hasError()"
+          title="Clear selection"
+        >
+          <auts-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+    <div
+      class="min-w-0 flex-1 cursor-pointer self-stretch"
+      aria-hidden="true"
+      (click)="toggleDropdown()"
+    ></div>
     <button
       type="button"
       (click)="toggleDropdown()"
-      class="ml-auto flex shrink-0 items-center focus:outline-none"
+      class="flex shrink-0 items-center focus:outline-none"
       aria-label="Toggle dropdown"
     >
       <auts-icon
