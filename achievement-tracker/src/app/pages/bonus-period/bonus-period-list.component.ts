@@ -45,8 +45,8 @@ type NullableDate = Date | null;
   host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class BonusPeriodListComponent {
-  private readonly router = inject(Router);
-  private readonly userService = inject(UserService);
+  private readonly _router = inject(Router);
+  private readonly _userService = inject(UserService);
   protected readonly store = inject(BonusPeriodStore);
   protected readonly statusOptions = STATUS_OPTIONS;
   protected readonly pageSize = PAGE_SIZE;
@@ -60,20 +60,20 @@ export class BonusPeriodListComponent {
   protected readonly editingBonusPeriod = signal<BonusPeriodListItem | null>(null);
   protected readonly adminOnly = ADMIN_ONLY;
 
-  private readonly originalStartDate = signal<NullableDate>(null);
-  private readonly originalEndDate = signal<NullableDate>(null);
-  private readonly originalSelectedPi = signal('');
+  private readonly _originalStartDate = signal<NullableDate>(null);
+  private readonly _originalEndDate = signal<NullableDate>(null);
+  private readonly _originalSelectedPi = signal('');
 
   protected readonly modalTitle = computed(() =>
     this.editingBonusPeriod() ? 'Edit Bonus Period' : 'Create new Bonus Period',
   );
 
-  private readonly canManageBonusPeriod = computed(() =>
-    hasRole(this.userService.role(), ADMIN_ONLY),
+  private readonly _canManageBonusPeriod = computed(() =>
+    hasRole(this._userService.role(), ADMIN_ONLY),
   );
 
   // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
-  private static readonly VALID_QUARTERS: readonly [number, number][] = [
+  private static readonly _VALID_QUARTERS: readonly [number, number][] = [
     [11, 1],
     [2, 4],
     [5, 7],
@@ -88,7 +88,7 @@ export class BonusPeriodListComponent {
     if (start > end) return 'Start date must be before the end date.';
     const startMonth = start.getMonth();
     const endMonth = end.getMonth();
-    const isValidQuarter = BonusPeriodListComponent.VALID_QUARTERS.some(
+    const isValidQuarter = BonusPeriodListComponent._VALID_QUARTERS.some(
       ([qs, qe]) => startMonth === qs && endMonth === qe,
     );
     if (!isValidQuarter)
@@ -98,12 +98,12 @@ export class BonusPeriodListComponent {
     return null;
   });
 
-  private readonly hasUnsavedChanges = computed(() => {
+  private readonly _hasUnsavedChanges = computed(() => {
     if (!this.editingBonusPeriod()) return true;
     return (
-      this.startDate()?.getTime() !== this.originalStartDate()?.getTime() ||
-      this.endDate()?.getTime() !== this.originalEndDate()?.getTime() ||
-      this.selectedPi() !== this.originalSelectedPi()
+      this.startDate()?.getTime() !== this._originalStartDate()?.getTime() ||
+      this.endDate()?.getTime() !== this._originalEndDate()?.getTime() ||
+      this.selectedPi() !== this._originalSelectedPi()
     );
   });
 
@@ -113,7 +113,7 @@ export class BonusPeriodListComponent {
       !!this.endDate() &&
       !this.dateError() &&
       !this.piError() &&
-      this.hasUnsavedChanges(),
+      this._hasUnsavedChanges(),
   );
 
   protected readonly columns: readonly TableColumn<BonusPeriodListItem>[] = [
@@ -125,28 +125,28 @@ export class BonusPeriodListComponent {
   protected readonly rowActions = computed((): readonly TableRowAction<BonusPeriodListItem>[] => [
     {
       label: 'View',
-      handler: (bp) => void this.router.navigate(['/bonus-period', bp.id]),
+      handler: (bp) => void this._router.navigate(['/bonus-period', bp.id]),
     },
     {
       label: 'Edit',
       handler: (bp) => this.onEditBonusPeriod(bp),
       show: (bp) =>
-        (bp.status === 'UPCOMING' || bp.status === 'ACTIVE') && this.canManageBonusPeriod(),
+        (bp.status === 'UPCOMING' || bp.status === 'ACTIVE') && this._canManageBonusPeriod(),
     },
     {
       label: 'Activate',
       handler: (bp) => void this.store.activate(bp),
-      show: (bp) => bp.status === 'UPCOMING' && this.canManageBonusPeriod(),
+      show: (bp) => bp.status === 'UPCOMING' && this._canManageBonusPeriod(),
     },
     {
       label: 'Finalize',
       handler: (bp) => void this.store.finalize(bp),
-      show: (bp) => bp.status === 'COMPUTING' && this.canManageBonusPeriod(),
+      show: (bp) => bp.status === 'COMPUTING' && this._canManageBonusPeriod(),
     },
     {
       label: 'Delete',
       handler: (bp) => this.store.openDeleteConfirm(bp),
-      show: (bp) => bp.status === 'UPCOMING' && this.canManageBonusPeriod(),
+      show: (bp) => bp.status === 'UPCOMING' && this._canManageBonusPeriod(),
     },
   ]);
 
@@ -209,8 +209,8 @@ export class BonusPeriodListComponent {
     const endDate = bonusPeriod.endDate ? this.parseIsoDate(bonusPeriod.endDate) : null;
     this.startDate.set(startDate);
     this.endDate.set(endDate);
-    this.originalStartDate.set(startDate);
-    this.originalEndDate.set(endDate);
+    this._originalStartDate.set(startDate);
+    this._originalEndDate.set(endDate);
     this.selectedPi.set('');
     this.hasAssignedPi.set(false);
     this.piError.set(null);
@@ -218,7 +218,7 @@ export class BonusPeriodListComponent {
     const assignedPiId = await this.store.getAssignedPiPeriodId(bonusPeriod.id);
     if (this.editingBonusPeriod()?.id !== bonusPeriod.id) return;
     this.selectedPi.set(assignedPiId ?? '');
-    this.originalSelectedPi.set(assignedPiId ?? '');
+    this._originalSelectedPi.set(assignedPiId ?? '');
     this.hasAssignedPi.set(!!assignedPiId);
   }
 
@@ -252,9 +252,9 @@ export class BonusPeriodListComponent {
     this.hasAssignedPi.set(false);
     this.piError.set(null);
     this.editingBonusPeriod.set(null);
-    this.originalStartDate.set(null);
-    this.originalEndDate.set(null);
-    this.originalSelectedPi.set('');
+    this._originalStartDate.set(null);
+    this._originalEndDate.set(null);
+    this._originalSelectedPi.set('');
   }
 
   private parseIsoDate(iso: string): Date {

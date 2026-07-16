@@ -66,7 +66,7 @@ export class TooltipComponent {
     () => this.position() === 'top' || this.position() === 'left',
   );
 
-  private readonly el = inject(ElementRef);
+  private readonly _el = inject(ElementRef);
 
   constructor() {
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
@@ -86,7 +86,7 @@ export class TooltipComponent {
   }
 
   private updatePosition(): void {
-    const rect = (this.el.nativeElement as HTMLElement).getBoundingClientRect();
+    const rect = (this._el.nativeElement as HTMLElement).getBoundingClientRect();
     let top: number;
     let left: number;
     switch (this.position()) {
