@@ -58,6 +58,7 @@ describe('BonusPeriodStore', () => {
     assignPiPeriod: ReturnType<typeof vi.fn>;
     unassignPiPeriod: ReturnType<typeof vi.fn>;
     getById: ReturnType<typeof vi.fn>;
+    listAll: ReturnType<typeof vi.fn>;
   };
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
@@ -82,6 +83,7 @@ describe('BonusPeriodStore', () => {
       assignPiPeriod: vi.fn().mockResolvedValue(undefined),
       unassignPiPeriod: vi.fn().mockResolvedValue(undefined),
       getById: vi.fn().mockResolvedValue({ id: 'bp-1', piPeriod: null }),
+      listAll: vi.fn().mockResolvedValue([]),
     };
     mockPiService = {
       piPeriods: piPeriodsSignal,
@@ -448,7 +450,7 @@ describe('BonusPeriodStore', () => {
 
   describe('getPiPeriodsInUse', () => {
     it('collects the PI period ids assigned to other bonus periods', async () => {
-      bonusPeriodsSignal.set([
+      mockBonusPeriodService.listAll.mockResolvedValue([
         makeBonusPeriod({ id: 'bp-1' }),
         makeBonusPeriod({ id: 'bp-2' }),
         makeBonusPeriod({ id: 'bp-3' }),
@@ -469,7 +471,7 @@ describe('BonusPeriodStore', () => {
     });
 
     it('excludes the given bonus period from the lookup', async () => {
-      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockBonusPeriodService.listAll.mockResolvedValue([makeBonusPeriod({ id: 'bp-1' })]);
 
       await store.getPiPeriodsInUse('bp-1');
 
@@ -477,12 +479,37 @@ describe('BonusPeriodStore', () => {
     });
 
     it('returns an empty set when no other bonus period has a PI assigned', async () => {
-      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1' }), makeBonusPeriod({ id: 'bp-2' })]);
+      mockBonusPeriodService.listAll.mockResolvedValue([
+        makeBonusPeriod({ id: 'bp-1' }),
+        makeBonusPeriod({ id: 'bp-2' }),
+      ]);
       mockBonusPeriodService.getById.mockResolvedValue({ id: 'bp-2', piPeriod: null });
 
       const result = await store.getPiPeriodsInUse('bp-1');
 
       expect(result.size).toBe(0);
+    });
+
+    it('checks bonus periods beyond the first loaded page, not just store.bonusPeriods()', async () => {
+      // store.bonusPeriods() only ever holds one server page (PAGE_SIZE items);
+      // listAll() must be used so a conflict outside that page is still caught live.
+      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockBonusPeriodService.listAll.mockResolvedValue([
+        makeBonusPeriod({ id: 'bp-1' }),
+        makeBonusPeriod({ id: 'bp-11' }),
+      ]);
+      mockBonusPeriodService.getById.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === 'bp-11'
+            ? { id, piPeriod: { id: 'pi-9', code: 'PI-25.9' } }
+            : { id, piPeriod: null },
+        ),
+      );
+
+      const result = await store.getPiPeriodsInUse('bp-1');
+
+      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-11');
+      expect(result).toEqual(new Set(['pi-9']));
     });
   });
 

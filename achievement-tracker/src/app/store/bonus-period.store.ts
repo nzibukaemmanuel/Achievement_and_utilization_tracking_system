@@ -135,7 +135,8 @@ export const BonusPeriodStore = signalStore(
         return detail.piPeriod?.id ?? null;
       },
       async getPiPeriodsInUse(excludeBonusPeriodId: string): Promise<ReadonlySet<string>> {
-        const others = store.bonusPeriods().filter((bp) => bp.id !== excludeBonusPeriodId);
+        const all = await bonusPeriodService.listAll();
+        const others = all.filter((bp) => bp.id !== excludeBonusPeriodId);
         const details = await Promise.all(others.map((bp) => bonusPeriodService.getById(bp.id)));
         return new Set(
           details.map((detail) => detail.piPeriod?.id).filter((id): id is string => !!id),

@@ -40,6 +40,7 @@ describe('BonusPeriodListComponent', () => {
     assignPiPeriod: ReturnType<typeof vi.fn>;
     unassignPiPeriod: ReturnType<typeof vi.fn>;
     getById: ReturnType<typeof vi.fn>;
+    listAll: ReturnType<typeof vi.fn>;
   };
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
@@ -66,6 +67,7 @@ describe('BonusPeriodListComponent', () => {
       assignPiPeriod: vi.fn().mockResolvedValue(undefined),
       unassignPiPeriod: vi.fn().mockResolvedValue(undefined),
       getById: vi.fn().mockResolvedValue({ id: '1', piPeriod: null }),
+      listAll: vi.fn().mockResolvedValue([]),
     };
 
     mockPiService = {
@@ -364,7 +366,7 @@ describe('BonusPeriodListComponent', () => {
           status: 'COMPLETED',
         },
       ]);
-      mockBonusPeriodService.bonusPeriods.set([
+      mockBonusPeriodService.listAll.mockResolvedValue([
         makeBonusPeriod({ id: 'bp-1' }),
         makeBonusPeriod({ id: 'bp-2' }),
       ]);
@@ -437,6 +439,41 @@ describe('BonusPeriodListComponent', () => {
       comp['onPiSelectionChange']('pi-2');
 
       expect(comp['piSelectionError']()).toBeNull();
+    });
+
+    it('flags a PI in use by a bonus period outside the currently loaded page', async () => {
+      // store.bonusPeriods() only ever holds one server page — the in-use check
+      // must come from listAll(), not the paginated signal, to catch this.
+      mockPiService.piPeriods.set([
+        {
+          id: 'pi-9',
+          code: 'PI-25.9',
+          startDate: '2025-01-01',
+          endDate: '2025-03-31',
+          status: 'COMPLETED',
+        },
+      ]);
+      mockBonusPeriodService.bonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockBonusPeriodService.listAll.mockResolvedValue([
+        makeBonusPeriod({ id: 'bp-1' }),
+        makeBonusPeriod({ id: 'bp-11' }),
+      ]);
+      mockBonusPeriodService.getById.mockImplementation((id: string) =>
+        Promise.resolve(
+          id === 'bp-11'
+            ? { id, piPeriod: { id: 'pi-9', code: 'PI-25.9' } }
+            : { id, piPeriod: null },
+        ),
+      );
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
+
+      comp['onPiSelectionChange']('pi-9');
+
+      expect(comp['piSelectionError']()).toBe(
+        'PI period PI-25.9 is already linked to another bonus period.',
+      );
     });
   });
 

@@ -78,6 +78,24 @@ export class BonusPeriodService {
     }
   }
 
+  public async listAll(): Promise<BonusPeriodListItem[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
+        query: LIST_BONUS_PERIODS,
+        variables: {
+          input: {
+            code: null,
+            status: null,
+
+            page: { page: 0, pageSize: 1000, sortBy: 'startDate', sortDirection: 'DESC' },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.bonusPeriods.content ?? [];
+  }
+
   public async getById(id: string): Promise<BonusPeriod> {
     const { data } = await firstValueFrom(
       this.apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({

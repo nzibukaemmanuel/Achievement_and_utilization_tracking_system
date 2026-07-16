@@ -89,6 +89,44 @@ describe('BonusPeriodService', () => {
     });
   });
 
+  describe('listAll()', () => {
+    it('returns every bonus period from the response, independent of the bonusPeriods signal', async () => {
+      setup();
+      const gqlBonusPeriods = [makeGqlBonusPeriod({ id: '1' }), makeGqlBonusPeriod({ id: '2' })];
+      mockApollo.query.mockReturnValue(
+        of({ data: { bonusPeriods: { content: gqlBonusPeriods, meta: defaultMeta } } }),
+      );
+
+      const result = await service.listAll();
+
+      expect(result.map((bp) => bp.id)).toEqual(['1', '2']);
+      expect(service.bonusPeriods()).toHaveLength(0);
+    });
+
+    it('requests a large page size so it is not capped like the paginated list', async () => {
+      setup();
+      await service.listAll();
+
+      const variables = mockApollo.query.mock.calls[0][0].variables;
+      expect(variables.input.page.pageSize).toBeGreaterThanOrEqual(1000);
+    });
+
+    it('returns an empty array when data is null', async () => {
+      setup(null);
+      const result = await service.listAll();
+      expect(result).toEqual([]);
+    });
+
+    it('propagates the error when the query throws', async () => {
+      setup();
+      mockApollo.query.mockImplementation(() => {
+        throw new Error('Network error');
+      });
+
+      await expect(service.listAll()).rejects.toThrow('Network error');
+    });
+  });
+
   describe('getById()', () => {
     it('returns the bonus period from the response', async () => {
       setup();

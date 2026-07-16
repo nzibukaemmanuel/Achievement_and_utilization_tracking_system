@@ -1,8 +1,9 @@
 <div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
   <div
-    class="flex h-11 items-center rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue dropdown-button"
+    class="flex h-11 items-center rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue dropdown-button transition-colors"
     [class.border-brandError]="hasError()"
-    [class.border-brandDarkBlue-100]="!hasError()"
+    [class.border-brandDarkBlue-100]="!hasError() && !dropdownOpen()"
+    [class.border-brandDarkBlue]="!hasError() && dropdownOpen()"
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
   >
@@ -11,7 +12,7 @@
       aria-haspopup="menu"
       [attr.aria-expanded]="dropdownOpen()"
       (click)="toggleDropdown()"
-      class="min-w-0 truncate text-left focus:outline-none"
+      class="min-w-0 flex-1 truncate text-left focus:outline-none"
       [class.focus:border-brandError]="hasError()"
       [class.focus:border-brandDarkBlue]="!hasError()"
     >
@@ -55,7 +56,7 @@
       role="menu"
       [attr.aria-label]="placeholder() || 'Filter options'"
       [attr.title]="placeholder() || 'Filter options'"
-      class="absolute z-30 mt-1 flex w-full flex-col gap-2 rounded-lg bg-brandBase-50 p-4 shadow-lg"
+      class="absolute z-30 mt-1 flex w-full flex-col overflow-hidden rounded-lg bg-brandBase-50 py-1 shadow-lg"
       [class.max-h-52]="isScrollable()"
       [class.overflow-y-auto]="isScrollable()"
       [class.scrollbar-visible]="isScrollable()"
@@ -66,7 +67,7 @@
           role="menuitem"
           [attr.aria-checked]="selectedValue() === option.value"
           (click)="selectOption(option.value)"
-          class="w-full cursor-pointer text-left font-inter text-sm text-brandDarkBlue hover:text-brandDarkBlue-300"
+          class="w-full cursor-pointer px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
         >
           {{ option.label }}
         </button>
