@@ -47,13 +47,13 @@ export class BonusPeriodService {
   public readonly loading = signal(false);
   public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
 
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   public async load(params: BonusPeriodLoadParams = {}): Promise<void> {
     this.loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
+        this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
           query: LIST_BONUS_PERIODS,
           variables: {
             input: {
@@ -80,7 +80,7 @@ export class BonusPeriodService {
 
   public async getById(id: string): Promise<BonusPeriod> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
+      this._apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
         query: GET_BONUS_PERIOD,
         variables: { id },
       }),
@@ -91,7 +91,7 @@ export class BonusPeriodService {
 
   public async create(input: CreateBonusPeriodInput): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<CreateBonusPeriodResponse, CreateBonusPeriodVars>({
+      this._apollo.mutate<CreateBonusPeriodResponse, CreateBonusPeriodVars>({
         mutation: CREATE_BONUS_PERIOD,
         variables: {
           input: {
@@ -107,7 +107,7 @@ export class BonusPeriodService {
 
   public async update(id: string, input: UpdateBonusPeriodInput): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<UpdateBonusPeriodResponse, UpdateBonusPeriodVars>({
+      this._apollo.mutate<UpdateBonusPeriodResponse, UpdateBonusPeriodVars>({
         mutation: UPDATE_BONUS_PERIOD,
         variables: {
           id,
@@ -126,7 +126,7 @@ export class BonusPeriodService {
 
   public async activate(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<UpdateBonusPeriodResponse, UpdateBonusPeriodVars>({
+      this._apollo.mutate<UpdateBonusPeriodResponse, UpdateBonusPeriodVars>({
         mutation: UPDATE_BONUS_PERIOD,
         variables: { id, input: { status: 'ACTIVE' } },
       }),
@@ -139,7 +139,7 @@ export class BonusPeriodService {
 
   public async finalize(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<FinalizeBonusPeriodResponse, FinalizeBonusPeriodVars>({
+      this._apollo.mutate<FinalizeBonusPeriodResponse, FinalizeBonusPeriodVars>({
         mutation: FINALIZE_BONUS_PERIOD,
         variables: { id },
       }),
@@ -152,7 +152,7 @@ export class BonusPeriodService {
 
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<DeleteBonusPeriodResponse, DeleteBonusPeriodVars>({
+      this._apollo.mutate<DeleteBonusPeriodResponse, DeleteBonusPeriodVars>({
         mutation: DELETE_BONUS_PERIOD,
         variables: { id },
       }),
@@ -162,9 +162,10 @@ export class BonusPeriodService {
 
   public async assignPiPeriod(bonusPeriodId: string, piPeriodId: string): Promise<BonusPeriod> {
     const result = await firstValueFrom(
-      this.apollo.mutate<AssignPiPeriodResponse, AssignPiPeriodVars>({
+      this._apollo.mutate<AssignPiPeriodResponse, AssignPiPeriodVars>({
         mutation: ASSIGN_PI_PERIOD_TO_BONUS_PERIOD,
         variables: { input: { bonusPeriodId, piPeriodId } },
+        context: { silentBadRequest: true },
       }),
     );
     if (!result.data?.assignPiPeriodToBonusPeriod) throw new Error('Failed to assign PI period.');
@@ -173,9 +174,10 @@ export class BonusPeriodService {
 
   public async unassignPiPeriod(bonusPeriodId: string): Promise<BonusPeriod> {
     const result = await firstValueFrom(
-      this.apollo.mutate<UnassignPiPeriodResponse, UnassignPiPeriodVars>({
+      this._apollo.mutate<UnassignPiPeriodResponse, UnassignPiPeriodVars>({
         mutation: UNASSIGN_PI_PERIOD_FROM_BONUS_PERIOD,
         variables: { bonusPeriodId },
+        context: { silentBadRequest: true },
       }),
     );
     if (!result.data?.unassignPiPeriodFromBonusPeriod)
@@ -188,7 +190,7 @@ export class BonusPeriodService {
     projectIds: string[],
   ): Promise<BonusPeriod> {
     const result = await firstValueFrom(
-      this.apollo.mutate<AssignClientProjectsResponse, AssignClientProjectsVars>({
+      this._apollo.mutate<AssignClientProjectsResponse, AssignClientProjectsVars>({
         mutation: ASSIGN_CLIENT_PROJECTS_TO_BONUS_PERIOD,
         variables: { input: { bonusPeriodId, projectIds } },
       }),
@@ -203,7 +205,7 @@ export class BonusPeriodService {
     projectIds: string[],
   ): Promise<BonusPeriod> {
     const result = await firstValueFrom(
-      this.apollo.mutate<UnassignClientProjectsResponse, AssignClientProjectsVars>({
+      this._apollo.mutate<UnassignClientProjectsResponse, AssignClientProjectsVars>({
         mutation: UNASSIGN_CLIENT_PROJECTS_FROM_BONUS_PERIOD,
         variables: { input: { bonusPeriodId, projectIds } },
       }),

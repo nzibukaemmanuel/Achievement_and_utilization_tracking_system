@@ -71,10 +71,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   // ── Structural ──────────────────────────────────────────────────────────
   /** menu-item: full-width dropdown row — used inside menus and action sheets */
   'menu-item':
-    'flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50',
+    'flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50',
   /** menu-item-danger: full-width menu item in danger colour — Delete actions */
   'menu-item-danger':
-    'flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandError-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError disabled:cursor-not-allowed disabled:opacity-50',
+    'flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandError-700 transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError disabled:cursor-not-allowed disabled:opacity-50',
   /** icon-sm: small 20×20 icon-only close button used in modals */
   'icon-sm':
     'inline-flex h-5 w-5 items-center justify-center text-brandDarkBlue-400 transition-colors hover:text-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50',

@@ -273,9 +273,27 @@ describe('BonusPeriodService', () => {
         'Failed to assign PI period.',
       );
     });
+
+    it('marks the mutation context as silentBadRequest so the global error toast is suppressed', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: null }));
+
+      await service.assignPiPeriod('1', 'pi-1').catch(() => undefined);
+
+      expect(mockApollo.mutate.mock.calls[0][0].context).toEqual({ silentBadRequest: true });
+    });
   });
 
   describe('unassignPiPeriod()', () => {
+    it('marks the mutation context as silentBadRequest so the global error toast is suppressed', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: null }));
+
+      await service.unassignPiPeriod('1').catch(() => undefined);
+
+      expect(mockApollo.mutate.mock.calls[0][0].context).toEqual({ silentBadRequest: true });
+    });
+
     it('throws when mutation returns no data', async () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: null }));

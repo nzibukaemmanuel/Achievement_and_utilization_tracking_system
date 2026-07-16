@@ -169,13 +169,13 @@
               placeholder="Select PI"
               width="w-full"
               [clearable]="true"
-              [hasError]="!!piSelectionError() || !!piError()"
+              [hasError]="!!piError()"
               [selectedValue]="selectedPi()"
               (selectedValueChange)="onPiSelectionChange($event)"
             />
-            @if (piSelectionError() || piError()) {
+            @if (piError()) {
               <p class="font-inter text-xs text-brandError">
-                {{ piSelectionError() ?? piError() }}
+                {{ piError() }}
               </p>
             }
           </div>

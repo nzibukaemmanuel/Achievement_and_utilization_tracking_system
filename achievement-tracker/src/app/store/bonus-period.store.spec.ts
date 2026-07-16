@@ -365,6 +365,12 @@ describe('BonusPeriodStore', () => {
       expect(mockToast.success).not.toHaveBeenCalled();
     });
 
+    it('suppresses the success toast when silent is true', async () => {
+      await store.updateBonusPeriod('bp-1', makeUpdateInput(), true);
+      expect(mockBonusPeriodService.update).toHaveBeenCalledWith('bp-1', makeUpdateInput());
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+
     it.each(['UPCOMING', 'ACTIVE'] as const)(
       'allows editing a bonus period with status %s',
       async (status) => {
@@ -441,48 +447,6 @@ describe('BonusPeriodStore', () => {
     it('returns null when no PI period is assigned', async () => {
       mockBonusPeriodService.getById.mockResolvedValue({ id: 'bp-1', piPeriod: null });
       await expect(store.getAssignedPiPeriodId('bp-1')).resolves.toBeNull();
-    });
-  });
-
-  // ── getPiPeriodsInUse ─────────────────────────────────────────────────────
-
-  describe('getPiPeriodsInUse', () => {
-    it('collects the PI period ids assigned to other bonus periods', async () => {
-      bonusPeriodsSignal.set([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-2' }),
-        makeBonusPeriod({ id: 'bp-3' }),
-      ]);
-      mockBonusPeriodService.getById.mockImplementation((id: string) =>
-        Promise.resolve(
-          id === 'bp-2'
-            ? { id, piPeriod: { id: 'pi-1', code: 'PI-25.1' } }
-            : { id, piPeriod: null },
-        ),
-      );
-
-      const result = await store.getPiPeriodsInUse('bp-1');
-
-      expect(result).toEqual(new Set(['pi-1']));
-      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-2');
-      expect(mockBonusPeriodService.getById).toHaveBeenCalledWith('bp-3');
-    });
-
-    it('excludes the given bonus period from the lookup', async () => {
-      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1' })]);
-
-      await store.getPiPeriodsInUse('bp-1');
-
-      expect(mockBonusPeriodService.getById).not.toHaveBeenCalled();
-    });
-
-    it('returns an empty set when no other bonus period has a PI assigned', async () => {
-      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1' }), makeBonusPeriod({ id: 'bp-2' })]);
-      mockBonusPeriodService.getById.mockResolvedValue({ id: 'bp-2', piPeriod: null });
-
-      const result = await store.getPiPeriodsInUse('bp-1');
-
-      expect(result.size).toBe(0);
     });
   });
 

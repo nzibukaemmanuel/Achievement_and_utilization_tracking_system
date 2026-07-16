@@ -182,6 +182,17 @@ describe('DropdownFilterComponent', () => {
       expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
     });
 
+    it('clicking the empty space between the label and the chevron opens the dropdown', () => {
+      const fixture = create();
+      const spacer = fixture.nativeElement.querySelector(
+        '[aria-hidden="true"]',
+      ) as HTMLElement | null;
+      expect(spacer).not.toBeNull();
+      spacer?.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+    });
+
     it('clicking an option button via DOM selects it', () => {
       const fixture = create();
       fixture.componentInstance['dropdownOpen'].set(true);

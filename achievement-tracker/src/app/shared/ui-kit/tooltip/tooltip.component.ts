@@ -4,6 +4,7 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -65,7 +66,7 @@ export class TooltipComponent {
     () => this.position() === 'top' || this.position() === 'left',
   );
 
-  private readonly el = inject(ElementRef);
+  private readonly _el = inject(ElementRef);
 
   constructor() {
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
@@ -73,11 +74,19 @@ export class TooltipComponent {
     const onScroll = () => this.hoverVisible.set(false);
     document.addEventListener('scroll', onScroll, true);
     inject(DestroyRef).onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+
+    // A caller forcing visibility via `externalVisible` without also passing
+    // `externalPosition` never triggers `show()`'s positioning logic (mouseenter
+    // never fires), so the tooltip would otherwise render pinned at (0, 0).
+    effect(() => {
+      if (this.resolvedVisible() && this.externalPosition() === undefined) {
+        this.updatePosition();
+      }
+    });
   }
 
-  protected show(): void {
-    if (this.externalVisible() !== undefined) return;
-    const rect = (this.el.nativeElement as HTMLElement).getBoundingClientRect();
+  private updatePosition(): void {
+    const rect = (this._el.nativeElement as HTMLElement).getBoundingClientRect();
     let top: number;
     let left: number;
     switch (this.position()) {
@@ -98,6 +107,11 @@ export class TooltipComponent {
         left = rect.left + rect.width / 2;
     }
     this.hoverPosition.set({ top, left });
+  }
+
+  protected show(): void {
+    if (this.externalVisible() !== undefined) return;
+    this.updatePosition();
     this.hoverVisible.set(true);
   }
 }

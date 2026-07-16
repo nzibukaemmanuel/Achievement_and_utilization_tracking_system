@@ -3,7 +3,9 @@
     type="button"
     [attr.aria-expanded]="dropdownOpen()"
     (click)="toggleDropdown()"
-    class="flex h-11 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
+    class="flex h-11 w-full items-center justify-between rounded-lg border bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue transition-colors focus:outline-none"
+    [class.border-brandDarkBlue-100]="!dropdownOpen()"
+    [class.border-brandDarkBlue]="dropdownOpen()"
   >
     <span [class.text-brandDarkBlue-300]="!selectedValue()">{{ selectedLabel() }}</span>
     <auts-icon
@@ -37,7 +39,7 @@
           type="button"
           [attr.aria-pressed]="selectedValue() === option.value"
           (click)="selectOption(option.value)"
-          class="flex w-full cursor-pointer items-center px-4 py-2 font-inter text-sm text-brandDarkBlue hover:bg-brandBase-200"
+          class="flex w-full cursor-pointer items-center px-4 py-2 font-inter text-sm text-brandDarkBlue hover:bg-brandDarkBlue-50"
           [class.font-medium]="selectedValue() === option.value"
         >
           {{ option.label }}

@@ -78,6 +78,7 @@ export const apolloClient = () => {
             break;
           case 'BAD_REQUEST':
             if (extensions?.['code'] === 'DUPLICATE_FILE_UPLOAD') break;
+            if (operation.getContext()['silentBadRequest']) break;
             toastService.error(fieldErrors?.length ? fieldErrors.join('\n') : message);
             break;
           default:

@@ -351,95 +351,6 @@ describe('BonusPeriodListComponent', () => {
     expect(comp['store'].showCreateModal()).toBe(false);
   });
 
-  // ── proactive PI-in-use validation ───────────────────────────────────────
-
-  describe('proactive PI-in-use validation', () => {
-    const setupPiAlreadyInUse = () => {
-      mockPiService.piPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-25.1',
-          startDate: '2025-01-01',
-          endDate: '2025-03-31',
-          status: 'COMPLETED',
-        },
-      ]);
-      mockBonusPeriodService.bonusPeriods.set([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-2' }),
-      ]);
-      mockBonusPeriodService.getById.mockImplementation((id: string) =>
-        Promise.resolve(
-          id === 'bp-2'
-            ? { id, piPeriod: { id: 'pi-1', code: 'PI-25.1' } }
-            : { id, piPeriod: null },
-        ),
-      );
-    };
-
-    it('fetches which PI periods are already in use when opening the edit modal', async () => {
-      setupPiAlreadyInUse();
-      const fixture = create();
-      const comp = fixture.componentInstance;
-
-      await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
-
-      expect(comp['piPeriodsInUse']()).toEqual(new Set(['pi-1']));
-    });
-
-    it('shows an inline error as soon as an already-linked PI is selected, before saving', async () => {
-      setupPiAlreadyInUse();
-      const fixture = create();
-      const comp = fixture.componentInstance;
-      await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
-
-      comp['onPiSelectionChange']('pi-1');
-
-      expect(comp['piSelectionError']()).toBe(
-        'PI period PI-25.1 is already linked to another bonus period.',
-      );
-    });
-
-    it('disables save while an already-linked PI is selected', async () => {
-      setupPiAlreadyInUse();
-      const fixture = create();
-      const comp = fixture.componentInstance;
-      await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
-      comp['startDate'].set(new Date('2025-04-01'));
-      comp['endDate'].set(new Date('2025-06-30'));
-
-      comp['onPiSelectionChange']('pi-1');
-
-      expect(comp['isCreateBonusPeriodValid']()).toBe(false);
-    });
-
-    it('onCreateBonusPeriodConfirmed does not save while an already-linked PI is selected', async () => {
-      setupPiAlreadyInUse();
-      const fixture = create();
-      const comp = fixture.componentInstance;
-      await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
-      comp['startDate'].set(new Date('2025-04-01'));
-      comp['endDate'].set(new Date('2025-06-30'));
-      comp['onPiSelectionChange']('pi-1');
-
-      await comp['onCreateBonusPeriodConfirmed']();
-
-      expect(mockBonusPeriodService.update).not.toHaveBeenCalled();
-      expect(mockBonusPeriodService.assignPiPeriod).not.toHaveBeenCalled();
-    });
-
-    it('does not flag a PI that is not in use by any other bonus period', async () => {
-      setupPiAlreadyInUse();
-      const fixture = create();
-      const comp = fixture.componentInstance;
-      await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
-
-      comp['onPiSelectionChange']('pi-2');
-
-      expect(comp['piSelectionError']()).toBeNull();
-    });
-  });
-
   it('modalTitle reflects edit vs create mode', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
@@ -480,6 +391,52 @@ describe('BonusPeriodListComponent', () => {
     await comp['onCreateBonusPeriodConfirmed']();
 
     expect(mockBonusPeriodService.assignPiPeriod).toHaveBeenCalledWith('bp-1', 'pi-1');
+  });
+
+  it('disables save while an inline PI error is showing', async () => {
+    mockBonusPeriodService.assignPiPeriod.mockRejectedValue(
+      new Error('PI period PI-26.1 is already linked to another bonus period'),
+    );
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
+    comp['startDate'].set(new Date('2025-04-01'));
+    comp['endDate'].set(new Date('2025-06-30'));
+    comp['selectedPi'].set('pi-1');
+
+    await comp['onCreateBonusPeriodConfirmed']();
+
+    expect(comp['isCreateBonusPeriodValid']()).toBe(false);
+  });
+
+  it('does not show the "updated successfully" toast while a PI assignment is still pending', async () => {
+    mockBonusPeriodService.assignPiPeriod.mockRejectedValue(
+      new Error('PI period PI-26.1 is already linked to another bonus period'),
+    );
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
+    comp['startDate'].set(new Date('2025-04-01'));
+    comp['endDate'].set(new Date('2025-06-30'));
+    comp['selectedPi'].set('pi-1');
+
+    await comp['onCreateBonusPeriodConfirmed']();
+
+    expect(mockToast.success).not.toHaveBeenCalledWith('Bonus period updated successfully');
+  });
+
+  it('shows only the PI-assigned toast (not a separate update toast) when both succeed', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
+    comp['startDate'].set(new Date('2025-04-01'));
+    comp['endDate'].set(new Date('2025-06-30'));
+    comp['selectedPi'].set('pi-1');
+
+    await comp['onCreateBonusPeriodConfirmed']();
+
+    expect(mockToast.success).not.toHaveBeenCalledWith('Bonus period updated successfully');
+    expect(mockToast.success).toHaveBeenCalledWith('PI period assigned successfully.');
   });
 
   it('onCancelModal closes the modal and clears the editing state', () => {
