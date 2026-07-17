@@ -34,6 +34,7 @@ import {
   BONUS_ELIGIBILITY_LABELS,
   BONUS_CATEGORY_ORDER,
   EMPTY_BONUS_EXPENDITURE_DETAIL,
+  RECENT_PERIODS_LIMIT,
   formatPiMonthRange,
 } from '@core/data/dashboard.data';
 import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
@@ -131,7 +132,7 @@ export const DashboardStore = signalStore(
       statCards: computed(() => [
         { label: 'JUST ENDED PI', value: service.activePiCode() ?? '—' },
         { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
-        { label: 'BONUS PERIOD', value: service.activeBonusPeriodCode() ?? '—' },
+        { label: 'JUST ENDED BONUS PERIOD', value: service.justEndedBonusPeriodCode() ?? '—' },
         { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },
       ]),
 
@@ -193,11 +194,11 @@ export const DashboardStore = signalStore(
 
       allBonusPeriods: computed(() => service.allBonusPeriods()),
 
-      recentBonusPeriods: computed(() => service.allBonusPeriods().slice(0, 5)),
+      recentBonusPeriods: computed(() => service.allBonusPeriods().slice(0, RECENT_PERIODS_LIMIT)),
 
-      activeBonusPeriodId: computed(() => service.activeBonusPeriodId()),
+      justEndedBonusPeriodId: computed(() => service.justEndedBonusPeriodId()),
 
-      activeBonusPeriodCode: computed(() => service.activeBonusPeriodCode()),
+      justEndedBonusPeriodCode: computed(() => service.justEndedBonusPeriodCode()),
 
       // The workforceTrend/bonusExpenditureReport backend queries are keyed by PI
       // id, so this bridges the BP-facing filter to that PI-scoped data. It's
@@ -301,6 +302,7 @@ export const DashboardStore = signalStore(
         void service.fetchBonusExpenditure(piPeriodId, country);
       },
       async setBonusPeriod(id: string): Promise<void> {
+        if (id === store.selectedBonusPeriod() && store.resolvedBonusPeriodPiId() !== null) return;
         patchState(store, { selectedBonusPeriod: id, resolvedBonusPeriodPiId: null });
         const piId = id ? await service.getBonusPeriodPiId(id) : null;
         patchState(store, { resolvedBonusPeriodPiId: piId });
