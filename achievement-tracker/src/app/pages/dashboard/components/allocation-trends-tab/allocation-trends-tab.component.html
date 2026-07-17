@@ -2,10 +2,10 @@
   <!-- Filter row -->
   <div class="flex items-center gap-3">
     <auts-dropdown-filter
-      [options]="piPeriodOptions()"
-      placeholder="Filter by PI"
+      [options]="bonusPeriodOptions()"
+      placeholder="Filter by BP"
       width="w-44"
-      [(selectedValue)]="selectedPiPeriod"
+      [(selectedValue)]="selectedBonusPeriod"
     />
 
     <auts-dropdown-filter
@@ -172,7 +172,7 @@
         </div>
       } @else {
         <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-          Select a PI period to view monthly totals.
+          Select a Bonus Period to view monthly totals.
         </div>
       }
     </div>
@@ -184,6 +184,6 @@
     [items]="allocationTableItems()"
     [columns]="allocationTableColumns()"
     [footerCells]="allocationTableFooter()"
-    emptyMessage="Select a PI period to view allocation detail."
+    emptyMessage="Select a Bonus Period to view allocation detail."
   />
 </div>

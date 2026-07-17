@@ -45,14 +45,17 @@ describe('DashboardPageComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    justEndedPiCode: ReturnType<typeof signal<string | null>>;
+    activePiCode: ReturnType<typeof signal<string | null>>;
+    activePiId: ReturnType<typeof signal<string | null>>;
     totalProjects: ReturnType<typeof signal<number>>;
     totalInactivePis: ReturnType<typeof signal<number>>;
-    totalConfigurations: ReturnType<typeof signal<number>>;
     recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
     topProjects: ReturnType<typeof signal<never[]>>;
     projectTypeSlices: ReturnType<typeof signal<never[]>>;
     allPiPeriods: ReturnType<typeof signal<never[]>>;
+    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
+    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
+    allBonusPeriods: ReturnType<typeof signal<never[]>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -60,24 +63,26 @@ describe('DashboardPageComponent', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
-    fetchOverviewByPi: ReturnType<typeof vi.fn>;
+    fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
-    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      justEndedPiCode: signal<string | null>('PI-25.1'),
+      activePiCode: signal<string | null>('PI-25.1'),
+      activePiId: signal<string | null>('pi-1'),
       totalProjects: signal(10),
       totalInactivePis: signal(3),
-      totalConfigurations: signal(5),
       recentPis: signal<DashboardPiRow[]>([]),
       topProjects: signal([]),
       projectTypeSlices: signal([]),
       allPiPeriods: signal([]),
+      activeBonusPeriodId: signal<string | null>('bp-1'),
+      activeBonusPeriodCode: signal<string | null>('BP-26.1'),
+      allBonusPeriods: signal([]),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),
@@ -85,10 +90,9 @@ describe('DashboardPageComponent', () => {
       bonusCountryReports: signal([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
-      fetchOverviewByPi: vi.fn().mockResolvedValue(undefined),
+      fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
-      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({

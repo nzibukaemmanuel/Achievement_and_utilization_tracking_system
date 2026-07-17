@@ -12,8 +12,6 @@ import type {
   GetDashboardSummaryResponse,
   GetDashboardPiListResponse,
   GetDashboardPiListVars,
-  GetDashboardProjectsResponse,
-  GetDashboardProjectsVars,
   GetTopPerformingProjectsResponse,
   GetTopPerformingProjectsVars,
   GetWorkforceTrendResponse,
@@ -21,14 +19,22 @@ import type {
   GetBonusExpenditureReportResponse,
   GetBonusExpenditureReportVars,
 } from '@core/types/dashboard.types';
+import type {
+  BonusPeriodListItem,
+  BonusPeriodProjectRef,
+  GetBonusPeriodResponse,
+  GetBonusPeriodVars,
+  ListBonusPeriodsResponse,
+  ListBonusPeriodsVars,
+} from '@core/types/bonus-period.types';
 import {
   GET_DASHBOARD_SUMMARY,
   GET_DASHBOARD_PI_LIST,
-  GET_DASHBOARD_PROJECTS,
   GET_TOP_PERFORMING_PROJECTS,
   GET_WORKFORCE_TREND,
   GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
+import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
 import { BONUS_ELIGIBILITY_LABELS, PIE_CHART_LABEL_ORDER } from '@core/data/dashboard.data';
 
 @Injectable({ providedIn: 'root' })
@@ -38,14 +44,17 @@ export class DashboardService {
 
   public readonly loading = signal(false);
   public readonly overviewLoading = signal(false);
-  public readonly justEndedPiCode = signal<string | null>(null);
+  public readonly activePiCode = signal<string | null>(null);
+  public readonly activePiId = signal<string | null>(null);
   public readonly totalProjects = signal(0);
   public readonly totalInactivePis = signal(0);
-  public readonly totalConfigurations = signal(0);
   public readonly recentPis = signal<DashboardPiRow[]>([]);
   public readonly topProjects = signal<TopProject[]>([]);
   public readonly projectTypeSlices = signal<ProjectTypeSlice[]>([]);
   public readonly allPiPeriods = signal<DashboardPiItem[]>([]);
+  public readonly activeBonusPeriodId = signal<string | null>(null);
+  public readonly activeBonusPeriodCode = signal<string | null>(null);
+  public readonly allBonusPeriods = signal<BonusPeriodListItem[]>([]);
   public readonly workforceTrend = signal<WorkforceTrendData | null>(null);
   public readonly allocationLoading = signal(false);
   public readonly bonusWorkforceTrend = signal<WorkforceTrendData | null>(null);
@@ -60,23 +69,32 @@ export class DashboardService {
       this.allPiPeriods.set(allPiPeriods);
 
       if (this.userService.role() !== 'STAFFING_TEAM') {
-        const [summary, recentPis, topProjects] = await Promise.all([
+        const [summary, recentPis, activeBonusPeriod, allBonusPeriods] = await Promise.all([
           this.fetchDashboardSummary(),
           this.fetchRecentPis(),
-          this.fetchTopProjects(),
+          this.fetchActiveBonusPeriod(),
+          this.fetchAllBonusPeriods(),
         ]);
 
-        const activePiId =
-          this.allPiPeriods().find((pi) => pi.code === summary.justEndedPiCode)?.id ?? null;
-        const typeSlices = await this.fetchProjectTypeSlices(activePiId);
+        const activePiId = allPiPeriods.find((pi) => pi.code === summary.activePiCode)?.id ?? null;
 
-        this.justEndedPiCode.set(summary.justEndedPiCode);
+        const [topProjects, typeSlices] = await Promise.all([
+          this.fetchTopProjects(activePiId),
+          activeBonusPeriod
+            ? this.fetchBonusComposition(activeBonusPeriod.id)
+            : Promise.resolve([]),
+        ]);
+
+        this.activePiCode.set(summary.activePiCode);
+        this.activePiId.set(activePiId);
         this.totalProjects.set(summary.totalProjects);
-        this.totalConfigurations.set(summary.totalScoringFrameworks);
-        this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
+        this.totalInactivePis.set(summary.totalPis - (summary.activePiCode ? 1 : 0));
         this.recentPis.set(recentPis);
-        this.projectTypeSlices.set(typeSlices);
+        this.activeBonusPeriodId.set(activeBonusPeriod?.id ?? null);
+        this.activeBonusPeriodCode.set(activeBonusPeriod?.code ?? null);
+        this.allBonusPeriods.set(allBonusPeriods);
         this.topProjects.set(topProjects);
+        this.projectTypeSlices.set(typeSlices);
       }
     } finally {
       this.loading.set(false);
@@ -105,15 +123,12 @@ export class DashboardService {
     }
   }
 
-  public async fetchOverviewByPi(piPeriodId: string | null): Promise<void> {
+  public async fetchOverviewByBonusPeriod(bonusPeriodId: string | null): Promise<void> {
     this.overviewLoading.set(true);
     try {
-      const [topProjects, typeSlices] = await Promise.all([
-        this.fetchTopProjects(piPeriodId),
-        this.fetchProjectTypeSlices(piPeriodId),
-      ]);
-      this.topProjects.set(topProjects);
-      this.projectTypeSlices.set(typeSlices);
+      this.projectTypeSlices.set(
+        bonusPeriodId ? await this.fetchBonusComposition(bonusPeriodId) : [],
+      );
     } finally {
       this.overviewLoading.set(false);
     }
@@ -171,9 +186,9 @@ export class DashboardService {
   }
 
   public setActivePiCode(code: string | null): void {
-    const wasActive = this.justEndedPiCode() !== null;
+    const wasActive = this.activePiCode() !== null;
     const willBeActive = code !== null;
-    this.justEndedPiCode.set(code);
+    this.activePiCode.set(code);
     if (wasActive && !willBeActive) {
       this.totalInactivePis.update((v) => v + 1);
     } else if (!wasActive && willBeActive) {
@@ -181,16 +196,29 @@ export class DashboardService {
     }
   }
 
+  // The bonusPeriods list query returns the lightweight `BonusPeriods` GraphQL
+  // type, which has no piPeriod field — only the single-item `bonusPeriod(id)`
+  // query does. So the linked PI period is resolved lazily per selection.
+  public async getBonusPeriodPiId(bonusPeriodId: string): Promise<string | null> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
+        query: GET_BONUS_PERIOD,
+        variables: { id: bonusPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.bonusPeriod?.piPeriod?.id ?? null;
+  }
+
   public async refreshSummary(): Promise<void> {
     const summary = await this.fetchDashboardSummary();
-    this.justEndedPiCode.set(summary.justEndedPiCode);
-    this.totalInactivePis.set(summary.totalPis - (summary.justEndedPiCode ? 1 : 0));
+    this.activePiCode.set(summary.activePiCode);
+    this.totalInactivePis.set(summary.totalPis - (summary.activePiCode ? 1 : 0));
   }
 
   private async fetchDashboardSummary(): Promise<{
-    justEndedPiCode: string | null;
+    activePiCode: string | null;
     totalProjects: number;
-    totalScoringFrameworks: number;
     totalPis: number;
   }> {
     const { data } = await firstValueFrom(
@@ -201,9 +229,8 @@ export class DashboardService {
     );
     const s = data?.dashboardSummary;
     return {
-      justEndedPiCode: s?.activePiCode ?? null,
+      activePiCode: s?.activePiCode ?? null,
       totalProjects: s?.totalProjects ?? 0,
-      totalScoringFrameworks: s?.totalScoringFrameworks ?? 0,
       totalPis: s?.totalPis ?? 0,
     };
   }
@@ -225,24 +252,48 @@ export class DashboardService {
     return (data?.piPeriods?.content ?? []).map((p) => this.toPiRow(p));
   }
 
-  private async fetchProjectTypeSlices(piPeriodId: string | null): Promise<ProjectTypeSlice[]> {
+  private async fetchActiveBonusPeriod(): Promise<BonusPeriodListItem | null> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetDashboardProjectsResponse, GetDashboardProjectsVars>({
-        query: GET_DASHBOARD_PROJECTS,
+      this.apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
+        query: LIST_BONUS_PERIODS,
+        variables: { input: { status: 'ACTIVE', page: { page: 0, pageSize: 1 } } },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.bonusPeriods?.content?.[0] ?? null;
+  }
+
+  private async fetchAllBonusPeriods(): Promise<BonusPeriodListItem[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
+        query: LIST_BONUS_PERIODS,
         variables: {
           input: {
-            page: { page: 0, pageSize: 1000 },
-            ...(piPeriodId ? { filter: { periodId: piPeriodId } } : {}),
+            page: { page: 0, pageSize: 100, sortBy: 'startDate', sortDirection: 'DESC' },
           },
         },
         fetchPolicy: 'network-only',
       }),
     );
+    return (data?.bonusPeriods?.content ?? []).filter((bp) => bp.status !== 'UPCOMING');
+  }
 
-    const projects = data?.projects?.content ?? [];
+  private async fetchBonusComposition(bonusPeriodId: string): Promise<ProjectTypeSlice[]> {
+    const { data } = await firstValueFrom(
+      this.apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
+        query: GET_BONUS_PERIOD,
+        variables: { id: bonusPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return this.computeProjectTypeSlices(data?.bonusPeriod?.clientProjects ?? []);
+  }
+
+  private computeProjectTypeSlices(projects: readonly BonusPeriodProjectRef[]): ProjectTypeSlice[] {
     const countMap: Record<string, number> = {};
     for (const p of projects) {
       const raw = p.bonusEligibility ?? p.type;
+      if (!raw) continue;
       const label = BONUS_ELIGIBILITY_LABELS[raw] ?? raw;
       countMap[label] = (countMap[label] ?? 0) + 1;
     }

@@ -31,17 +31,9 @@ export type DashboardPiItem = {
 
 export type DashboardPiRow = Omit<DashboardPiItem, 'endDate'>;
 
-export type DashboardProjectItem = {
-  id: string;
-  name: string;
-  type: string;
-  bonusEligibility: string | null;
-};
-
 export type DashboardSummaryData = {
   activePiCode: string | null;
   totalProjects: number;
-  totalScoringFrameworks: number;
   totalPis: number;
 };
 
@@ -64,19 +56,6 @@ export type GetDashboardPiListVars = {
     name?: string | null;
     status?: string | null;
     page: PageInput;
-  };
-};
-
-export type GetDashboardProjectsResponse = {
-  projects: GqlPage<DashboardProjectItem>;
-};
-
-export type GetDashboardProjectsVars = {
-  input: {
-    page: PageInput;
-    type?: string;
-    status?: string;
-    filter?: { periodId?: string | null };
   };
 };
 

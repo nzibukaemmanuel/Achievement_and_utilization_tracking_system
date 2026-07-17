@@ -45,6 +45,8 @@ export const GET_BONUS_PERIOD = gql<GetBonusPeriodResponse, GetBonusPeriodVars>`
       clientProjects {
         id
         name
+        type
+        bonusEligibility
       }
       createdBy {
         id

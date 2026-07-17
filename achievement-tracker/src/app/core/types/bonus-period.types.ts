@@ -13,6 +13,8 @@ export type BonusPeriodLoadParams = {
 export type BonusPeriodProjectRef = {
   id: string;
   name: string;
+  type: string | null;
+  bonusEligibility: string | null;
 };
 
 export type BonusPeriodListItem = {

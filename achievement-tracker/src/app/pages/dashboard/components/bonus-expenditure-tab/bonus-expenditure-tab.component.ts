@@ -33,18 +33,19 @@ export class BonusExpenditureTabComponent {
   protected readonly store = inject(DashboardStore);
 
   constructor() {
-    const saved = localStorage.getItem('dashboard_bonus_pi');
-    if (saved) this.store.setBonusPiPeriod(saved);
+    const saved = localStorage.getItem('dashboard_bonus_bp');
+    if (saved) this.store.setBonusPeriod(saved);
 
-    effect(() => localStorage.setItem('dashboard_bonus_pi', this.store.selectedBonusPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_bonus_bp', this.store.selectedBonusPeriod()));
 
+    // Defaults the BP filter to the currently active Bonus Period, once resolved,
+    // unless the user already has a persisted selection.
     effect(() => {
-      const periods = this.store.allPiPeriods();
+      const periods = this.store.allBonusPeriods();
       if (periods.length) {
-        const activeCode = this.store.justEndedPiCode();
-        const active =
-          (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
-        if (active && !this.store.selectedBonusPiPeriod()) this.store.setBonusPiPeriod(active.id);
+        const activeId = this.store.activeBonusPeriodId();
+        const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
+        if (active && !this.store.selectedBonusPeriod()) void this.store.setBonusPeriod(active.id);
       }
     });
 
@@ -55,11 +56,11 @@ export class BonusExpenditureTabComponent {
     });
   }
 
-  protected readonly piPeriodOptions = computed((): FilterOption[] => [
-    { value: '', label: 'Filter by PI' },
-    ...this.store.allPiPeriods().map((pi) => ({
-      value: pi.id,
-      label: `${pi.code} (${formatPiMonthRange(pi.startDate, pi.endDate)})`,
+  protected readonly bonusPeriodOptions = computed((): FilterOption[] => [
+    { value: '', label: 'Filter by BP' },
+    ...this.store.allBonusPeriods().map((bp) => ({
+      value: bp.id,
+      label: `${bp.code} (${formatPiMonthRange(bp.startDate, bp.endDate)})`,
     })),
   ]);
 

@@ -20,15 +20,21 @@ import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { DashboardStore } from '@store/dashboard.store';
 import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 import type { FilterOption } from '@core/types/filter-option.types';
+import type { OverviewTableMode } from '@core/types/store.types';
 import {
   INITIAL_BAR_TOOLTIP_STATE,
   getBarOptions,
   getPieOptions,
   PI_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
+  BP_TABLE_COLUMNS,
+  BP_TABLE_STATUS_CONFIG,
+  OVERVIEW_TABLE_MODES,
   formatPiMonthRange,
 } from '@core/data/dashboard.data';
 
@@ -43,6 +49,7 @@ Chart.register(...registerables, AnnotationPlugin, DataLabelsPlugin);
     IconComponent,
     CardComponent,
     TooltipComponent,
+    ButtonComponent,
   ],
   templateUrl: './overview-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -54,13 +61,14 @@ export class OverviewTabComponent {
   private readonly themeService = inject(ThemeService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly selectedOverviewPiPeriod = signal('');
+  protected readonly selectedOverviewBonusPeriod = signal('');
+  protected readonly overviewTableMode = signal<OverviewTableMode>('pi');
 
   constructor() {
-    const saved = localStorage.getItem('dashboard_overview_pi');
-    if (saved) this.selectedOverviewPiPeriod.set(saved);
+    const saved = localStorage.getItem('dashboard_overview_bp');
+    if (saved) this.selectedOverviewBonusPeriod.set(saved);
 
-    effect(() => localStorage.setItem('dashboard_overview_pi', this.selectedOverviewPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_overview_bp', this.selectedOverviewBonusPeriod()));
 
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
     // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
@@ -68,23 +76,39 @@ export class OverviewTabComponent {
     document.addEventListener('scroll', onScroll, true);
     this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
+    // Defaults the BP filter to the currently active Bonus Period, once resolved,
+    // unless the user already has a persisted selection.
     effect(() => {
-      this.store.loadOverview(this.selectedOverviewPiPeriod() || null);
+      const periods = this.store.allBonusPeriods();
+      if (periods.length) {
+        const activeId = this.store.activeBonusPeriodId();
+        const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
+        if (active && !this.selectedOverviewBonusPeriod()) {
+          this.selectedOverviewBonusPeriod.set(active.id);
+        }
+      }
     });
 
     effect(() => {
-      const piPeriodId = this.selectedOverviewPiPeriod();
-      if (piPeriodId) this.store.loadTopProjects(piPeriodId);
+      this.store.loadBonusComposition(this.selectedOverviewBonusPeriod() || null);
     });
   }
 
-  protected readonly piPeriodOptions = computed((): FilterOption[] => [
-    { value: '', label: 'Filter by PI' },
-    ...this.store.allPiPeriods().map((pi) => ({
-      value: pi.id,
-      label: `${pi.code} (${formatPiMonthRange(pi.startDate, pi.endDate)})`,
+  protected readonly bonusPeriodOptions = computed((): FilterOption[] => [
+    { value: '', label: 'Filter by BP' },
+    ...this.store.allBonusPeriods().map((bp) => ({
+      value: bp.id,
+      label: `${bp.code} (${formatPiMonthRange(bp.startDate, bp.endDate)})`,
     })),
   ]);
+
+  protected readonly selectedBonusPeriodCode = computed(
+    () =>
+      this.store.allBonusPeriods().find((bp) => bp.id === this.selectedOverviewBonusPeriod())
+        ?.code ?? null,
+  );
+
+  protected readonly tableModes = OVERVIEW_TABLE_MODES;
 
   // ── Bar chart ──────────────────────────────────────────────────────────────
 
@@ -201,10 +225,12 @@ export class OverviewTabComponent {
     });
   }
 
-  // ── PI table ───────────────────────────────────────────────────────────────
+  // ── PI / Bonus Period tables ─────────────────────────────────────────────────
 
   protected readonly columns = PI_TABLE_COLUMNS;
   protected readonly statusConfig = PI_TABLE_STATUS_CONFIG;
+  protected readonly bpColumns = BP_TABLE_COLUMNS;
+  protected readonly bpStatusConfig = BP_TABLE_STATUS_CONFIG;
 
   protected onWindowScroll(): void {
     this.barTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
@@ -217,5 +243,17 @@ export class OverviewTabComponent {
 
   protected navigateToPi(): void {
     void this.router.navigate(['/pi']);
+  }
+
+  protected navigateToBonusPeriodDetail(bp: BonusPeriodListItem): void {
+    void this.router.navigate(['/bonus-period', bp.id]);
+  }
+
+  protected navigateToBonusPeriods(): void {
+    void this.router.navigate(['/bonus-period']);
+  }
+
+  protected setTableMode(mode: OverviewTableMode): void {
+    this.overviewTableMode.set(mode);
   }
 }

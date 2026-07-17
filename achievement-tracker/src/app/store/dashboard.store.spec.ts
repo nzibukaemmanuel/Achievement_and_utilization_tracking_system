@@ -13,6 +13,7 @@ import type {
   WorkforceTrendData,
   BonusExpenditureReportData,
 } from '@core/types/dashboard.types';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 
 const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
   id: '1',
@@ -23,17 +24,30 @@ const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => (
   ...overrides,
 });
 
+const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
+  id: 'bp-1',
+  code: 'BP-26.1',
+  startDate: '2026-01-01',
+  endDate: '2026-04-30',
+  status: 'ACTIVE',
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  ...overrides,
+});
+
 describe('DashboardStore', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
-    justEndedPiCode: ReturnType<typeof signal<string | null>>;
+    activePiCode: ReturnType<typeof signal<string | null>>;
     totalProjects: ReturnType<typeof signal<number>>;
     totalInactivePis: ReturnType<typeof signal<number>>;
-    totalConfigurations: ReturnType<typeof signal<number>>;
     recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
     topProjects: ReturnType<typeof signal<TopProject[]>>;
     projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
     allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
+    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
+    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
+    allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
     workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
@@ -43,6 +57,8 @@ describe('DashboardStore', () => {
     load: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
+    fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
+    getBonusPeriodPiId: ReturnType<typeof vi.fn>;
   };
 
   const mockThemeService = { isDark: vi.fn(() => false) };
@@ -67,14 +83,16 @@ describe('DashboardStore', () => {
   beforeEach(() => {
     mockService = {
       loading: signal(false),
-      justEndedPiCode: signal<string | null>('PI-25.1'),
+      activePiCode: signal<string | null>('PI-25.1'),
       totalProjects: signal(10),
       totalInactivePis: signal(3),
-      totalConfigurations: signal(5),
       recentPis: signal<DashboardPiRow[]>([]),
       topProjects: signal<TopProject[]>([]),
       projectTypeSlices: signal<ProjectTypeSlice[]>([]),
       allPiPeriods: signal<DashboardPiItem[]>([]),
+      activeBonusPeriodId: signal<string | null>('bp-1'),
+      activeBonusPeriodCode: signal<string | null>('BP-26.1'),
+      allBonusPeriods: signal<BonusPeriodListItem[]>([]),
       workforceTrend: signal<WorkforceTrendData | null>(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal<WorkforceTrendData | null>(null),
@@ -84,6 +102,8 @@ describe('DashboardStore', () => {
       load: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
+      fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
+      getBonusPeriodPiId: vi.fn().mockResolvedValue(null),
     };
   });
 
@@ -109,23 +129,60 @@ describe('DashboardStore', () => {
       expect(store.statCards()).toEqual([
         { label: 'JUST ENDED PI', value: 'PI-25.1' },
         { label: 'TOTAL PROJECTS', value: '10' },
-        { label: 'TOTAL CONFIGURATIONS', value: '5' },
+        { label: 'BONUS PERIOD', value: 'BP-26.1' },
         { label: 'TOTAL INACTIVE PIs', value: '3' },
       ]);
     });
 
     it('falls back to a dash when there is no active PI', () => {
-      mockService.justEndedPiCode.set(null);
+      mockService.activePiCode.set(null);
       const store = create();
       expect(store.statCards()[0].value).toBe('—');
     });
 
-    it('re-exposes justEndedPiCode and allPiPeriods', () => {
+    it('falls back to a dash when there is no active Bonus Period', () => {
+      mockService.activeBonusPeriodCode.set(null);
+      const store = create();
+      expect(store.statCards()[2].value).toBe('—');
+    });
+
+    it('re-exposes activePiCode and allPiPeriods', () => {
       const periods = [{ id: 'p1' } as DashboardPiItem];
       mockService.allPiPeriods.set(periods);
       const store = create();
-      expect(store.justEndedPiCode()).toBe('PI-25.1');
+      expect(store.activePiCode()).toBe('PI-25.1');
       expect(store.allPiPeriods()).toBe(periods);
+    });
+
+    it('re-exposes allBonusPeriods, activeBonusPeriodId and activeBonusPeriodCode', () => {
+      const periods = [makeBonusPeriod()];
+      mockService.allBonusPeriods.set(periods);
+      const store = create();
+      expect(store.allBonusPeriods()).toBe(periods);
+      expect(store.activeBonusPeriodId()).toBe('bp-1');
+      expect(store.activeBonusPeriodCode()).toBe('BP-26.1');
+    });
+
+    it('recentBonusPeriods returns only the first 5 of allBonusPeriods', () => {
+      const periods = Array.from({ length: 7 }, (_, i) => makeBonusPeriod({ id: `bp-${i}` }));
+      mockService.allBonusPeriods.set(periods);
+      const store = create();
+      expect(store.recentBonusPeriods()).toHaveLength(5);
+      expect(store.recentBonusPeriods()).toEqual(periods.slice(0, 5));
+    });
+  });
+
+  describe('loadBonusComposition', () => {
+    it('delegates to the service with the given Bonus Period id', () => {
+      const store = create();
+      store.loadBonusComposition('bp-1');
+      expect(mockService.fetchOverviewByBonusPeriod).toHaveBeenCalledWith('bp-1');
+    });
+
+    it('delegates with null when there is no selection', () => {
+      const store = create();
+      store.loadBonusComposition(null);
+      expect(mockService.fetchOverviewByBonusPeriod).toHaveBeenCalledWith(null);
     });
   });
 
@@ -428,14 +485,28 @@ describe('DashboardStore', () => {
   });
 
   describe('bonus filter state', () => {
+    it('selectedBonusPeriod starts empty', () => {
+      expect(create().selectedBonusPeriod()).toBe('');
+    });
+
     it('selectedBonusPiPeriod starts empty', () => {
       expect(create().selectedBonusPiPeriod()).toBe('');
     });
 
-    it('setBonusPiPeriod updates the value', () => {
+    it('setBonusPeriod updates selectedBonusPeriod and resolves the linked PI via selectedBonusPiPeriod', async () => {
+      mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
       const store = create();
-      store.setBonusPiPeriod('pi-1');
+      await store.setBonusPeriod('bp-1');
+      expect(store.selectedBonusPeriod()).toBe('bp-1');
       expect(store.selectedBonusPiPeriod()).toBe('pi-1');
+      expect(mockService.getBonusPeriodPiId).toHaveBeenCalledWith('bp-1');
+    });
+
+    it('selectedBonusPiPeriod resolves empty when the selected Bonus Period has no linked PI', async () => {
+      mockService.getBonusPeriodPiId.mockResolvedValue(null);
+      const store = create();
+      await store.setBonusPeriod('bp-1');
+      expect(store.selectedBonusPiPeriod()).toBe('');
     });
 
     it('selectedBonusCountry starts empty', () => {
@@ -522,16 +593,30 @@ describe('DashboardStore', () => {
   });
 
   describe('onExportFormat', () => {
-    it('does nothing when no bonus PI period is selected', async () => {
+    const selectBonusPeriodWithLinkedPi = async (store: ReturnType<typeof create>) => {
+      mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
+      await store.setBonusPeriod('bp-1');
+    };
+
+    it('does nothing when no bonus period is selected', async () => {
       expect.assertions(1);
       const store = create();
       await store.onExportFormat('excel');
       expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();
     });
 
+    it('does nothing when the selected Bonus Period has no linked PI', async () => {
+      expect.assertions(1);
+      mockService.getBonusPeriodPiId.mockResolvedValue(null);
+      const store = create();
+      await store.setBonusPeriod('bp-1');
+      await store.onExportFormat('excel');
+      expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();
+    });
+
     it('calls exportAsExcel and resets exporting on success', async () => {
       const store = create();
-      store.setBonusPiPeriod('pi-1');
+      await selectBonusPeriodWithLinkedPi(store);
       await store.onExportFormat('excel');
       expect(mockExportService.exportAsExcel).toHaveBeenCalled();
       expect(store.exporting()).toBe(false);
@@ -539,14 +624,14 @@ describe('DashboardStore', () => {
 
     it('calls exportAsPdf when format is pdf', async () => {
       const store = create();
-      store.setBonusPiPeriod('pi-1');
+      await selectBonusPeriodWithLinkedPi(store);
       await store.onExportFormat('pdf');
       expect(mockExportService.exportAsPdf).toHaveBeenCalled();
     });
 
     it('calls exportAsCsv when format is csv', async () => {
       const store = create();
-      store.setBonusPiPeriod('pi-1');
+      await selectBonusPeriodWithLinkedPi(store);
       await store.onExportFormat('csv');
       expect(mockExportService.exportAsCsv).toHaveBeenCalled();
     });
@@ -554,7 +639,7 @@ describe('DashboardStore', () => {
     it('resets exporting flag even when export throws', async () => {
       mockExportService.exportAsExcel.mockRejectedValueOnce(new Error('fail'));
       const store = create();
-      store.setBonusPiPeriod('pi-1');
+      await selectBonusPeriodWithLinkedPi(store);
       await expect(store.onExportFormat('excel')).rejects.toThrow('fail');
       expect(store.exporting()).toBe(false);
     });

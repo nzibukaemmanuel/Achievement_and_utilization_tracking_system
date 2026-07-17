@@ -15,9 +15,11 @@ import type {
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
+import { BONUS_PERIOD_STATUS_LABELS } from '@core/data/bonus-period.data';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { BonusViewMode } from '@core/types/store.types';
+import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
@@ -146,6 +148,24 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
     Upcoming: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
     Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
     Completed: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+  },
+};
+
+export const BP_TABLE_COLUMNS: readonly TableColumn<BonusPeriodListItem>[] = [
+  { header: 'Name', cell: (bp) => bp.code },
+  { header: 'Date Created', cell: (bp) => formatStartDate(bp.createdAt || bp.startDate) },
+];
+
+export const BP_TABLE_STATUS_CONFIG: TableStatusConfig<BonusPeriodListItem> = {
+  value: (bp) => BONUS_PERIOD_STATUS_LABELS[bp.status] ?? bp.status,
+  activeValue: 'Active',
+  activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+  inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+  classesMap: {
+    Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+    Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+    Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
   },
 };
 
@@ -482,4 +502,14 @@ export const BONUS_VIEW_MODES: readonly {
   { label: 'Headcount', value: 'headcount', icon: 'users' },
   { label: 'Bonus FTE', value: 'bonus-fte', icon: 'bar-chart-3' },
   { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
+];
+
+export const OVERVIEW_TABLE_MODES: readonly {
+  label: string;
+  value: OverviewTableMode;
+  iconName?: IconName;
+  iconSrc?: string;
+}[] = [
+  { label: 'Program Increment', value: 'pi', iconName: 'calendar' },
+  { label: 'Bonus Period', value: 'bonus-period', iconSrc: 'icons/bonus-period.svg' },
 ];
