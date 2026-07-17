@@ -99,8 +99,8 @@ describe('AllocationTrendsTabComponent', () => {
     topProjects: ReturnType<typeof signal<never[]>>;
     projectTypeSlices: ReturnType<typeof signal<never[]>>;
     allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
+    justEndedBonusPeriodId: ReturnType<typeof signal<string | null>>;
+    justEndedBonusPeriodCode: ReturnType<typeof signal<string | null>>;
     allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
     workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
@@ -127,8 +127,8 @@ describe('AllocationTrendsTabComponent', () => {
       topProjects: signal([]),
       projectTypeSlices: signal([]),
       allPiPeriods: signal<DashboardPiItem[]>([]),
-      activeBonusPeriodId: signal<string | null>(null),
-      activeBonusPeriodCode: signal<string | null>(null),
+      justEndedBonusPeriodId: signal<string | null>(null),
+      justEndedBonusPeriodCode: signal<string | null>(null),
       allBonusPeriods: signal<BonusPeriodListItem[]>([]),
       workforceTrend: signal<WorkforceTrendData | null>(null),
       allocationLoading: signal(false),
@@ -228,8 +228,8 @@ describe('AllocationTrendsTabComponent', () => {
   });
 
   describe('BP filter default selection', () => {
-    it('defaults selection to the active Bonus Period once the list resolves', () => {
-      mockService.activeBonusPeriodId.set('bp-9');
+    it('defaults selection to the just-ended Bonus Period once the list resolves', () => {
+      mockService.justEndedBonusPeriodId.set('bp-9');
       mockService.allBonusPeriods.set([
         makeBonusPeriod({ id: 'bp-1' }),
         makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
@@ -238,8 +238,8 @@ describe('AllocationTrendsTabComponent', () => {
       expect(instance['selectedBonusPeriod']()).toBe('bp-9');
     });
 
-    it('falls back to the first Bonus Period when there is no active one', () => {
-      mockService.activeBonusPeriodId.set(null);
+    it('falls back to the first Bonus Period when there is no just-ended one', () => {
+      mockService.justEndedBonusPeriodId.set(null);
       mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
       const instance = create().componentInstance;
       expect(instance['selectedBonusPeriod']()).toBe('bp-1');

@@ -53,8 +53,8 @@ describe('DashboardPageComponent', () => {
     topProjects: ReturnType<typeof signal<never[]>>;
     projectTypeSlices: ReturnType<typeof signal<never[]>>;
     allPiPeriods: ReturnType<typeof signal<never[]>>;
-    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
+    justEndedBonusPeriodId: ReturnType<typeof signal<string | null>>;
+    justEndedBonusPeriodCode: ReturnType<typeof signal<string | null>>;
     allBonusPeriods: ReturnType<typeof signal<never[]>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
@@ -80,8 +80,8 @@ describe('DashboardPageComponent', () => {
       topProjects: signal([]),
       projectTypeSlices: signal([]),
       allPiPeriods: signal([]),
-      activeBonusPeriodId: signal<string | null>('bp-1'),
-      activeBonusPeriodCode: signal<string | null>('BP-26.1'),
+      justEndedBonusPeriodId: signal<string | null>('bp-1'),
+      justEndedBonusPeriodCode: signal<string | null>('BP-26.1'),
       allBonusPeriods: signal([]),
       workforceTrend: signal(null),
       allocationLoading: signal(false),

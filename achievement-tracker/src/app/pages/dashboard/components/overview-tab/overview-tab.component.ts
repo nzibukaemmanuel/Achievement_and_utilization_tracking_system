@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   NgZone,
+  WritableSignal,
   computed,
   effect,
   inject,
@@ -84,13 +85,13 @@ export class OverviewTabComponent {
     document.addEventListener('scroll', onScroll, true);
     this._destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
-    // Defaults the BP filter to the currently active Bonus Period, once resolved,
+    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
     // unless the user already has a persisted selection.
     effect(() => {
       if (!this.canViewBonusPeriodData()) return;
       const periods = this.store.allBonusPeriods();
       if (periods.length) {
-        const activeId = this.store.activeBonusPeriodId();
+        const activeId = this.store.justEndedBonusPeriodId();
         const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
         if (active && !this.selectedOverviewBonusPeriod()) {
           this.selectedOverviewBonusPeriod.set(active.id);
@@ -158,10 +159,7 @@ export class OverviewTabComponent {
   );
 
   private onBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
-    if (tooltip.opacity === 0) {
-      this._zone.run(() => this.barTooltipState.update((s) => ({ ...s, visible: false })));
-      return;
-    }
+    if (this.hideTooltipOnZeroOpacity(tooltip.opacity, this.barTooltipState)) return;
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
@@ -207,10 +205,7 @@ export class OverviewTabComponent {
   });
 
   private onPieTooltip(chart: Chart, tooltip: TooltipModel<'pie'>): void {
-    if (tooltip.opacity === 0) {
-      this._zone.run(() => this.pieTooltipState.update((s) => ({ ...s, visible: false })));
-      return;
-    }
+    if (this.hideTooltipOnZeroOpacity(tooltip.opacity, this.pieTooltipState)) return;
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
@@ -257,20 +252,25 @@ export class OverviewTabComponent {
     this.pieTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
   }
 
-  protected navigateToPiDetail(pi: DashboardPiRow): void {
-    void this._router.navigate(['/pi', pi.id]);
+  private hideTooltipOnZeroOpacity(
+    opacity: number,
+    state: WritableSignal<BarTooltipState>,
+  ): boolean {
+    if (opacity !== 0) return false;
+    this._zone.run(() => state.update((s) => ({ ...s, visible: false })));
+    return true;
   }
 
-  protected navigateToPi(): void {
-    void this._router.navigate(['/pi']);
+  private readonly _overviewBaseRoute = computed(() =>
+    this.overviewTableMode() === 'pi' ? '/pi' : '/bonus-period',
+  );
+
+  protected navigateToDetail(item: DashboardPiRow | BonusPeriodListItem): void {
+    void this._router.navigate([this._overviewBaseRoute(), item.id]);
   }
 
-  protected navigateToBonusPeriodDetail(bp: BonusPeriodListItem): void {
-    void this._router.navigate(['/bonus-period', bp.id]);
-  }
-
-  protected navigateToBonusPeriods(): void {
-    void this._router.navigate(['/bonus-period']);
+  protected navigateToList(): void {
+    void this._router.navigate([this._overviewBaseRoute()]);
   }
 
   protected setTableMode(mode: OverviewTableMode): void {

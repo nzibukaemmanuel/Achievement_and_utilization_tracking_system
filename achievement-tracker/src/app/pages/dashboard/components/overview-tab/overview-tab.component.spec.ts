@@ -77,8 +77,8 @@ describe('OverviewTabComponent', () => {
     topProjects: ReturnType<typeof signal<TopProject[]>>;
     projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
     allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
+    justEndedBonusPeriodId: ReturnType<typeof signal<string | null>>;
+    justEndedBonusPeriodCode: ReturnType<typeof signal<string | null>>;
     allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
@@ -104,8 +104,8 @@ describe('OverviewTabComponent', () => {
       topProjects: signal<TopProject[]>([]),
       projectTypeSlices: signal<ProjectTypeSlice[]>([]),
       allPiPeriods: signal<DashboardPiItem[]>([]),
-      activeBonusPeriodId: signal<string | null>('bp-1'),
-      activeBonusPeriodCode: signal<string | null>('BP-26.1'),
+      justEndedBonusPeriodId: signal<string | null>('bp-1'),
+      justEndedBonusPeriodCode: signal<string | null>('BP-26.1'),
       allBonusPeriods: signal<BonusPeriodListItem[]>([]),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
@@ -159,7 +159,7 @@ describe('OverviewTabComponent', () => {
   it('stat cards reflect service signal values', () => {
     mockService.activePiCode.set('PI-26.1');
     mockService.totalProjects.set(42);
-    mockService.activeBonusPeriodCode.set('BP-26.1');
+    mockService.justEndedBonusPeriodCode.set('BP-26.1');
     mockService.totalInactivePis.set(12);
     const el: HTMLElement = create().nativeElement;
     expect(el.textContent).toContain('PI-26.1');
@@ -170,7 +170,7 @@ describe('OverviewTabComponent', () => {
 
   it('shows the "—" placeholder when there is no active PI or Bonus Period', () => {
     mockService.activePiCode.set(null);
-    mockService.activeBonusPeriodCode.set(null);
+    mockService.justEndedBonusPeriodCode.set(null);
     const content = create().nativeElement.textContent;
     expect(content).toContain('—');
   });
@@ -269,8 +269,8 @@ describe('OverviewTabComponent', () => {
   });
 
   describe('BP filter default selection', () => {
-    it('defaults selection to the active Bonus Period once the list resolves', () => {
-      mockService.activeBonusPeriodId.set('bp-9');
+    it('defaults selection to the just-ended Bonus Period once the list resolves', () => {
+      mockService.justEndedBonusPeriodId.set('bp-9');
       mockService.allBonusPeriods.set([
         makeBonusPeriod({ id: 'bp-1' }),
         makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
@@ -279,8 +279,8 @@ describe('OverviewTabComponent', () => {
       expect(instance['selectedOverviewBonusPeriod']()).toBe('bp-9');
     });
 
-    it('falls back to the first Bonus Period when there is no active one', () => {
-      mockService.activeBonusPeriodId.set(null);
+    it('falls back to the first Bonus Period when there is no just-ended one', () => {
+      mockService.justEndedBonusPeriodId.set(null);
       mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
       const instance = create().componentInstance;
       expect(instance['selectedOverviewBonusPeriod']()).toBe('bp-1');
@@ -426,38 +426,44 @@ describe('OverviewTabComponent', () => {
     });
   });
 
-  describe('navigateToPi', () => {
-    it('navigates to /pi', () => {
+  describe('navigateToList', () => {
+    it('navigates to /pi when in PI mode', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
-      fixture.componentInstance['navigateToPi']();
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
+      fixture.componentInstance['navigateToList']();
       expect(spy).toHaveBeenCalledWith(['/pi']);
     });
-  });
 
-  describe('navigateToPiDetail', () => {
-    it('navigates to /pi/:id', () => {
+    it('navigates to /bonus-period when in Bonus Period mode', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
-      fixture.componentInstance['navigateToPiDetail'](makePiRow({ id: 'pi-999' }));
-      expect(spy).toHaveBeenCalledWith(['/pi', 'pi-999']);
-    });
-  });
-
-  describe('navigateToBonusPeriods', () => {
-    it('navigates to /bonus-period', () => {
-      const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
-      fixture.componentInstance['navigateToBonusPeriods']();
+      fixture.componentInstance['setTableMode']('bonus-period');
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
+      fixture.componentInstance['navigateToList']();
       expect(spy).toHaveBeenCalledWith(['/bonus-period']);
     });
   });
 
-  describe('navigateToBonusPeriodDetail', () => {
-    it('navigates to /bonus-period/:id', () => {
+  describe('navigateToDetail', () => {
+    it('navigates to /pi/:id when in PI mode', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
-      fixture.componentInstance['navigateToBonusPeriodDetail'](makeBonusPeriod({ id: 'bp-999' }));
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
+      fixture.componentInstance['navigateToDetail'](makePiRow({ id: 'pi-999' }));
+      expect(spy).toHaveBeenCalledWith(['/pi', 'pi-999']);
+    });
+
+    it('navigates to /bonus-period/:id when in Bonus Period mode', () => {
+      const fixture = create();
+      fixture.componentInstance['setTableMode']('bonus-period');
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
+      fixture.componentInstance['navigateToDetail'](makeBonusPeriod({ id: 'bp-999' }));
       expect(spy).toHaveBeenCalledWith(['/bonus-period', 'bp-999']);
     });
   });
@@ -520,7 +526,7 @@ describe('OverviewTabComponent', () => {
       fixture.componentInstance['setTableMode']('bonus-period');
       fixture.detectChanges();
       expect(fixture.componentInstance['overviewTableMode']()).toBe('bonus-period');
-      expect(fixture.nativeElement.textContent).toContain('Bonus Periods');
+      expect(fixture.nativeElement.textContent).toContain('BPs');
     });
   });
 });

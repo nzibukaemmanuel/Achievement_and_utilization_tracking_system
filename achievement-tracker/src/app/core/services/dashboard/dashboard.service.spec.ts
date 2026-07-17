@@ -43,7 +43,7 @@ const PI_CONTENT = [
   },
 ];
 
-const ACTIVE_BONUS_PERIOD = {
+const JUST_ENDED_BONUS_PERIOD = {
   bonusPeriods: {
     content: [
       {
@@ -51,7 +51,7 @@ const ACTIVE_BONUS_PERIOD = {
         code: 'BP-26.1',
         startDate: '2026-01-01',
         endDate: '2026-04-30',
-        status: 'ACTIVE',
+        status: 'FINALIZED',
         createdAt: '2026-01-01',
         updatedAt: '2026-01-01',
       },
@@ -63,7 +63,7 @@ const ACTIVE_BONUS_PERIOD = {
 const ALL_BONUS_PERIODS = {
   bonusPeriods: {
     content: [
-      ACTIVE_BONUS_PERIOD.bonusPeriods.content[0],
+      JUST_ENDED_BONUS_PERIOD.bonusPeriods.content[0],
       {
         id: 'bp-0',
         code: 'BP-25.4',
@@ -177,8 +177,8 @@ describe('DashboardService', () => {
     variables?: { input?: { status?: string | null } };
   }) => {
     if (args.query === LIST_BONUS_PERIODS) {
-      return args.variables?.input?.status === 'ACTIVE'
-        ? of({ data: ACTIVE_BONUS_PERIOD })
+      return args.variables?.input?.status === 'FINALIZED'
+        ? of({ data: JUST_ENDED_BONUS_PERIOD })
         : of({ data: ALL_BONUS_PERIODS });
     }
     return routeQuery(args);
@@ -198,7 +198,7 @@ describe('DashboardService', () => {
       expect(service.totalProjects()).toBe(0);
       expect(service.recentPis()).toEqual([]);
       expect(service.workforceTrend()).toBeNull();
-      expect(service.activeBonusPeriodCode()).toBeNull();
+      expect(service.justEndedBonusPeriodCode()).toBeNull();
       expect(service.allBonusPeriods()).toEqual([]);
     });
   });
@@ -239,15 +239,15 @@ describe('DashboardService', () => {
       expect(rows[1].createdAt).toBe('2025-10-01');
     });
 
-    it('resolves the active Bonus Period id/code and full list', async () => {
+    it('resolves the just-ended Bonus Period id/code and full list', async () => {
       await service.load();
-      expect(service.activeBonusPeriodId()).toBe('bp-1');
-      expect(service.activeBonusPeriodCode()).toBe('BP-26.1');
+      expect(service.justEndedBonusPeriodId()).toBe('bp-1');
+      expect(service.justEndedBonusPeriodCode()).toBe('BP-26.1');
       // bp-2 is UPCOMING and filtered out, matching fetchAllPiPeriods' behavior for PI periods.
       expect(service.allBonusPeriods().map((bp) => bp.id)).toEqual(['bp-1', 'bp-0']);
     });
 
-    it('builds project-type slices for the active Bonus Period', async () => {
+    it('builds project-type slices for the just-ended Bonus Period', async () => {
       await service.load();
       expect(service.projectTypeSlices()).toEqual([
         { label: 'Client Non-Billable', count: 1, percentage: 25 },
@@ -256,15 +256,15 @@ describe('DashboardService', () => {
       ]);
     });
 
-    it('leaves projectTypeSlices empty when there is no active Bonus Period', async () => {
+    it('leaves projectTypeSlices empty when there is no just-ended Bonus Period', async () => {
       setup((args) =>
-        args.query === LIST_BONUS_PERIODS && args.variables?.input?.status === 'ACTIVE'
+        args.query === LIST_BONUS_PERIODS && args.variables?.input?.status === 'FINALIZED'
           ? of({ data: { bonusPeriods: { content: [] } } })
           : routeByBonusPeriodVariables(args),
       );
       await service.load();
       expect(service.projectTypeSlices()).toEqual([]);
-      expect(service.activeBonusPeriodId()).toBeNull();
+      expect(service.justEndedBonusPeriodId()).toBeNull();
     });
 
     it('keeps only the top 6 projects and converts taScore to a clamped percentage', async () => {

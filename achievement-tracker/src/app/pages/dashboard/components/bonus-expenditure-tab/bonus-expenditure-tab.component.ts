@@ -38,12 +38,12 @@ export class BonusExpenditureTabComponent {
 
     effect(() => localStorage.setItem('dashboard_bonus_bp', this.store.selectedBonusPeriod()));
 
-    // Defaults the BP filter to the currently active Bonus Period, once resolved,
+    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
     // unless the user already has a persisted selection.
     effect(() => {
       const periods = this.store.allBonusPeriods();
       if (periods.length) {
-        const activeId = this.store.activeBonusPeriodId();
+        const activeId = this.store.justEndedBonusPeriodId();
         const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
         if (active && !this.store.selectedBonusPeriod()) void this.store.setBonusPeriod(active.id);
       }

@@ -161,13 +161,13 @@
       [statusConfig]="statusConfig"
       [clickable]="true"
       [showChevron]="true"
-      (rowClick)="navigateToPiDetail($event)"
+      (rowClick)="navigateToDetail($event)"
     >
       <button
         tableHeaderAction
         type="button"
         class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
-        (click)="navigateToPi()"
+        (click)="navigateToList()"
       >
         View All
         <auts-icon name="arrow-right" [size]="18" />
@@ -175,19 +175,19 @@
     </auts-table>
   } @else {
     <auts-table
-      title="Bonus Periods"
+      title="BPs"
       [items]="store.recentBonusPeriods()"
       [columns]="bpColumns"
       [statusConfig]="bpStatusConfig"
       [clickable]="true"
       [showChevron]="true"
-      (rowClick)="navigateToBonusPeriodDetail($event)"
+      (rowClick)="navigateToDetail($event)"
     >
       <button
         tableHeaderAction
         type="button"
         class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
-        (click)="navigateToBonusPeriods()"
+        (click)="navigateToList()"
       >
         View All
         <auts-icon name="arrow-right" [size]="18" />
