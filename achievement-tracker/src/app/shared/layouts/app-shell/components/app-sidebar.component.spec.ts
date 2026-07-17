@@ -38,7 +38,7 @@ describe('AppSidebarComponent', () => {
       'Dashboard',
       'Resources',
       'PI',
-      'Bonus Period',
+      'Utilization Period',
       'Bonus Calculator',
       'Configurations',
     ]);

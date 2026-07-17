@@ -4,6 +4,7 @@ import { BonusPeriodDetailStore } from './bonus-period-detail.store';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import type { BonusPeriod } from '@core/types/bonus-period.types';
 import type { Project } from '@core/types/project.types';
 
@@ -39,22 +40,29 @@ const makeProject = (overrides: Partial<Project> = {}): Project => ({
 describe('BonusPeriodDetailStore', () => {
   let store: InstanceType<typeof BonusPeriodDetailStore>;
   let projectsSignal: ReturnType<typeof signal<Project[]>>;
-  let mockBonusPeriodService: { getById: ReturnType<typeof vi.fn> };
+  let mockBonusPeriodService: {
+    getById: ReturnType<typeof vi.fn>;
+    assignClientProjects: ReturnType<typeof vi.fn>;
+  };
   let mockProjectsService: {
     projects: ReturnType<typeof signal<Project[]>>;
     loadByPiPeriod: ReturnType<typeof vi.fn>;
+    getAllProjects: ReturnType<typeof vi.fn>;
   };
   let mockPiService: { getProjectScores: ReturnType<typeof vi.fn> };
+  let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     projectsSignal = signal<Project[]>([]);
 
     mockBonusPeriodService = {
       getById: vi.fn().mockResolvedValue(makeBonusPeriodDetail()),
+      assignClientProjects: vi.fn().mockResolvedValue(makeBonusPeriodDetail()),
     };
     mockProjectsService = {
       projects: projectsSignal,
       loadByPiPeriod: vi.fn().mockResolvedValue(undefined),
+      getAllProjects: vi.fn().mockImplementation(() => Promise.resolve(projectsSignal())),
     };
     mockPiService = {
       getProjectScores: vi.fn().mockResolvedValue({
@@ -63,6 +71,7 @@ describe('BonusPeriodDetailStore', () => {
         projectScores: [],
       }),
     };
+    mockToast = { success: vi.fn(), error: vi.fn() };
 
     TestBed.configureTestingModule({
       providers: [
@@ -70,6 +79,7 @@ describe('BonusPeriodDetailStore', () => {
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
+        { provide: ToastService, useValue: mockToast },
       ],
     });
     store = TestBed.inject(BonusPeriodDetailStore);
@@ -210,6 +220,143 @@ describe('BonusPeriodDetailStore', () => {
     it('does not go below 1', () => {
       store.prevPage();
       expect(store.clientCurrentPage()).toBe(1);
+    });
+  });
+
+  // ── Add Project modal ────────────────────────────────────────────────────
+
+  describe('filteredAvailableProjects', () => {
+    it('only includes External/Client-type projects', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
+      ]);
+      await store.load('bp-1');
+
+      expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-client-1']);
+    });
+
+    it('filters by projectSearchQuery', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', name: 'Squadron', type: 'External' }),
+        makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
+      ]);
+      await store.load('bp-1');
+      store.setProjectSearchQuery('mesh');
+
+      expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-client-2']);
+    });
+  });
+
+  describe('openAddProjectModal', () => {
+    it('opens the modal and seeds selectedProjectIds with already-assigned client projects', async () => {
+      projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
+      await store.load('bp-1');
+
+      store.openAddProjectModal();
+
+      expect(store.showAddProjectModal()).toBe(true);
+      expect(store.selectedProjectIds()).toEqual(['p-client-1']);
+    });
+  });
+
+  describe('toggleProjectSelection', () => {
+    it('adds and then removes a project id', () => {
+      store.toggleProjectSelection('p-client-2');
+      expect(store.selectedProjectIds()).toEqual(['p-client-2']);
+
+      store.toggleProjectSelection('p-client-2');
+      expect(store.selectedProjectIds()).toEqual([]);
+    });
+  });
+
+  describe('confirmAddProjects', () => {
+    it('assigns only newly-selected projects and reloads', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
+      ]);
+      await store.load('bp-1');
+      store.openAddProjectModal();
+      store.toggleProjectSelection('p-client-2');
+
+      await store.confirmAddProjects();
+
+      expect(mockBonusPeriodService.assignClientProjects).toHaveBeenCalledWith('bp-1', [
+        'p-client-2',
+      ]);
+      expect(mockToast.success).toHaveBeenCalledWith(
+        'Project(s) added to Utilization Period successfully.',
+      );
+      expect(store.showAddProjectModal()).toBe(false);
+    });
+
+    it('does nothing when no new project is selected', async () => {
+      projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
+      await store.load('bp-1');
+      store.openAddProjectModal();
+
+      await store.confirmAddProjects();
+
+      expect(mockBonusPeriodService.assignClientProjects).not.toHaveBeenCalled();
+      expect(store.showAddProjectModal()).toBe(false);
+    });
+
+    it('rejects an Internal-type project id and shows an error toast', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
+      ]);
+      await store.load('bp-1');
+      store.openAddProjectModal();
+      store.toggleProjectSelection('p-internal-1');
+
+      await store.confirmAddProjects();
+
+      expect(mockBonusPeriodService.assignClientProjects).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Only external projects can be added to a Utilization Period.',
+      );
+      expect(store.showAddProjectModal()).toBe(false);
+    });
+
+    it('assigns eligible ids while rejecting ineligible ones in the same batch', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
+        makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
+      ]);
+      await store.load('bp-1');
+      store.openAddProjectModal();
+      store.toggleProjectSelection('p-client-2');
+      store.toggleProjectSelection('p-internal-1');
+
+      await store.confirmAddProjects();
+
+      expect(mockBonusPeriodService.assignClientProjects).toHaveBeenCalledWith('bp-1', [
+        'p-client-2',
+      ]);
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Only external projects can be added to a Utilization Period.',
+      );
+    });
+
+    it('blocks adding projects to a finalized bonus period', async () => {
+      mockBonusPeriodService.getById.mockResolvedValue(
+        makeBonusPeriodDetail({ status: 'FINALIZED' }),
+      );
+      projectsSignal.set([makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' })]);
+      await store.load('bp-1');
+      store.openAddProjectModal();
+      store.toggleProjectSelection('p-client-2');
+
+      await store.confirmAddProjects();
+
+      expect(mockBonusPeriodService.assignClientProjects).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Not available for a finalized Utilization Period.',
+      );
+      expect(store.showAddProjectModal()).toBe(false);
     });
   });
 });

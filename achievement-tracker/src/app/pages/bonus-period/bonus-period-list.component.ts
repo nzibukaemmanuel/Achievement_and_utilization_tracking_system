@@ -65,7 +65,7 @@ export class BonusPeriodListComponent {
   private readonly _originalSelectedPi = signal('');
 
   protected readonly modalTitle = computed(() =>
-    this.editingBonusPeriod() ? 'Edit Bonus Period' : 'Create new Bonus Period',
+    this.editingBonusPeriod() ? 'Edit Utilization Period' : 'Create new Utilization Period',
   );
 
   private readonly _canManageBonusPeriod = computed(() =>
@@ -92,9 +92,9 @@ export class BonusPeriodListComponent {
       ([qs, qe]) => startMonth === qs && endMonth === qe,
     );
     if (!isValidQuarter)
-      return 'Bonus period dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
+      return 'Utilization period dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
     if (this.overlapsExistingBonusPeriod(start, end))
-      return 'Bonus period dates overlap with an existing bonus period.';
+      return 'Utilization period dates overlap with an existing utilization period.';
     return null;
   });
 
@@ -157,7 +157,7 @@ export class BonusPeriodListComponent {
     inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
     classesMap: {
       Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-      Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      Upcoming: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
       Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
       Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     },
@@ -176,20 +176,22 @@ export class BonusPeriodListComponent {
     const editing = this.editingBonusPeriod();
     const piId = this.selectedPi();
     const hadAssignedPi = this.hasAssignedPi();
+    const piAssignmentChanged = piId !== this._originalSelectedPi();
     this.piError.set(null);
 
     if (editing) {
-      const changesPiAssignment = !!piId || hadAssignedPi;
-      await this.store.updateBonusPeriod(editing.id, { startDate, endDate }, changesPiAssignment);
-      try {
-        if (piId) {
-          await this.store.assignPiPeriod(editing.id, piId);
-        } else if (hadAssignedPi) {
-          await this.store.unassignPiPeriod(editing.id);
+      await this.store.updateBonusPeriod(editing.id, { startDate, endDate }, piAssignmentChanged);
+      if (piAssignmentChanged) {
+        try {
+          if (piId) {
+            await this.store.assignPiPeriod(editing.id, piId);
+          } else if (hadAssignedPi) {
+            await this.store.unassignPiPeriod(editing.id);
+          }
+        } catch (error) {
+          this.piError.set(this.extractErrorMessage(error));
+          return;
         }
-      } catch (error) {
-        this.piError.set(this.extractErrorMessage(error));
-        return;
       }
     } else {
       await this.store.createBonusPeriod({ startDate, endDate });

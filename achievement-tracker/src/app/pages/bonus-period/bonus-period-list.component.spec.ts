@@ -185,7 +185,9 @@ describe('BonusPeriodListComponent', () => {
     const comp = fixture.componentInstance;
     comp['startDate'].set(new Date('2025-03-15'));
     comp['endDate'].set(new Date('2025-05-15'));
-    expect(comp['dateError']()).toBe('Bonus period dates overlap with an existing bonus period.');
+    expect(comp['dateError']()).toBe(
+      'Utilization period dates overlap with an existing utilization period.',
+    );
   });
 
   it('dateError ignores the bonus period currently being edited when checking overlap', () => {
@@ -290,6 +292,27 @@ describe('BonusPeriodListComponent', () => {
     expect(mockBonusPeriodService.assignPiPeriod).not.toHaveBeenCalled();
   });
 
+  it('onCreateBonusPeriodConfirmed does not re-call assignPiPeriod when only dates change and the PI stays the same', async () => {
+    mockBonusPeriodService.getById.mockResolvedValue({
+      id: 'bp-1',
+      piPeriod: { id: 'pi-1', code: 'PI-25.1' },
+    });
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1' }));
+    comp['startDate'].set(new Date('2025-04-01'));
+    comp['endDate'].set(new Date('2025-06-30'));
+
+    await comp['onCreateBonusPeriodConfirmed']();
+
+    expect(mockBonusPeriodService.assignPiPeriod).not.toHaveBeenCalled();
+    expect(mockBonusPeriodService.unassignPiPeriod).not.toHaveBeenCalled();
+    expect(mockBonusPeriodService.update).toHaveBeenCalledWith('bp-1', {
+      startDate: new Date('2025-04-01'),
+      endDate: new Date('2025-06-30'),
+    });
+  });
+
   it('onCreateBonusPeriodConfirmed reassigns to a different PI without unassigning first', async () => {
     mockBonusPeriodService.getById.mockResolvedValue({
       id: 'bp-1',
@@ -354,10 +377,10 @@ describe('BonusPeriodListComponent', () => {
   it('modalTitle reflects edit vs create mode', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
-    expect(comp['modalTitle']()).toBe('Create new Bonus Period');
+    expect(comp['modalTitle']()).toBe('Create new Utilization Period');
 
     comp['onEditBonusPeriod'](makeBonusPeriod());
-    expect(comp['modalTitle']()).toBe('Edit Bonus Period');
+    expect(comp['modalTitle']()).toBe('Edit Utilization Period');
   });
 
   it('onCreateBonusPeriodConfirmed calls store.updateBonusPeriod (no piId) when editing and resets form', async () => {
@@ -422,7 +445,7 @@ describe('BonusPeriodListComponent', () => {
 
     await comp['onCreateBonusPeriodConfirmed']();
 
-    expect(mockToast.success).not.toHaveBeenCalledWith('Bonus period updated successfully');
+    expect(mockToast.success).not.toHaveBeenCalledWith('Utilization period updated successfully');
   });
 
   it('shows only the PI-assigned toast (not a separate update toast) when both succeed', async () => {
@@ -435,7 +458,7 @@ describe('BonusPeriodListComponent', () => {
 
     await comp['onCreateBonusPeriodConfirmed']();
 
-    expect(mockToast.success).not.toHaveBeenCalledWith('Bonus period updated successfully');
+    expect(mockToast.success).not.toHaveBeenCalledWith('Utilization period updated successfully');
     expect(mockToast.success).toHaveBeenCalledWith('PI period assigned successfully.');
   });
 

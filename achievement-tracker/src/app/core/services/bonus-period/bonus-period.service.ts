@@ -85,7 +85,7 @@ export class BonusPeriodService {
         variables: { id },
       }),
     );
-    if (!data?.bonusPeriod) throw new Error('Bonus period not found.');
+    if (!data?.bonusPeriod) throw new Error('Utilization period not found.');
     return data.bonusPeriod;
   }
 
@@ -101,7 +101,7 @@ export class BonusPeriodService {
         },
       }),
     );
-    if (!result.data?.createBonusPeriod) throw new Error('Failed to create bonus period.');
+    if (!result.data?.createBonusPeriod) throw new Error('Failed to create utilization period.');
     this.bonusPeriods.update((list) => [result.data!.createBonusPeriod, ...list]);
   }
 
@@ -118,7 +118,7 @@ export class BonusPeriodService {
         },
       }),
     );
-    if (!result.data?.updateBonusPeriod) throw new Error('Failed to update bonus period.');
+    if (!result.data?.updateBonusPeriod) throw new Error('Failed to update utilization period.');
     this.bonusPeriods.update((list) =>
       list.map((bp) => (bp.id === id ? result.data!.updateBonusPeriod : bp)),
     );
@@ -131,7 +131,7 @@ export class BonusPeriodService {
         variables: { id, input: { status: 'ACTIVE' } },
       }),
     );
-    if (!result.data?.updateBonusPeriod) throw new Error('Failed to activate bonus period.');
+    if (!result.data?.updateBonusPeriod) throw new Error('Failed to activate utilization period.');
     this.bonusPeriods.update((list) =>
       list.map((bp) => (bp.id === id ? result.data!.updateBonusPeriod : bp)),
     );
@@ -144,7 +144,8 @@ export class BonusPeriodService {
         variables: { id },
       }),
     );
-    if (!result.data?.finalizeBonusPeriod) throw new Error('Failed to finalize bonus period.');
+    if (!result.data?.finalizeBonusPeriod)
+      throw new Error('Failed to finalize utilization period.');
     this.bonusPeriods.update((list) =>
       list.map((bp) => (bp.id === id ? result.data!.finalizeBonusPeriod : bp)),
     );

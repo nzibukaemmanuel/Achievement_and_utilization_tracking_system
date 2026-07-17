@@ -238,7 +238,7 @@ export class PiDetailComponent implements OnInit {
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
       [PiStatus.Ongoing]: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-      [PiStatus.Upcoming]: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      [PiStatus.Upcoming]: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
       [PiStatus.Computing]: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
       [PiStatus.Completed]: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     };

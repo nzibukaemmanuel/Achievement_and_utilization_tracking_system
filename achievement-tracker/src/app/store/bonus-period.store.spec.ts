@@ -333,7 +333,7 @@ describe('BonusPeriodStore', () => {
 
     it('shows success toast on success', async () => {
       await store.createBonusPeriod(makeCreateInput());
-      expect(mockToast.success).toHaveBeenCalledWith('Bonus period created successfully');
+      expect(mockToast.success).toHaveBeenCalledWith('Utilization period created successfully');
     });
 
     it('propagates the error without showing a success toast', async () => {
@@ -354,7 +354,7 @@ describe('BonusPeriodStore', () => {
 
     it('shows success toast on success', async () => {
       await store.updateBonusPeriod('bp-1', makeUpdateInput());
-      expect(mockToast.success).toHaveBeenCalledWith('Bonus period updated successfully');
+      expect(mockToast.success).toHaveBeenCalledWith('Utilization period updated successfully');
     });
 
     it('propagates the error without showing a success toast', async () => {
@@ -387,7 +387,7 @@ describe('BonusPeriodStore', () => {
         await store.updateBonusPeriod('bp-1', makeUpdateInput());
         expect(mockBonusPeriodService.update).not.toHaveBeenCalled();
         expect(mockToast.error).toHaveBeenCalledWith(
-          'Only a bonus period that is Upcoming or Active can be edited.',
+          'Only a utilization period that is Upcoming or Active can be edited.',
         );
       },
     );
@@ -502,7 +502,7 @@ describe('BonusPeriodStore', () => {
         await store.finalize(bonusPeriod);
         expect(mockBonusPeriodService.finalize).not.toHaveBeenCalled();
         expect(mockToast.error).toHaveBeenCalledWith(
-          'Only a bonus period in Computing status can be finalized.',
+          'Only a utilization period in Computing status can be finalized.',
         );
       },
     );
