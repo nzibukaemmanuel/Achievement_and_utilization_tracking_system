@@ -25,7 +25,11 @@
     </div>
   } @else if (hasResponses()) {
     <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-      <auts-table [items]="pagination.paginatedItems()" [columns]="columns" />
+      <auts-table
+        [items]="pagination.paginatedItems()"
+        [columns]="columns"
+        [rowActions]="rowActions()"
+      />
 
       <auts-pagination
         [currentPage]="pagination.currentPage()"
@@ -51,3 +55,16 @@
     </div>
   }
 </section>
+
+@if (detailOpenId()) {
+  <auts-response-detail-modal
+    [stakeholderName]="svc.detail()?.stakeholderName ?? ''"
+    [projectName]="svc.detail()?.projectName ?? ''"
+    [piPeriodCode]="svc.detail()?.piPeriodCode ?? ''"
+    [submittedAt]="svc.detail()?.createdAt ?? null"
+    [questions]="detailQuestions()"
+    [answers]="detailAnswers()"
+    [loading]="svc.detailLoading()"
+    (closed)="closeDetail()"
+  />
+}

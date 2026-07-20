@@ -11,6 +11,9 @@ import { FormResponseService } from '@core/services/form-responses/form-response
 import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import { FORM_RESPONSE_COLUMNS } from '@core/data/form-response.data';
 import type { FilterOption } from '@core/types/filter-option.types';
+import type { TableRowAction } from '@core/types/table.types';
+import type { Question } from '@core/types/form-template.types';
+import type { AnswerInput, FormResponse } from '@core/types/form-response.types';
 import { usePagination } from '@helpers/pagination.utils';
 import {
   BreadcrumbComponent,
@@ -22,6 +25,7 @@ import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { ResponseDetailModalComponent } from '@pages/configurations/components/response-detail-modal/response-detail-modal.component';
 
 const RESPONSE_LOAD_PAGE_SIZE = 500;
 
@@ -35,6 +39,7 @@ const RESPONSE_LOAD_PAGE_SIZE = 500;
     PaginationComponent,
     DropdownFilterComponent,
     TableComponent,
+    ResponseDetailModalComponent,
   ],
   templateUrl: './feedback-template-responses-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +54,7 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
 
   protected readonly searchQuery = signal('');
   protected readonly piFilter = signal('');
+  protected readonly detailOpenId = signal<string | null>(null);
 
   protected readonly templateTitle = computed(
     () => this.templateService.templates().find((t) => t.id === this.templateId)?.title ?? '',
@@ -86,6 +92,24 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected readonly pagination = usePagination(this.filteredResponses);
   protected readonly hasResponses = computed(() => this.filteredResponses().length > 0);
 
+  protected readonly rowActions = computed((): TableRowAction<FormResponse>[] => [
+    { label: 'View Answers', handler: (r) => this.openDetail(r.id) },
+  ]);
+
+  protected readonly detailQuestions = computed((): Question[] => {
+    const seen = new Map<string, Question>();
+    for (const a of this.svc.detail()?.answers ?? []) seen.set(a.question.id, a.question);
+    return Array.from(seen.values());
+  });
+
+  protected readonly detailAnswers = computed((): AnswerInput[] =>
+    (this.svc.detail()?.answers ?? []).map((a) => ({
+      questionId: a.question.id,
+      rowKey: a.rowKey === '' ? null : a.rowKey,
+      value: a.value,
+    })),
+  );
+
   public ngOnInit(): void {
     void this.svc.loadForTemplate(this.templateId, 0, RESPONSE_LOAD_PAGE_SIZE);
   }
@@ -98,5 +122,15 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected onPiFilter(value: string): void {
     this.piFilter.set(value);
     this.pagination.reset();
+  }
+
+  protected openDetail(id: string): void {
+    this.detailOpenId.set(id);
+    void this.svc.loadDetail(id);
+  }
+
+  protected closeDetail(): void {
+    this.detailOpenId.set(null);
+    this.svc.clearDetail();
   }
 }
