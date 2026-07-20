@@ -195,4 +195,43 @@ describe('AddModalComponent', () => {
 
     expect(emitted).toEqual(['ConfirmMe']);
   });
+
+  describe('role-assignment variant', () => {
+    const createRoleAssignment = () => {
+      const fixture = TestBed.createComponent(AddModalComponent);
+      fixture.componentRef.setInput('title', 'Add Role');
+      fixture.componentRef.setInput('variant', 'role-assignment');
+      fixture.componentRef.setInput('roleOptions', [
+        { value: '', label: 'All' },
+        { value: 'ADMIN', label: 'Admin' },
+        { value: 'FINANCE', label: 'Finance' },
+      ]);
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    it('renders the role options through auts-dropdown-filter', () => {
+      const fixture = createRoleAssignment();
+      const dropdownFilter = fixture.nativeElement.querySelector('auts-dropdown-filter');
+      expect(dropdownFilter).toBeTruthy();
+    });
+
+    it('selecting an option in the dropdown-filter updates selectedRole and marks touched', () => {
+      const fixture = createRoleAssignment();
+      const trigger = fixture.nativeElement.querySelector(
+        'auts-dropdown-filter button',
+      ) as HTMLButtonElement;
+      trigger.click();
+      fixture.detectChanges();
+
+      const optionButton = Array.from(
+        fixture.nativeElement.querySelectorAll('auts-dropdown-filter button[role="menuitem"]'),
+      ).find((b) => (b as HTMLButtonElement).textContent?.trim() === 'Admin') as HTMLButtonElement;
+      optionButton.click();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance.selectedRole()).toBe('ADMIN');
+      expect(fixture.componentInstance['touched']()).toBe(true);
+    });
+  });
 });
