@@ -23,6 +23,7 @@ export const FormTemplatesStore = signalStore(
     editingQuestionId: null,
     pendingDeleteQuestionId: null,
     previewingTemplateId: null,
+    pendingPublishTemplateId: null,
   }),
   withComputed((store) => {
     const service = inject(FormTemplateService);
@@ -150,6 +151,18 @@ export const FormTemplatesStore = signalStore(
       }
     }
 
+    async function publishTemplateById(id: string): Promise<void> {
+      try {
+        const published = await templateService.publish(id);
+        if (store.currentTemplateId() === id) {
+          patchState(store, { currentTemplate: published });
+        }
+        toast.success('Form template published');
+      } catch {
+        toast.error('Failed to publish form template.');
+      }
+    }
+
     return {
       search(value: string): void {
         patchState(store, { searchQuery: value, currentPage: 1 });
@@ -199,23 +212,27 @@ export const FormTemplatesStore = signalStore(
           toast.error('Failed to update form template.');
         }
       },
-      async publishTemplate(id: string): Promise<void> {
-        try {
-          const published = await templateService.publish(id);
-          if (store.currentTemplateId() === id) {
-            patchState(store, { currentTemplate: published });
-          }
-          toast.success('Form template published');
-        } catch {
-          toast.error('Failed to publish form template.');
-        }
+      publishTemplate: publishTemplateById,
+      openPublishConfirm(id: string): void {
+        patchState(store, { pendingPublishTemplateId: id });
       },
-      async createVersion(id: string): Promise<void> {
+      cancelPublishConfirm(): void {
+        patchState(store, { pendingPublishTemplateId: null });
+      },
+      async confirmPublish(): Promise<void> {
+        const id = store.pendingPublishTemplateId();
+        patchState(store, { pendingPublishTemplateId: null });
+        if (!id) return;
+        await publishTemplateById(id);
+      },
+      async createVersion(id: string): Promise<FormTemplate | null> {
         try {
-          await templateService.createVersion(id);
+          const created = await templateService.createVersion(id);
           toast.success('New form template version created');
+          return created;
         } catch {
           toast.error('Failed to create a new form template version.');
+          return null;
         }
       },
       deleteTemplate: deleteTemplateById,

@@ -216,6 +216,7 @@ export type FormTemplatesState = {
   editingQuestionId: NullableString;
   pendingDeleteQuestionId: NullableString;
   previewingTemplateId: NullableString;
+  pendingPublishTemplateId: NullableString;
 };
 
 export type ResourcesState = {

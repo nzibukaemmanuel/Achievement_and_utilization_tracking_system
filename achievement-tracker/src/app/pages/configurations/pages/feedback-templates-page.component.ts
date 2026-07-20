@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TemplatePreviewModalComponent } from '@pages/configurations/components/template-preview-modal/template-preview-modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
@@ -31,6 +32,7 @@ import { FormTemplateService } from '@core/services/form-templates/form-template
     SearchBarComponent,
     EmptyStateComponent,
     ConfirmDeleteModalComponent,
+    ModalComponent,
     TemplatePreviewModalComponent,
     TableComponent,
     SpinnerComponent,
@@ -61,6 +63,16 @@ export class FeedbackTemplatesPageComponent implements OnInit {
       handler: (t) => void this.router.navigate(['/configurations/feedback-templates', t.id]),
     },
     {
+      label: 'Publish',
+      handler: (t) => this.store.openPublishConfirm(t.id),
+      show: (t) => t.status === 'DRAFT',
+    },
+    {
+      label: 'New Version',
+      handler: (t) => void this.createNewVersion(t.id),
+      show: (t) => t.status === 'PUBLISHED',
+    },
+    {
       label: 'Delete',
       handler: (t) => this.store.openDeleteTemplateConfirm(t.id),
       show: (t) => t.status === 'DRAFT',
@@ -69,6 +81,13 @@ export class FeedbackTemplatesPageComponent implements OnInit {
 
   protected onStatusFilter(value: string): void {
     this.store.filterByStatus(value as TemplateStatus | '');
+  }
+
+  private async createNewVersion(id: string): Promise<void> {
+    const created = await this.store.createVersion(id);
+    if (created) {
+      await this.router.navigate(['/configurations/feedback-templates', created.id]);
+    }
   }
 
   @HostListener('document:click', ['$event'])

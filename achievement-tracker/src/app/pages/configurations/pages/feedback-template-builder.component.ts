@@ -14,6 +14,7 @@ import {
   BreadcrumbItem,
 } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { QuestionEditorModalComponent } from '@pages/configurations/components/question-editor-modal/question-editor-modal.component';
 import { QuestionsListComponent } from '@pages/configurations/components/questions-list/questions-list.component';
 import { TemplatePreviewModalComponent } from '@pages/configurations/components/template-preview-modal/template-preview-modal.component';
@@ -29,6 +30,7 @@ const NEW_TEMPLATE_ROUTE_PARAM = 'new';
     SpinnerComponent,
     BreadcrumbComponent,
     ConfirmDeleteModalComponent,
+    ModalComponent,
     QuestionEditorModalComponent,
     QuestionsListComponent,
     TemplatePreviewModalComponent,
@@ -91,5 +93,16 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
 
   protected onQuestionSaved(input: QuestionInput): void {
     void this.store.saveQuestion(input);
+  }
+
+  protected async createNewVersion(): Promise<void> {
+    const id = this.store.currentTemplateId();
+    if (!id) return;
+    const created = await this.store.createVersion(id);
+    if (created) {
+      await this.router.navigate(['/configurations/feedback-templates', created.id], {
+        replaceUrl: true,
+      });
+    }
   }
 }

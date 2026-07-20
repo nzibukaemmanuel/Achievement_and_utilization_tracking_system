@@ -78,15 +78,34 @@
 
     <div class="flex items-center justify-end gap-2">
       <auts-button label="Preview" variant="outline" (clicked)="showPreview.set(true)" />
-      @if (!structuralLocked()) {
+      @if (template.status === 'DRAFT') {
         <auts-button
           label="Add Question"
           icon="plus"
           variant="primary"
           (clicked)="store.openAddQuestionModal()"
         />
+        <auts-button
+          label="Publish"
+          icon="upload"
+          variant="primary"
+          [disabled]="!store.canPublish()"
+          (clicked)="store.openPublishConfirm(template.id)"
+        />
+      } @else {
+        <auts-button
+          label="Create New Version"
+          icon="replace"
+          variant="primary"
+          (clicked)="createNewVersion()"
+        />
       }
     </div>
+    @if (template.status === 'DRAFT' && !store.canPublish()) {
+      <p class="-mt-4 text-right font-inter text-xs text-brandDarkBlue-400">
+        Add at least one question before publishing.
+      </p>
+    }
 
     <auts-questions-list
       [questions]="store.sortedQuestions()"
@@ -124,4 +143,20 @@
       (closed)="showPreview.set(false)"
     />
   }
+}
+
+@if (store.pendingPublishTemplateId()) {
+  <auts-modal
+    title="Publish Feedback Template"
+    confirmLabel="Publish"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmPublish()"
+    (cancelled)="store.cancelPublishConfirm()"
+  >
+    <p class="font-inter text-base text-brandDarkBlue-600">
+      This will make the template available to send to stakeholders. Afterward, questions can no
+      longer be added, deleted, or reconfigured — only labels, help text, and question order stay
+      editable.
+    </p>
+  </auts-modal>
 }

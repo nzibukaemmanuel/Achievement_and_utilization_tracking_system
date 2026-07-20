@@ -176,6 +176,57 @@ describe('FormTemplatesStore', () => {
     expect(mockToast.error).toHaveBeenCalled();
   });
 
+  // ── publish confirm flow ───────────────────────────────────────────────────
+
+  it('openPublishConfirm sets pendingPublishTemplateId', () => {
+    store.openPublishConfirm('ft-1');
+    expect(store.pendingPublishTemplateId()).toBe('ft-1');
+  });
+
+  it('cancelPublishConfirm clears pendingPublishTemplateId', () => {
+    store.openPublishConfirm('ft-1');
+    store.cancelPublishConfirm();
+    expect(store.pendingPublishTemplateId()).toBeNull();
+  });
+
+  it('confirmPublish calls service.publish with the pending id and clears it', async () => {
+    store.openPublishConfirm('ft-1');
+    await store.confirmPublish();
+    expect(mockTemplateService.publish).toHaveBeenCalledWith('ft-1');
+    expect(store.pendingPublishTemplateId()).toBeNull();
+  });
+
+  it('confirmPublish does nothing when nothing is pending', async () => {
+    await store.confirmPublish();
+    expect(mockTemplateService.publish).not.toHaveBeenCalled();
+  });
+
+  it('publishTemplate shows a success toast and updates currentTemplate when it matches', async () => {
+    await store.loadTemplate('ft-1');
+    const published = makeTemplate({ id: 'ft-1', status: 'PUBLISHED' });
+    mockTemplateService.publish.mockResolvedValue(published);
+    await store.publishTemplate('ft-1');
+    expect(store.currentTemplate()).toEqual(published);
+    expect(mockToast.success).toHaveBeenCalledWith('Form template published');
+  });
+
+  // ── createVersion ─────────────────────────────────────────────────────────
+
+  it('createVersion returns the created version on success', async () => {
+    const version = makeTemplate({ id: 'ft-2', version: 2 });
+    mockTemplateService.createVersion.mockResolvedValue(version);
+    const result = await store.createVersion('ft-1');
+    expect(result).toEqual(version);
+    expect(mockToast.success).toHaveBeenCalled();
+  });
+
+  it('createVersion returns null and toasts an error on failure', async () => {
+    mockTemplateService.createVersion.mockRejectedValue(new Error('boom'));
+    const result = await store.createVersion('ft-1');
+    expect(result).toBeNull();
+    expect(mockToast.error).toHaveBeenCalled();
+  });
+
   // ── delete-template confirm flow ──────────────────────────────────────────
 
   it('openDeleteTemplateConfirm sets pendingDeleteTemplateId', () => {
