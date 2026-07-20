@@ -76,7 +76,8 @@
       }
     </div>
 
-    <div class="flex items-center justify-end">
+    <div class="flex items-center justify-end gap-2">
+      <auts-button label="Preview" variant="outline" (clicked)="showPreview.set(true)" />
       @if (!structuralLocked()) {
         <auts-button
           label="Add Question"
@@ -113,4 +114,14 @@
     (confirmed)="store.confirmDeleteQuestion()"
     (cancelled)="store.cancelDeleteQuestion()"
   />
+}
+
+@if (showPreview()) {
+  @if (store.currentTemplate(); as template) {
+    <auts-template-preview-modal
+      [title]="template.title"
+      [questions]="store.sortedQuestions()"
+      (closed)="showPreview.set(false)"
+    />
+  }
 }

@@ -215,6 +215,7 @@ export type FormTemplatesState = {
   questionModalOpen: boolean;
   editingQuestionId: NullableString;
   pendingDeleteQuestionId: NullableString;
+  previewingTemplateId: NullableString;
 };
 
 export type ResourcesState = {

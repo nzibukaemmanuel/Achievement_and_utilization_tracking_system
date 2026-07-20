@@ -16,6 +16,7 @@ import {
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { QuestionEditorModalComponent } from '@pages/configurations/components/question-editor-modal/question-editor-modal.component';
 import { QuestionsListComponent } from '@pages/configurations/components/questions-list/questions-list.component';
+import { TemplatePreviewModalComponent } from '@pages/configurations/components/template-preview-modal/template-preview-modal.component';
 import { FormTemplatesStore } from '@store/form-templates.store';
 import type { QuestionInput } from '@core/types/form-template.types';
 
@@ -30,6 +31,7 @@ const NEW_TEMPLATE_ROUTE_PARAM = 'new';
     ConfirmDeleteModalComponent,
     QuestionEditorModalComponent,
     QuestionsListComponent,
+    TemplatePreviewModalComponent,
   ],
   providers: [FormTemplatesStore],
   templateUrl: './feedback-template-builder.component.html',
@@ -45,6 +47,7 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
   protected readonly newDescription = signal('');
   protected readonly newTitleTouched = signal(false);
   protected readonly creating = signal(false);
+  protected readonly showPreview = signal(false);
 
   protected readonly newTitleError = computed(() =>
     this.newTitle().trim() ? null : 'Template title is required.',

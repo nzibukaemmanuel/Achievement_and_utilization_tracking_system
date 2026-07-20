@@ -22,6 +22,7 @@ export const FormTemplatesStore = signalStore(
     questionModalOpen: false,
     editingQuestionId: null,
     pendingDeleteQuestionId: null,
+    previewingTemplateId: null,
   }),
   withComputed((store) => {
     const service = inject(FormTemplateService);
@@ -137,6 +138,18 @@ export const FormTemplatesStore = signalStore(
       }
     }
 
+    async function loadTemplateById(id: string): Promise<void> {
+      patchState(store, { currentTemplateId: id, detailLoading: true });
+      try {
+        const template = await templateService.getById(id);
+        patchState(store, { currentTemplate: template });
+      } catch {
+        toast.error('Failed to load form template.');
+      } finally {
+        patchState(store, { detailLoading: false });
+      }
+    }
+
     return {
       search(value: string): void {
         patchState(store, { searchQuery: value, currentPage: 1 });
@@ -154,17 +167,14 @@ export const FormTemplatesStore = signalStore(
       prevPage(): void {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
       },
-      async loadTemplate(id: string): Promise<void> {
-        patchState(store, { currentTemplateId: id, detailLoading: true });
-        try {
-          const template = await templateService.getById(id);
-          patchState(store, { currentTemplate: template });
-        } catch {
-          toast.error('Failed to load form template.');
-        } finally {
-          patchState(store, { detailLoading: false });
-        }
+      async openPreview(id: string): Promise<void> {
+        patchState(store, { previewingTemplateId: id });
+        await loadTemplateById(id);
       },
+      closePreview(): void {
+        patchState(store, { previewingTemplateId: null });
+      },
+      loadTemplate: loadTemplateById,
       clearCurrentTemplate(): void {
         patchState(store, { currentTemplateId: null, currentTemplate: null });
       },

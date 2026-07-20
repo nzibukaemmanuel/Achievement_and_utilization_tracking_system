@@ -10,6 +10,7 @@ import { Router } from '@angular/router';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { TemplatePreviewModalComponent } from '@pages/configurations/components/template-preview-modal/template-preview-modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
@@ -30,6 +31,7 @@ import { FormTemplateService } from '@core/services/form-templates/form-template
     SearchBarComponent,
     EmptyStateComponent,
     ConfirmDeleteModalComponent,
+    TemplatePreviewModalComponent,
     TableComponent,
     SpinnerComponent,
     PaginationComponent,
@@ -53,6 +55,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   }
 
   protected readonly rowActions = computed((): TableRowAction<FormTemplate>[] => [
+    { label: 'Preview', handler: (t) => void this.store.openPreview(t.id) },
     {
       label: 'Edit',
       handler: (t) => void this.router.navigate(['/configurations/feedback-templates', t.id]),

@@ -195,6 +195,22 @@ describe('FormTemplatesStore', () => {
     expect(mockTemplateService.delete).not.toHaveBeenCalled();
   });
 
+  // ── preview ────────────────────────────────────────────────────────────────
+
+  it('openPreview sets previewingTemplateId and loads the template', async () => {
+    const template = makeTemplate({ id: 'ft-1', questions: [makeQuestion()] });
+    mockTemplateService.getById.mockResolvedValue(template);
+    await store.openPreview('ft-1');
+    expect(store.previewingTemplateId()).toBe('ft-1');
+    expect(store.currentTemplate()).toEqual(template);
+  });
+
+  it('closePreview clears previewingTemplateId', async () => {
+    await store.openPreview('ft-1');
+    store.closePreview();
+    expect(store.previewingTemplateId()).toBeNull();
+  });
+
   // ── question modal state ──────────────────────────────────────────────────
 
   it('openAddQuestionModal opens the modal with no editingQuestionId', () => {

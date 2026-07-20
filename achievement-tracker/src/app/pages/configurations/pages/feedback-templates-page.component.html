@@ -66,3 +66,12 @@
     (cancelled)="store.cancelDeleteTemplate()"
   />
 }
+
+@if (store.previewingTemplateId()) {
+  <auts-template-preview-modal
+    [title]="store.currentTemplate()?.title ?? ''"
+    [questions]="store.sortedQuestions()"
+    [loading]="store.detailLoading()"
+    (closed)="store.closePreview()"
+  />
+}
