@@ -59,6 +59,11 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   protected readonly rowActions = computed((): TableRowAction<FormTemplate>[] => [
     { label: 'Preview', handler: (t) => void this.store.openPreview(t.id) },
     {
+      label: 'View Responses',
+      handler: (t) =>
+        void this.router.navigate(['/configurations/feedback-templates', t.id, 'responses']),
+    },
+    {
       label: 'Edit',
       handler: (t) => void this.router.navigate(['/configurations/feedback-templates', t.id]),
     },
