@@ -34,7 +34,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
     path: 'feedback-templates/new',
     title: 'New Feedback Template – AUTS',
     canActivate: [roleGuard],
-    data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+    data: { allowedRoles: ADMIN_AND_DELIVERY_COACH, isNew: true },
     loadComponent: () =>
       import('@pages/configurations/pages/feedback-template-builder.component').then(
         (m) => m.FeedbackTemplateBuilderComponent,
