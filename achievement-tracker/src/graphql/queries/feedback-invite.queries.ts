@@ -16,6 +16,15 @@ export const GET_MY_FEEDBACK_INVITES = gql<GetMyFeedbackInvitesResponse, undefin
       formTemplate {
         id
         title
+        questions {
+          id
+          type
+          label
+          helpText
+          required
+          position
+          config
+        }
       }
       status
       sentAt

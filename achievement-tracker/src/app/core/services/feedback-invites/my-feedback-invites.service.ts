@@ -2,11 +2,15 @@ import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { GET_MY_FEEDBACK_INVITES } from '@graphql/queries/feedback-invite.queries';
+import { SUBMIT_FEEDBACK_RESPONSE } from '@graphql/mutations/feedback-invite.mutations';
 import type {
   GetMyFeedbackInvitesResponse,
   GqlFeedbackInvite,
   FeedbackInvite,
+  SubmitFeedbackResponseResponse,
+  SubmitFeedbackResponseVars,
 } from '@core/types/feedback-invite.types';
+import type { AnswerInput } from '@core/types/form-response.types';
 
 @Injectable({ providedIn: 'root' })
 export class MyFeedbackInvitesService {
@@ -41,6 +45,27 @@ export class MyFeedbackInvitesService {
       .finally(() => this._loading.set(false));
   }
 
+  public findById(id: string): FeedbackInvite | undefined {
+    return this._invites().find((invite) => invite.id === id);
+  }
+
+  public async submit(feedbackInviteId: string, answers: AnswerInput[]): Promise<boolean> {
+    try {
+      const result = await firstValueFrom(
+        this.apollo.mutate<SubmitFeedbackResponseResponse, SubmitFeedbackResponseVars>({
+          mutation: SUBMIT_FEEDBACK_RESPONSE,
+          variables: { input: { feedbackInviteId, answers } },
+        }),
+      );
+      if (!result.data?.submitFeedbackResponse) return false;
+      this._invites.update((list) => list.filter((invite) => invite.id !== feedbackInviteId));
+      return true;
+    } catch {
+      // Apollo errorLink handles the toast
+      return false;
+    }
+  }
+
   private mapInvite(gql: GqlFeedbackInvite): FeedbackInvite {
     return {
       id: gql.id,
@@ -50,6 +75,7 @@ export class MyFeedbackInvitesService {
       formTemplateTitle: gql.formTemplate.title,
       status: gql.status,
       sentAt: gql.sentAt,
+      questions: gql.formTemplate.questions,
     };
   }
 }

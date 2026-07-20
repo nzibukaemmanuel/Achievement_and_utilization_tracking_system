@@ -7,7 +7,7 @@ const makeGqlInvite = (overrides: Record<string, unknown> = {}) => ({
   id: 'invite-1',
   project: { id: 'p-1', name: 'Zebrabox' },
   piPeriod: { id: 'pi-1', code: 'PI-2026-1' },
-  formTemplate: { id: 'ft-1', title: 'End of PI Survey' },
+  formTemplate: { id: 'ft-1', title: 'End of PI Survey', questions: [] },
   status: 'PENDING',
   sentAt: '2026-07-01T00:00:00Z',
   ...overrides,
@@ -15,11 +15,14 @@ const makeGqlInvite = (overrides: Record<string, unknown> = {}) => ({
 
 describe('MyFeedbackInvitesService', () => {
   let service: MyFeedbackInvitesService;
-  let mockApollo: { query: ReturnType<typeof vi.fn> };
+  let mockApollo: { query: ReturnType<typeof vi.fn>; mutate: ReturnType<typeof vi.fn> };
 
   const setup = async (queryData: unknown = { myFeedbackInvites: [] }) => {
     TestBed.resetTestingModule();
-    mockApollo = { query: vi.fn().mockReturnValue(of({ data: queryData })) };
+    mockApollo = {
+      query: vi.fn().mockReturnValue(of({ data: queryData })),
+      mutate: vi.fn().mockReturnValue(of({ data: null })),
+    };
 
     TestBed.configureTestingModule({
       providers: [MyFeedbackInvitesService, { provide: Apollo, useValue: mockApollo }],
@@ -47,6 +50,7 @@ describe('MyFeedbackInvitesService', () => {
       formTemplateTitle: 'End of PI Survey',
       status: 'PENDING',
       sentAt: '2026-07-01T00:00:00Z',
+      questions: [],
     });
   });
 
@@ -66,6 +70,7 @@ describe('MyFeedbackInvitesService', () => {
       query: vi.fn().mockImplementation(() => {
         throw new Error('boom');
       }),
+      mutate: vi.fn().mockReturnValue(of({ data: null })),
     };
     TestBed.configureTestingModule({
       providers: [MyFeedbackInvitesService, { provide: Apollo, useValue: mockApollo }],
@@ -85,5 +90,46 @@ describe('MyFeedbackInvitesService', () => {
     await Promise.resolve();
     await Promise.resolve();
     expect(service.invites()).toHaveLength(0);
+  });
+
+  describe('findById()', () => {
+    it('returns the matching invite', async () => {
+      await setup({ myFeedbackInvites: [makeGqlInvite()] });
+      expect(service.findById('invite-1')?.projectName).toBe('Zebrabox');
+    });
+
+    it('returns undefined when no invite matches', async () => {
+      await setup({ myFeedbackInvites: [makeGqlInvite()] });
+      expect(service.findById('nonexistent')).toBeUndefined();
+    });
+  });
+
+  describe('submit()', () => {
+    it('removes the invite from the list and returns true on success', async () => {
+      await setup({ myFeedbackInvites: [makeGqlInvite()] });
+      mockApollo.mutate.mockReturnValue(of({ data: { submitFeedbackResponse: { id: 'r-1' } } }));
+      const result = await service.submit('invite-1', [
+        { questionId: 'q-1', rowKey: null, value: 'Great' },
+      ]);
+      expect(result).toBe(true);
+      expect(service.invites()).toHaveLength(0);
+    });
+
+    it('returns false and keeps the invite when the mutation returns null data', async () => {
+      await setup({ myFeedbackInvites: [makeGqlInvite()] });
+      mockApollo.mutate.mockReturnValue(of({ data: { submitFeedbackResponse: null } }));
+      const result = await service.submit('invite-1', []);
+      expect(result).toBe(false);
+      expect(service.invites()).toHaveLength(1);
+    });
+
+    it('returns false on error', async () => {
+      await setup({ myFeedbackInvites: [makeGqlInvite()] });
+      mockApollo.mutate.mockImplementation(() => {
+        throw new Error('boom');
+      });
+      const result = await service.submit('invite-1', []);
+      expect(result).toBe(false);
+    });
   });
 });

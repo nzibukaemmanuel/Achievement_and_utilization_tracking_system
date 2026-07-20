@@ -80,6 +80,15 @@ export const routes: Routes = [
         (m) => m.MySurveysPageComponent,
       ),
   },
+  {
+    path: 'my-surveys/:inviteId',
+    canActivate: [authGuard, roleGuard],
+    data: { allowedRoles: STAKEHOLDER_ONLY },
+    loadComponent: () =>
+      import('@pages/my-surveys/pages/feedback-submit-page.component').then(
+        (m) => m.FeedbackSubmitPageComponent,
+      ),
+  },
   ...AUTH_ROUTES,
   {
     path: '**',
