@@ -7,6 +7,7 @@ export type Stakeholder = {
   name: string;
   email: string;
   title: string | null;
+  projectIds: string[];
 };
 
 // ── Gql-mirror layer ───────────────────────────────────────────────────────────
@@ -16,6 +17,7 @@ export type GqlStakeholder = {
   name: string;
   email: string;
   title: string | null;
+  projects: { id: string }[];
 };
 
 export type StakeholderPageInput = {
@@ -53,3 +55,19 @@ export type DeleteStakeholderResponse = {
 };
 
 export type DeleteStakeholderVars = GqlWithId;
+
+export type AttachStakeholderToProjectsVars = {
+  input: { stakeholderId: string; projectIds: string[] };
+};
+
+export type AttachStakeholderToProjectsResponse = {
+  attachStakeholderToProjects: GqlStakeholder;
+};
+
+export type DetachStakeholderFromProjectsVars = {
+  input: { stakeholderId: string; projectIds: string[] };
+};
+
+export type DetachStakeholderFromProjectsResponse = {
+  detachStakeholderFromProjects: GqlStakeholder;
+};

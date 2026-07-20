@@ -9,6 +9,7 @@ const makeRaw = (overrides: Record<string, unknown> = {}) => ({
   name: 'Jane Client',
   email: 'jane@client.com',
   title: 'Product Owner',
+  projects: [],
   ...overrides,
 });
 
@@ -144,6 +145,76 @@ describe('StakeholdersService', () => {
       await svc.delete('s-1');
       expect(svc.stakeholders()).toHaveLength(0);
       expect(mockToast.success).toHaveBeenCalledWith('Stakeholder deleted successfully');
+    });
+  });
+
+  // ── mapStakeholder() (via load) ─────────────────────────────────────────────
+
+  describe('mapStakeholder()', () => {
+    it('maps the raw projects array to a flat projectIds list', async () => {
+      mockApollo.query.mockReturnValue(
+        makeQueryResult([makeRaw({ projects: [{ id: 'p-1' }, { id: 'p-2' }] })]),
+      );
+      await svc.load();
+      expect(svc.stakeholders()[0].projectIds).toEqual(['p-1', 'p-2']);
+    });
+
+    it('maps no projects to an empty projectIds list', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ projects: [] })]));
+      await svc.load();
+      expect(svc.stakeholders()[0].projectIds).toEqual([]);
+    });
+  });
+
+  // ── attachToProjects() ───────────────────────────────────────────────────────
+
+  describe('attachToProjects()', () => {
+    it('updates the matching stakeholder with the returned projectIds', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ projects: [] })]));
+      await svc.load();
+      mockApollo.mutate.mockReturnValue(
+        of({
+          data: { attachStakeholderToProjects: makeRaw({ projects: [{ id: 'p-1' }] }) },
+        }),
+      );
+      const result = await svc.attachToProjects('s-1', ['p-1']);
+      expect(result).toBe(true);
+      expect(svc.stakeholders()[0].projectIds).toEqual(['p-1']);
+    });
+
+    it('returns false when the mutation returns null data', async () => {
+      mockApollo.mutate.mockReturnValue(of({ data: { attachStakeholderToProjects: null } }));
+      const result = await svc.attachToProjects('s-1', ['p-1']);
+      expect(result).toBe(false);
+    });
+
+    it('returns false on error', async () => {
+      mockApollo.mutate.mockImplementation(() => {
+        throw new Error('boom');
+      });
+      const result = await svc.attachToProjects('s-1', ['p-1']);
+      expect(result).toBe(false);
+    });
+  });
+
+  // ── detachFromProjects() ─────────────────────────────────────────────────────
+
+  describe('detachFromProjects()', () => {
+    it('updates the matching stakeholder with the returned projectIds', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ projects: [{ id: 'p-1' }] })]));
+      await svc.load();
+      mockApollo.mutate.mockReturnValue(
+        of({ data: { detachStakeholderFromProjects: makeRaw({ projects: [] }) } }),
+      );
+      const result = await svc.detachFromProjects('s-1', ['p-1']);
+      expect(result).toBe(true);
+      expect(svc.stakeholders()[0].projectIds).toEqual([]);
+    });
+
+    it('returns false when the mutation returns null data', async () => {
+      mockApollo.mutate.mockReturnValue(of({ data: { detachStakeholderFromProjects: null } }));
+      const result = await svc.detachFromProjects('s-1', ['p-1']);
+      expect(result).toBe(false);
     });
   });
 

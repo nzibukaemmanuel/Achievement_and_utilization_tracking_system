@@ -7,6 +7,8 @@ import {
   CREATE_STAKEHOLDER,
   UPDATE_STAKEHOLDER,
   DELETE_STAKEHOLDER,
+  ATTACH_STAKEHOLDER_TO_PROJECTS,
+  DETACH_STAKEHOLDER_FROM_PROJECTS,
 } from '@graphql/mutations/stakeholder.mutations';
 import type {
   GetStakeholdersResponse,
@@ -17,6 +19,10 @@ import type {
   UpdateStakeholderVars,
   DeleteStakeholderResponse,
   DeleteStakeholderVars,
+  AttachStakeholderToProjectsResponse,
+  AttachStakeholderToProjectsVars,
+  DetachStakeholderFromProjectsResponse,
+  DetachStakeholderFromProjectsVars,
   GqlStakeholder,
   Stakeholder,
 } from '@core/types/stakeholder.types';
@@ -137,6 +143,45 @@ export class StakeholdersService {
     }
   }
 
+  public async attachToProjects(stakeholderId: string, projectIds: string[]): Promise<boolean> {
+    try {
+      const result = await firstValueFrom(
+        this.apollo.mutate<AttachStakeholderToProjectsResponse, AttachStakeholderToProjectsVars>({
+          mutation: ATTACH_STAKEHOLDER_TO_PROJECTS,
+          variables: { input: { stakeholderId, projectIds } },
+        }),
+      );
+      if (!result.data?.attachStakeholderToProjects) return false;
+      const updated = this.mapStakeholder(result.data.attachStakeholderToProjects);
+      this._stakeholders.update((list) => list.map((s) => (s.id === stakeholderId ? updated : s)));
+      return true;
+    } catch {
+      // Apollo errorLink handles the toast
+      return false;
+    }
+  }
+
+  public async detachFromProjects(stakeholderId: string, projectIds: string[]): Promise<boolean> {
+    try {
+      const result = await firstValueFrom(
+        this.apollo.mutate<
+          DetachStakeholderFromProjectsResponse,
+          DetachStakeholderFromProjectsVars
+        >({
+          mutation: DETACH_STAKEHOLDER_FROM_PROJECTS,
+          variables: { input: { stakeholderId, projectIds } },
+        }),
+      );
+      if (!result.data?.detachStakeholderFromProjects) return false;
+      const updated = this.mapStakeholder(result.data.detachStakeholderFromProjects);
+      this._stakeholders.update((list) => list.map((s) => (s.id === stakeholderId ? updated : s)));
+      return true;
+    } catch {
+      // Apollo errorLink handles the toast
+      return false;
+    }
+  }
+
   public onSearch(value: string): void {
     this.searchQuery.set(value);
     this.pagination.reset();
@@ -189,6 +234,12 @@ export class StakeholdersService {
   }
 
   private mapStakeholder(gql: GqlStakeholder): Stakeholder {
-    return { id: gql.id, name: gql.name, email: gql.email, title: gql.title };
+    return {
+      id: gql.id,
+      name: gql.name,
+      email: gql.email,
+      title: gql.title,
+      projectIds: gql.projects.map((p) => p.id),
+    };
   }
 }

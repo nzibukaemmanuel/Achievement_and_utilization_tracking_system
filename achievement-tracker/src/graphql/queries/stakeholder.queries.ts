@@ -9,6 +9,9 @@ export const GET_STAKEHOLDERS = gql<GetStakeholdersResponse, StakeholderPageInpu
         name
         email
         title
+        projects {
+          id
+        }
       }
       meta {
         totalElements

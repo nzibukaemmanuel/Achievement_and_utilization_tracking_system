@@ -6,6 +6,10 @@ import type {
   UpdateStakeholderVars,
   DeleteStakeholderResponse,
   DeleteStakeholderVars,
+  AttachStakeholderToProjectsResponse,
+  AttachStakeholderToProjectsVars,
+  DetachStakeholderFromProjectsResponse,
+  DetachStakeholderFromProjectsVars,
 } from '@core/types/stakeholder.types';
 
 export const CREATE_STAKEHOLDER = gql<CreateStakeholderResponse, CreateStakeholderVars>`
@@ -34,6 +38,40 @@ export const DELETE_STAKEHOLDER = gql<DeleteStakeholderResponse, DeleteStakehold
   mutation DeleteStakeholder($id: ID!) {
     deleteStakeholder(id: $id) {
       message
+    }
+  }
+`;
+
+export const ATTACH_STAKEHOLDER_TO_PROJECTS = gql<
+  AttachStakeholderToProjectsResponse,
+  AttachStakeholderToProjectsVars
+>`
+  mutation AttachStakeholderToProjects($input: AttachStakeholderToProjectsInput!) {
+    attachStakeholderToProjects(input: $input) {
+      id
+      name
+      email
+      title
+      projects {
+        id
+      }
+    }
+  }
+`;
+
+export const DETACH_STAKEHOLDER_FROM_PROJECTS = gql<
+  DetachStakeholderFromProjectsResponse,
+  DetachStakeholderFromProjectsVars
+>`
+  mutation DetachStakeholderFromProjects($input: DetachStakeholderFromProjectsInput!) {
+    detachStakeholderFromProjects(input: $input) {
+      id
+      name
+      email
+      title
+      projects {
+        id
+      }
     }
   }
 `;

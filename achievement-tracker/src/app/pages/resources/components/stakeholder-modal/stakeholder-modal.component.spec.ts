@@ -7,6 +7,7 @@ const stakeholder: Stakeholder = {
   name: 'Jane Client',
   email: 'jane@client.com',
   title: 'Product Owner',
+  projectIds: [],
 };
 
 describe('StakeholderModalComponent', () => {
