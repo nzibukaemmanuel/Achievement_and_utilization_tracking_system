@@ -9,6 +9,8 @@ import { OverviewTabComponent } from './overview-tab.component';
 import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import type {
   DashboardPiRow,
   DashboardPiItem,
@@ -38,6 +40,8 @@ const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPer
 });
 
 const mockThemeService = { isDark: vi.fn(() => false) };
+
+const mockUserService = { role: vi.fn<() => string>(() => UserRole.Admin) };
 
 const localStorageStore: Record<string, string> = {};
 const localStorageMock = {
@@ -128,6 +132,7 @@ describe('OverviewTabComponent', () => {
         },
         { provide: DashboardService, useValue: mockService },
         { provide: ThemeService, useValue: mockThemeService },
+        { provide: UserService, useValue: mockUserService },
         DashboardStore,
       ],
     });
@@ -135,6 +140,7 @@ describe('OverviewTabComponent', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(UserRole.Admin);
     localStorage.clear();
   });
 
@@ -453,6 +459,52 @@ describe('OverviewTabComponent', () => {
       const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
       fixture.componentInstance['navigateToBonusPeriodDetail'](makeBonusPeriod({ id: 'bp-999' }));
       expect(spy).toHaveBeenCalledWith(['/bonus-period', 'bp-999']);
+    });
+  });
+
+  describe('canViewBonusPeriodData restrictions (Delivery Coach)', () => {
+    beforeEach(() => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+    });
+
+    it('hides the "Filter by BP" dropdown', () => {
+      const el: HTMLElement = create().nativeElement;
+      expect(el.querySelector('auts-dropdown-filter')).toBeNull();
+    });
+
+    it('hides the JUST ENDED BONUS PERIOD stat card and renders only 3', () => {
+      const el: HTMLElement = create().nativeElement;
+      expect(el.textContent).not.toContain('JUST ENDED BONUS PERIOD');
+      expect(el.querySelectorAll('.shadow-card').length).toBe(3);
+    });
+
+    it('hides the BP Composition pie chart', () => {
+      const el: HTMLElement = create().nativeElement;
+      expect(el.textContent).not.toContain('BP Composition');
+    });
+
+    it('hides the PI / Bonus Period toggle', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['tableModes']()).toHaveLength(1);
+      expect(fixture.nativeElement.textContent).not.toContain('Bonus Period');
+    });
+
+    it('does not call loadBonusComposition', () => {
+      create();
+      expect(mockService.fetchOverviewByBonusPeriod).not.toHaveBeenCalled();
+    });
+
+    it('always stays on the PI table', () => {
+      const instance = create().componentInstance;
+      expect(instance['overviewTableMode']()).toBe('pi');
+    });
+  });
+
+  describe('canViewBonusPeriodData for Admin', () => {
+    it('shows the "Filter by BP" dropdown and BP stat card', () => {
+      const el: HTMLElement = create().nativeElement;
+      expect(el.querySelector('auts-dropdown-filter')).toBeTruthy();
+      expect(el.textContent).toContain('JUST ENDED BONUS PERIOD');
     });
   });
 
