@@ -4,7 +4,7 @@ import { FormTemplateService } from '@core/services/form-templates/form-template
 import { QuestionService } from '@core/services/form-templates/question.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@helpers/pagination.utils';
-import type { QuestionInput } from '@core/types/form-template.types';
+import type { FormTemplate, Question, QuestionInput } from '@core/types/form-template.types';
 import { FormTemplatesState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;
@@ -17,6 +17,11 @@ export const FormTemplatesStore = signalStore(
     currentTemplateId: null,
     currentTemplate: null,
     detailLoading: false,
+    openMenuId: null,
+    pendingDeleteTemplateId: null,
+    questionModalOpen: false,
+    editingQuestionId: null,
+    pendingDeleteQuestionId: null,
   }),
   withComputed((store) => {
     const service = inject(FormTemplateService);
@@ -55,6 +60,14 @@ export const FormTemplatesStore = signalStore(
           store.currentTemplate()?.status === 'DRAFT' &&
           (store.currentTemplate()?.questions.length ?? 0) > 0,
       ),
+      sortedQuestions: computed(() =>
+        [...(store.currentTemplate()?.questions ?? [])].sort((a, b) => a.position - b.position),
+      ),
+      editingQuestion: computed<Question | null>(() => {
+        const id = store.editingQuestionId();
+        if (!id) return null;
+        return store.currentTemplate()?.questions.find((q) => q.id === id) ?? null;
+      }),
     };
   }),
   withMethods((store) => {
@@ -67,6 +80,61 @@ export const FormTemplatesStore = signalStore(
       if (!id) return;
       const template = await templateService.getById(id);
       patchState(store, { currentTemplate: template });
+    }
+
+    async function deleteTemplateById(id: string): Promise<void> {
+      try {
+        await templateService.delete(id);
+        if (store.currentTemplateId() === id) {
+          patchState(store, { currentTemplateId: null, currentTemplate: null });
+        }
+        toast.success('Form template deleted successfully');
+      } catch {
+        toast.error('Failed to delete form template.');
+      }
+    }
+
+    async function addQuestionToCurrentTemplate(input: QuestionInput): Promise<void> {
+      const formTemplateId = store.currentTemplateId();
+      if (!formTemplateId) return;
+      try {
+        await questionService.add(formTemplateId, input);
+        await refreshCurrentTemplate();
+      } catch {
+        toast.error('Failed to add question.');
+      }
+    }
+
+    async function updateQuestionById(
+      questionId: string,
+      input: Partial<QuestionInput>,
+    ): Promise<void> {
+      try {
+        await questionService.update(questionId, input);
+        await refreshCurrentTemplate();
+      } catch {
+        toast.error('Failed to update question.');
+      }
+    }
+
+    async function deleteQuestionById(questionId: string): Promise<void> {
+      try {
+        await questionService.delete(questionId);
+        await refreshCurrentTemplate();
+      } catch {
+        toast.error('Failed to delete question.');
+      }
+    }
+
+    async function reorderQuestionIds(orderedQuestionIds: string[]): Promise<void> {
+      const formTemplateId = store.currentTemplateId();
+      if (!formTemplateId) return;
+      try {
+        await questionService.reorder(formTemplateId, orderedQuestionIds);
+        await refreshCurrentTemplate();
+      } catch {
+        toast.error('Failed to reorder questions.');
+      }
     }
 
     return {
@@ -100,12 +168,14 @@ export const FormTemplatesStore = signalStore(
       clearCurrentTemplate(): void {
         patchState(store, { currentTemplateId: null, currentTemplate: null });
       },
-      async createTemplate(title: string, description?: string): Promise<void> {
+      async createTemplate(title: string, description?: string): Promise<FormTemplate | null> {
         try {
-          await templateService.create(title, description);
+          const created = await templateService.create(title, description);
           toast.success('Form template created successfully');
+          return created;
         } catch {
           toast.error('Failed to create form template.');
+          return null;
         }
       },
       async updateTemplate(id: string, title?: string, description?: string): Promise<void> {
@@ -138,52 +208,74 @@ export const FormTemplatesStore = signalStore(
           toast.error('Failed to create a new form template version.');
         }
       },
-      async deleteTemplate(id: string): Promise<void> {
-        try {
-          await templateService.delete(id);
-          if (store.currentTemplateId() === id) {
-            patchState(store, { currentTemplateId: null, currentTemplate: null });
-          }
-          toast.success('Form template deleted successfully');
-        } catch {
-          toast.error('Failed to delete form template.');
-        }
+      deleteTemplate: deleteTemplateById,
+      addQuestion: addQuestionToCurrentTemplate,
+      updateQuestion: updateQuestionById,
+      deleteQuestion: deleteQuestionById,
+      reorderQuestions: reorderQuestionIds,
+      async moveQuestion(questionId: string, direction: 'up' | 'down'): Promise<void> {
+        const ordered = [...(store.currentTemplate()?.questions ?? [])].sort(
+          (a, b) => a.position - b.position,
+        );
+        const index = ordered.findIndex((q) => q.id === questionId);
+        const swapWith = direction === 'up' ? index - 1 : index + 1;
+        if (index === -1 || swapWith < 0 || swapWith >= ordered.length) return;
+        const reordered = [...ordered];
+        [reordered[index], reordered[swapWith]] = [reordered[swapWith], reordered[index]];
+        await reorderQuestionIds(reordered.map((q) => q.id));
       },
-      async addQuestion(input: QuestionInput): Promise<void> {
-        const formTemplateId = store.currentTemplateId();
-        if (!formTemplateId) return;
-        try {
-          await questionService.add(formTemplateId, input);
-          await refreshCurrentTemplate();
-        } catch {
-          toast.error('Failed to add question.');
-        }
+      toggleMenu(id: string): void {
+        patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
       },
-      async updateQuestion(questionId: string, input: Partial<QuestionInput>): Promise<void> {
-        try {
-          await questionService.update(questionId, input);
-          await refreshCurrentTemplate();
-        } catch {
-          toast.error('Failed to update question.');
-        }
+      closeMenu(): void {
+        patchState(store, { openMenuId: null });
       },
-      async deleteQuestion(questionId: string): Promise<void> {
-        try {
-          await questionService.delete(questionId);
-          await refreshCurrentTemplate();
-        } catch {
-          toast.error('Failed to delete question.');
-        }
+      openDeleteTemplateConfirm(id: string): void {
+        patchState(store, { pendingDeleteTemplateId: id });
       },
-      async reorderQuestions(orderedQuestionIds: string[]): Promise<void> {
-        const formTemplateId = store.currentTemplateId();
-        if (!formTemplateId) return;
-        try {
-          await questionService.reorder(formTemplateId, orderedQuestionIds);
-          await refreshCurrentTemplate();
-        } catch {
-          toast.error('Failed to reorder questions.');
+      cancelDeleteTemplate(): void {
+        patchState(store, { pendingDeleteTemplateId: null });
+      },
+      async confirmDeleteTemplate(): Promise<void> {
+        const id = store.pendingDeleteTemplateId();
+        patchState(store, { pendingDeleteTemplateId: null });
+        if (!id) return;
+        await deleteTemplateById(id);
+      },
+      openAddQuestionModal(): void {
+        patchState(store, { questionModalOpen: true, editingQuestionId: null });
+      },
+      openEditQuestionModal(questionId: string): void {
+        patchState(store, { questionModalOpen: true, editingQuestionId: questionId });
+      },
+      closeQuestionModal(): void {
+        patchState(store, { questionModalOpen: false, editingQuestionId: null });
+      },
+      async saveQuestion(input: QuestionInput): Promise<void> {
+        const editingId = store.editingQuestionId();
+        if (editingId) {
+          await updateQuestionById(editingId, {
+            label: input.label,
+            helpText: input.helpText,
+            required: input.required,
+            config: input.config,
+          });
+        } else {
+          await addQuestionToCurrentTemplate(input);
         }
+        patchState(store, { questionModalOpen: false, editingQuestionId: null });
+      },
+      openDeleteQuestionConfirm(questionId: string): void {
+        patchState(store, { pendingDeleteQuestionId: questionId });
+      },
+      cancelDeleteQuestion(): void {
+        patchState(store, { pendingDeleteQuestionId: null });
+      },
+      async confirmDeleteQuestion(): Promise<void> {
+        const id = store.pendingDeleteQuestionId();
+        patchState(store, { pendingDeleteQuestionId: null });
+        if (!id) return;
+        await deleteQuestionById(id);
       },
     };
   }),

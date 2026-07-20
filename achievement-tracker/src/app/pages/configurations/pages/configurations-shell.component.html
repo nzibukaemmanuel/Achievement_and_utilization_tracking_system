@@ -21,6 +21,15 @@
       </div>
     }
 
+    @if (isFeedbackTemplates()) {
+      <auts-button
+        label="New Template"
+        icon="plus"
+        variant="primary"
+        link="/configurations/feedback-templates/new"
+      />
+    }
+
     @if (isRoleManagement() && isAdmin()) {
       <auts-button
         label="Add User"

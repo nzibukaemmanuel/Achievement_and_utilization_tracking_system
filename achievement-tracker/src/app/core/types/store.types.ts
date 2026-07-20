@@ -210,6 +210,11 @@ export type FormTemplatesState = {
   currentTemplateId: NullableString;
   currentTemplate: FormTemplate | null;
   detailLoading: boolean;
+  openMenuId: NullableString;
+  pendingDeleteTemplateId: NullableString;
+  questionModalOpen: boolean;
+  editingQuestionId: NullableString;
+  pendingDeleteQuestionId: NullableString;
 };
 
 export type ResourcesState = {
