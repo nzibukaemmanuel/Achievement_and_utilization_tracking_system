@@ -40,3 +40,11 @@ export type SubmitFeedbackResponseVars = {
 export type SubmitFeedbackResponseResponse = {
   submitFeedbackResponse: { id: string };
 };
+
+export type SendFeedbackSurveyVars = {
+  input: { piPeriodId: string; formTemplateId: string };
+};
+
+export type SendFeedbackSurveyResponse = {
+  sendFeedbackSurvey: { message: string };
+};

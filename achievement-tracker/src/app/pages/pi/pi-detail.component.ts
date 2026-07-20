@@ -21,6 +21,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
+import { SendSurveyModalComponent } from '@pages/pi/send-survey-modal/send-survey-modal.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
@@ -54,6 +55,7 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     TableComponent,
     PaginationComponent,
     UploadScoresPreviewModalComponent,
+    SendSurveyModalComponent,
     ModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
@@ -160,12 +162,28 @@ export class PiDetailComponent implements OnInit {
       : 'All project scores must be filled before computing',
   );
 
+  protected readonly showSendSurveyModal = signal(false);
+
   protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
     const isEditing = this.store.isEditingScores();
     const isCompleted = this.isCompletedPi();
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
+
+    if (this.canManagePi()) {
+      buttons.push({
+        label: 'Send Survey',
+        icon: 'upload',
+        iconPosition: 'left',
+        iconSize: 14,
+        variant: 'outline',
+        disabled: false,
+        tooltip: '',
+        showTooltip: false,
+        click: () => this.showSendSurveyModal.set(true),
+      });
+    }
 
     if (this.canManagePi() && activeTab !== 'project-scores') {
       buttons.push({

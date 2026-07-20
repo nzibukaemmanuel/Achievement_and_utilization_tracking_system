@@ -524,6 +524,14 @@
   </auts-add-modal>
 }
 
+@if (showSendSurveyModal()) {
+  <auts-send-survey-modal
+    [piPeriodId]="store.pi()?.id ?? ''"
+    [projects]="store.projects()"
+    (closed)="showSendSurveyModal.set(false)"
+  />
+}
+
 @if (store.showAddProjectModal()) {
   <auts-add-modal
     custom
