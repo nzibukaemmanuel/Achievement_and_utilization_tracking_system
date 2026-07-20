@@ -22,7 +22,7 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
   { label: 'PI', route: '/pi', iconSrc: 'icons/pi.svg', allowedRoles: ADMIN_AND_DELIVERY_COACH },
   {
     label: 'Utilization Period',
-    route: '/bonus-period',
+    route: '/utilization-period',
     iconSrc: 'icons/bonus-period.svg',
     allowedRoles: ADMIN_STAFFING_AND_FINANCE,
   },

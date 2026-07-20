@@ -48,7 +48,7 @@ export const routes: Routes = [
         loadChildren: () => import('@routes/pi.routes').then((m) => m.PI_ROUTES),
       },
       {
-        path: 'bonus-period',
+        path: 'utilization-period',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
         loadChildren: () =>
