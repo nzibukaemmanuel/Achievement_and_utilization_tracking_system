@@ -74,6 +74,14 @@ export type QuestionInput = {
   config?: string;
 };
 
+// ── Question `config` JSON shapes (opaque `String` on the wire, no backend-enforced schema) ───
+
+export type ChoiceConfig = { options: string[] };
+
+export type MatrixConfig = { rows: string[]; columns: string[] };
+
+export type NpsConfig = { min: number; max: number; minLabel?: string; maxLabel?: string };
+
 // ── Query/mutation types ───────────────────────────────────────────────────────
 
 export type GetFormTemplatesResponse = {

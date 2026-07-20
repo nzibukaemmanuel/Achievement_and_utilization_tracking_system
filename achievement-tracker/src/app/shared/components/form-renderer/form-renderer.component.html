@@ -1,0 +1,139 @@
+<div class="flex flex-col gap-6">
+  @for (question of sortedQuestions(); track question.id) {
+    <div class="flex flex-col gap-2">
+      <label [attr.for]="question.id" class="font-inter text-sm font-medium text-brandDarkBlue">
+        {{ question.label }}
+        @if (question.required) {
+          <span class="text-brandError" aria-hidden="true">*</span>
+        }
+      </label>
+
+      @if (question.helpText) {
+        <p class="font-inter text-sm text-brandDarkBlue-400">{{ question.helpText }}</p>
+      }
+
+      @switch (question.type) {
+        @case ('SHORT_TEXT') {
+          <input
+            [id]="question.id"
+            type="text"
+            [value]="valueFor(question)"
+            [disabled]="disabled()"
+            (input)="setValue(question, $any($event.target).value)"
+            class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+            [class.border-brandDarkBlue-100]="!showError(question)"
+            [class.border-brandError-700]="showError(question)"
+          />
+        }
+        @case ('LONG_TEXT') {
+          <textarea
+            [id]="question.id"
+            rows="4"
+            [value]="valueFor(question)"
+            [disabled]="disabled()"
+            (input)="setValue(question, $any($event.target).value)"
+            class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+            [class.border-brandDarkBlue-100]="!showError(question)"
+            [class.border-brandError-700]="showError(question)"
+          ></textarea>
+        }
+        @case ('DROPDOWN') {
+          <auts-dropdown-filter
+            [id]="question.id"
+            [options]="choiceOptions(question)"
+            placeholder="Select an option"
+            width="w-full"
+            [hasError]="showError(question)"
+            [selectedValue]="valueFor(question)"
+            (selectedValueChange)="setValue(question, $event)"
+          />
+        }
+        @case ('SINGLE_CHOICE') {
+          <div
+            class="flex flex-col gap-2"
+            role="radiogroup"
+            [attr.aria-label]="question.label"
+          >
+            @for (option of choiceOptions(question); track option.value) {
+              <label class="flex items-center gap-2 font-inter text-sm text-brandDarkBlue">
+                <input
+                  type="radio"
+                  [name]="question.id"
+                  [checked]="valueFor(question) === option.value"
+                  [disabled]="disabled()"
+                  (change)="setValue(question, option.value)"
+                  class="size-4 appearance-none rounded-full border border-brandDarkBlue-200 bg-brandDarkBlue-50 checked:border-4 checked:border-brandDarkBlue"
+                />
+                {{ option.label }}
+              </label>
+            }
+          </div>
+        }
+        @case ('MATRIX') {
+          <div class="overflow-x-auto" role="group" [attr.aria-label]="question.label">
+            <table class="w-full border-collapse text-left font-inter text-sm text-brandDarkBlue">
+              <thead>
+                <tr>
+                  <th class="p-2"></th>
+                  @for (column of matrixConfig(question).columns; track column) {
+                    <th class="p-2 text-center font-medium">{{ column }}</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of matrixConfig(question).rows; track row) {
+                  <tr class="border-t border-brandDarkBlue-50">
+                    <td class="p-2 font-medium">{{ row }}</td>
+                    @for (column of matrixConfig(question).columns; track column) {
+                      <td class="p-2 text-center">
+                        <input
+                          type="radio"
+                          [name]="question.id + '-' + row"
+                          [checked]="valueFor(question, row) === column"
+                          [disabled]="disabled()"
+                          (change)="setValue(question, column, row)"
+                          class="size-4 appearance-none rounded-full border border-brandDarkBlue-200 bg-brandDarkBlue-50 checked:border-4 checked:border-brandDarkBlue"
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        @case ('NPS') {
+          <div class="flex flex-col gap-2">
+            <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="question.label">
+              @for (score of npsScale(question); track score) {
+                <button
+                  type="button"
+                  [disabled]="disabled()"
+                  (click)="setValue(question, score.toString())"
+                  class="flex h-10 w-10 items-center justify-center rounded-lg border font-inter text-sm font-medium transition-colors"
+                  [class.border-brandDarkBlue]="valueFor(question) === score.toString()"
+                  [class.bg-brandDarkBlue]="valueFor(question) === score.toString()"
+                  [class.text-brandBase-50]="valueFor(question) === score.toString()"
+                  [class.border-brandDarkBlue-100]="valueFor(question) !== score.toString()"
+                  [class.text-brandDarkBlue]="valueFor(question) !== score.toString()"
+                >
+                  {{ score }}
+                </button>
+              }
+            </div>
+            @if (npsConfig(question).minLabel || npsConfig(question).maxLabel) {
+              <div class="flex justify-between font-inter text-xs text-brandDarkBlue-400">
+                <span>{{ npsConfig(question).minLabel }}</span>
+                <span>{{ npsConfig(question).maxLabel }}</span>
+              </div>
+            }
+          </div>
+        }
+      }
+
+      @if (showError(question)) {
+        <p class="font-inter text-xs text-brandError">{{ errorFor(question) }}</p>
+      }
+    </div>
+  }
+</div>
