@@ -125,7 +125,7 @@ export class BonusPeriodListComponent {
   protected readonly rowActions = computed((): readonly TableRowAction<BonusPeriodListItem>[] => [
     {
       label: 'View',
-      handler: (bp) => void this._router.navigate(['/bonus-period', bp.id]),
+      handler: (bp) => void this._router.navigate(['/utilization-period', bp.id]),
     },
     {
       label: 'Edit',
