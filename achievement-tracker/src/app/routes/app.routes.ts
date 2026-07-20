@@ -6,6 +6,7 @@ import {
   ADMIN_DC_AND_STAFFING,
   ADMIN_STAFFING_AND_FINANCE,
   MANAGEMENT_ONLY,
+  STAKEHOLDER_ONLY,
 } from '@helpers/permissions';
 import { AppShellComponent } from '@shared/layouts/app-shell/app-shell.component';
 import { AUTH_ROUTES } from '@routes/auth.routes';
@@ -69,6 +70,15 @@ export const routes: Routes = [
           import('@routes/configurations.routes').then((m) => m.CONFIGURATIONS_ROUTES),
       },
     ],
+  },
+  {
+    path: 'my-surveys',
+    canActivate: [authGuard, roleGuard],
+    data: { allowedRoles: STAKEHOLDER_ONLY },
+    loadComponent: () =>
+      import('@pages/my-surveys/pages/my-surveys-page.component').then(
+        (m) => m.MySurveysPageComponent,
+      ),
   },
   ...AUTH_ROUTES,
   {

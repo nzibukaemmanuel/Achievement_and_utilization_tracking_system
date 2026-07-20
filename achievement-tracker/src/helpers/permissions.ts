@@ -24,6 +24,7 @@ export const MANAGEMENT_ONLY: readonly UserRole[] = [
   UserRole.StaffingTeam,
   UserRole.Finance,
 ];
+export const STAKEHOLDER_ONLY: readonly UserRole[] = [UserRole.Stakeholder];
 
 export function hasRole(userRole: string, allowedRoles: readonly string[]): boolean {
   return allowedRoles.includes(userRole);

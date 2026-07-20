@@ -1,0 +1,47 @@
+<div class="flex h-screen w-full flex-col bg-brandBase-50">
+  <auts-navbar [name]="userSvc.fullName()" [userRole]="formattedRole()" />
+
+  <main class="flex-1 overflow-y-auto bg-brandBase-200 p-4 sm:p-6">
+    <div class="mx-auto flex max-w-3xl flex-col gap-6">
+      <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">My Surveys</h1>
+
+      @if (svc.loading()) {
+        <div class="flex min-h-96 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else if (svc.invites().length === 0) {
+        <div
+          class="flex min-h-96 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+        >
+          <auts-empty-state
+            title="No pending surveys"
+            description="You don't have any feedback surveys waiting right now. Check back later."
+            illustrationSrc="no-data-illustration.png"
+          />
+        </div>
+      } @else {
+        <div class="flex flex-col gap-4">
+          @for (invite of svc.invites(); track invite.id) {
+            <div
+              class="flex flex-col items-start gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div class="flex flex-col gap-1">
+                <p class="font-inter text-base font-semibold text-brandDarkBlue">
+                  {{ invite.formTemplateTitle }}
+                </p>
+                <p class="font-inter text-sm text-brandDarkBlue-400">
+                  {{ invite.projectName }} · {{ invite.piPeriodCode }}
+                </p>
+              </div>
+              <auts-button
+                label="Start Survey"
+                variant="primary"
+                [link]="'/my-surveys/' + invite.id"
+              />
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </main>
+</div>

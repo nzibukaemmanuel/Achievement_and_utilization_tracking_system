@@ -6,6 +6,7 @@ import { hasRole } from '@helpers/permissions';
 
 function getHomeRoute(role: string): string {
   if (role === UserRole.StaffingTeam) return '/bonus-calculator';
+  if (role === UserRole.Stakeholder) return '/my-surveys';
   return '/dashboard';
 }
 
