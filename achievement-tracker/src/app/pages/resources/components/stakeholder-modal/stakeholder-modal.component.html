@@ -1,0 +1,61 @@
+<auts-modal
+  [title]="isEditMode() ? 'Edit Stakeholder' : 'Add Stakeholder'"
+  confirmLabel="Save"
+  [confirmDisabled]="touched() && !canSave()"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="stakeholder-name" class="font-inter text-sm font-medium text-brandDarkBlue">
+        Name
+      </label>
+      <input
+        id="stakeholder-name"
+        type="text"
+        placeholder="Enter stakeholder name"
+        [value]="name()"
+        (input)="name.set($any($event.target).value)"
+        class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+        [class.border-brandDarkBlue-100]="!(touched() && nameError())"
+        [class.border-brandError-700]="touched() && nameError()"
+      />
+      @if (touched() && nameError()) {
+        <p class="font-inter text-xs text-brandError">{{ nameError() }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="stakeholder-email" class="font-inter text-sm font-medium text-brandDarkBlue">
+        Email
+      </label>
+      <input
+        id="stakeholder-email"
+        type="email"
+        placeholder="stakeholder@client.com"
+        [value]="email()"
+        (input)="email.set($any($event.target).value)"
+        class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+        [class.border-brandDarkBlue-100]="!(touched() && emailError())"
+        [class.border-brandError-700]="touched() && emailError()"
+      />
+      @if (touched() && emailError()) {
+        <p class="font-inter text-xs text-brandError">{{ emailError() }}</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="stakeholder-title" class="font-inter text-sm font-medium text-brandDarkBlue">
+        Title (optional)
+      </label>
+      <input
+        id="stakeholder-title"
+        type="text"
+        placeholder="e.g. Product Owner"
+        [value]="title()"
+        (input)="title.set($any($event.target).value)"
+        class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+      />
+    </div>
+  </div>
+</auts-modal>

@@ -1,0 +1,65 @@
+<div class="flex flex-col gap-4 p-6">
+  <label for="search-stakeholders" class="sr-only">Search by name or email</label>
+  <auts-search-bar
+    inputId="search-stakeholders"
+    placeholder="Search by name or email"
+    [value]="svc.searchQuery()"
+    (searchChange)="svc.onSearch($event)"
+    class="w-full sm:w-91"
+  />
+
+  @if (svc.filteredStakeholders().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        [title]="svc.stakeholders().length === 0 ? 'No stakeholders yet' : 'No stakeholders found'"
+        [description]="
+          svc.stakeholders().length === 0
+            ? 'Add a stakeholder to start assigning them to projects.'
+            : 'Try adjusting your search.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <auts-table
+      [items]="svc.pagination.paginatedItems()"
+      [columns]="columns"
+      [rowActions]="rowActions()"
+      [openMenuId]="svc.openMenuId()"
+      [headerBorder]="true"
+      (menuToggle)="svc.toggleMenu($event)"
+      (menuClose)="svc.closeMenu()"
+    >
+      <auts-pagination
+        [currentPage]="svc.pagination.currentPage()"
+        [totalPages]="svc.pagination.totalPages()"
+        [pageRangeEnd]="svc.pagination.pageRangeEnd()"
+        [totalItems]="svc.filteredStakeholders().length"
+        [pageSize]="10"
+        [pageNumbers]="svc.pagination.pageNumbers()"
+        (prevClicked)="svc.pagination.prev()"
+        (nextClicked)="svc.pagination.next()"
+        (pageClicked)="svc.pagination.goTo($event)"
+      />
+    </auts-table>
+  }
+</div>
+
+@if (svc.showModal()) {
+  <auts-stakeholder-modal
+    [stakeholder]="svc.editingStakeholder()"
+    [emailValidator]="svc.emailValidator()"
+    (saved)="onSaved($event)"
+    (cancelled)="svc.closeModal()"
+  />
+}
+
+@if (svc.pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="stakeholder?"
+    (confirmed)="svc.confirmDelete()"
+    (cancelled)="svc.cancelDelete()"
+  />
+}

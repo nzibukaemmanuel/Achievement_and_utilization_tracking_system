@@ -46,6 +46,14 @@
           />
         </div>
       }
+      @if (isStakeholders()) {
+        <auts-button
+          label="Add Stakeholder"
+          icon="plus"
+          variant="primary"
+          (clicked)="stakeholdersSvc.openAddModal()"
+        />
+      }
     }
   </div>
 

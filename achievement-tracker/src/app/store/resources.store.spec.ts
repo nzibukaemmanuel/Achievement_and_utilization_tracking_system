@@ -8,6 +8,7 @@ import { ClockItService } from '@core/services/resources/clock-it.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import type { Project } from '@core/types/project.types';
 import type { Employee } from '@core/types/employee.types';
 import type { ClockItEntry } from '@core/types/clock-it.types';
@@ -54,6 +55,10 @@ describe('ResourcesStore', () => {
     load: ReturnType<typeof vi.fn>;
     sync: ReturnType<typeof vi.fn>;
   };
+  let mockStakeholdersSvc: {
+    loading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     mockProjectsSvc = {
@@ -87,6 +92,10 @@ describe('ResourcesStore', () => {
       load: vi.fn().mockResolvedValue(undefined),
       sync: vi.fn().mockResolvedValue(undefined),
     };
+    mockStakeholdersSvc = {
+      loading: signal(false),
+      load: vi.fn().mockResolvedValue(undefined),
+    };
 
     TestBed.configureTestingModule({
       providers: [
@@ -98,6 +107,7 @@ describe('ResourcesStore', () => {
         { provide: AuditLogService, useValue: mockAuditLogSvc },
         { provide: ToastService, useValue: mockToast },
         { provide: SonarProjectsService, useValue: mockSonarSvc },
+        { provide: StakeholdersService, useValue: mockStakeholdersSvc },
       ],
     });
     store = TestBed.inject(ResourcesStore);
@@ -125,6 +135,7 @@ describe('ResourcesStore', () => {
     expect(tabs['clock-it']).toBe(false);
     expect(tabs['employees']).toBe(false);
     expect(tabs['sonar-projects']).toBe(false);
+    expect(tabs['stakeholders']).toBe(false);
   });
 
   // ── Computed ─────────────────────────────────────────────────────────────────
@@ -173,6 +184,11 @@ describe('ResourcesStore', () => {
 
   it('loading is true when sonarProjectsSvc is doing its initial load', () => {
     mockSonarSvc.loadingInitial.set(true);
+    expect(store.loading()).toBe(true);
+  });
+
+  it('loading is true when stakeholdersSvc is loading', () => {
+    mockStakeholdersSvc.loading.set(true);
     expect(store.loading()).toBe(true);
   });
 
@@ -226,6 +242,11 @@ describe('ResourcesStore', () => {
   it('loadTab(sonar-projects) calls sonarSvc.load()', async () => {
     await store.loadTab('sonar-projects');
     expect(mockSonarSvc.load).toHaveBeenCalledOnce();
+  });
+
+  it('loadTab(stakeholders) calls stakeholdersSvc.load()', async () => {
+    await store.loadTab('stakeholders');
+    expect(mockStakeholdersSvc.load).toHaveBeenCalledOnce();
   });
 
   it('loadTab marks tab as loaded', async () => {
