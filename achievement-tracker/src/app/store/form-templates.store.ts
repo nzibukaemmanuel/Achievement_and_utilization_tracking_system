@@ -1,0 +1,190 @@
+import { computed, inject } from '@angular/core';
+import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import { FormTemplateService } from '@core/services/form-templates/form-template.service';
+import { QuestionService } from '@core/services/form-templates/question.service';
+import { ToastService } from '@core/services/toast/toast.service';
+import { buildPageNumbers } from '@helpers/pagination.utils';
+import type { QuestionInput } from '@core/types/form-template.types';
+import { FormTemplatesState } from '@core/types/store.types';
+
+const PAGE_SIZE = 10;
+
+export const FormTemplatesStore = signalStore(
+  withState<FormTemplatesState>({
+    searchQuery: '',
+    selectedStatus: '',
+    currentPage: 1,
+    currentTemplateId: null,
+    currentTemplate: null,
+    detailLoading: false,
+  }),
+  withComputed((store) => {
+    const service = inject(FormTemplateService);
+
+    const filteredTemplates = computed(() => {
+      const query = store.searchQuery().toLowerCase().trim();
+      const status = store.selectedStatus();
+      return service.templates().filter((t) => {
+        const matchesSearch = !query || t.title.toLowerCase().includes(query);
+        const matchesStatus = !status || t.status === status;
+        return matchesSearch && matchesStatus;
+      });
+    });
+
+    const totalPages = computed(() =>
+      Math.max(1, Math.ceil(filteredTemplates().length / PAGE_SIZE)),
+    );
+
+    return {
+      templates: computed(() => service.templates()),
+      loading: computed(() => service.loading()),
+      hasTemplates: computed(() => service.templates().length > 0),
+      filteredTemplates,
+      totalPages,
+      paginatedTemplates: computed(() => {
+        const page = store.currentPage();
+        const start = (page - 1) * PAGE_SIZE;
+        return filteredTemplates().slice(start, start + PAGE_SIZE);
+      }),
+      pageRangeEnd: computed(() =>
+        Math.min(store.currentPage() * PAGE_SIZE, filteredTemplates().length),
+      ),
+      pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
+      canPublish: computed(
+        () =>
+          store.currentTemplate()?.status === 'DRAFT' &&
+          (store.currentTemplate()?.questions.length ?? 0) > 0,
+      ),
+    };
+  }),
+  withMethods((store) => {
+    const templateService = inject(FormTemplateService);
+    const questionService = inject(QuestionService);
+    const toast = inject(ToastService);
+
+    async function refreshCurrentTemplate(): Promise<void> {
+      const id = store.currentTemplateId();
+      if (!id) return;
+      const template = await templateService.getById(id);
+      patchState(store, { currentTemplate: template });
+    }
+
+    return {
+      search(value: string): void {
+        patchState(store, { searchQuery: value, currentPage: 1 });
+      },
+      filterByStatus(value: FormTemplatesState['selectedStatus']): void {
+        patchState(store, { selectedStatus: value, currentPage: 1 });
+      },
+      goToPage(n: number): void {
+        patchState(store, { currentPage: n });
+      },
+      nextPage(): void {
+        const max = store.totalPages();
+        patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
+      },
+      prevPage(): void {
+        patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+      },
+      async loadTemplate(id: string): Promise<void> {
+        patchState(store, { currentTemplateId: id, detailLoading: true });
+        try {
+          const template = await templateService.getById(id);
+          patchState(store, { currentTemplate: template });
+        } catch {
+          toast.error('Failed to load form template.');
+        } finally {
+          patchState(store, { detailLoading: false });
+        }
+      },
+      clearCurrentTemplate(): void {
+        patchState(store, { currentTemplateId: null, currentTemplate: null });
+      },
+      async createTemplate(title: string, description?: string): Promise<void> {
+        try {
+          await templateService.create(title, description);
+          toast.success('Form template created successfully');
+        } catch {
+          toast.error('Failed to create form template.');
+        }
+      },
+      async updateTemplate(id: string, title?: string, description?: string): Promise<void> {
+        try {
+          const updated = await templateService.update(id, title, description);
+          if (store.currentTemplateId() === id) {
+            patchState(store, { currentTemplate: updated });
+          }
+          toast.success('Form template updated successfully');
+        } catch {
+          toast.error('Failed to update form template.');
+        }
+      },
+      async publishTemplate(id: string): Promise<void> {
+        try {
+          const published = await templateService.publish(id);
+          if (store.currentTemplateId() === id) {
+            patchState(store, { currentTemplate: published });
+          }
+          toast.success('Form template published');
+        } catch {
+          toast.error('Failed to publish form template.');
+        }
+      },
+      async createVersion(id: string): Promise<void> {
+        try {
+          await templateService.createVersion(id);
+          toast.success('New form template version created');
+        } catch {
+          toast.error('Failed to create a new form template version.');
+        }
+      },
+      async deleteTemplate(id: string): Promise<void> {
+        try {
+          await templateService.delete(id);
+          if (store.currentTemplateId() === id) {
+            patchState(store, { currentTemplateId: null, currentTemplate: null });
+          }
+          toast.success('Form template deleted successfully');
+        } catch {
+          toast.error('Failed to delete form template.');
+        }
+      },
+      async addQuestion(input: QuestionInput): Promise<void> {
+        const formTemplateId = store.currentTemplateId();
+        if (!formTemplateId) return;
+        try {
+          await questionService.add(formTemplateId, input);
+          await refreshCurrentTemplate();
+        } catch {
+          toast.error('Failed to add question.');
+        }
+      },
+      async updateQuestion(questionId: string, input: Partial<QuestionInput>): Promise<void> {
+        try {
+          await questionService.update(questionId, input);
+          await refreshCurrentTemplate();
+        } catch {
+          toast.error('Failed to update question.');
+        }
+      },
+      async deleteQuestion(questionId: string): Promise<void> {
+        try {
+          await questionService.delete(questionId);
+          await refreshCurrentTemplate();
+        } catch {
+          toast.error('Failed to delete question.');
+        }
+      },
+      async reorderQuestions(orderedQuestionIds: string[]): Promise<void> {
+        const formTemplateId = store.currentTemplateId();
+        if (!formTemplateId) return;
+        try {
+          await questionService.reorder(formTemplateId, orderedQuestionIds);
+          await refreshCurrentTemplate();
+        } catch {
+          toast.error('Failed to reorder questions.');
+        }
+      },
+    };
+  }),
+);

@@ -1,4 +1,5 @@
 import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
+import type { FormTemplate, TemplateStatus } from '@core/types/form-template.types';
 import type {
   ObjectiveScoreRow,
   PiProject,
@@ -200,6 +201,15 @@ export type ViewFrameworkModalState = {
   piCodes: string[];
   editName: string;
   editMetrics: FrameworkMetricRow[];
+};
+
+export type FormTemplatesState = {
+  searchQuery: string;
+  selectedStatus: TemplateStatus | '';
+  currentPage: number;
+  currentTemplateId: NullableString;
+  currentTemplate: FormTemplate | null;
+  detailLoading: boolean;
 };
 
 export type ResourcesState = {
