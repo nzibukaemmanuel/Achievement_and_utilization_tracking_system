@@ -1,5 +1,10 @@
 import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
-import type { ObjectiveScoreRow, PiProject, ProjectScore } from '@core/types/project.types';
+import type {
+  ObjectiveScoreRow,
+  PiProject,
+  Project,
+  ProjectScore,
+} from '@core/types/project.types';
 import type {
   BonusPeriod,
   BonusPeriodListItem,
@@ -55,6 +60,11 @@ export type BonusPeriodDetailState = {
   clientProjectScores: BonusPeriodProjectScore[];
   internalProjectScores: BonusPeriodProjectScore[];
   detailLoading: boolean;
+  showAddProjectModal: boolean;
+  selectedProjectIds: string[];
+  projectSearchQuery: string;
+  addProjectDropdownOpen: boolean;
+  allAvailableProjects: Project[];
 };
 export type GlobalMetricsState = {
   searchQuery: string;

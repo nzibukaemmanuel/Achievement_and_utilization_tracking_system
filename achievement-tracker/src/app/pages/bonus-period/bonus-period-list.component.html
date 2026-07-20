@@ -1,10 +1,10 @@
 <div class="flex flex-col gap-6 p-6">
   <!-- Page header -->
   <div class="flex items-center justify-between">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Periods</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Utilization Periods</h1>
     <auts-button
       *autsHasRole="adminOnly"
-      label="Create BP"
+      label="Create Bonus Period"
       icon="plus"
       iconPosition="left"
       [iconSize]="14"
@@ -20,7 +20,7 @@
     <!-- Toolbar -->
     <div class="flex items-center gap-4">
       <auts-search-bar
-        placeholder="Search by Bonus Period name"
+        placeholder="Search by Utilization Period name"
         [value]="store.searchQuery()"
         (searchChange)="store.setSearchQuery($event)"
         class="w-91"
@@ -55,7 +55,7 @@
       >
         <auts-empty-state
           title="Nothing Here Yet"
-          description="You haven't added any Bonus Periods. Get started by creating your first entry."
+          description="You haven't added any Utilization Periods. Get started by creating your first entry."
           illustrationSrc="no-data-illustration.png"
         />
       </div>
@@ -85,11 +85,11 @@
   }
 </div>
 
-<!-- Delete Bonus Period confirmation modal -->
+<!-- Delete Utilization Period confirmation modal -->
 @if (store.pendingDeleteBonusPeriod()) {
   <auts-confirm-delete-modal
     [message]="
-      'Bonus Period ' +
+      'Utilization Period ' +
       store.pendingDeleteBonusPeriod()!.code +
       '? All associated data will be permanently removed.'
     "
@@ -98,7 +98,7 @@
   />
 }
 
-<!-- Create Bonus Period modal (Admin/Staffing/Finance only) -->
+<!-- Create Utilization Period modal (Admin/Staffing/Finance only) -->
 @if (store.showCreateModal()) {
   <auts-add-modal
     custom
@@ -112,19 +112,19 @@
     <div class="flex flex-col gap-4">
       <p class="font-inter text-base text-brandDarkBlue-400">
         @if (editingBonusPeriod()) {
-          Update the details for this Bonus Period
+          Update the details for this Utilization Period
         } @else {
-          Fill in the details to add a new Bonus Period
+          Fill in the details to add a new Utilization Period
         }
       </p>
 
       <!-- Fields -->
       <div class="flex flex-col gap-3">
-        <!-- Bonus period range -->
+        <!-- Utilization period range -->
         <div class="flex flex-col gap-2">
           <div class="flex items-baseline gap-2">
             <p class="font-inter text-sm font-medium text-brandDarkBlue">
-              Bonus period (Start-End)
+              Utilization period (Start-End)
             </p>
             <span class="font-inter text-xs text-brandDarkBlue-300"
               >Must span exactly 3 months</span

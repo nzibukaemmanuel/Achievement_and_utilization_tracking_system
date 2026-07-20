@@ -6,8 +6,11 @@ import { BonusPeriodDetailStore } from '@store/bonus-period-detail.store';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { UserService } from '@core/services/user/user.service';
 import type { BonusPeriod } from '@core/types/bonus-period.types';
 import type { Project } from '@core/types/project.types';
+
+const mockUserService = { role: signal('ADMIN') };
 
 const makeBonusPeriod = (overrides: Partial<BonusPeriod> = {}): BonusPeriod => ({
   id: 'bp-1',
@@ -29,6 +32,7 @@ describe('BonusPeriodDetailComponent', () => {
   let mockProjectsService: {
     projects: ReturnType<typeof signal<Project[]>>;
     loadByPiPeriod: ReturnType<typeof vi.fn>;
+    getAllProjects: ReturnType<typeof vi.fn>;
   };
   let mockRoute: {
     snapshot: {
@@ -57,7 +61,9 @@ describe('BonusPeriodDetailComponent', () => {
     mockProjectsService = {
       projects: signal<Project[]>([]),
       loadByPiPeriod: vi.fn().mockResolvedValue(undefined),
+      getAllProjects: vi.fn().mockResolvedValue([]),
     };
+    mockUserService.role.set('ADMIN');
 
     TestBed.configureTestingModule({
       imports: [BonusPeriodDetailComponent],
@@ -66,6 +72,7 @@ describe('BonusPeriodDetailComponent', () => {
         { provide: ActivatedRoute, useValue: mockRoute },
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: PiService, useValue: mockPiService },
+        { provide: UserService, useValue: mockUserService },
       ],
     });
     TestBed.overrideComponent(BonusPeriodDetailComponent, {
@@ -162,5 +169,71 @@ describe('BonusPeriodDetailComponent', () => {
     expect(comp['store'].activeTab()).toBe('internal');
     const router = TestBed.inject(Router);
     expect(router.routerState.snapshot.root.queryParamMap.get('tab')).toBe('internal');
+  });
+
+  it('shows the Add Project button on the Client Projects tab for an admin', async () => {
+    const fixture = TestBed.createComponent(BonusPeriodDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    expect(buttons.some((b) => b.textContent?.includes('Add Project'))).toBe(true);
+  });
+
+  it('hides the Add Project button for a non-admin role', async () => {
+    mockUserService.role.set('FINANCE');
+    const fixture = TestBed.createComponent(BonusPeriodDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    expect(buttons.some((b) => b.textContent?.includes('Add Project'))).toBe(false);
+  });
+
+  it('visually hides the Add Project button on the Internal Projects tab', async () => {
+    const fixture = TestBed.createComponent(BonusPeriodDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.componentInstance['onTabSelect']('internal');
+    fixture.detectChanges();
+
+    const wrapper = fixture.nativeElement.querySelector('[data-add-project-wrapper]');
+    expect(wrapper?.classList.contains('invisible')).toBe(true);
+  });
+
+  it('opens the add-project modal when the Add Project button is clicked', async () => {
+    const fixture = TestBed.createComponent(BonusPeriodDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const comp = fixture.componentInstance;
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    buttons.find((b) => b.textContent?.includes('Add Project'))?.click();
+    fixture.detectChanges();
+
+    expect(comp['store'].showAddProjectModal()).toBe(true);
+  });
+
+  it('disables the Add Project button for a finalized Utilization Period', async () => {
+    mockBonusPeriodService.getById.mockResolvedValue(makeBonusPeriod({ status: 'FINALIZED' }));
+    const fixture = TestBed.createComponent(BonusPeriodDetailComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const buttons = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    ) as HTMLButtonElement[];
+    const addProjectButton = buttons.find((b) => b.textContent?.includes('Add Project'));
+    expect(addProjectButton?.disabled).toBe(true);
   });
 });

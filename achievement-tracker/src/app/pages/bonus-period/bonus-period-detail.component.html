@@ -2,15 +2,52 @@
   <!-- Breadcrumb -->
   <auts-breadcrumb
     [items]="[
-      { label: 'Bonus Periods', routerLink: '/bonus-period' },
+      { label: 'Utilization Periods', routerLink: '/bonus-period' },
       { label: store.bonusPeriod()?.code ?? '' },
     ]"
   />
 
   <!-- Page header -->
-  <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
-    {{ store.bonusPeriod()?.code }}-Projects
-  </h1>
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+        {{ store.bonusPeriod()?.code }}-Projects
+      </h1>
+      @if (store.bonusPeriod()?.status) {
+        <span
+          class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+          [class]="statusBadgeClass()"
+        >
+          {{ statusLabel() }}
+        </span>
+      }
+    </div>
+    <ng-template #addProjectButton>
+      <auts-button
+        label="Add Project"
+        icon="plus"
+        iconPosition="left"
+        [iconSize]="14"
+        variant="filled"
+        [disabled]="isFinalized()"
+        (clicked)="store.openAddProjectModal()"
+      />
+    </ng-template>
+    <div
+      *autsHasRole="adminOnly"
+      data-add-project-wrapper
+      [class.invisible]="store.activeTab() !== 'client'"
+      [class.pointer-events-none]="store.activeTab() !== 'client'"
+    >
+      @if (isFinalized()) {
+        <auts-tooltip [text]="addProjectTooltip">
+          <ng-container *ngTemplateOutlet="addProjectButton" />
+        </auts-tooltip>
+      } @else {
+        <ng-container *ngTemplateOutlet="addProjectButton" />
+      }
+    </div>
+  </div>
 
   @if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">
@@ -31,7 +68,7 @@
           <div class="flex items-center gap-2.5 px-2.5 py-2">
             <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
             <p class="font-inter text-base text-brandDarkBlue-400">
-              Bonus Period: <span class="font-semibold">{{ bonusPeriodRange() }}</span>
+              Utilization Period: <span class="font-semibold">{{ bonusPeriodRange() }}</span>
             </p>
           </div>
           <div class="flex items-center gap-2.5 px-2.5 py-2">
@@ -72,7 +109,7 @@
       <auts-table
         [items]="store.paginatedClientProjects()"
         [columns]="projectColumns"
-        [emptyMessage]="'No client projects found for this bonus period.'"
+        [emptyMessage]="'No client projects found for this utilization period.'"
       >
         <auts-pagination
           [currentPage]="store.currentPage()"
@@ -90,7 +127,7 @@
       <auts-table
         [items]="store.paginatedInternalProjectScores()"
         [columns]="projectColumns"
-        [emptyMessage]="'No internal project scores found for this bonus period.'"
+        [emptyMessage]="'No internal project scores found for this utilization period.'"
       >
         <auts-pagination
           [currentPage]="store.currentPage()"
@@ -107,3 +144,99 @@
     }
   }
 </div>
+
+@if (store.showAddProjectModal()) {
+  <auts-add-modal
+    custom
+    title="Add project to Utilization Period"
+    confirmLabel="Next"
+    confirmIcon="arrow-right"
+    [isValid]="store.newlySelectedProjectCount() > 0"
+    (confirmed)="store.confirmAddProjects()"
+    (cancelled)="store.closeAddProjectModal()"
+  >
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-2" data-dropdown data-add-project-dropdown>
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Select Project</span>
+
+        <auts-button
+          variant="select-trigger"
+          (click)="toggleAddProjectDropdown($event)"
+          (keydown.enter)="toggleAddProjectDropdown($event)"
+        >
+          <span class="font-inter text-sm text-brandDarkBlue-400">{{
+            store.addProjectTriggerLabel()
+          }}</span>
+          <auts-icon name="chevron-down" [size]="16" class="text-brandDarkBlue" />
+        </auts-button>
+
+        @if (store.addProjectDropdownOpen()) {
+          <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
+            <div class="border-b border-brandDarkBlue-100 px-3 py-2">
+              <input
+                type="text"
+                placeholder="Search projects..."
+                class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+                [value]="store.projectSearchQuery()"
+                (input)="store.setProjectSearchQuery($any($event.target).value)"
+              />
+            </div>
+            <div class="scrollbar-visible max-h-52 overflow-y-auto">
+              @for (project of store.filteredAvailableProjects(); track project.id) {
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                  [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                  [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                  [disabled]="store.assignedProjectIds().has(project.id)"
+                  (click)="store.toggleProjectSelection(project.id)"
+                >
+                  <span
+                    class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                    [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                    [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                    [class.border-brandDarkBlue-100]="
+                      !store.selectedProjectIds().includes(project.id)
+                    "
+                  >
+                    @if (store.selectedProjectIds().includes(project.id)) {
+                      <auts-icon name="check" [size]="10" class="text-white" />
+                    }
+                  </span>
+                  <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+                </button>
+              } @empty {
+                <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                  No projects match your search.
+                </p>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Selected Projects</span>
+        <div
+          class="flex min-h-11 flex-wrap gap-1 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+        >
+          @for (project of store.selectedProjects(); track project.id) {
+            <span
+              class="flex items-center gap-1 rounded-md border border-brandGray-100 bg-brandGray-50 px-2.5 py-0.5"
+            >
+              <span class="font-inter text-xs font-medium text-brandGray-800">{{
+                project.name
+              }}</span>
+              <auts-button
+                variant="icon-sm"
+                icon="x"
+                [title]="'Remove ' + project.name + ' from selection'"
+                (clicked)="store.removeSelectedProject(project.id)"
+              />
+            </span>
+          }
+        </div>
+      </div>
+    </div>
+  </auts-add-modal>
+}

@@ -119,7 +119,7 @@ export const BonusPeriodStore = signalStore(
       },
       async createBonusPeriod(input: CreateBonusPeriodInput): Promise<void> {
         await bonusPeriodService.create(input);
-        toast.success('Bonus period created successfully');
+        toast.success('Utilization period created successfully');
       },
       async updateBonusPeriod(
         id: string,
@@ -128,11 +128,11 @@ export const BonusPeriodStore = signalStore(
       ): Promise<void> {
         const bonusPeriod = store.bonusPeriods().find((bp) => bp.id === id);
         if (bonusPeriod && bonusPeriod.status !== 'UPCOMING' && bonusPeriod.status !== 'ACTIVE') {
-          toast.error('Only a bonus period that is Upcoming or Active can be edited.');
+          toast.error('Only a utilization period that is Upcoming or Active can be edited.');
           return;
         }
         await bonusPeriodService.update(id, input);
-        if (!silent) toast.success('Bonus period updated successfully');
+        if (!silent) toast.success('Utilization period updated successfully');
       },
       async getAssignedPiPeriodId(bonusPeriodId: string): Promise<string | null> {
         const detail = await bonusPeriodService.getById(bonusPeriodId);
@@ -152,7 +152,7 @@ export const BonusPeriodStore = signalStore(
       },
       async finalize(bonusPeriod: BonusPeriodListItem): Promise<void> {
         if (bonusPeriod.status !== 'COMPUTING') {
-          toast.error('Only a bonus period in Computing status can be finalized.');
+          toast.error('Only a utilization period in Computing status can be finalized.');
           return;
         }
         await bonusPeriodService.finalize(bonusPeriod.id);

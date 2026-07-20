@@ -108,7 +108,7 @@ describe('BonusPeriodService', () => {
       setup();
       mockApollo.query.mockReturnValue(of({ data: null }));
 
-      await expect(service.getById('7')).rejects.toThrow('Bonus period not found.');
+      await expect(service.getById('7')).rejects.toThrow('Utilization period not found.');
     });
 
     it('propagates the error when the query throws', async () => {
@@ -148,7 +148,7 @@ describe('BonusPeriodService', () => {
         endDate: new Date('2025-06-30'),
       };
 
-      await expect(service.create(input)).rejects.toThrow('Failed to create bonus period.');
+      await expect(service.create(input)).rejects.toThrow('Failed to create utilization period.');
     });
   });
 
@@ -185,7 +185,9 @@ describe('BonusPeriodService', () => {
         endDate: new Date('2025-06-30'),
       };
 
-      await expect(service.update('1', input)).rejects.toThrow('Failed to update bonus period.');
+      await expect(service.update('1', input)).rejects.toThrow(
+        'Failed to update utilization period.',
+      );
     });
   });
 
@@ -208,7 +210,7 @@ describe('BonusPeriodService', () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: null }));
 
-      await expect(service.activate('1')).rejects.toThrow('Failed to activate bonus period.');
+      await expect(service.activate('1')).rejects.toThrow('Failed to activate utilization period.');
     });
   });
 
@@ -232,7 +234,7 @@ describe('BonusPeriodService', () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: null }));
 
-      await expect(service.finalize('1')).rejects.toThrow('Failed to finalize bonus period.');
+      await expect(service.finalize('1')).rejects.toThrow('Failed to finalize utilization period.');
     });
   });
 
