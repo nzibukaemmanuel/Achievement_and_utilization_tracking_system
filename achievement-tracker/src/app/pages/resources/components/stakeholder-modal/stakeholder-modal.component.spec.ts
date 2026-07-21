@@ -6,7 +6,6 @@ const stakeholder: Stakeholder = {
   id: 's-1',
   name: 'Jane Client',
   email: 'jane@client.com',
-  title: 'Product Owner',
   projectIds: [],
 };
 
@@ -53,23 +52,8 @@ describe('StakeholderModalComponent', () => {
       fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
       fixture.componentInstance['name'].set('  Jane Client  ');
       fixture.componentInstance['email'].set('  jane@client.com  ');
-      fixture.componentInstance['title'].set('  Product Owner  ');
       fixture.componentInstance['onConfirm']();
-      expect(emitted).toEqual([
-        { name: 'Jane Client', email: 'jane@client.com', title: 'Product Owner' },
-      ]);
-    });
-
-    it('omits title when left blank', () => {
-      const fixture = create();
-      const emitted: unknown[] = [];
-      fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
-      fixture.componentInstance['name'].set('Jane Client');
-      fixture.componentInstance['email'].set('jane@client.com');
-      fixture.componentInstance['onConfirm']();
-      expect(emitted).toEqual([
-        { name: 'Jane Client', email: 'jane@client.com', title: undefined },
-      ]);
+      expect(emitted).toEqual([{ name: 'Jane Client', email: 'jane@client.com' }]);
     });
 
     it('does not emit when invalid', () => {
@@ -86,7 +70,6 @@ describe('StakeholderModalComponent', () => {
       const fixture = create(stakeholder);
       expect(fixture.componentInstance['name']()).toBe('Jane Client');
       expect(fixture.componentInstance['email']()).toBe('jane@client.com');
-      expect(fixture.componentInstance['title']()).toBe('Product Owner');
       expect(fixture.componentInstance['isEditMode']()).toBe(true);
     });
   });

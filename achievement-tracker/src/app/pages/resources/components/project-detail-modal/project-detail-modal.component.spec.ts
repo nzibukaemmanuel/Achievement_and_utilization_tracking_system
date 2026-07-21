@@ -101,7 +101,7 @@ describe('ProjectDetailModalComponent', () => {
 
     it('does not reload when stakeholders are already present', () => {
       mockStakeholdersSvc.stakeholders.set([
-        { id: 's-1', name: 'Jane', email: 'jane@client.com', title: null, projectIds: [] },
+        { id: 's-1', name: 'Jane', email: 'jane@client.com', projectIds: [] },
       ]);
       const freshFixture = TestBed.createComponent(ProjectDetailModalComponent);
       freshFixture.componentRef.setInput('project', MOCK_PROJECT);
@@ -112,8 +112,8 @@ describe('ProjectDetailModalComponent', () => {
 
     it('lists only stakeholders attached to this project', () => {
       mockStakeholdersSvc.stakeholders.set([
-        { id: 's-1', name: 'Jane', email: 'j@c.com', title: null, projectIds: [MOCK_PROJECT.id] },
-        { id: 's-2', name: 'Bob', email: 'b@c.com', title: null, projectIds: ['other-project'] },
+        { id: 's-1', name: 'Jane', email: 'j@c.com', projectIds: [MOCK_PROJECT.id] },
+        { id: 's-2', name: 'Bob', email: 'b@c.com', projectIds: ['other-project'] },
       ]);
       fixture.detectChanges();
       const content = fixture.nativeElement.textContent;
@@ -136,7 +136,7 @@ describe('ProjectDetailModalComponent', () => {
     describe('onStakeholdersApplied()', () => {
       it('attaches newly selected stakeholders', async () => {
         mockStakeholdersSvc.stakeholders.set([
-          { id: 's-1', name: 'Jane', email: 'j@c.com', title: null, projectIds: [] },
+          { id: 's-1', name: 'Jane', email: 'j@c.com', projectIds: [] },
         ]);
         fixture.detectChanges();
         await component['onStakeholdersApplied'](new Set(['s-1']));
@@ -146,7 +146,7 @@ describe('ProjectDetailModalComponent', () => {
 
       it('detaches deselected stakeholders', async () => {
         mockStakeholdersSvc.stakeholders.set([
-          { id: 's-1', name: 'Jane', email: 'j@c.com', title: null, projectIds: [MOCK_PROJECT.id] },
+          { id: 's-1', name: 'Jane', email: 'j@c.com', projectIds: [MOCK_PROJECT.id] },
         ]);
         fixture.detectChanges();
         await component['onStakeholdersApplied'](new Set());
@@ -158,7 +158,7 @@ describe('ProjectDetailModalComponent', () => {
 
       it('does nothing for stakeholders whose membership is unchanged', async () => {
         mockStakeholdersSvc.stakeholders.set([
-          { id: 's-1', name: 'Jane', email: 'j@c.com', title: null, projectIds: [MOCK_PROJECT.id] },
+          { id: 's-1', name: 'Jane', email: 'j@c.com', projectIds: [MOCK_PROJECT.id] },
         ]);
         fixture.detectChanges();
         await component['onStakeholdersApplied'](new Set(['s-1']));

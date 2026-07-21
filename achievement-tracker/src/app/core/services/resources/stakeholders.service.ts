@@ -41,6 +41,7 @@ export class StakeholdersService {
   public readonly editingStakeholder = signal<Stakeholder | null>(null);
   public readonly pendingDeleteId = signal<string | null>(null);
   public readonly openMenuId = signal<string | null>(null);
+  public readonly managingProjectsId = signal<string | null>(null);
 
   public readonly filteredStakeholders = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
@@ -50,6 +51,10 @@ export class StakeholdersService {
   });
 
   public readonly pagination = usePagination(this.filteredStakeholders);
+
+  public readonly managingProjectsStakeholder = computed(
+    () => this.stakeholders().find((s) => s.id === this.managingProjectsId()) ?? null,
+  );
 
   /** Rejects an email already used by another stakeholder (excludes the one being edited). */
   public readonly emailValidator = computed(() => {
@@ -90,12 +95,12 @@ export class StakeholdersService {
     }
   }
 
-  public async create(name: string, email: string, title?: string): Promise<boolean> {
+  public async create(name: string, email: string): Promise<boolean> {
     try {
       const result = await firstValueFrom(
         this.apollo.mutate<CreateStakeholderResponse, CreateStakeholderVars>({
           mutation: CREATE_STAKEHOLDER,
-          variables: { input: { name, email, title } },
+          variables: { input: { name, email } },
         }),
       );
       if (!result.data?.createStakeholder) return false;
@@ -109,12 +114,12 @@ export class StakeholdersService {
     }
   }
 
-  public async update(id: string, name: string, email: string, title?: string): Promise<boolean> {
+  public async update(id: string, name: string, email: string): Promise<boolean> {
     try {
       const result = await firstValueFrom(
         this.apollo.mutate<UpdateStakeholderResponse, UpdateStakeholderVars>({
           mutation: UPDATE_STAKEHOLDER,
-          variables: { id, input: { name, email, title } },
+          variables: { id, input: { name, email } },
         }),
       );
       if (!result.data?.updateStakeholder) return false;
@@ -210,11 +215,11 @@ export class StakeholdersService {
     this.editingStakeholder.set(null);
   }
 
-  public async save(name: string, email: string, title?: string): Promise<void> {
+  public async save(name: string, email: string): Promise<void> {
     const editing = this.editingStakeholder();
     const ok = editing
-      ? await this.update(editing.id, name, email, title)
-      : await this.create(name, email, title);
+      ? await this.update(editing.id, name, email)
+      : await this.create(name, email);
     if (ok) this.closeModal();
   }
 
@@ -233,12 +238,19 @@ export class StakeholdersService {
     await this.delete(id);
   }
 
+  public openManageProjects(id: string): void {
+    this.managingProjectsId.set(id);
+  }
+
+  public closeManageProjects(): void {
+    this.managingProjectsId.set(null);
+  }
+
   private mapStakeholder(gql: GqlStakeholder): Stakeholder {
     return {
       id: gql.id,
       name: gql.name,
       email: gql.email,
-      title: gql.title,
       projectIds: gql.projects.map((p) => p.id),
     };
   }

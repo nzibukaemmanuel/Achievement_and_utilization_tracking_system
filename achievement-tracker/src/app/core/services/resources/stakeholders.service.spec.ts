@@ -8,7 +8,6 @@ const makeRaw = (overrides: Record<string, unknown> = {}) => ({
   id: 's-1',
   name: 'Jane Client',
   email: 'jane@client.com',
-  title: 'Product Owner',
   projects: [],
   ...overrides,
 });
@@ -92,7 +91,7 @@ describe('StakeholdersService', () => {
   describe('create()', () => {
     it('adds the created stakeholder and returns true', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: makeRaw() } }));
-      const result = await svc.create('Jane Client', 'jane@client.com', 'Product Owner');
+      const result = await svc.create('Jane Client', 'jane@client.com');
       expect(result).toBe(true);
       expect(svc.stakeholders()).toHaveLength(1);
       expect(mockToast.success).toHaveBeenCalledWith('Stakeholder added successfully');
@@ -123,7 +122,7 @@ describe('StakeholdersService', () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { updateStakeholder: makeRaw({ name: 'Jane Updated' }) } }),
       );
-      const result = await svc.update('s-1', 'Jane Updated', 'jane@client.com', 'Product Owner');
+      const result = await svc.update('s-1', 'Jane Updated', 'jane@client.com');
       expect(result).toBe(true);
       expect(svc.stakeholders()[0].name).toBe('Jane Updated');
     });
