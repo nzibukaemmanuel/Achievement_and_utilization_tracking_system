@@ -22,7 +22,7 @@ export type GqlFeedbackInvite = {
   id: string;
   project: { id: string; name: string };
   piPeriod: { id: string; code: string };
-  formTemplate: { id: string; title: string; questions: Question[] };
+  formTemplate: { id: string; title: string; questions?: Question[] };
   status: FeedbackInviteStatus;
   sentAt: string | null;
 };
@@ -31,6 +31,14 @@ export type GqlFeedbackInvite = {
 
 export type GetMyFeedbackInvitesResponse = {
   myFeedbackInvites: GqlFeedbackInvite[];
+};
+
+export type GetMyFeedbackInviteResponse = {
+  myFeedbackInvite: GqlFeedbackInvite;
+};
+
+export type GetMyFeedbackInviteVars = {
+  id: string;
 };
 
 export type SubmitFeedbackResponseVars = {

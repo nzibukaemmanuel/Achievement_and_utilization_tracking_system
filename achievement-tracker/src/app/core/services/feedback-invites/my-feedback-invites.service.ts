@@ -1,9 +1,14 @@
 import { Injectable, Signal, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { GET_MY_FEEDBACK_INVITES } from '@graphql/queries/feedback-invite.queries';
+import {
+  GET_MY_FEEDBACK_INVITE,
+  GET_MY_FEEDBACK_INVITES,
+} from '@graphql/queries/feedback-invite.queries';
 import { SUBMIT_FEEDBACK_RESPONSE } from '@graphql/mutations/feedback-invite.mutations';
 import type {
+  GetMyFeedbackInviteResponse,
+  GetMyFeedbackInviteVars,
   GetMyFeedbackInvitesResponse,
   GqlFeedbackInvite,
   FeedbackInvite,
@@ -19,11 +24,18 @@ export class MyFeedbackInvitesService {
 
   private readonly _invites = signal<FeedbackInvite[]>([]);
   private readonly _loading = signal(false);
+  private readonly _detail = signal<FeedbackInvite | null>(null);
+  private readonly _detailLoading = signal(false);
   private readonly apollo = inject(Apollo);
+
+  public readonly detail: Signal<FeedbackInvite | null>;
+  public readonly detailLoading: Signal<boolean>;
 
   constructor() {
     this.invites = this._invites.asReadonly();
     this.loading = this._loading.asReadonly();
+    this.detail = this._detail.asReadonly();
+    this.detailLoading = this._detailLoading.asReadonly();
     this.load();
   }
 
@@ -45,8 +57,27 @@ export class MyFeedbackInvitesService {
       .finally(() => this._loading.set(false));
   }
 
-  public findById(id: string): FeedbackInvite | undefined {
-    return this._invites().find((invite) => invite.id === id);
+  public async loadDetail(id: string): Promise<void> {
+    this._detailLoading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<GetMyFeedbackInviteResponse, GetMyFeedbackInviteVars>({
+          query: GET_MY_FEEDBACK_INVITE,
+          variables: { id },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (!data) return;
+      this._detail.set(this.mapInvite(data.myFeedbackInvite));
+    } catch {
+      // Apollo errorLink handles the toast
+    } finally {
+      this._detailLoading.set(false);
+    }
+  }
+
+  public clearDetail(): void {
+    this._detail.set(null);
   }
 
   public async submit(feedbackInviteId: string, answers: AnswerInput[]): Promise<boolean> {
@@ -75,7 +106,7 @@ export class MyFeedbackInvitesService {
       formTemplateTitle: gql.formTemplate.title,
       status: gql.status,
       sentAt: gql.sentAt,
-      questions: gql.formTemplate.questions,
+      questions: gql.formTemplate.questions ?? [],
     };
   }
 }
