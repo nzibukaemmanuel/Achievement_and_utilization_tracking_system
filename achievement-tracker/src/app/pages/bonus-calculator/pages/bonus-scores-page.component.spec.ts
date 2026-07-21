@@ -3,18 +3,18 @@ import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { BonusScoresPageComponent } from './bonus-scores-page.component';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
-import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const asAny = (x: unknown) => x as any;
 
 const mockBonusScoresService = {
-  piBonuses: vi.fn<() => PiEarnedBonusItem[]>(() => []),
-  piMeta: vi.fn(() => ({ totalPages: 0, totalElements: 0 })),
-  piLoading: vi.fn(() => false),
+  bonuses: vi.fn<() => EarnedBonusItem[]>(() => []),
+  bonusesMeta: vi.fn(() => ({ totalPages: 0, totalElements: 0 })),
+  bonusesLoading: vi.fn(() => false),
   computing: vi.fn(() => false),
   monthlyLoading: vi.fn(() => false),
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -22,16 +22,15 @@ const mockBonusScoresService = {
   seniorityMap: vi.fn(() => new Map<string, string>()),
   projectMap: vi.fn(() => new Map<string, string>()),
   lastComputedAt: vi.fn<() => string | null>(() => null),
-  loadPiBonuses: vi.fn().mockResolvedValue(undefined),
+  loadEarnedBonuses: vi.fn().mockResolvedValue(undefined),
   loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
   computeScores: vi.fn().mockResolvedValue(undefined),
   loadMonthlyGroups: vi.fn().mockResolvedValue(undefined),
 };
 
-const mockPiService = {
+const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
-  loadJustEndedPi: vi.fn().mockResolvedValue(null),
-  piPeriods: vi.fn(() => []),
+  bonusPeriods: vi.fn(() => []),
 };
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
@@ -49,7 +48,7 @@ describe('BonusScoresPageComponent', () => {
       imports: [BonusScoresPageComponent],
       providers: [
         { provide: BonusScoresService, useValue: mockBonusScoresService },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
         { provide: UserService, useValue: mockUserService },
         { provide: Router, useValue: mockRouter },
@@ -77,15 +76,15 @@ describe('BonusScoresPageComponent', () => {
     expect(() => fixture.detectChanges()).not.toThrow();
   });
 
-  describe('ngOnInit - no piPeriodId in queryParams', () => {
-    it('calls piService.loadJustEndedPi', async () => {
+  describe('ngOnInit - no bonusPeriodId in queryParams', () => {
+    it('loads bonus periods', async () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockPiService.loadJustEndedPi).toHaveBeenCalled();
+      expect(mockBonusPeriodService.load).toHaveBeenCalled();
     });
 
-    it('initialises store with null when loadJustEndedPi resolves null', async () => {
+    it('initialises store with null when no bonus periods exist', async () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
@@ -94,39 +93,41 @@ describe('BonusScoresPageComponent', () => {
     });
   });
 
-  describe('ngOnInit - piPeriodId in queryParams', () => {
+  describe('ngOnInit - bonusPeriodId in queryParams', () => {
     beforeEach(() => {
       TestBed.overrideProvider(ActivatedRoute, {
         useValue: {
           params: of({ view: 'staffing' }),
-          snapshot: { queryParams: { piPeriodId: 'pi-99' }, params: { view: 'staffing' } },
+          snapshot: { queryParams: { bonusPeriodId: 'bp-99' }, params: { view: 'staffing' } },
         },
       });
     });
 
-    it('initialises store with piPeriodId from queryParams', async () => {
+    it('initialises store with bonusPeriodId from queryParams', async () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('pi-99');
+      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('bp-99');
     });
 
-    it('updates breadcrumb back-link to include piPeriodId', async () => {
+    it('updates breadcrumb back-link to include bonusPeriodId', async () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
       const breadcrumbs = asAny(fixture.componentInstance).breadcrumbs();
-      expect(breadcrumbs[0].queryParams).toEqual({ piPeriodId: 'pi-99' });
+      expect(breadcrumbs[0].queryParams).toEqual({ bonusPeriodId: 'bp-99' });
     });
 
-    it('does not call loadJustEndedPi when piPeriodId is present', async () => {
+    it('does not load bonus periods a second time from the page when bonusPeriodId is present', async () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockPiService.loadJustEndedPi).not.toHaveBeenCalled();
+      // The store's onInit hook always loads the list once; the page itself should not
+      // trigger a second load when a bonusPeriodId is already present in the URL.
+      expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -156,44 +157,44 @@ describe('BonusScoresPageComponent', () => {
     });
   });
 
-  describe('onPiPeriodSelect()', () => {
-    it('calls store.selectPiPeriod with the given id', () => {
+  describe('onBonusPeriodSelect()', () => {
+    it('calls store.selectBonusPeriod with the given id', () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-1');
-      expect(c.store.selectPiPeriod).toHaveBeenCalledWith('pi-1');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-1');
+      expect(c.store.selectBonusPeriod).toHaveBeenCalledWith('bp-1');
     });
 
     it('navigates to update queryParams when id is non-empty', () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-1');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-1');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         [],
-        expect.objectContaining({ queryParams: { piPeriodId: 'pi-1' } }),
+        expect.objectContaining({ queryParams: { bonusPeriodId: 'bp-1' } }),
       );
     });
 
-    it('updates breadcrumbs back-link with piPeriodId when id is non-empty', () => {
+    it('updates breadcrumbs back-link with bonusPeriodId when id is non-empty', () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-1');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-1');
       const breadcrumbs = c.breadcrumbs();
-      expect(breadcrumbs[0].queryParams).toEqual({ piPeriodId: 'pi-1' });
+      expect(breadcrumbs[0].queryParams).toEqual({ bonusPeriodId: 'bp-1' });
     });
 
     it('clears breadcrumb queryParams when id is empty', () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('');
       const breadcrumbs = c.breadcrumbs();
       expect(breadcrumbs[0].queryParams).toBeUndefined();
     });
@@ -214,7 +215,7 @@ describe('BonusScoresPageComponent', () => {
 });
 
 describe('BonusScoresPageComponent - real template', () => {
-  const makeBonus = (overrides: Partial<PiEarnedBonusItem> = {}): PiEarnedBonusItem => ({
+  const makeBonus = (overrides: Partial<EarnedBonusItem> = {}): EarnedBonusItem => ({
     id: 'b-1',
     employee: { id: 'emp-1', fullName: 'Jane Doe' },
     score: 85.5,
@@ -226,9 +227,9 @@ describe('BonusScoresPageComponent - real template', () => {
     vi.clearAllMocks();
     // Reset service mocks to their default (non-loading, empty) behaviour before each test
     // since previous tests may have overridden them via mockReturnValueOnce/mockImplementation.
-    mockBonusScoresService.piBonuses.mockReturnValue([]);
-    mockBonusScoresService.piMeta.mockReturnValue({ totalPages: 0, totalElements: 0 });
-    mockBonusScoresService.piLoading.mockReturnValue(false);
+    mockBonusScoresService.bonuses.mockReturnValue([]);
+    mockBonusScoresService.bonusesMeta.mockReturnValue({ totalPages: 0, totalElements: 0 });
+    mockBonusScoresService.bonusesLoading.mockReturnValue(false);
     mockBonusScoresService.computing.mockReturnValue(false);
     mockBonusScoresService.monthlyLoading.mockReturnValue(false);
     mockBonusScoresService.monthlyGroups.mockReturnValue([]);
@@ -241,7 +242,7 @@ describe('BonusScoresPageComponent - real template', () => {
       imports: [BonusScoresPageComponent],
       providers: [
         { provide: BonusScoresService, useValue: mockBonusScoresService },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
         { provide: UserService, useValue: mockUserService },
         { provide: Router, useValue: mockRouter },
@@ -252,7 +253,7 @@ describe('BonusScoresPageComponent - real template', () => {
   });
 
   it('shows the spinner while loading and hides the table/empty-state', () => {
-    mockBonusScoresService.piLoading.mockReturnValue(true);
+    mockBonusScoresService.bonusesLoading.mockReturnValue(true);
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();
 
@@ -263,7 +264,7 @@ describe('BonusScoresPageComponent - real template', () => {
   });
 
   it('shows the empty-state when there are no bonuses', () => {
-    mockBonusScoresService.piBonuses.mockReturnValue([]);
+    mockBonusScoresService.bonuses.mockReturnValue([]);
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();
 
@@ -273,11 +274,11 @@ describe('BonusScoresPageComponent - real template', () => {
   });
 
   it('renders the table with rows when there are bonuses', () => {
-    mockBonusScoresService.piBonuses.mockReturnValue([
+    mockBonusScoresService.bonuses.mockReturnValue([
       makeBonus(),
       makeBonus({ id: 'b-2', employee: { id: 'emp-2', fullName: 'John Smith' }, score: 40 }),
     ]);
-    mockBonusScoresService.piMeta.mockReturnValue({ totalPages: 1, totalElements: 2 });
+    mockBonusScoresService.bonusesMeta.mockReturnValue({ totalPages: 1, totalElements: 2 });
 
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();
@@ -299,7 +300,7 @@ describe('BonusScoresPageComponent - real template', () => {
       imports: [BonusScoresPageComponent],
       providers: [
         { provide: BonusScoresService, useValue: mockBonusScoresService },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
         { provide: UserService, useValue: mockUserService },
         { provide: ActivatedRoute, useValue: mockRoute },
@@ -322,7 +323,7 @@ describe('BonusScoresPageComponent - real template', () => {
 
   it('shows the bonus detail modal once an employee is selected', async () => {
     const bonus = makeBonus();
-    mockBonusScoresService.piBonuses.mockReturnValue([bonus]);
+    mockBonusScoresService.bonuses.mockReturnValue([bonus]);
     mockBonusScoresService.seniorityMap.mockReturnValue(new Map([['emp-1', 'SA']]));
 
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
@@ -340,7 +341,7 @@ describe('BonusScoresPageComponent - real template', () => {
 
   it('closes the modal when store.closeModal is invoked', async () => {
     const bonus = makeBonus();
-    mockBonusScoresService.piBonuses.mockReturnValue([bonus]);
+    mockBonusScoresService.bonuses.mockReturnValue([bonus]);
 
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();
@@ -356,7 +357,7 @@ describe('BonusScoresPageComponent - real template', () => {
 
   it('opens the modal via a row click on the rendered table', async () => {
     const bonus = makeBonus();
-    mockBonusScoresService.piBonuses.mockReturnValue([bonus]);
+    mockBonusScoresService.bonuses.mockReturnValue([bonus]);
 
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();

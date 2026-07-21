@@ -1,6 +1,6 @@
 import type { TemplateRef } from '@angular/core';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import type {
   EmployeeScoreGroup,
   IndividualMonthlyScoreItem,
@@ -23,11 +23,11 @@ export const SENIORITY_LABELS: Record<string, string> = {
 };
 
 export function buildBonusScoresColumns(
-  nameTpl: TemplateRef<{ $implicit: PiEarnedBonusItem }>,
-  chevronTpl: TemplateRef<{ $implicit: PiEarnedBonusItem }>,
+  nameTpl: TemplateRef<{ $implicit: EarnedBonusItem }>,
+  chevronTpl: TemplateRef<{ $implicit: EarnedBonusItem }>,
   projectMap: Map<string, string>,
   seniorityMap: Map<string, string>,
-): TableColumn<PiEarnedBonusItem>[] {
+): TableColumn<EarnedBonusItem>[] {
   return [
     { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
     { header: 'Project', cell: (b) => projectMap.get(b.employee.id) ?? '—', colWidth: 'w-44' },

@@ -2,17 +2,21 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import type { PageMeta } from '@core/types/gql-page.types';
-import type { PiEarnedBonusItem, PiEarnedBonusLoadParams } from '@core/types/bonus-scores.types';
+import type { EarnedBonusItem, EarnedBonusLoadParams } from '@core/types/bonus-scores.types';
 import type { EmployeeScoreGroup } from '@core/types/bonus-calculator.types';
-import { GET_PI_EARNED_BONUSES } from '@graphql/queries/bonus-scores.queries';
+import { GET_EARNED_BONUSES } from '@graphql/queries/bonus-scores.queries';
 import { GET_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/queries/bonus-calculator.queries';
 import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calculator.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class BonusScoresService {
-  public readonly piBonuses = signal<PiEarnedBonusItem[]>([]);
-  public readonly piLoading = signal(false);
-  public readonly piMeta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  public readonly bonuses = signal<EarnedBonusItem[]>([]);
+  public readonly bonusesLoading = signal(false);
+  public readonly bonusesMeta = signal<PageMeta>({
+    totalElements: 0,
+    totalPages: 1,
+    currentPage: 0,
+  });
   public readonly monthlyGroups = signal<EmployeeScoreGroup[]>([]);
   public readonly monthlyLoading = signal(false);
   public readonly seniorityMap = signal<Map<string, string>>(new Map());
@@ -22,15 +26,15 @@ export class BonusScoresService {
 
   private readonly apollo = inject(Apollo);
 
-  public async loadPiBonuses(params: PiEarnedBonusLoadParams = {}): Promise<void> {
-    this.piLoading.set(true);
+  public async loadEarnedBonuses(params: EarnedBonusLoadParams = {}): Promise<void> {
+    this.bonusesLoading.set(true);
     try {
       const { data } = await firstValueFrom(
         this.apollo.query({
-          query: GET_PI_EARNED_BONUSES,
+          query: GET_EARNED_BONUSES,
           variables: {
             input: {
-              piPeriodId: params.piPeriodId ?? null,
+              bonusPeriodId: params.bonusPeriodId ?? null,
               search: params.search ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
@@ -44,25 +48,25 @@ export class BonusScoresService {
         }),
       );
       if (data) {
-        this.piBonuses.set(data.piEarnedBonuses.content);
-        this.piMeta.set(data.piEarnedBonuses.meta);
+        this.bonuses.set(data.piEarnedBonuses.content);
+        this.bonusesMeta.set(data.piEarnedBonuses.meta);
       }
     } finally {
-      this.piLoading.set(false);
+      this.bonusesLoading.set(false);
     }
   }
 
   /**
-   * Fetches individualMonthlyScores for the PI period to extract the latest
+   * Fetches individualMonthlyScores for the Bonus Period to extract the latest
    * project and seniority level per employee — used to enrich the bonus scores table.
    */
-  public async loadEnrichmentData(piPeriodId: string | null): Promise<void> {
+  public async loadEnrichmentData(bonusPeriodId: string | null): Promise<void> {
     const { data } = await firstValueFrom(
       this.apollo.query({
         query: GET_INDIVIDUAL_MONTHLY_SCORES,
         variables: {
           input: {
-            piPeriodId,
+            bonusPeriodId,
             page: { page: 0, pageSize: 1000, sortBy: 'periodYear', sortDirection: 'ASC' },
           },
         },
@@ -89,13 +93,13 @@ export class BonusScoresService {
     }
   }
 
-  public async computeScores(piPeriodId: string): Promise<void> {
+  public async computeScores(bonusPeriodId: string): Promise<void> {
     this.computing.set(true);
     try {
       await firstValueFrom(
         this.apollo.mutate({
           mutation: COMPUTE_INDIVIDUAL_MONTHLY_SCORES,
-          variables: { piPeriodId },
+          variables: { bonusPeriodId },
         }),
       );
     } finally {
@@ -105,7 +109,7 @@ export class BonusScoresService {
 
   /** Loads monthly score groups for a single employee to populate the detail modal. */
   public async loadMonthlyGroups(params: {
-    piPeriodId?: string | null;
+    bonusPeriodId?: string | null;
     employeeId?: string | null;
   }): Promise<void> {
     this.monthlyLoading.set(true);
@@ -115,7 +119,7 @@ export class BonusScoresService {
           query: GET_INDIVIDUAL_MONTHLY_SCORES,
           variables: {
             input: {
-              piPeriodId: params.piPeriodId ?? null,
+              bonusPeriodId: params.bonusPeriodId ?? null,
               employeeId: params.employeeId ?? null,
               page: { page: 0, pageSize: 12, sortBy: 'periodMonth', sortDirection: 'ASC' },
             },
