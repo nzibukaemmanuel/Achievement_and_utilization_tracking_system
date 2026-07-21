@@ -164,7 +164,7 @@ describe('DashboardService', () => {
     }
   };
 
-  const setup = (impl: (args: QueryArgs) => unknown, role = '') => {
+  const setup = (impl: (args: QueryArgs) => unknown, role = 'ADMIN') => {
     TestBed.resetTestingModule();
     mockApollo = { query: vi.fn().mockImplementation(impl) };
     TestBed.configureTestingModule({
@@ -347,6 +347,37 @@ describe('DashboardService', () => {
       expect(service.totalProjects()).toBe(0);
       expect(service.totalInactivePis()).toBe(0);
     });
+  });
+
+  describe('load() for roles without Overview access (Staffing Team, Finance)', () => {
+    it.each(['STAFFING_TEAM', 'FINANCE'])(
+      '%s still loads Bonus Period data needed by Allocation Trends/Bonus Expenditure',
+      async (role) => {
+        setup(routeByBonusPeriodVariables, role);
+        await service.load();
+        expect(service.allBonusPeriods().map((bp) => bp.id)).toEqual(['bp-1', 'bp-0']);
+        expect(service.justEndedBonusPeriodId()).toBe('bp-1');
+        expect(service.justEndedBonusPeriodCode()).toBe('BP-26.1');
+      },
+    );
+
+    it.each(['STAFFING_TEAM', 'FINANCE'])(
+      '%s skips the Overview-only summary/top-projects fetches (avoids a permission error)',
+      async (role) => {
+        setup(routeByBonusPeriodVariables, role);
+        await service.load();
+        expect(service.activePiCode()).toBeNull();
+        expect(service.totalProjects()).toBe(0);
+        expect(service.recentPis()).toEqual([]);
+        expect(service.topProjects()).toEqual([]);
+        expect(mockApollo.query).not.toHaveBeenCalledWith(
+          expect.objectContaining({ query: GET_DASHBOARD_SUMMARY }),
+        );
+        expect(mockApollo.query).not.toHaveBeenCalledWith(
+          expect.objectContaining({ query: GET_TOP_PERFORMING_PROJECTS }),
+        );
+      },
+    );
   });
 
   describe('fetchWorkforceTrend()', () => {

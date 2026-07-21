@@ -9,9 +9,12 @@ import { vi } from 'vitest';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type { DashboardPiRow } from '@core/types/dashboard.types';
 
+const mockUserService = { role: vi.fn<() => string>(() => UserRole.Admin) };
 const mockThemeService = { isDark: vi.fn(() => false) };
 const mockExportService = {
   exportAsExcel: vi.fn().mockResolvedValue(undefined),
@@ -108,6 +111,7 @@ describe('DashboardPageComponent', () => {
         },
         { provide: DashboardService, useValue: mockService },
         { provide: ThemeService, useValue: mockThemeService },
+        { provide: UserService, useValue: mockUserService },
         { provide: BonusExpenditureExportService, useValue: mockExportService },
       ],
     });
@@ -115,6 +119,7 @@ describe('DashboardPageComponent', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(UserRole.Admin);
     localStorage.clear();
   });
 
@@ -239,6 +244,22 @@ describe('DashboardPageComponent', () => {
       Object.defineProperty(event, 'currentTarget', { value: btn, writable: false });
       fixture.componentInstance['toggleExportDropdown'](event);
       expect(s.exportDropdownOpen()).toBe(false);
+    });
+  });
+
+  describe('showTabNav', () => {
+    it('shows the tab nav for Admin (multiple accessible tabs)', () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      const fixture = create();
+      expect(fixture.componentInstance['tabs']().length).toBeGreaterThan(1);
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeTruthy();
+    });
+
+    it('hides the tab nav for Finance (single accessible tab)', () => {
+      mockUserService.role.mockReturnValue(UserRole.Finance);
+      const fixture = create();
+      expect(fixture.componentInstance['tabs']()).toHaveLength(1);
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
     });
   });
 
