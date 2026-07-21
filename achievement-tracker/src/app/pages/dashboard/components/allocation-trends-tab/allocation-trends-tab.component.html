@@ -1,12 +1,21 @@
 <div class="flex flex-col gap-6 px-6 py-6">
   <!-- Filter row -->
   <div class="flex items-center gap-3">
-    <auts-dropdown-filter
-      [options]="bonusPeriodOptions()"
-      placeholder="Filter by BP"
-      width="w-44"
-      [(selectedValue)]="selectedBonusPeriod"
-    />
+    @if (canFilterByPi()) {
+      <auts-dropdown-filter
+        [options]="piOptions()"
+        placeholder="Filter by PI"
+        width="w-44"
+        [(selectedValue)]="selectedPi"
+      />
+    } @else {
+      <auts-dropdown-filter
+        [options]="bonusPeriodOptions()"
+        placeholder="Filter by BP"
+        width="w-44"
+        [(selectedValue)]="selectedBonusPeriod"
+      />
+    }
 
     <auts-dropdown-filter
       [options]="countryOptions()"
@@ -37,7 +46,7 @@
 
   <!-- Stat cards -->
   <div class="grid grid-cols-3 gap-3">
-    @for (card of store.allocationStatCards(); track card.label) {
+    @for (card of allocationStatCards(); track card.label) {
       <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
     }
   </div>
@@ -125,7 +134,7 @@
           Monthly Headcount Totals
         </h2>
         <p class="font-inter text-sm font-medium text-brandDarkBlue-700">
-          {{ selectedPiCode() }}
+          {{ selectedPeriodCode() }}
         </p>
       </div>
 
@@ -153,7 +162,9 @@
             <span class="font-inter text-3xl font-bold leading-none text-brandDarkBlue-900">
               {{ piTotalHeadcount() }}
             </span>
-            <span class="font-inter text-base text-brandDarkBlue-400">PI Total</span>
+            <span class="font-inter text-base text-brandDarkBlue-400">{{
+              periodTotalLabel()
+            }}</span>
           </div>
         </div>
         <div class="flex flex-wrap justify-center gap-1.5">
@@ -172,7 +183,7 @@
         </div>
       } @else {
         <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-          Select a Bonus Period to view monthly totals.
+          Select {{ emptyFilterMessageSuffix() }} to view monthly totals.
         </div>
       }
     </div>
@@ -184,6 +195,6 @@
     [items]="allocationTableItems()"
     [columns]="allocationTableColumns()"
     [footerCells]="allocationTableFooter()"
-    emptyMessage="Select a Bonus Period to view allocation detail."
+    [emptyMessage]="'Select ' + emptyFilterMessageSuffix() + ' to view allocation detail.'"
   />
 </div>

@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { ThemeService } from '@core/services/theme/theme.service';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { UserRole } from '@core/enums/user-role.enum';
 import { NgChartsModule } from 'ng2-charts';
 import { Chart, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
@@ -33,6 +34,7 @@ import {
   INITIAL_BAR_TOOLTIP_STATE,
   getBarOptions,
   getPieOptions,
+  getTopProjectsLimit,
   PI_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
   BP_TABLE_COLUMNS,
@@ -70,7 +72,13 @@ export class OverviewTabComponent {
     hasRole(this._userService.role(), ADMIN_ONLY),
   );
 
+  /** Delivery Coach gets a PI filter on the bar chart in place of the Admin-only BP filter. */
+  protected readonly canFilterByPi = computed(
+    () => this._userService.role() === UserRole.DeliveryCoach,
+  );
+
   protected readonly selectedOverviewBonusPeriod = signal('');
+  protected readonly selectedOverviewPi = signal('');
   protected readonly overviewTableMode = signal<OverviewTableMode>('pi');
 
   constructor() {
@@ -78,6 +86,11 @@ export class OverviewTabComponent {
     if (saved) this.selectedOverviewBonusPeriod.set(saved);
 
     effect(() => localStorage.setItem('dashboard_overview_bp', this.selectedOverviewBonusPeriod()));
+
+    const savedPi = localStorage.getItem('dashboard_overview_pi');
+    if (savedPi) this.selectedOverviewPi.set(savedPi);
+
+    effect(() => localStorage.setItem('dashboard_overview_pi', this.selectedOverviewPi()));
 
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
     // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
@@ -103,6 +116,21 @@ export class OverviewTabComponent {
       if (!this.canViewBonusPeriodData()) return;
       this.store.loadBonusComposition(this.selectedOverviewBonusPeriod() || null);
     });
+
+    // Defaults the PI filter to the current active PI, once resolved, unless
+    // the user already has a persisted selection.
+    effect(() => {
+      if (!this.canFilterByPi()) return;
+      const activeId = this.store.activePiId();
+      if (activeId && !this.selectedOverviewPi()) {
+        this.selectedOverviewPi.set(activeId);
+      }
+    });
+
+    effect(() => {
+      if (!this.canFilterByPi()) return;
+      this.store.loadTopProjectsForPi(this.selectedOverviewPi() || null);
+    });
   }
 
   protected readonly bonusPeriodOptions = computed((): FilterOption[] => [
@@ -112,6 +140,26 @@ export class OverviewTabComponent {
       label: `${bp.code} (${formatPiMonthRange(bp.startDate, bp.endDate)})`,
     })),
   ]);
+
+  protected readonly piOptions = computed((): FilterOption[] => [
+    { value: '', label: 'Filter by PI' },
+    ...this.store.allPiPeriods().map((pi) => ({
+      value: pi.id,
+      label: `${pi.code} (${formatPiMonthRange(pi.startDate, pi.endDate)})`,
+    })),
+  ]);
+
+  protected readonly selectedPiCode = computed(
+    () => this.store.allPiPeriods().find((pi) => pi.id === this.selectedOverviewPi())?.code ?? null,
+  );
+
+  protected readonly barChartPiCode = computed(() =>
+    this.canFilterByPi() ? this.selectedPiCode() : this.store.activePiCode(),
+  );
+
+  protected readonly topProjectsLimit = computed(() =>
+    getTopProjectsLimit(this._userService.role()),
+  );
 
   protected readonly selectedBonusPeriodCode = computed(
     () =>

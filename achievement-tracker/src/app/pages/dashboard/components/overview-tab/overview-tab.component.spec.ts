@@ -88,6 +88,7 @@ describe('OverviewTabComponent', () => {
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
     fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
+    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
   };
@@ -115,6 +116,7 @@ describe('OverviewTabComponent', () => {
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
       fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
+      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
     };
@@ -473,9 +475,17 @@ describe('OverviewTabComponent', () => {
       mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
     });
 
-    it('hides the "Filter by BP" dropdown', () => {
+    it('shows the "Filter by PI" dropdown instead of "Filter by BP"', () => {
       const el: HTMLElement = create().nativeElement;
-      expect(el.querySelector('auts-dropdown-filter')).toBeNull();
+      expect(el.querySelector('auts-dropdown-filter')).toBeTruthy();
+      expect(el.textContent).toContain('Filter by PI');
+      expect(el.textContent).not.toContain('Filter by BP');
+    });
+
+    it('defaults the PI filter to the active PI and loads its top projects', () => {
+      const instance = create().componentInstance;
+      expect(instance['selectedOverviewPi']()).toBe('pi-1');
+      expect(mockService.fetchTopProjectsForPi).toHaveBeenCalledWith('pi-1');
     });
 
     it('hides the JUST ENDED BONUS PERIOD stat card and renders only 3', () => {
@@ -526,7 +536,7 @@ describe('OverviewTabComponent', () => {
       fixture.componentInstance['setTableMode']('bonus-period');
       fixture.detectChanges();
       expect(fixture.componentInstance['overviewTableMode']()).toBe('bonus-period');
-      expect(fixture.nativeElement.textContent).toContain('BPs');
+      expect(fixture.nativeElement.textContent).toContain('Bonus Periods');
     });
   });
 });

@@ -1020,6 +1020,18 @@ describe('TableComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('Grand Total');
     });
 
+    it('renders the groupedTotalHeader input in place of the default "PI TOTAL"', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('groupedDetail', buildDetail());
+      fixture.componentRef.setInput('groupedTotalHeader', 'BP TOTAL');
+      fixture.detectChanges();
+
+      const headerTexts = Array.from(fixture.nativeElement.querySelectorAll('thead th')).map((th) =>
+        (th as HTMLElement).textContent?.trim(),
+      );
+      expect(headerTexts).toEqual(['Position', 'Jan', 'Feb', 'BP TOTAL']);
+    });
+
     it('formats numeric values using the groupedFormatValue input', () => {
       const fixture = create();
       fixture.componentRef.setInput('groupedDetail', buildDetail());

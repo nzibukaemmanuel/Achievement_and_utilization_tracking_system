@@ -9,6 +9,15 @@
         [(selectedValue)]="selectedOverviewBonusPeriod"
       />
     </div>
+  } @else if (canFilterByPi()) {
+    <div class="flex items-center gap-3">
+      <auts-dropdown-filter
+        [options]="piOptions()"
+        placeholder="Filter by PI"
+        width="w-44"
+        [(selectedValue)]="selectedOverviewPi"
+      />
+    </div>
   }
 
   <!-- Stat cards -->
@@ -31,7 +40,9 @@
       [class.col-span-5]="!canViewBonusPeriodData()"
     >
       <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
-        Top 6 Performing Projects{{ store.activePiCode() ? ' (' + store.activePiCode() + ')' : '' }}
+        Top {{ topProjectsLimit() }} Performing Projects{{
+          barChartPiCode() ? ' (' + barChartPiCode() + ')' : ''
+        }}
       </h2>
 
       @if (store.barSeries()[0].data.length) {
@@ -155,7 +166,7 @@
   <!-- Recent PIs / Bonus Periods table -->
   @if (overviewTableMode() === 'pi') {
     <auts-table
-      title="PIs"
+      title="Program Increments"
       [items]="store.recentPis()"
       [columns]="columns"
       [statusConfig]="statusConfig"
@@ -175,7 +186,7 @@
     </auts-table>
   } @else {
     <auts-table
-      title="BPs"
+      title="Bonus Periods"
       [items]="store.recentBonusPeriods()"
       [columns]="bpColumns"
       [statusConfig]="bpStatusConfig"

@@ -42,7 +42,7 @@ import {
   RECENT_PERIODS_LIMIT,
   SINGLE_ITEM_PAGE_SIZE,
   ALL_ITEMS_PAGE_SIZE,
-  TOP_PROJECTS_LIMIT,
+  getTopProjectsLimit,
 } from '@core/data/dashboard.data';
 
 @Injectable({ providedIn: 'root' })
@@ -129,6 +129,10 @@ export class DashboardService {
     } finally {
       this.allocationLoading.set(false);
     }
+  }
+
+  public async fetchTopProjectsForPi(piPeriodId: string | null): Promise<void> {
+    this.topProjects.set(await this.fetchTopProjects(piPeriodId));
   }
 
   public async fetchOverviewByBonusPeriod(bonusPeriodId: string | null): Promise<void> {
@@ -354,7 +358,8 @@ export class DashboardService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (data?.topPerformingProjects ?? []).slice(0, TOP_PROJECTS_LIMIT).map((p) => ({
+    const limit = getTopProjectsLimit(this._userService.role());
+    return (data?.topPerformingProjects ?? []).slice(0, limit).map((p) => ({
       name: p.name,
       score: Math.min(100, Math.round(p.taScore)),
     }));
