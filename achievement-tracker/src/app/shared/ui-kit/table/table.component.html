@@ -244,9 +244,11 @@
               <!-- NOSONAR: (keydown.enter) is Angular's keyboard equivalent of (click); SonarLint's HTML parser does not parse Angular event-binding syntax -->
               <tr
                 [class]="getGroupRowClasses(group)"
-                [attr.tabindex]="group.extras.length > 0 ? 0 : null"
-                (click)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
-                (keydown.enter)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
+                [attr.tabindex]="
+                  clickable() || (!hideGroupExpandBadge() && group.extras.length > 0) ? 0 : null
+                "
+                (click)="onGroupRowClick(group)"
+                (keydown.enter)="onGroupRowClick(group)"
               >
                 @for (col of columns(); track col.header; let i = $index) {
                   <td [class]="getCellClass(group.primary, col)">
@@ -256,7 +258,7 @@
                           [ngTemplateOutlet]="groupCell"
                           [ngTemplateOutletContext]="{ col: col, item: group.primary }"
                         />
-                        @if (group.extras.length > 0) {
+                        @if (!hideGroupExpandBadge() && group.extras.length > 0) {
                           <button
                             type="button"
                             [attr.aria-label]="
@@ -386,8 +388,11 @@
                           <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
                           <input
                             type="text"
+                            autsNumericOnly
+                            [allowPercent]="true"
                             [attr.aria-label]="col.header + ' score'"
                             [title]="col.header + ' score'"
+                            [placeholder]="col.placeholder ?? ''"
                             [value]="getCell(col, item)"
                             (input)="onInput(item, $any($event.target).value)"
                             [class]="getScoreInputClass(col, item)"
@@ -595,8 +600,11 @@
         <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
         <input
           type="text"
+          autsNumericOnly
+          [allowPercent]="true"
           [attr.aria-label]="$any(col).header + ' score'"
           [title]="$any(col).header + ' score'"
+          [placeholder]="$any(col).placeholder ?? ''"
           [value]="getCell($any(col), $any(item))"
           (input)="onInput($any(item), $any($event.target).value)"
           [class]="getScoreInputClass($any(col), $any(item))"
