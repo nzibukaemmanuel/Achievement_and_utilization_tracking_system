@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_STAFFING, ADMIN_ONLY, hasRole } from '@helpers/permissions';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -58,7 +58,7 @@ export class BonusPeriodListComponent {
   protected readonly hasAssignedPi = signal(false);
   protected readonly piError = signal<string | null>(null);
   protected readonly editingBonusPeriod = signal<BonusPeriodListItem | null>(null);
-  protected readonly adminOnly = ADMIN_ONLY;
+  protected readonly canManageBonusPeriod = ADMIN_AND_STAFFING;
 
   private readonly _originalStartDate = signal<NullableDate>(null);
   private readonly _originalEndDate = signal<NullableDate>(null);
