@@ -40,7 +40,7 @@ export class BonusCalculatorService {
           query: GET_INDIVIDUAL_MONTHLY_SCORES,
           variables: {
             input: {
-              piPeriodId: params.piPeriodId ?? null,
+              bonusPeriodId: params.bonusPeriodId ?? null,
               employeeId: params.employeeId ?? null,
               search: params.search ?? null,
               projectId: params.projectId ?? null,
@@ -75,13 +75,13 @@ export class BonusCalculatorService {
     }
   }
 
-  public async compute(piPeriodId: string): Promise<void> {
+  public async compute(bonusPeriodId: string): Promise<void> {
     this._computing.set(true);
     try {
       await firstValueFrom(
         this.apollo.mutate({
           mutation: COMPUTE_INDIVIDUAL_MONTHLY_SCORES,
-          variables: { piPeriodId },
+          variables: { bonusPeriodId },
         }),
       );
     } finally {

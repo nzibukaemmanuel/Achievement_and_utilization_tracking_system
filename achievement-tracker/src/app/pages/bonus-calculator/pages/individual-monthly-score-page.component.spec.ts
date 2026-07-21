@@ -14,7 +14,7 @@ import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { BonusCalculatorPageComponent } from './individual-monthly-score-page.component';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
@@ -24,10 +24,9 @@ const mockApollo = {
   mutate: vi.fn().mockReturnValue(of({})),
 };
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockPiService = {
+const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
-  loadJustEndedPi: vi.fn().mockResolvedValue(null),
-  piPeriods: vi.fn(() => []),
+  bonusPeriods: vi.fn(() => []),
 };
 const mockBonusService = {
   load: vi.fn().mockResolvedValue(undefined),
@@ -56,7 +55,7 @@ function configureModule() {
     providers: [
       { provide: Apollo, useValue: mockApollo },
       { provide: ToastService, useValue: mockToast },
-      { provide: PiService, useValue: mockPiService },
+      { provide: BonusPeriodService, useValue: mockBonusPeriodService },
       { provide: BonusCalculatorService, useValue: mockBonusService },
       { provide: UserService, useValue: mockUserService },
       { provide: UtilizationBonusExportService, useValue: mockExportService },
@@ -83,15 +82,15 @@ describe('BonusCalculatorPageComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  describe('ngOnInit - no piPeriodId in queryParams', () => {
-    it('calls piService.loadJustEndedPi when no piPeriodId in queryParams', async () => {
+  describe('ngOnInit - no bonusPeriodId in queryParams', () => {
+    it('loads bonus periods when no bonusPeriodId in queryParams', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockPiService.loadJustEndedPi).toHaveBeenCalled();
+      expect(mockBonusPeriodService.load).toHaveBeenCalled();
     });
 
-    it('initialises store with null when loadJustEndedPi returns null', async () => {
+    it('initialises store with null when no bonus periods exist', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
@@ -100,36 +99,38 @@ describe('BonusCalculatorPageComponent', () => {
     });
   });
 
-  describe('ngOnInit - piPeriodId in queryParams', () => {
+  describe('ngOnInit - bonusPeriodId in queryParams', () => {
     beforeEach(() => {
       TestBed.overrideProvider(ActivatedRoute, {
         useValue: {
           params: of({ view: 'staffing' }),
-          snapshot: { queryParams: { piPeriodId: 'pi-123' }, params: { view: 'staffing' } },
+          snapshot: { queryParams: { bonusPeriodId: 'bp-123' }, params: { view: 'staffing' } },
         },
       });
     });
 
-    it('initialises store directly with the piPeriodId from queryParams', async () => {
+    it('initialises store directly with the bonusPeriodId from queryParams', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('pi-123');
+      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('bp-123');
     });
 
-    it('does not call loadJustEndedPi when piPeriodId is in queryParams', async () => {
+    it('does not load bonus periods a second time from the page when bonusPeriodId is in queryParams', async () => {
       expect.assertions(1);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockPiService.loadJustEndedPi).not.toHaveBeenCalled();
+      // The store's onInit hook always loads the list once; the page itself should not
+      // trigger a second load when a bonusPeriodId is already present in the URL.
+      expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('computed properties', () => {
-    it('tableTitle is empty string when no pi period selected', () => {
+    it('tableTitle is empty string when no bonus period selected', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       expect(asAny(fixture.componentInstance).tableTitle()).toBe('');
@@ -168,7 +169,7 @@ describe('BonusCalculatorPageComponent', () => {
       expect(config.icon).toBe('calculator');
     });
 
-    it('actionButtonConfig is disabled when no piPeriodId', () => {
+    it('actionButtonConfig is disabled when no bonusPeriodId', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       expect(asAny(fixture.componentInstance).actionButtonConfig().disabled).toBe(true);
@@ -192,34 +193,34 @@ describe('BonusCalculatorPageComponent', () => {
     });
   });
 
-  describe('onPiPeriodSelect()', () => {
-    it('calls store.selectPiPeriod with the given id', () => {
+  describe('onBonusPeriodSelect()', () => {
+    it('calls store.selectBonusPeriod with the given id', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-42');
-      expect(c.store.selectPiPeriod).toHaveBeenCalledWith('pi-42');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-42');
+      expect(c.store.selectBonusPeriod).toHaveBeenCalledWith('bp-42');
     });
 
     it('navigates to update queryParams when id is non-empty', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-42');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-42');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         [],
-        expect.objectContaining({ queryParams: { piPeriodId: 'pi-42' } }),
+        expect.objectContaining({ queryParams: { bonusPeriodId: 'bp-42' } }),
       );
     });
 
-    it('clears piPeriodId queryParam when id is empty', () => {
+    it('clears bonusPeriodId queryParam when id is empty', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         [],
         expect.objectContaining({ queryParams: {} }),
@@ -228,7 +229,7 @@ describe('BonusCalculatorPageComponent', () => {
   });
 
   describe('onExportClicked()', () => {
-    it('does nothing when piPeriodId is null', async () => {
+    it('does nothing when bonusPeriodId is null', async () => {
       expect.assertions(1);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
@@ -248,15 +249,15 @@ describe('BonusCalculatorPageComponent', () => {
       );
     });
 
-    it('includes piPeriodId in queryParams when a period is selected', async () => {
+    it('includes bonusPeriodId in queryParams when a period is selected', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable(); // drain ngOnInit's loadJustEndedPi callback first
-      await asAny(fixture.componentInstance).store.initialize('pi-1');
+      await fixture.whenStable(); // drain ngOnInit's bonus-period-load callback first
+      await asAny(fixture.componentInstance).store.initialize('bp-1');
       asAny(fixture.componentInstance).viewBonusScores();
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         expect.anything(),
-        expect.objectContaining({ queryParams: { piPeriodId: 'pi-1' } }),
+        expect.objectContaining({ queryParams: { bonusPeriodId: 'bp-1' } }),
       );
     });
   });
@@ -270,7 +271,7 @@ describe('BonusCalculatorPageComponent — Finance role', () => {
       providers: [
         { provide: Apollo, useValue: mockApollo },
         { provide: ToastService, useValue: mockToast },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: BonusCalculatorService, useValue: mockBonusService },
         { provide: UserService, useValue: { role: () => 'FINANCE' } },
         { provide: UtilizationBonusExportService, useValue: mockExportService },
@@ -310,7 +311,7 @@ describe('BonusCalculatorPageComponent — Admin viewing Finance tab', () => {
         provideRouter([]),
         { provide: Apollo, useValue: mockApollo },
         { provide: ToastService, useValue: mockToast },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: BonusCalculatorService, useValue: mockBonusService },
         { provide: UserService, useValue: { role: () => 'ADMIN' } },
         { provide: UtilizationBonusExportService, useValue: mockExportService },

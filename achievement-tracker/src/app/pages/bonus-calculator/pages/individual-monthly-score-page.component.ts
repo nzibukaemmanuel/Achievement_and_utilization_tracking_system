@@ -25,7 +25,7 @@ import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.ty
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import { UserService } from '@core/services/user/user.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
 import {
   BONUS_CALCULATOR_TABS,
@@ -57,7 +57,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
-  private readonly piService = inject(PiService);
+  private readonly bonusPeriodService = inject(BonusPeriodService);
   private readonly employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
 
@@ -81,14 +81,14 @@ export class BonusCalculatorPageComponent implements OnInit {
           label: 'Export Monthly Bonus',
           icon: 'download',
           iconSize: 14,
-          disabled: !this.store.piPeriodId() || this.exporting(),
+          disabled: !this.store.bonusPeriodId() || this.exporting(),
           variant: 'secondary',
         }
       : {
           label: 'Calculate Monthly Scores',
           icon: 'calculator',
           iconSize: 16,
-          disabled: !this.store.piPeriodId() || this.store.computing(),
+          disabled: !this.store.bonusPeriodId() || this.store.computing(),
           variant: 'primary',
         },
   );
@@ -105,22 +105,23 @@ export class BonusCalculatorPageComponent implements OnInit {
     this.route.params.subscribe((params) => {
       this.isFinanceView.set(params['view'] === 'finance');
 
-      const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
-      if (piPeriodId) {
-        void this.store.initialize(piPeriodId);
+      const bonusPeriodId: string | null = this.route.snapshot.queryParams['bonusPeriodId'] ?? null;
+      if (bonusPeriodId) {
+        void this.store.initialize(bonusPeriodId);
         return;
       }
 
-      this.piService.loadJustEndedPi().then((pi) => {
-        void this.store.initialize(pi?.id ?? null);
+      this.bonusPeriodService.load().then(() => {
+        const latest = this.bonusPeriodService.bonusPeriods()[0] ?? null;
+        void this.store.initialize(latest?.id ?? null);
       });
     });
   }
 
-  protected onPiPeriodSelect(id: string): void {
-    void this.store.selectPiPeriod(id);
+  protected onBonusPeriodSelect(id: string): void {
+    void this.store.selectBonusPeriod(id);
     void this.router.navigate([], {
-      queryParams: id ? { piPeriodId: id } : {},
+      queryParams: id ? { bonusPeriodId: id } : {},
       queryParamsHandling: 'merge',
     });
   }
@@ -137,7 +138,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly groupBadgeColumnIndex = computed(() => (this.isFinance() ? 0 : 1));
 
   protected readonly tableTitle = computed(() => {
-    const label = this.store.piPeriodLabel();
+    const label = this.store.bonusPeriodLabel();
     return label ? `${label} Monthly Scores` : '';
   });
 
@@ -157,20 +158,20 @@ export class BonusCalculatorPageComponent implements OnInit {
   }
 
   protected async onExportClicked(): Promise<void> {
-    const piPeriodId = this.store.piPeriodId();
-    if (!piPeriodId || this.exporting()) return;
+    const bonusPeriodId = this.store.bonusPeriodId();
+    if (!bonusPeriodId || this.exporting()) return;
     this.exporting.set(true);
     try {
-      await this.exportService.export(piPeriodId);
+      await this.exportService.export(bonusPeriodId);
     } finally {
       this.exporting.set(false);
     }
   }
 
   protected viewBonusScores(): void {
-    const piPeriodId = this.store.piPeriodId();
+    const bonusPeriodId = this.store.bonusPeriodId();
     const queryParams: Record<string, string> = {};
-    if (piPeriodId) queryParams['piPeriodId'] = piPeriodId;
+    if (bonusPeriodId) queryParams['bonusPeriodId'] = bonusPeriodId;
     const view = this.route.snapshot.params['view'] ?? 'staffing';
     void this.router.navigate([`/bonus-calculator/bonus-scores/${view}`], { queryParams });
   }

@@ -63,7 +63,7 @@ export class AddModalComponent {
   public readonly bonusRows = input<BonusDetailRow[]>([]);
   public readonly bonusTotalScore = input<string>('');
   public readonly bonusLoading = input<boolean>(false);
-  public readonly bonusPiPeriodLabel = input<string | null>(null);
+  public readonly bonusPeriodLabel = input<string | null>(null);
 
   public readonly confirmed = output<string>();
   public readonly cancelled = output<void>();

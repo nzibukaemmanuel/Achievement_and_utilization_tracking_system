@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { BonusCalculatorStore } from './bonus-calculator.store';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
 
 const mockBonusService = {
@@ -14,10 +14,10 @@ const mockBonusService = {
   compute: vi.fn().mockResolvedValue(undefined),
 };
 
-const mockPiService = {
-  piPeriods: vi.fn(() => [
-    { id: 'pi-1', code: 'PI-2026-Q1', startDate: '2026-01-01', endDate: '2026-03-31' },
-    { id: 'pi-2', code: 'PI-2026-Q2', startDate: '2026-04-01', endDate: '2026-06-30' },
+const mockBonusPeriodService = {
+  bonusPeriods: vi.fn(() => [
+    { id: 'bp-1', code: 'BP-2026-Q1', startDate: '2026-01-01', endDate: '2026-03-31' },
+    { id: 'bp-2', code: 'BP-2026-Q2', startDate: '2026-04-01', endDate: '2026-06-30' },
   ]),
   load: vi.fn().mockResolvedValue(undefined),
 };
@@ -33,7 +33,7 @@ describe('BonusCalculatorStore', () => {
       providers: [
         BonusCalculatorStore,
         { provide: BonusCalculatorService, useValue: mockBonusService },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
       ],
     });
@@ -41,8 +41,8 @@ describe('BonusCalculatorStore', () => {
   });
 
   describe('initial state', () => {
-    it('piPeriodId starts as null', () => {
-      expect(store.piPeriodId()).toBeNull();
+    it('bonusPeriodId starts as null', () => {
+      expect(store.bonusPeriodId()).toBeNull();
     });
 
     it('employeeSearch starts as empty string', () => {
@@ -57,21 +57,21 @@ describe('BonusCalculatorStore', () => {
       expect(store.currentPage()).toBe(1);
     });
 
-    it('calls piService.load on init', () => {
-      expect(mockPiService.load).toHaveBeenCalled();
+    it('calls bonusPeriodService.load on init', () => {
+      expect(mockBonusPeriodService.load).toHaveBeenCalled();
     });
   });
 
-  describe('piPeriodOptions computed', () => {
-    it('includes "All PI Periods" as first option', () => {
-      const options = store.piPeriodOptions();
-      expect(options[0]).toEqual({ value: '', label: 'All PI Periods' });
+  describe('bonusPeriodOptions computed', () => {
+    it('includes "All Bonus Periods" as first option', () => {
+      const options = store.bonusPeriodOptions();
+      expect(options[0]).toEqual({ value: '', label: 'All Bonus Periods' });
     });
 
-    it('maps pi periods from service to options', () => {
-      const options = store.piPeriodOptions();
+    it('maps bonus periods from service to options', () => {
+      const options = store.bonusPeriodOptions();
       expect(options).toHaveLength(3);
-      expect(options[1]).toEqual({ value: 'pi-1', label: 'PI-2026-Q1' });
+      expect(options[1]).toEqual({ value: 'bp-1', label: 'BP-2026-Q1' });
     });
   });
 
@@ -98,29 +98,29 @@ describe('BonusCalculatorStore', () => {
   });
 
   describe('initialize()', () => {
-    it('sets piPeriodId', async () => {
-      await store.initialize('pi-1');
-      expect(store.piPeriodId()).toBe('pi-1');
+    it('sets bonusPeriodId', async () => {
+      await store.initialize('bp-1');
+      expect(store.bonusPeriodId()).toBe('bp-1');
     });
 
     it('resets selectedMonth and currentPage', async () => {
       await store.filterByMonth('3');
       await store.goToPage(2);
-      await store.initialize('pi-1');
+      await store.initialize('bp-1');
       expect(store.selectedMonth()).toBe('');
       expect(store.currentPage()).toBe(1);
     });
 
-    it('accepts null piPeriodId', async () => {
+    it('accepts null bonusPeriodId', async () => {
       await store.initialize(null);
-      expect(store.piPeriodId()).toBeNull();
+      expect(store.bonusPeriodId()).toBeNull();
     });
 
     it('calls service.load with correct params', async () => {
       mockBonusService.load.mockClear();
-      await store.initialize('pi-1');
+      await store.initialize('bp-1');
       expect(mockBonusService.load).toHaveBeenCalledWith({
-        piPeriodId: 'pi-1',
+        bonusPeriodId: 'bp-1',
         periodMonth: null,
         search: null,
         page: 1,
@@ -128,28 +128,28 @@ describe('BonusCalculatorStore', () => {
     });
   });
 
-  describe('selectPiPeriod()', () => {
-    it('updates piPeriodId', async () => {
-      await store.selectPiPeriod('pi-2');
-      expect(store.piPeriodId()).toBe('pi-2');
+  describe('selectBonusPeriod()', () => {
+    it('updates bonusPeriodId', async () => {
+      await store.selectBonusPeriod('bp-2');
+      expect(store.bonusPeriodId()).toBe('bp-2');
     });
 
     it('treats empty string as null', async () => {
-      await store.selectPiPeriod('');
-      expect(store.piPeriodId()).toBeNull();
+      await store.selectBonusPeriod('');
+      expect(store.bonusPeriodId()).toBeNull();
     });
 
     it('resets selectedMonth and currentPage', async () => {
       await store.filterByMonth('6');
       await store.goToPage(3);
-      await store.selectPiPeriod('pi-1');
+      await store.selectBonusPeriod('bp-1');
       expect(store.selectedMonth()).toBe('');
       expect(store.currentPage()).toBe(1);
     });
 
     it('calls service.load', async () => {
       mockBonusService.load.mockClear();
-      await store.selectPiPeriod('pi-2');
+      await store.selectBonusPeriod('bp-2');
       expect(mockBonusService.load).toHaveBeenCalled();
     });
   });
@@ -250,27 +250,29 @@ describe('BonusCalculatorStore', () => {
   });
 
   describe('computeScores()', () => {
-    it('shows error toast when piPeriodId is null', async () => {
+    it('shows error toast when bonusPeriodId is null', async () => {
       await store.computeScores();
-      expect(mockToast.error).toHaveBeenCalledWith('Please select a PI period to compute scores.');
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Please select a Bonus Period to compute scores.',
+      );
       expect(mockBonusService.compute).not.toHaveBeenCalled();
     });
 
-    it('calls service.compute with the piPeriodId', async () => {
-      await store.initialize('pi-1');
+    it('calls service.compute with the bonusPeriodId', async () => {
+      await store.initialize('bp-1');
       mockBonusService.compute.mockClear();
       await store.computeScores();
-      expect(mockBonusService.compute).toHaveBeenCalledWith('pi-1');
+      expect(mockBonusService.compute).toHaveBeenCalledWith('bp-1');
     });
 
     it('shows success toast after computing', async () => {
-      await store.initialize('pi-1');
+      await store.initialize('bp-1');
       await store.computeScores();
       expect(mockToast.success).toHaveBeenCalledWith('Monthly scores computed successfully.');
     });
 
     it('reloads scores after computing', async () => {
-      await store.initialize('pi-1');
+      await store.initialize('bp-1');
       mockBonusService.load.mockClear();
       await store.computeScores();
       expect(mockBonusService.load).toHaveBeenCalled();
@@ -278,28 +280,28 @@ describe('BonusCalculatorStore', () => {
   });
 
   describe('piMonthOptions computed', () => {
-    it('returns only All Months when no pi period selected', () => {
+    it('returns only All Months when no bonus period selected', () => {
       const options = store.piMonthOptions();
       expect(options).toEqual([{ value: '', label: 'All Months' }]);
     });
 
-    it('returns month options for the selected pi period', async () => {
-      await store.initialize('pi-1');
+    it('returns month options for the selected bonus period', async () => {
+      await store.initialize('bp-1');
       const options = store.piMonthOptions();
       expect(options.length).toBeGreaterThan(1);
       expect(options[0]).toEqual({ value: '', label: 'All Months' });
     });
   });
 
-  describe('piPeriodLabel computed', () => {
-    it('returns null when no pi period selected', () => {
-      expect(store.piPeriodLabel()).toBeNull();
+  describe('bonusPeriodLabel computed', () => {
+    it('returns null when no bonus period selected', () => {
+      expect(store.bonusPeriodLabel()).toBeNull();
     });
 
-    it('includes the pi code when a period is selected', async () => {
-      await store.initialize('pi-1');
-      const label = store.piPeriodLabel();
-      expect(label).toContain('PI-2026-Q1');
+    it('includes the bonus period code when a period is selected', async () => {
+      await store.initialize('bp-1');
+      const label = store.bonusPeriodLabel();
+      expect(label).toContain('BP-2026-Q1');
     });
   });
 

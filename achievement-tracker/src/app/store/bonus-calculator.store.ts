@@ -8,7 +8,7 @@ import {
   withState,
 } from '@ngrx/signals';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusCalculatorState } from '@core/types/store.types';
@@ -16,14 +16,14 @@ import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 
 export const BonusCalculatorStore = signalStore(
   withState<BonusCalculatorState>({
-    piPeriodId: null,
+    bonusPeriodId: null,
     employeeSearch: '',
     selectedMonth: '',
     currentPage: 1,
   }),
   withComputed((store) => {
     const service = inject(BonusCalculatorService);
-    const piService = inject(PiService);
+    const bonusPeriodService = inject(BonusPeriodService);
 
     const filteredScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
@@ -37,15 +37,15 @@ export const BonusCalculatorStore = signalStore(
         );
     });
 
-    const selectedPiPeriod = computed(
-      () => piService.piPeriods().find((p) => p.id === store.piPeriodId()) ?? null,
+    const selectedBonusPeriod = computed(
+      () => bonusPeriodService.bonusPeriods().find((p) => p.id === store.bonusPeriodId()) ?? null,
     );
 
     const piMonthOptions = computed(() => {
-      const pi = selectedPiPeriod();
-      if (!pi) return [{ value: '', label: 'All Months' }];
-      const start = new Date(pi.startDate);
-      const end = new Date(pi.endDate ?? new Date().toISOString().split('T')[0]);
+      const bp = selectedBonusPeriod();
+      if (!bp) return [{ value: '', label: 'All Months' }];
+      const start = new Date(bp.startDate);
+      const end = new Date(bp.endDate ?? new Date().toISOString().split('T')[0]);
       const options: { value: string; label: string }[] = [{ value: '', label: 'All Months' }];
       const cur = new Date(start.getFullYear(), start.getMonth(), 1);
       const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);
@@ -67,20 +67,20 @@ export const BonusCalculatorStore = signalStore(
       totalElements: computed(() => meta().totalElements),
       pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, meta().totalElements)),
       pageNumbers: computed(() => buildPageNumbers(meta().totalPages, store.currentPage())),
-      piPeriodOptions: computed(() => [
-        { value: '', label: 'All PI Periods' },
-        ...piService.piPeriods().map((p) => ({ value: p.id, label: p.code })),
+      bonusPeriodOptions: computed(() => [
+        { value: '', label: 'All Bonus Periods' },
+        ...bonusPeriodService.bonusPeriods().map((p) => ({ value: p.id, label: p.code })),
       ]),
-      selectedPiPeriod,
+      selectedBonusPeriod,
       piMonthOptions,
-      piPeriodLabel: computed(() => {
-        const pi = selectedPiPeriod();
-        if (!pi) return null;
-        const startMonth = MONTH_SHORT_NAMES[new Date(pi.startDate).getMonth()];
-        const endDate = pi.endDate ? new Date(pi.endDate) : null;
+      bonusPeriodLabel: computed(() => {
+        const bp = selectedBonusPeriod();
+        if (!bp) return null;
+        const startMonth = MONTH_SHORT_NAMES[new Date(bp.startDate).getMonth()];
+        const endDate = bp.endDate ? new Date(bp.endDate) : null;
         const endMonth = endDate ? MONTH_SHORT_NAMES[endDate.getMonth()] : null;
         const range = endMonth ? `${startMonth}–${endMonth}` : startMonth;
-        return `${pi.code} (${range})`;
+        return `${bp.code} (${range})`;
       }),
     };
   }),
@@ -90,7 +90,7 @@ export const BonusCalculatorStore = signalStore(
 
     async function reloadScores(): Promise<void> {
       await service.load({
-        piPeriodId: store.piPeriodId(),
+        bonusPeriodId: store.bonusPeriodId(),
         periodMonth: store.selectedMonth() ? Number(store.selectedMonth()) : null,
         search: store.employeeSearch() || null,
         page: store.currentPage(),
@@ -105,12 +105,16 @@ export const BonusCalculatorStore = signalStore(
         patchState(store, { employeeSearch: name, currentPage: 1 });
         await reloadScores();
       },
-      async initialize(piPeriodId: string | null): Promise<void> {
-        patchState(store, { piPeriodId, selectedMonth: '', currentPage: 1 });
+      async initialize(bonusPeriodId: string | null): Promise<void> {
+        patchState(store, { bonusPeriodId, selectedMonth: '', currentPage: 1 });
         await reloadScores();
       },
-      async selectPiPeriod(piPeriodId: string): Promise<void> {
-        patchState(store, { piPeriodId: piPeriodId || null, selectedMonth: '', currentPage: 1 });
+      async selectBonusPeriod(bonusPeriodId: string): Promise<void> {
+        patchState(store, {
+          bonusPeriodId: bonusPeriodId || null,
+          selectedMonth: '',
+          currentPage: 1,
+        });
         await reloadScores();
       },
       async filterByMonth(month: string): Promise<void> {
@@ -132,13 +136,13 @@ export const BonusCalculatorStore = signalStore(
         await reloadScores();
       },
       async computeScores(): Promise<void> {
-        const piPeriodId = store.piPeriodId();
-        if (!piPeriodId) {
-          toast.error('Please select a PI period to compute scores.');
+        const bonusPeriodId = store.bonusPeriodId();
+        if (!bonusPeriodId) {
+          toast.error('Please select a Bonus Period to compute scores.');
           return;
         }
         try {
-          await service.compute(piPeriodId);
+          await service.compute(bonusPeriodId);
           toast.success('Monthly scores computed successfully.');
           await reloadScores();
         } catch {
@@ -149,8 +153,8 @@ export const BonusCalculatorStore = signalStore(
   }),
   withHooks({
     onInit() {
-      const piService = inject(PiService);
-      piService.load();
+      const bonusPeriodService = inject(BonusPeriodService);
+      bonusPeriodService.load();
     },
   }),
 );
