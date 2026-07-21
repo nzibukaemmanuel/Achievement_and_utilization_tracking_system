@@ -70,7 +70,6 @@ export class AddModalComponent {
 
   protected readonly value = signal('');
   protected readonly touched = signal(false);
-  protected readonly roleMenuOpen = signal(false);
   protected readonly isRoleAssignment = computed(() => this.variant() === 'role-assignment');
   protected readonly isAddUser = computed(() => this.variant() === 'add-user');
   protected readonly isBonusDetail = computed(() => this.variant() === 'bonus-detail');
@@ -79,11 +78,6 @@ export class AddModalComponent {
   );
   protected readonly selectRoleOptions = computed(() =>
     this.roleOptions().filter((option) => option.value !== ''),
-  );
-  protected readonly selectedRoleLabel = computed(
-    () =>
-      this.selectRoleOptions().find((option) => option.value === this.selectedRole())?.label ??
-      this.newRolePlaceholder(),
   );
   protected readonly confirmIconName = computed<IconName>(() => {
     const icon = this.confirmIcon();
@@ -139,35 +133,25 @@ export class AddModalComponent {
     this.confirmed.emit(this.isRoleAssignment() ? this.selectedRole().trim() : this.value().trim());
     this.value.set('');
     this.selectedRole.set('');
-    this.roleMenuOpen.set(false);
     this.touched.set(false);
   }
 
   protected onCancel(): void {
     this.value.set('');
     this.selectedRole.set('');
-    this.roleMenuOpen.set(false);
     this.touched.set(false);
     this.cancelled.emit();
   }
 
-  protected toggleRoleMenu(): void {
-    this.roleMenuOpen.update((open) => !open);
-  }
-
   protected selectRole(optionValue: string): void {
     this.selectedRole.set(optionValue);
-    this.roleMenuOpen.set(false);
     this.touched.set(true);
   }
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
     const host = this.elementRef.nativeElement as HTMLElement;
-    if (!host.contains(target)) {
-      this.roleMenuOpen.set(false);
-      return;
-    }
+    if (!host.contains(target)) return;
     const dialog = host.querySelector('dialog');
     if (dialog?.contains(target)) return;
     this.onCancel();

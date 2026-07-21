@@ -64,7 +64,7 @@
                 >
               </div>
             </div>
-            <div class="max-h-[264px] overflow-y-auto">
+            <div class="max-h-66 overflow-y-auto">
               @for (row of bonusRows(); track $index) {
                 <div class="flex w-full items-center">
                   <div class="flex min-w-0 flex-1 items-center p-2.5">
@@ -156,35 +156,15 @@
             <div class="space-y-2">
               <p class="font-inter text-sm font-medium text-brandDarkBlue">{{ newRoleLabel() }}</p>
 
-              <div class="relative">
-                <auts-button
-                  variant="select-trigger"
-                  (clicked)="toggleRoleMenu()"
-                  [attr.aria-expanded]="roleMenuOpen()"
-                  aria-haspopup="true"
-                >
-                  <span class="truncate">{{ selectedRoleLabel() }}</span>
-                  <auts-icon name="chevron-down" [size]="16" aria-hidden="true" />
-                </auts-button>
-
-                @if (roleMenuOpen()) {
-                  <div
-                    role="menu"
-                    class="absolute left-0 top-full z-50 mt-2 flex w-full flex-col gap-3 rounded-lg bg-brandBase-50 p-4 shadow-dropdown"
-                  >
-                    @for (option of selectRoleOptions(); track option.value) {
-                      <button
-                        type="button"
-                        role="menuitem"
-                        (click)="selectRole(option.value)"
-                        class="whitespace-nowrap text-left font-inter text-sm font-medium text-brandDarkBlue"
-                      >
-                        {{ option.label }}
-                      </button>
-                    }
-                  </div>
-                }
-              </div>
+              <auts-dropdown-filter
+                aria-label="New role"
+                [options]="selectRoleOptions()"
+                [placeholder]="newRolePlaceholder()"
+                width="w-full"
+                [hasError]="touched() && !!error()"
+                [selectedValue]="selectedRole()"
+                (selectedValueChange)="selectRole($event)"
+              />
 
               <p class="font-inter text-sm text-brandDarkBlue-400">{{ roleHint() }}</p>
               @if (touched() && error()) {
