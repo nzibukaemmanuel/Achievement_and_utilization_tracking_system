@@ -55,6 +55,7 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected readonly searchQuery = signal('');
   protected readonly piFilter = signal('');
   protected readonly detailOpenId = signal<string | null>(null);
+  protected readonly openMenuId = signal<string | null>(null);
 
   protected readonly templateTitle = computed(
     () => this.templateService.templates().find((t) => t.id === this.templateId)?.title ?? '',
@@ -132,5 +133,13 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected closeDetail(): void {
     this.detailOpenId.set(null);
     this.svc.clearDetail();
+  }
+
+  protected toggleMenu(id: string): void {
+    this.openMenuId.update((current) => (current === id ? null : id));
+  }
+
+  protected closeMenu(): void {
+    this.openMenuId.set(null);
   }
 }

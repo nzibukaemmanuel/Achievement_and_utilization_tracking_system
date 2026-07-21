@@ -29,6 +29,9 @@
         [items]="pagination.paginatedItems()"
         [columns]="columns"
         [rowActions]="rowActions()"
+        [openMenuId]="openMenuId()"
+        (menuToggle)="toggleMenu($event)"
+        (menuClose)="closeMenu()"
       />
 
       <auts-pagination
