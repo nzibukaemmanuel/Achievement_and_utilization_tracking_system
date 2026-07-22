@@ -13,6 +13,8 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
+import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
+import { TableGroupCellDirective } from '@core/directives/table-group-cell.directive';
 import {
   GroupedDynamicDetail,
   TableColumn,
@@ -25,7 +27,13 @@ export type { GroupedDynamicDetail, TableColumn, TableGroup, TableRowAction, Tab
 
 @Component({
   selector: 'auts-table',
-  imports: [IconComponent, FormsModule, NgTemplateOutlet],
+  imports: [
+    IconComponent,
+    FormsModule,
+    NgTemplateOutlet,
+    NumericOnlyDirective,
+    TableGroupCellDirective,
+  ],
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -35,6 +43,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly groups = input<readonly TableGroup<T>[] | null>(null);
   /** Zero-based column index where the expand/collapse badge appears in grouped mode. Defaults to 0. */
   public readonly groupBadgeColumnIndex = input<number>(0);
+  /** When true, never renders the expand/collapse badge in grouped mode, regardless of clickable. */
+  public readonly hideGroupExpandBadge = input<boolean>(false);
   public readonly columns = input<readonly TableColumn<T>[]>([]);
   /** When provided, renders the grouped-dynamic variant (dynamic columns, group headers, subtotals, grand total). */
   public readonly groupedDetail = input<GroupedDynamicDetail | null>(null);
@@ -183,10 +193,21 @@ export class TableComponent<T extends { id: string }> {
     this.expandedGroupId.update((c) => (c === groupId ? null : groupId));
   }
 
+  /** When clickable, a group row emits rowClick with its primary item; otherwise it toggles its extras. */
+  protected onGroupRowClick(group: TableGroup<T>): void {
+    if (this.clickable()) {
+      this.rowClick.emit(group.primary);
+      return;
+    }
+    if (!this.hideGroupExpandBadge() && group.extras.length > 0) {
+      this.expandedGroupId.update((c) => (c === group.groupId ? null : group.groupId));
+    }
+  }
+
   protected getGroupRowClasses(group: TableGroup<T>): string {
     const base = 'border-t border-brandDarkBlue-50';
     const height = this.compact() ? '' : ' h-20';
-    if (group.extras.length > 0) {
+    if (this.clickable() || (!this.hideGroupExpandBadge() && group.extras.length > 0)) {
       return `${base}${height} cursor-pointer transition-colors hover:bg-brandGray-50`;
     }
     return `${base}${height}`;
@@ -295,6 +316,11 @@ export class TableComponent<T extends { id: string }> {
   /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */
   protected colClass(col: TableColumn<T>): string {
     return col.colWidth ?? 'w-1/3';
+  }
+
+  /** Reads the current value from an input event's target — typed alternative to `$any($event.target)`. */
+  protected readInputValue(event: Event): string {
+    return (event.target as HTMLInputElement).value;
   }
 
   /** Reads the text value of a column. Returns '' for template/badge columns. */

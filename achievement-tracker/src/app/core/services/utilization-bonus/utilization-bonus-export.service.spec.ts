@@ -68,7 +68,7 @@ describe('UtilizationBonusExportService', () => {
     expect(mockApollo.query).toHaveBeenCalledOnce();
     expect(mockApollo.query).toHaveBeenCalledWith(
       expect.objectContaining({
-        variables: { input: { piPeriodId: 'pi-1', page: { page: 0, pageSize: 250 } } },
+        variables: { input: { bonusPeriodId: 'pi-1', page: { page: 0, pageSize: 250 } } },
         fetchPolicy: 'network-only',
       }),
     );
@@ -83,10 +83,10 @@ describe('UtilizationBonusExportService', () => {
 
     expect(mockApollo.query).toHaveBeenCalledTimes(2);
     expect(mockApollo.query.mock.calls[0][0].variables).toEqual({
-      input: { piPeriodId: 'pi-1', page: { page: 0, pageSize: 250 } },
+      input: { bonusPeriodId: 'pi-1', page: { page: 0, pageSize: 250 } },
     });
     expect(mockApollo.query.mock.calls[1][0].variables).toEqual({
-      input: { piPeriodId: 'pi-1', page: { page: 1, pageSize: 250 } },
+      input: { bonusPeriodId: 'pi-1', page: { page: 1, pageSize: 250 } },
     });
     expect(addRow).toHaveBeenCalledTimes(3);
   });
@@ -147,7 +147,7 @@ describe('UtilizationBonusExportService', () => {
     expect(mockWb.addWorksheet).toHaveBeenCalledWith('Utilization bonus');
   });
 
-  it('saves the workbook with a filename derived from the piPeriodId', async () => {
+  it('saves the workbook with a filename derived from the bonusPeriodId', async () => {
     mockApollo.query.mockReturnValueOnce(makePage([], true));
 
     await svc.export('pi-77');
