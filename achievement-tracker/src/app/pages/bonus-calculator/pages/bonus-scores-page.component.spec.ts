@@ -7,6 +7,7 @@ import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.ser
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { EmployeeScoreGroup } from '@core/types/bonus-calculator.types';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const asAny = (x: unknown) => x as any;
@@ -17,8 +18,7 @@ const mockBonusScoresService = {
   bonusesLoading: vi.fn(() => false),
   computing: vi.fn(() => false),
   monthlyLoading: vi.fn(() => false),
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  monthlyGroups: vi.fn<() => any[]>(() => []),
+  monthlyGroups: vi.fn<() => EmployeeScoreGroup[]>(() => []),
   seniorityMap: vi.fn(() => new Map<string, string>()),
   projectMap: vi.fn(() => new Map<string, string>()),
   lastComputedAt: vi.fn<() => string | null>(() => null),
