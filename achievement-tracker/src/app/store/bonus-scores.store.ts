@@ -58,7 +58,7 @@ export const BonusScoresStore = signalStore(
       modalLoading: computed(() => service.monthlyLoading()),
       bonuses: computed(() => service.bonuses()),
       filteredBonuses,
-      monthlyGroups: computed(() => service.monthlyGroups()),
+      monthlyEarnedBonuses: computed(() => service.monthlyEarnedBonuses()),
       seniorityMap: computed(() => service.seniorityMap()),
       projectMap: computed(() => service.projectMap()),
       lastComputedAt: computed(() => service.lastComputedAt()),
@@ -173,7 +173,7 @@ export const BonusScoresStore = signalStore(
             score: bonus.score,
           },
         });
-        await service.loadMonthlyGroups({
+        await service.loadMonthlyEarnedBonuses({
           employeeId: bonus.employee.id,
           bonusPeriodId: store.bonusPeriodId(),
         });

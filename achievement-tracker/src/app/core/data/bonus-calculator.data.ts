@@ -1,12 +1,13 @@
 import type { TemplateRef } from '@angular/core';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { EarnedBonusItem, MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
 import type {
   EmployeeScoreGroup,
   IndividualMonthlyScoreItem,
 } from '@core/types/bonus-calculator.types';
 import type { TableColumn, TableGroup } from '@core/types/table.types';
 import type { TabItem } from '@core/types/tab-nav.types';
+import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 import { MONTH_NAMES } from './date.data';
 
 export const MONTH_FILTER_OPTIONS: FilterOption[] = [
@@ -63,8 +64,12 @@ export function buildMonthlyScoreColumns(
       ? {
           kind: 'score',
           header: 'Max% of Salary',
-          cell: (item) => editState.salaryEdits[item.employee.id] ?? '',
-          onInput: (item, value) => editState.onSalaryEdit(item.employee.id, value),
+          cell: (item) => {
+            const raw = editState.salaryEdits[item.employee.id] ?? '';
+            return raw ? `${raw}%` : '';
+          },
+          onInput: (item, value) =>
+            editState.onSalaryEdit(item.employee.id, value.replace(/%/g, '')),
           error: (item) => editState.salaryEditErrors[item.employee.id] || null,
           placeholder: 'e.g., 12.5',
           colWidth: 'w-40',
@@ -154,4 +159,17 @@ export function buildMonthlyScoreTableGroups(
     primary: g.primary,
     extras: g.extras,
   }));
+}
+
+/** Sorts an employee's backend-aggregated monthly earned bonuses into chronological breakdown rows. */
+export function buildBonusDetailRows(
+  monthlyEarnedBonuses: MonthlyEarnedBonusItem[],
+): BonusDetailRow[] {
+  return [...monthlyEarnedBonuses]
+    .sort((a, b) => a.periodYear - b.periodYear || a.periodMonth - b.periodMonth)
+    .map((item) => ({
+      month: MONTH_NAMES[item.periodMonth - 1] ?? '',
+      maxBonus: String(item.maxBonus),
+      bonus: `${item.score.toFixed(2)}%`,
+    }));
 }

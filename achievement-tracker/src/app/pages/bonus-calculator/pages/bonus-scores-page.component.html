@@ -28,11 +28,6 @@
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
   </div>
 
-  <!-- Admin view tabs -->
-  @if (isAdmin()) {
-    <auts-tab-nav [tabs]="tabs" />
-  }
-
   <!-- Toolbar -->
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-wrap items-center gap-4">
@@ -44,7 +39,7 @@
       />
       <auts-dropdown-filter
         [options]="store.bonusPeriodOptions()"
-        placeholder="Filter by Bonus Period"
+        placeholder="Filter by BP"
         [selectedValue]="store.bonusPeriodId() ?? ''"
         (selectedValueChange)="onBonusPeriodSelect($event)"
         width="w-full sm:w-44"
@@ -63,13 +58,6 @@
       <auts-spinner size="md" />
     </div>
   } @else {
-    <!-- Section header -->
-    @if (store.bonusPeriodLabel()) {
-      <p class="font-poppins text-lg font-medium text-brandDarkBlue">
-        {{ store.bonusPeriodLabel() }} Bonus Scores
-      </p>
-    }
-
     <!-- Table or empty state -->
     @if (store.filteredBonuses().length === 0) {
       <div
@@ -85,6 +73,7 @@
       <auts-table
         [items]="store.filteredBonuses()"
         [columns]="columns()"
+        [title]="tableTitle()"
         [clickable]="true"
         (rowClick)="openModal($event)"
       >

@@ -155,6 +155,11 @@ export type BonusCalculatorState = {
   employeeSearch: string;
   selectedMonth: string;
   currentPage: number;
+  selectedEmployee: BonusScoresSelectedEmployee | null;
+  isEditingSalary: boolean;
+  salaryEdits: Record<string, string>;
+  salaryEditErrors: Record<string, string>;
+  savingSalary: boolean;
 };
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';

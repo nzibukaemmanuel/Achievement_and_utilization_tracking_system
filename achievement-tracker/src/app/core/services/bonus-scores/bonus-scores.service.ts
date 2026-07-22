@@ -2,9 +2,15 @@ import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import type { PageMeta } from '@core/types/gql-page.types';
-import type { EarnedBonusItem, EarnedBonusLoadParams } from '@core/types/bonus-scores.types';
-import type { EmployeeScoreGroup } from '@core/types/bonus-calculator.types';
-import { GET_EARNED_BONUSES } from '@graphql/queries/bonus-scores.queries';
+import type {
+  EarnedBonusItem,
+  EarnedBonusLoadParams,
+  MonthlyEarnedBonusItem,
+} from '@core/types/bonus-scores.types';
+import {
+  GET_EARNED_BONUSES,
+  GET_MONTHLY_EARNED_BONUSES,
+} from '@graphql/queries/bonus-scores.queries';
 import { GET_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/queries/bonus-calculator.queries';
 import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calculator.mutations';
 
@@ -17,7 +23,7 @@ export class BonusScoresService {
     totalPages: 1,
     currentPage: 0,
   });
-  public readonly monthlyGroups = signal<EmployeeScoreGroup[]>([]);
+  public readonly monthlyEarnedBonuses = signal<MonthlyEarnedBonusItem[]>([]);
   public readonly monthlyLoading = signal(false);
   public readonly seniorityMap = signal<Map<string, string>>(new Map());
   public readonly projectMap = signal<Map<string, string>>(new Map());
@@ -107,8 +113,8 @@ export class BonusScoresService {
     }
   }
 
-  /** Loads monthly score groups for a single employee to populate the detail modal. */
-  public async loadMonthlyGroups(params: {
+  /** Loads an employee's backend-aggregated monthly earned bonuses to populate the breakdown modal. */
+  public async loadMonthlyEarnedBonuses(params: {
     bonusPeriodId?: string | null;
     employeeId?: string | null;
   }): Promise<void> {
@@ -116,7 +122,7 @@ export class BonusScoresService {
     try {
       const { data } = await firstValueFrom(
         this.apollo.query({
-          query: GET_INDIVIDUAL_MONTHLY_SCORES,
+          query: GET_MONTHLY_EARNED_BONUSES,
           variables: {
             input: {
               bonusPeriodId: params.bonusPeriodId ?? null,
@@ -128,7 +134,7 @@ export class BonusScoresService {
         }),
       );
       if (data) {
-        this.monthlyGroups.set(data.individualMonthlyScores.content);
+        this.monthlyEarnedBonuses.set(data.monthlyEarnedBonuses.content);
       }
     } finally {
       this.monthlyLoading.set(false);

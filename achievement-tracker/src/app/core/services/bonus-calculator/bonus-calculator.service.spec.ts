@@ -137,4 +137,131 @@ describe('BonusCalculatorService', () => {
       expect(service.computing()).toBe(false);
     });
   });
+
+  describe('loadMaxPercentOfSalaryMap()', () => {
+    const makeBonus = () => ({
+      id: 'b-1',
+      employee: { id: 'emp-1', fullName: 'John Doe' },
+      score: 85,
+      amount: 1000,
+      maxBonus: 2000,
+      maxPercentOfSalary: 12.5,
+    });
+
+    it('sets maxPercentOfSalaryMap, earnedBonusScoreMap and earnedBonusMaxBonusMap to empty maps when bonusPeriodId is null', async () => {
+      setup();
+      await service.loadMaxPercentOfSalaryMap(null);
+      expect(service.maxPercentOfSalaryMap().size).toBe(0);
+      expect(service.earnedBonusScoreMap().size).toBe(0);
+      expect(service.earnedBonusMaxBonusMap().size).toBe(0);
+      expect(mockApollo.query).not.toHaveBeenCalled();
+    });
+
+    it('populates maxPercentOfSalaryMap keyed by employeeId', async () => {
+      setup({ piEarnedBonuses: { content: [makeBonus()], meta: defaultMeta } });
+      await service.loadMaxPercentOfSalaryMap('bp-1');
+      expect(service.maxPercentOfSalaryMap().get('emp-1')).toBe(12.5);
+    });
+
+    it('populates earnedBonusScoreMap with the backend-computed cumulative score', async () => {
+      setup({ piEarnedBonuses: { content: [makeBonus()], meta: defaultMeta } });
+      await service.loadMaxPercentOfSalaryMap('bp-1');
+      expect(service.earnedBonusScoreMap().get('emp-1')).toBe(85);
+    });
+
+    it('populates earnedBonusMaxBonusMap with the period-cumulative max bonus', async () => {
+      setup({ piEarnedBonuses: { content: [makeBonus()], meta: defaultMeta } });
+      await service.loadMaxPercentOfSalaryMap('bp-1');
+      expect(service.earnedBonusMaxBonusMap().get('emp-1')).toBe(2000);
+    });
+
+    it('passes the bonusPeriodId to the query', async () => {
+      setup({ piEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMaxPercentOfSalaryMap('bp-1');
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+          }),
+        }),
+      );
+    });
+  });
+
+  describe('updateMaxPercentOfSalary()', () => {
+    it('calls the mutation with bonusPeriodId and entries', async () => {
+      setup();
+      mockApollo.mutate.mockReturnValue(of({ data: { setEmployeeMaxPercentOfSalary: [] } }));
+      const entries = [{ employeeId: 'emp-1', maxPercentOfSalary: 15 }];
+      await service.updateMaxPercentOfSalary('bp-1', entries);
+      expect(mockApollo.mutate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: { input: { bonusPeriodId: 'bp-1', entries } },
+        }),
+      );
+    });
+
+    it('reloads maxPercentOfSalaryMap after saving', async () => {
+      mockApollo = {
+        query: vi
+          .fn()
+          .mockReturnValue(of({ data: { piEarnedBonuses: { content: [], meta: defaultMeta } } })),
+        mutate: vi.fn().mockReturnValue(of({ data: { setEmployeeMaxPercentOfSalary: [] } })),
+      };
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [BonusCalculatorService, { provide: Apollo, useValue: mockApollo }],
+      });
+      service = TestBed.inject(BonusCalculatorService);
+
+      await service.updateMaxPercentOfSalary('bp-1', [
+        { employeeId: 'emp-1', maxPercentOfSalary: 15 },
+      ]);
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+  });
+
+  describe('loadMonthlyEarnedBonuses()', () => {
+    const makeMonthlyEarnedBonus = () => ({
+      id: 'meb-1',
+      employee: { id: 'emp-1', fullName: 'John Doe' },
+      periodMonth: 3,
+      periodYear: 2025,
+      score: 85,
+      amount: 1000,
+      maxBonus: 2000,
+      seniorityLevel: 'Senior',
+    });
+
+    it('initialises monthlyEarnedBonuses as empty array', () => {
+      setup();
+      expect(service.monthlyEarnedBonuses()).toEqual([]);
+    });
+
+    it('sets monthlyEarnedBonuses from the response', async () => {
+      setup({
+        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonus()], meta: defaultMeta },
+      });
+      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
+      expect(service.monthlyEarnedBonuses()).toHaveLength(1);
+    });
+
+    it('passes employeeId and bonusPeriodId to the query', async () => {
+      setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' }),
+          }),
+        }),
+      );
+    });
+
+    it('sets monthlyLoading to false after completion', async () => {
+      setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1' });
+      expect(service.monthlyLoading()).toBe(false);
+    });
+  });
 });

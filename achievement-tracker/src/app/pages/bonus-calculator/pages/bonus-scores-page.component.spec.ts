@@ -1,13 +1,11 @@
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute, provideRouter, Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { BonusScoresPageComponent } from './bonus-scores-page.component';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { UserService } from '@core/services/user/user.service';
-import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
-import type { EmployeeScoreGroup } from '@core/types/bonus-calculator.types';
+import type { EarnedBonusItem, MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { BonusScoresStore } from '@store/bonus-scores.store';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
@@ -15,7 +13,6 @@ import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.comp
 /** Exposes the component's protected members needed by these tests, without an `any` cast. */
 interface BonusScoresPageTestAccess {
   store: InstanceType<typeof BonusScoresStore>;
-  isAdmin: () => boolean;
   lastCalculatedLabel: () => string;
   bonusSeniorityLabel: () => string;
   bonusRows: () => BonusDetailRow[];
@@ -33,23 +30,24 @@ const mockBonusScoresService = {
   bonusesLoading: vi.fn(() => false),
   computing: vi.fn(() => false),
   monthlyLoading: vi.fn(() => false),
-  monthlyGroups: vi.fn<() => EmployeeScoreGroup[]>(() => []),
+  monthlyEarnedBonuses: vi.fn<() => MonthlyEarnedBonusItem[]>(() => []),
   seniorityMap: vi.fn(() => new Map<string, string>()),
   projectMap: vi.fn(() => new Map<string, string>()),
   lastComputedAt: vi.fn<() => string | null>(() => null),
   loadEarnedBonuses: vi.fn().mockResolvedValue(undefined),
   loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
   computeScores: vi.fn().mockResolvedValue(undefined),
-  loadMonthlyGroups: vi.fn().mockResolvedValue(undefined),
+  loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
 };
 
 const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
-  bonusPeriods: vi.fn(() => []),
+  bonusPeriods: vi.fn<() => { id: string; code: string; startDate: string; endDate: string }[]>(
+    () => [],
+  ),
 };
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockUserService = { role: vi.fn<() => string | null>(() => null) };
 const mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
 const mockRoute = {
   params: of({ view: 'staffing' }),
@@ -65,12 +63,11 @@ describe('BonusScoresPageComponent', () => {
         { provide: BonusScoresService, useValue: mockBonusScoresService },
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
-        { provide: UserService, useValue: mockUserService },
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: mockRoute },
       ],
     });
-    // Minimal template that satisfies the two required viewChild template refs.
+    // Minimal template that satisfies the required viewChild template refs.
     TestBed.overrideComponent(BonusScoresPageComponent, {
       set: {
         template: `
@@ -155,12 +152,6 @@ describe('BonusScoresPageComponent', () => {
   });
 
   describe('computed properties', () => {
-    it('isAdmin is false when role is null', () => {
-      const fixture = TestBed.createComponent(BonusScoresPageComponent);
-      fixture.detectChanges();
-      expect(asTestable(fixture.componentInstance).isAdmin()).toBe(false);
-    });
-
     it('lastCalculatedLabel is empty string when lastComputedAt is null', () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
@@ -234,6 +225,8 @@ describe('BonusScoresPageComponent', () => {
         employee: { id: 'emp-1', fullName: 'Alice' },
         score: 0,
         amount: 0,
+        maxBonus: 0,
+        maxPercentOfSalary: null,
       };
       c.openModal(bonus);
       expect(c.store.selectEmployee).toHaveBeenCalledWith(bonus);
@@ -247,6 +240,8 @@ describe('BonusScoresPageComponent - real template', () => {
     employee: { id: 'emp-1', fullName: 'Jane Doe' },
     score: 85.5,
     amount: 1200,
+    maxBonus: 2000,
+    maxPercentOfSalary: 12.5,
     ...overrides,
   });
 
@@ -259,11 +254,10 @@ describe('BonusScoresPageComponent - real template', () => {
     mockBonusScoresService.bonusesLoading.mockReturnValue(false);
     mockBonusScoresService.computing.mockReturnValue(false);
     mockBonusScoresService.monthlyLoading.mockReturnValue(false);
-    mockBonusScoresService.monthlyGroups.mockReturnValue([]);
+    mockBonusScoresService.monthlyEarnedBonuses.mockReturnValue([]);
     mockBonusScoresService.seniorityMap.mockReturnValue(new Map<string, string>());
     mockBonusScoresService.projectMap.mockReturnValue(new Map<string, string>());
     mockBonusScoresService.lastComputedAt.mockReturnValue(null);
-    mockUserService.role.mockReturnValue(null);
 
     TestBed.configureTestingModule({
       imports: [BonusScoresPageComponent],
@@ -271,7 +265,6 @@ describe('BonusScoresPageComponent - real template', () => {
         { provide: BonusScoresService, useValue: mockBonusScoresService },
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
-        { provide: UserService, useValue: mockUserService },
         { provide: Router, useValue: mockRouter },
         { provide: ActivatedRoute, useValue: mockRoute },
       ],
@@ -318,34 +311,27 @@ describe('BonusScoresPageComponent - real template', () => {
     expect(fixture.nativeElement.querySelector('auts-pagination')).toBeTruthy();
   });
 
-  it('shows the admin tab-nav when isAdmin() is true', () => {
-    mockUserService.role.mockReturnValue('ADMIN');
-    // auts-tab-nav uses routerLinkActive, which subscribes to real router events, so this
-    // test needs a real Router (provideRouter) instead of the plain { navigate } stub.
-    TestBed.resetTestingModule();
-    TestBed.configureTestingModule({
-      imports: [BonusScoresPageComponent],
-      providers: [
-        { provide: BonusScoresService, useValue: mockBonusScoresService },
-        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
-        { provide: ToastService, useValue: mockToast },
-        { provide: UserService, useValue: mockUserService },
-        { provide: ActivatedRoute, useValue: mockRoute },
-        provideRouter([]),
-      ],
-    });
-    const fixture = TestBed.createComponent(BonusScoresPageComponent);
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeTruthy();
-  });
-
-  it('hides the admin tab-nav when isAdmin() is false', () => {
-    mockUserService.role.mockReturnValue('DELIVERY_COACH');
+  it('does not show a tab-nav', () => {
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeNull();
+  });
+
+  it('renders the bonus period label inside the table title, not as standalone text', async () => {
+    mockBonusScoresService.bonuses.mockReturnValue([makeBonus()]);
+    mockBonusPeriodService.bonusPeriods.mockReturnValue([
+      { id: 'bp-1', code: 'BP-25.2', startDate: '2026-03-01', endDate: '2026-05-31' },
+    ]);
+    const fixture = TestBed.createComponent(BonusScoresPageComponent);
+    const c = asTestable(fixture.componentInstance);
+    await c.store.initialize('bp-1');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('h2')?.textContent).toContain('Bonus Scores');
+    expect(fixture.nativeElement.querySelector('p.font-poppins')).toBeNull();
+
+    mockBonusPeriodService.bonusPeriods.mockReturnValue([]);
   });
 
   it('shows the bonus detail modal once an employee is selected', async () => {
