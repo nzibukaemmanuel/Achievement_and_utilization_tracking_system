@@ -10,6 +10,8 @@ const makeBonus = () => ({
   employee: { id: 'emp-1', fullName: 'John Doe' },
   score: 85,
   amount: 1000,
+  maxBonus: 2000,
+  maxPercentOfSalary: 12.5,
 });
 
 const makeScoreGroup = (computedAt = '2025-03-31T12:00:00Z') => ({
@@ -139,22 +141,35 @@ describe('BonusScoresService', () => {
     });
   });
 
-  describe('loadMonthlyGroups()', () => {
-    it('sets monthlyGroups from the response', async () => {
-      setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
-      await service.loadMonthlyGroups({ bonusPeriodId: 'pi-1', employeeId: 'emp-1' });
-      expect(service.monthlyGroups()).toHaveLength(1);
+  describe('loadMonthlyEarnedBonuses()', () => {
+    const makeMonthlyEarnedBonus = () => ({
+      id: 'meb-1',
+      employee: { id: 'emp-1', fullName: 'John Doe' },
+      periodMonth: 3,
+      periodYear: 2025,
+      score: 85,
+      amount: 1000,
+      maxBonus: 2000,
+      seniorityLevel: 'Senior',
+    });
+
+    it('sets monthlyEarnedBonuses from the response', async () => {
+      setup({
+        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonus()], meta: defaultMeta },
+      });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'pi-1', employeeId: 'emp-1' });
+      expect(service.monthlyEarnedBonuses()).toHaveLength(1);
     });
 
     it('sets monthlyLoading to false after load', async () => {
-      setup({ individualMonthlyScores: { content: [], meta: defaultMeta } });
-      await service.loadMonthlyGroups({ bonusPeriodId: 'pi-1' });
+      setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'pi-1' });
       expect(service.monthlyLoading()).toBe(false);
     });
 
     it('handles null data without throwing', async () => {
       setup(null);
-      await expect(service.loadMonthlyGroups({})).resolves.not.toThrow();
+      await expect(service.loadMonthlyEarnedBonuses({})).resolves.not.toThrow();
     });
   });
 });

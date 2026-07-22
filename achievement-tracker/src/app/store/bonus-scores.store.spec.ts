@@ -13,6 +13,8 @@ const makeBonus = (overrides: Partial<EarnedBonusItem> = {}): EarnedBonusItem =>
   employee: { id: 'emp-1', fullName: 'John Doe' },
   score: 85,
   amount: 1000,
+  maxBonus: 2000,
+  maxPercentOfSalary: 12.5,
   ...overrides,
 });
 
@@ -39,7 +41,7 @@ describe('BonusScoresStore', () => {
     bonusesLoading: ReturnType<typeof signal<boolean>>;
     computing: ReturnType<typeof signal<boolean>>;
     monthlyLoading: ReturnType<typeof signal<boolean>>;
-    monthlyGroups: ReturnType<typeof signal<unknown[]>>;
+    monthlyEarnedBonuses: ReturnType<typeof signal<unknown[]>>;
     seniorityMap: ReturnType<typeof signal<Map<string, string>>>;
     projectMap: ReturnType<typeof signal<Map<string, string>>>;
     lastComputedAt: ReturnType<typeof signal<string | null>>;
@@ -47,7 +49,7 @@ describe('BonusScoresStore', () => {
     loadEarnedBonuses: ReturnType<typeof vi.fn>;
     computeScores: ReturnType<typeof vi.fn>;
     loadEnrichmentData: ReturnType<typeof vi.fn>;
-    loadMonthlyGroups: ReturnType<typeof vi.fn>;
+    loadMonthlyEarnedBonuses: ReturnType<typeof vi.fn>;
   };
   let mockBonusPeriodService: {
     bonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
@@ -67,7 +69,7 @@ describe('BonusScoresStore', () => {
       bonusesLoading: signal(false),
       computing: signal(false),
       monthlyLoading: signal(false),
-      monthlyGroups: signal([]),
+      monthlyEarnedBonuses: signal([]),
       seniorityMap: seniorityMapSignal,
       projectMap: projectMapSignal,
       lastComputedAt: signal(null),
@@ -75,7 +77,7 @@ describe('BonusScoresStore', () => {
       loadEarnedBonuses: vi.fn().mockResolvedValue(undefined),
       computeScores: vi.fn().mockResolvedValue(undefined),
       loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
-      loadMonthlyGroups: vi.fn().mockResolvedValue(undefined),
+      loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
     };
 
     mockBonusPeriodService = {
@@ -398,9 +400,9 @@ describe('BonusScoresStore', () => {
       expect(store.selectedEmployee()?.seniorityLevel).toBe('—');
     });
 
-    it('calls service.loadMonthlyGroups', async () => {
+    it('calls service.loadMonthlyEarnedBonuses', async () => {
       await store.selectEmployee(makeBonus());
-      expect(mockBonusScoresService.loadMonthlyGroups).toHaveBeenCalled();
+      expect(mockBonusScoresService.loadMonthlyEarnedBonuses).toHaveBeenCalled();
     });
   });
 

@@ -11,24 +11,28 @@ import {
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
-import { ButtonComponent, ButtonVariant } from '@shared/ui-kit/button/button.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
-import { BonusCalculatorStore } from '@store/bonus-calculator.store';
-import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
-import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
-import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import { BonusCalculatorStore } from '@store/bonus-calculator.store';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
+import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
-import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
-import { UserService } from '@core/services/user/user.service';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
+import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import {
   BONUS_CALCULATOR_TABS,
+  SENIORITY_LABELS,
+  buildBonusDetailRows,
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
@@ -44,6 +48,7 @@ import {
     IconComponent,
     TableComponent,
     PaginationComponent,
+    AddModalComponent,
     TabNavComponent,
   ],
   providers: [BonusCalculatorStore],
@@ -54,73 +59,48 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly store = inject(BonusCalculatorStore);
   protected readonly pageSize = PAGE_SIZE;
 
-  private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
-  private readonly userService = inject(UserService);
-  private readonly bonusPeriodService = inject(BonusPeriodService);
-  private readonly employeeNameTpl =
+  private readonly _router = inject(Router);
+  private readonly _route = inject(ActivatedRoute);
+  private readonly _bonusPeriodService = inject(BonusPeriodService);
+  private readonly _userService = inject(UserService);
+  private readonly _exportService = inject(UtilizationBonusExportService);
+  private readonly _employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
 
-  private readonly exportService = inject(UtilizationBonusExportService);
-
-  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
-  private readonly isFinanceView = signal(false);
+  protected readonly isAdmin = computed(() => hasRole(this._userService.role(), ADMIN_ONLY));
+  protected readonly tabs = BONUS_CALCULATOR_TABS;
   protected readonly exporting = signal(false);
 
-  protected readonly tabs = BONUS_CALCULATOR_TABS;
-
-  protected readonly actionButtonConfig = computed<{
-    label: string;
-    icon: IconName;
-    iconSize: number;
-    disabled: boolean;
-    variant: ButtonVariant;
-  }>(() =>
-    this.isFinance()
-      ? {
-          label: 'Export Monthly Bonus',
-          icon: 'download',
-          iconSize: 14,
-          disabled: !this.store.bonusPeriodId() || this.exporting(),
-          variant: 'secondary',
-        }
-      : {
-          label: 'Calculate Monthly Scores',
-          icon: 'calculator',
-          iconSize: 16,
-          disabled: !this.store.bonusPeriodId() || this.store.computing(),
-          variant: 'primary',
-        },
-  );
-
+  private readonly _viewMode = signal<ViewMode>('staffing');
+  private readonly _isFinanceRole = computed(() => hasRole(this._userService.role(), FINANCE_ONLY));
   protected readonly isFinance = computed(
-    () =>
-      hasRole(this.userService.role(), FINANCE_ONLY) || (this.isAdmin() && this.isFinanceView()),
+    () => this._isFinanceRole() || (this.isAdmin() && this._viewMode() === 'finance'),
   );
-
-  /** True only when an admin is browsing the Finance tab, not for actual Finance-role users. */
-  protected readonly isAdminViewingFinance = computed(() => this.isAdmin() && this.isFinanceView());
 
   public ngOnInit() {
-    this.route.params.subscribe((params) => {
-      this.isFinanceView.set(params['view'] === 'finance');
+    this._route.params.subscribe((routeParams) => {
+      this._viewMode.set(routeParams['view'] === 'finance' ? 'finance' : 'staffing');
 
-      const bonusPeriodId: string | null = this.route.snapshot.queryParams['bonusPeriodId'] ?? null;
+      const bonusPeriodId: string | null =
+        this._route.snapshot.queryParams['bonusPeriodId'] ?? null;
       if (bonusPeriodId) {
         void this.store.initialize(bonusPeriodId);
         return;
       }
 
-      this.bonusPeriodService.load().then(() => {
-        const latest = this.bonusPeriodService.bonusPeriods()[0] ?? null;
-        void this.store.initialize(latest?.id ?? null);
+      this._bonusPeriodService.load().then(async () => {
+        const latest = this._bonusPeriodService.bonusPeriods()[0] ?? null;
+        await this.store.initialize(latest?.id ?? null);
+        if (latest && this.store.totalElements() === 0) {
+          void this.store.selectBonusPeriod('');
+        }
       });
     });
   }
 
   protected onBonusPeriodSelect(id: string): void {
     void this.store.selectBonusPeriod(id);
-    void this.router.navigate([], {
+    void this._router.navigate([], {
       queryParams: id ? { bonusPeriodId: id } : {},
       queryParamsHandling: 'merge',
     });
@@ -131,11 +111,19 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   protected readonly columns = computed(() =>
-    buildMonthlyScoreColumns(this.employeeNameTpl(), this.isFinance()),
+    buildMonthlyScoreColumns(
+      this._employeeNameTpl(),
+      this.isFinance(),
+      this.store.maxPercentOfSalaryMap(),
+      this.store.maxBonusMap(),
+      {
+        isEditingSalary: this.store.isEditingSalary(),
+        salaryEdits: this.store.salaryEdits(),
+        salaryEditErrors: this.store.salaryEditErrors(),
+        onSalaryEdit: (employeeId, value) => this.store.onSalaryEdit(employeeId, value),
+      },
+    ),
   );
-
-  /** Finance has no Project column so the expand badge falls on the first data column (index 0). */
-  protected readonly groupBadgeColumnIndex = computed(() => (this.isFinance() ? 0 : 1));
 
   protected readonly tableTitle = computed(() => {
     const label = this.store.bonusPeriodLabel();
@@ -149,12 +137,25 @@ export class BonusCalculatorPageComponent implements OnInit {
 
   protected readonly toInitials = toInitials;
 
-  protected onActionButtonClicked(): void {
-    if (this.isFinance()) {
-      void this.onExportClicked();
-    } else {
-      this.store.computeScores();
-    }
+  protected readonly bonusSeniorityLabel = computed(() => {
+    const emp = this.store.selectedEmployee();
+    if (!emp) return '';
+    return SENIORITY_LABELS[emp.seniorityLevel] ?? emp.seniorityLevel;
+  });
+
+  protected readonly bonusTotalScore = computed(() => {
+    const emp = this.store.selectedEmployee();
+    if (!emp) return '';
+    return `${emp.score.toFixed(2)}%`;
+  });
+
+  protected readonly bonusRows = computed<BonusDetailRow[]>(() =>
+    buildBonusDetailRows(this.store.monthlyEarnedBonuses()),
+  );
+
+  protected openModal(item: IndividualMonthlyScoreItem): void {
+    if (!this.isFinance() || this.store.isEditingSalary()) return;
+    void this.store.selectEmployee(item);
   }
 
   protected async onExportClicked(): Promise<void> {
@@ -162,7 +163,7 @@ export class BonusCalculatorPageComponent implements OnInit {
     if (!bonusPeriodId || this.exporting()) return;
     this.exporting.set(true);
     try {
-      await this.exportService.export(bonusPeriodId);
+      await this._exportService.export(bonusPeriodId);
     } finally {
       this.exporting.set(false);
     }
@@ -172,7 +173,6 @@ export class BonusCalculatorPageComponent implements OnInit {
     const bonusPeriodId = this.store.bonusPeriodId();
     const queryParams: Record<string, string> = {};
     if (bonusPeriodId) queryParams['bonusPeriodId'] = bonusPeriodId;
-    const view = this.route.snapshot.params['view'] ?? 'staffing';
-    void this.router.navigate([`/bonus-calculator/bonus-scores/${view}`], { queryParams });
+    void this._router.navigate(['/bonus-calculator/bonus-scores/staffing'], { queryParams });
   }
 }

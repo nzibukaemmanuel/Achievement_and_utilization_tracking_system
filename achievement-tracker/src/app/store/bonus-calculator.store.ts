@@ -12,7 +12,15 @@ import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.ser
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusCalculatorState } from '@core/types/store.types';
+import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
 import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
+
+function validateMaxPercentOfSalary(value: string): string {
+  if (!value) return 'Required';
+  const num = Number(value);
+  if (Number.isNaN(num) || num < 0.01 || num > 100) return 'Must be between 0.01 and 100';
+  return '';
+}
 
 export const BonusCalculatorStore = signalStore(
   withState<BonusCalculatorState>({
@@ -20,6 +28,11 @@ export const BonusCalculatorStore = signalStore(
     employeeSearch: '',
     selectedMonth: '',
     currentPage: 1,
+    selectedEmployee: null,
+    isEditingSalary: false,
+    salaryEdits: {},
+    salaryEditErrors: {},
+    savingSalary: false,
   }),
   withComputed((store) => {
     const service = inject(BonusCalculatorService);
@@ -73,6 +86,10 @@ export const BonusCalculatorStore = signalStore(
       ]),
       selectedBonusPeriod,
       piMonthOptions,
+      maxPercentOfSalaryMap: computed(() => service.maxPercentOfSalaryMap()),
+      maxBonusMap: computed(() => service.earnedBonusMaxBonusMap()),
+      modalLoading: computed(() => service.monthlyLoading()),
+      monthlyEarnedBonuses: computed(() => service.monthlyEarnedBonuses()),
       bonusPeriodLabel: computed(() => {
         const bp = selectedBonusPeriod();
         if (!bp) return null;
@@ -107,15 +124,16 @@ export const BonusCalculatorStore = signalStore(
       },
       async initialize(bonusPeriodId: string | null): Promise<void> {
         patchState(store, { bonusPeriodId, selectedMonth: '', currentPage: 1 });
-        await reloadScores();
+        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(bonusPeriodId)]);
       },
       async selectBonusPeriod(bonusPeriodId: string): Promise<void> {
+        const resolvedId = bonusPeriodId.length > 0 ? bonusPeriodId : null;
         patchState(store, {
-          bonusPeriodId: bonusPeriodId || null,
+          bonusPeriodId: resolvedId,
           selectedMonth: '',
           currentPage: 1,
         });
-        await reloadScores();
+        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(resolvedId)]);
       },
       async filterByMonth(month: string): Promise<void> {
         patchState(store, { selectedMonth: month, currentPage: 1 });
@@ -141,12 +159,74 @@ export const BonusCalculatorStore = signalStore(
           toast.error('Please select a Bonus Period to compute scores.');
           return;
         }
+        await service.compute(bonusPeriodId);
+        toast.success('Monthly scores computed successfully.');
+        await reloadScores();
+      },
+      async selectEmployee(item: IndividualMonthlyScoreItem): Promise<void> {
+        const score = service.earnedBonusScoreMap().get(item.employee.id) ?? item.score;
+        patchState(store, {
+          selectedEmployee: {
+            id: item.employee.id,
+            fullName: item.employee.fullName,
+            seniorityLevel: item.seniorityLevel,
+            score,
+          },
+        });
+        await service.loadMonthlyEarnedBonuses({
+          employeeId: item.employee.id,
+          bonusPeriodId: store.bonusPeriodId(),
+        });
+      },
+      closeModal(): void {
+        patchState(store, { selectedEmployee: null });
+      },
+      enterEditSalary(): void {
+        const maxPercentOfSalaryMap = service.maxPercentOfSalaryMap();
+        const edits: Record<string, string> = {};
+        for (const group of service.scores()) {
+          const employeeId = group.primary.employee.id;
+          const existing = maxPercentOfSalaryMap.get(employeeId);
+          edits[employeeId] = existing != null ? String(existing) : '';
+        }
+        patchState(store, { isEditingSalary: true, salaryEdits: edits, salaryEditErrors: {} });
+      },
+      cancelEditSalary(): void {
+        patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
+      },
+      onSalaryEdit(employeeId: string, value: string): void {
+        const error = validateMaxPercentOfSalary(value);
+        patchState(store, (s) => ({
+          salaryEdits: { ...s.salaryEdits, [employeeId]: value },
+          salaryEditErrors: { ...s.salaryEditErrors, [employeeId]: error },
+        }));
+      },
+      async saveSalaryEdits(): Promise<void> {
+        const bonusPeriodId = store.bonusPeriodId();
+        if (!bonusPeriodId) return;
+
+        const errors = store.salaryEditErrors();
+        if (Object.values(errors).some(Boolean)) {
+          toast.error('Please fix the highlighted errors before saving.');
+          return;
+        }
+
+        const entries = Object.entries(store.salaryEdits())
+          .filter(([, value]) => value !== '')
+          .map(([employeeId, value]) => ({ employeeId, maxPercentOfSalary: Number(value) }));
+
+        if (entries.length === 0) {
+          patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
+          return;
+        }
+
+        patchState(store, { savingSalary: true });
         try {
-          await service.compute(bonusPeriodId);
-          toast.success('Monthly scores computed successfully.');
-          await reloadScores();
-        } catch {
-          // Apollo errorLink handles the toast
+          await service.updateMaxPercentOfSalary(bonusPeriodId, entries);
+          toast.success('Max % of Salary updated successfully.');
+          patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
+        } finally {
+          patchState(store, { savingSalary: false });
         }
       },
     };
