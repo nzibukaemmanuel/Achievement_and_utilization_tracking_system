@@ -30,7 +30,7 @@ export type UtilizationBonusExportResponse = {
 
 export type UtilizationBonusExportVars = {
   input: {
-    piPeriodId: string;
+    bonusPeriodId: string;
     page: {
       page: number;
       pageSize: number;
