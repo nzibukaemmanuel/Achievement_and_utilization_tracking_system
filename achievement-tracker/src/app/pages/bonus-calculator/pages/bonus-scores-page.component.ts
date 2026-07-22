@@ -23,8 +23,8 @@ import { AddModalComponent } from '@shared/components/add-modal/add-modal.compon
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { BonusScoresStore } from '@store/bonus-scores.store';
-import { PiService } from '@core/services/pi/pi.service';
-import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import {
   BONUS_SCORES_TABS,
@@ -58,7 +58,7 @@ export class BonusScoresPageComponent implements OnInit {
   protected readonly store = inject(BonusScoresStore);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly piService = inject(PiService);
+  private readonly bonusPeriodService = inject(BonusPeriodService);
   private readonly userService = inject(UserService);
 
   protected readonly toInitials = toInitials;
@@ -73,9 +73,9 @@ export class BonusScoresPageComponent implements OnInit {
   ]);
 
   private readonly nameCellTpl =
-    viewChild.required<TemplateRef<{ $implicit: PiEarnedBonusItem }>>('nameCellTpl');
+    viewChild.required<TemplateRef<{ $implicit: EarnedBonusItem }>>('nameCellTpl');
   private readonly chevronCellTpl =
-    viewChild.required<TemplateRef<{ $implicit: PiEarnedBonusItem }>>('chevronCellTpl');
+    viewChild.required<TemplateRef<{ $implicit: EarnedBonusItem }>>('chevronCellTpl');
 
   protected readonly columns = computed(() =>
     buildBonusScoresColumns(
@@ -122,34 +122,35 @@ export class BonusScoresPageComponent implements OnInit {
     this.route.params.subscribe((routeParams) => {
       this.viewSegment = routeParams['view'] === 'finance' ? 'finance' : 'staffing';
 
-      const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+      const bonusPeriodId: string | null = this.route.snapshot.queryParams['bonusPeriodId'] ?? null;
 
-      if (piPeriodId) {
+      if (bonusPeriodId) {
         this.breadcrumbs.set([
           {
             label: 'Monthly Scores',
             routerLink: `/bonus-calculator/${this.viewSegment}`,
-            queryParams: { piPeriodId },
+            queryParams: { bonusPeriodId },
           },
           { label: 'Bonus Scores' },
         ]);
-        void this.store.initialize(piPeriodId);
+        void this.store.initialize(bonusPeriodId);
         return;
       }
-      this.piService.loadJustEndedPi().then((pi) => {
-        void this.store.initialize(pi?.id ?? null);
+      this.bonusPeriodService.load().then(() => {
+        const latest = this.bonusPeriodService.bonusPeriods()[0] ?? null;
+        void this.store.initialize(latest?.id ?? null);
       });
     });
   }
 
-  protected onPiPeriodSelect(id: string): void {
-    void this.store.selectPiPeriod(id);
+  protected onBonusPeriodSelect(id: string): void {
+    void this.store.selectBonusPeriod(id);
     void this.router.navigate([], {
-      queryParams: id ? { piPeriodId: id } : {},
+      queryParams: id ? { bonusPeriodId: id } : {},
       queryParamsHandling: 'merge',
     });
     const backParams: Record<string, string> = {};
-    if (id) backParams['piPeriodId'] = id;
+    if (id) backParams['bonusPeriodId'] = id;
     this.breadcrumbs.set([
       {
         label: 'Monthly Scores',
@@ -165,7 +166,7 @@ export class BonusScoresPageComponent implements OnInit {
     return iso ? formatDateShort(iso) : '';
   });
 
-  protected openModal(bonus: PiEarnedBonusItem): void {
+  protected openModal(bonus: EarnedBonusItem): void {
     void this.store.selectEmployee(bonus);
   }
 }

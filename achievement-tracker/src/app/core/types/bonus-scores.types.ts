@@ -1,26 +1,26 @@
 import type { GqlPage, PageInput } from './gql-page.types';
 
-export type PiEarnedBonusItem = {
+export type EarnedBonusItem = {
   id: string;
   employee: { id: string; fullName: string };
   score: number;
   amount: number;
 };
 
-export type PiEarnedBonusLoadParams = {
-  piPeriodId?: string | null;
+export type EarnedBonusLoadParams = {
+  bonusPeriodId?: string | null;
   search?: string | null;
   page?: number;
 };
 
-export type GetPiEarnedBonusesVars = {
+export type GetEarnedBonusesVars = {
   input: {
-    piPeriodId?: string | null;
+    bonusPeriodId?: string | null;
     search?: string | null;
     page: PageInput;
   };
 };
 
-export type GetPiEarnedBonusesResponse = {
-  piEarnedBonuses: GqlPage<PiEarnedBonusItem>;
+export type GetEarnedBonusesResponse = {
+  piEarnedBonuses: GqlPage<EarnedBonusItem>;
 };

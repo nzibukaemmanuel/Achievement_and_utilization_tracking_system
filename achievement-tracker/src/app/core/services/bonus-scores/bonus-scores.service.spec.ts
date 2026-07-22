@@ -55,36 +55,36 @@ describe('BonusScoresService', () => {
     TestBed.resetTestingModule();
   });
 
-  describe('loadPiBonuses()', () => {
-    it('sets piBonuses from the response', async () => {
+  describe('loadEarnedBonuses()', () => {
+    it('sets bonuses from the response', async () => {
       setup({ piEarnedBonuses: { content: [makeBonus()], meta: defaultMeta } });
-      await service.loadPiBonuses({ piPeriodId: 'pi-1', page: 1 });
-      expect(service.piBonuses()).toHaveLength(1);
-      expect(service.piBonuses()[0]?.id).toBe('b-1');
+      await service.loadEarnedBonuses({ bonusPeriodId: 'pi-1', page: 1 });
+      expect(service.bonuses()).toHaveLength(1);
+      expect(service.bonuses()[0]?.id).toBe('b-1');
     });
 
-    it('sets piMeta from the response', async () => {
+    it('sets bonusesMeta from the response', async () => {
       const meta = { totalElements: 5, totalPages: 2, currentPage: 0 };
       setup({ piEarnedBonuses: { content: [], meta } });
-      await service.loadPiBonuses();
-      expect(service.piMeta().totalElements).toBe(5);
+      await service.loadEarnedBonuses();
+      expect(service.bonusesMeta().totalElements).toBe(5);
     });
 
-    it('sets piLoading to false after success', async () => {
+    it('sets bonusesLoading to false after success', async () => {
       setup({ piEarnedBonuses: { content: [], meta: defaultMeta } });
-      await service.loadPiBonuses();
-      expect(service.piLoading()).toBe(false);
+      await service.loadEarnedBonuses();
+      expect(service.bonusesLoading()).toBe(false);
     });
 
-    it('sets piLoading to false when data is null', async () => {
+    it('sets bonusesLoading to false when data is null', async () => {
       setup(null);
-      await service.loadPiBonuses();
-      expect(service.piLoading()).toBe(false);
+      await service.loadEarnedBonuses();
+      expect(service.bonusesLoading()).toBe(false);
     });
 
     it('converts 1-based page param to 0-based for the API', async () => {
       setup({ piEarnedBonuses: { content: [], meta: defaultMeta } });
-      await service.loadPiBonuses({ page: 2 });
+      await service.loadEarnedBonuses({ page: 2 });
       expect(mockApollo.query).toHaveBeenCalledWith(
         expect.objectContaining({
           variables: expect.objectContaining({
@@ -142,13 +142,13 @@ describe('BonusScoresService', () => {
   describe('loadMonthlyGroups()', () => {
     it('sets monthlyGroups from the response', async () => {
       setup({ individualMonthlyScores: { content: [makeScoreGroup()], meta: defaultMeta } });
-      await service.loadMonthlyGroups({ piPeriodId: 'pi-1', employeeId: 'emp-1' });
+      await service.loadMonthlyGroups({ bonusPeriodId: 'pi-1', employeeId: 'emp-1' });
       expect(service.monthlyGroups()).toHaveLength(1);
     });
 
     it('sets monthlyLoading to false after load', async () => {
       setup({ individualMonthlyScores: { content: [], meta: defaultMeta } });
-      await service.loadMonthlyGroups({ piPeriodId: 'pi-1' });
+      await service.loadMonthlyGroups({ bonusPeriodId: 'pi-1' });
       expect(service.monthlyLoading()).toBe(false);
     });
 

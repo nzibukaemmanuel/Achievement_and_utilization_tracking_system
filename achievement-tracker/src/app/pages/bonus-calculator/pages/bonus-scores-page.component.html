@@ -43,10 +43,10 @@
         class="w-80"
       />
       <auts-dropdown-filter
-        [options]="store.piPeriodOptions()"
-        placeholder="Filter by PI Period"
-        [selectedValue]="store.piPeriodId() ?? ''"
-        (selectedValueChange)="onPiPeriodSelect($event)"
+        [options]="store.bonusPeriodOptions()"
+        placeholder="Filter by Bonus Period"
+        [selectedValue]="store.bonusPeriodId() ?? ''"
+        (selectedValueChange)="onBonusPeriodSelect($event)"
         width="w-full sm:w-44"
       />
     </div>
@@ -64,9 +64,9 @@
     </div>
   } @else {
     <!-- Section header -->
-    @if (store.piPeriodLabel()) {
+    @if (store.bonusPeriodLabel()) {
       <p class="font-poppins text-lg font-medium text-brandDarkBlue">
-        {{ store.piPeriodLabel() }} Bonus Scores
+        {{ store.bonusPeriodLabel() }} Bonus Scores
       </p>
     }
 
@@ -77,7 +77,7 @@
       >
         <auts-empty-state
           title="No Bonus Scores Found"
-          description="Select a PI period and calculate monthly scores to see bonus data here."
+          description="Select a Bonus Period and calculate monthly scores to see bonus data here."
           illustrationSrc="no-data-illustration.png"
         />
       </div>
@@ -116,7 +116,7 @@
     [bonusRows]="bonusRows()"
     [bonusTotalScore]="bonusTotalScore()"
     [bonusLoading]="store.modalLoading()"
-    [bonusPiPeriodLabel]="store.piPeriodLabel()"
+    [bonusPeriodLabel]="store.bonusPeriodLabel()"
     (cancelled)="store.closeModal()"
   />
 }
