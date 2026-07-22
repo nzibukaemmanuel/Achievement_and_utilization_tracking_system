@@ -14,6 +14,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
+import { TableGroupCellDirective } from '@core/directives/table-group-cell.directive';
 import {
   GroupedDynamicDetail,
   TableColumn,
@@ -26,7 +27,13 @@ export type { GroupedDynamicDetail, TableColumn, TableGroup, TableRowAction, Tab
 
 @Component({
   selector: 'auts-table',
-  imports: [IconComponent, FormsModule, NgTemplateOutlet, NumericOnlyDirective],
+  imports: [
+    IconComponent,
+    FormsModule,
+    NgTemplateOutlet,
+    NumericOnlyDirective,
+    TableGroupCellDirective,
+  ],
   templateUrl: './table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -309,6 +316,11 @@ export class TableComponent<T extends { id: string }> {
   /** Returns the CSS class for a column's <col> element. Defaults to 'w-1/3'. */
   protected colClass(col: TableColumn<T>): string {
     return col.colWidth ?? 'w-1/3';
+  }
+
+  /** Reads the current value from an input event's target — typed alternative to `$any($event.target)`. */
+  protected readInputValue(event: Event): string {
+    return (event.target as HTMLInputElement).value;
   }
 
   /** Reads the text value of a column. Returns '' for template/badge columns. */
