@@ -151,7 +151,7 @@ export type PiObjectiveScoresState = {
 };
 
 export type BonusCalculatorState = {
-  piPeriodId: NullableString;
+  bonusPeriodId: NullableString;
   employeeSearch: string;
   selectedMonth: string;
   currentPage: number;

@@ -62,7 +62,7 @@ export class BonusScoresService {
         query: GET_INDIVIDUAL_MONTHLY_SCORES,
         variables: {
           input: {
-            piPeriodId,
+            bonusPeriodId: piPeriodId,
             page: { page: 0, pageSize: 1000, sortBy: 'periodYear', sortDirection: 'ASC' },
           },
         },
@@ -95,7 +95,7 @@ export class BonusScoresService {
       await firstValueFrom(
         this.apollo.mutate({
           mutation: COMPUTE_INDIVIDUAL_MONTHLY_SCORES,
-          variables: { piPeriodId },
+          variables: { bonusPeriodId: piPeriodId },
         }),
       );
     } finally {
@@ -115,7 +115,7 @@ export class BonusScoresService {
           query: GET_INDIVIDUAL_MONTHLY_SCORES,
           variables: {
             input: {
-              piPeriodId: params.piPeriodId ?? null,
+              bonusPeriodId: params.piPeriodId ?? null,
               employeeId: params.employeeId ?? null,
               page: { page: 0, pageSize: 12, sortBy: 'periodMonth', sortDirection: 'ASC' },
             },

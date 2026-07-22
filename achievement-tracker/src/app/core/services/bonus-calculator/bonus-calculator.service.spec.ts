@@ -121,19 +121,19 @@ describe('BonusCalculatorService', () => {
   });
 
   describe('compute()', () => {
-    it('calls the mutation with the piPeriodId', async () => {
+    it('calls the mutation with the bonusPeriodId', async () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: {} }));
-      await service.compute('pi-1');
+      await service.compute('bp-1');
       expect(mockApollo.mutate).toHaveBeenCalledWith(
-        expect.objectContaining({ variables: { piPeriodId: 'pi-1' } }),
+        expect.objectContaining({ variables: { bonusPeriodId: 'bp-1' } }),
       );
     });
 
     it('sets computing to false after the mutation', async () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: {} }));
-      await service.compute('pi-1');
+      await service.compute('bp-1');
       expect(service.computing()).toBe(false);
     });
   });

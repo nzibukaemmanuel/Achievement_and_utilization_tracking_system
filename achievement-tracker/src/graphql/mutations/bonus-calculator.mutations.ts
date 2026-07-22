@@ -8,8 +8,8 @@ export const COMPUTE_INDIVIDUAL_MONTHLY_SCORES = gql<
   ComputeIndividualMonthlyScoresResponse,
   ComputeIndividualMonthlyScoresVars
 >`
-  mutation ComputeIndividualMonthlyScores($piPeriodId: ID!) {
-    computeIndividualMonthlyScores(piPeriodId: $piPeriodId) {
+  mutation ComputeIndividualMonthlyScores($bonusPeriodId: ID!) {
+    computeIndividualMonthlyScores(bonusPeriodId: $bonusPeriodId) {
       id
       employee {
         id

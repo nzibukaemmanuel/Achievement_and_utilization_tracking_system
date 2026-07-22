@@ -41,10 +41,10 @@
         class="w-80"
       />
       <auts-dropdown-filter
-        [options]="store.piPeriodOptions()"
-        placeholder="Filter by PI Period"
-        [selectedValue]="store.piPeriodId() ?? ''"
-        (selectedValueChange)="onPiPeriodSelect($event)"
+        [options]="store.bonusPeriodOptions()"
+        placeholder="Filter by Bonus Period"
+        [selectedValue]="store.bonusPeriodId() ?? ''"
+        (selectedValueChange)="onBonusPeriodSelect($event)"
         width="w-full sm:w-44"
       />
       <auts-dropdown-filter
@@ -87,7 +87,7 @@
       >
         <auts-empty-state
           title="No Scores Found"
-          description="Select a PI period and calculate monthly scores to see individual utilisation data here."
+          description="Select a Bonus Period and calculate monthly scores to see individual utilisation data here."
           illustrationSrc="no-data-illustration.png"
         />
       </div>

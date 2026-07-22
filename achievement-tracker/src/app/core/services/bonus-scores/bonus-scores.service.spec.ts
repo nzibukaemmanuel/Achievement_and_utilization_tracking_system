@@ -122,12 +122,12 @@ describe('BonusScoresService', () => {
   });
 
   describe('computeScores()', () => {
-    it('calls the mutation with the piPeriodId', async () => {
+    it('calls the mutation with the bonusPeriodId', async () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: {} }));
       await service.computeScores('pi-1');
       expect(mockApollo.mutate).toHaveBeenCalledWith(
-        expect.objectContaining({ variables: { piPeriodId: 'pi-1' } }),
+        expect.objectContaining({ variables: { bonusPeriodId: 'pi-1' } }),
       );
     });
 
