@@ -29,6 +29,7 @@ import type {
   ListBonusPeriodsResponse,
   ListBonusPeriodsVars,
 } from '@core/types/bonus-period.types';
+import type { PageInput } from '@core/types/gql-page.types';
 import {
   GET_DASHBOARD_SUMMARY,
   GET_DASHBOARD_PI_LIST,
@@ -37,7 +38,13 @@ import {
   GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
 import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
-import { BONUS_ELIGIBILITY_LABELS, PIE_CHART_LABEL_ORDER } from '@core/data/dashboard.data';
+import {
+  ACTIVE_BONUS_PERIOD_PAGE,
+  ALL_PERIODS_PAGE,
+  BONUS_ELIGIBILITY_LABELS,
+  PIE_CHART_LABEL_ORDER,
+  RECENT_PI_PAGE,
+} from '@core/data/dashboard.data';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -261,7 +268,7 @@ export class DashboardService {
     };
   }
 
-  private async fetchRecentPis(): Promise<DashboardPiRow[]> {
+  private async fetchRecentPis(page: PageInput = RECENT_PI_PAGE): Promise<DashboardPiRow[]> {
     const { data } = await firstValueFrom(
       this._apollo.query<GetDashboardPiListResponse, GetDashboardPiListVars>({
         query: GET_DASHBOARD_PI_LIST,
@@ -269,7 +276,7 @@ export class DashboardService {
           input: {
             name: '',
             status: null,
-            page: { page: 0, pageSize: 5, sortBy: 'startDate', sortDirection: 'DESC' },
+            page,
           },
         },
         fetchPolicy: 'network-only',
@@ -278,24 +285,28 @@ export class DashboardService {
     return (data?.piPeriods?.content ?? []).map((p) => this.toPiRow(p));
   }
 
-  private async fetchActiveBonusPeriod(): Promise<BonusPeriodListItem | null> {
+  private async fetchActiveBonusPeriod(
+    page: PageInput = ACTIVE_BONUS_PERIOD_PAGE,
+  ): Promise<BonusPeriodListItem | null> {
     const { data } = await firstValueFrom(
       this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
         query: LIST_BONUS_PERIODS,
-        variables: { input: { status: 'ACTIVE', page: { page: 0, pageSize: 1 } } },
+        variables: { input: { status: 'ACTIVE', page } },
         fetchPolicy: 'network-only',
       }),
     );
     return data?.bonusPeriods?.content?.[0] ?? null;
   }
 
-  private async fetchAllBonusPeriods(): Promise<BonusPeriodListItem[]> {
+  private async fetchAllBonusPeriods(
+    page: PageInput = ALL_PERIODS_PAGE,
+  ): Promise<BonusPeriodListItem[]> {
     const { data } = await firstValueFrom(
       this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
         query: LIST_BONUS_PERIODS,
         variables: {
           input: {
-            page: { page: 0, pageSize: 100, sortBy: 'startDate', sortDirection: 'DESC' },
+            page,
           },
         },
         fetchPolicy: 'network-only',
@@ -355,7 +366,7 @@ export class DashboardService {
     }));
   }
 
-  private async fetchAllPiPeriods(): Promise<DashboardPiItem[]> {
+  private async fetchAllPiPeriods(page: PageInput = ALL_PERIODS_PAGE): Promise<DashboardPiItem[]> {
     const { data } = await firstValueFrom(
       this._apollo.query<GetDashboardPiListResponse, GetDashboardPiListVars>({
         query: GET_DASHBOARD_PI_LIST,
@@ -363,7 +374,7 @@ export class DashboardService {
           input: {
             name: '',
             status: null,
-            page: { page: 0, pageSize: 100, sortBy: 'startDate', sortDirection: 'DESC' },
+            page,
           },
         },
         fetchPolicy: 'network-only',

@@ -20,6 +20,23 @@ import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
 import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import type { PageInput } from '@core/types/gql-page.types';
+
+export const RECENT_PI_PAGE: PageInput = {
+  page: 0,
+  pageSize: 5,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+export const ALL_PERIODS_PAGE: PageInput = {
+  page: 0,
+  pageSize: 100,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+export const ACTIVE_BONUS_PERIOD_PAGE: PageInput = { page: 0, pageSize: 1 };
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
