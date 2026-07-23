@@ -12,7 +12,7 @@ import { ThemeService } from '@core/services/theme/theme.service';
 import { UserService } from '@core/services/user/user.service';
 import { UserRole } from '@core/enums/user-role.enum';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
-import type { DashboardPiRow } from '@core/types/dashboard.types';
+import type { DashboardPiSummary, DashboardBonusPeriodSummary } from '@core/types/dashboard.types';
 
 const mockUserService = { role: vi.fn<() => string>(() => UserRole.Admin) };
 const mockThemeService = { isDark: vi.fn(() => false) };
@@ -48,17 +48,8 @@ describe('DashboardPageComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
-    activePiId: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<never[]>>;
-    justEndedBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    justEndedBonusPeriodCode: ReturnType<typeof signal<string | null>>;
-    allBonusPeriods: ReturnType<typeof signal<never[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -75,17 +66,19 @@ describe('DashboardPageComponent', () => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      activePiCode: signal<string | null>('PI-25.1'),
-      activePiId: signal<string | null>('pi-1'),
-      totalProjects: signal(10),
-      totalInactivePis: signal(3),
-      recentPis: signal<DashboardPiRow[]>([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal([]),
-      justEndedBonusPeriodId: signal<string | null>('bp-1'),
-      justEndedBonusPeriodCode: signal<string | null>('BP-26.1'),
-      allBonusPeriods: signal([]),
+      pi: signal<DashboardPiSummary>({
+        active: { id: 'pi-1', code: 'PI-25.1' },
+        totalProjects: 10,
+        totalInactivePis: 3,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: { id: 'bp-1', code: 'BP-26.1' },
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),

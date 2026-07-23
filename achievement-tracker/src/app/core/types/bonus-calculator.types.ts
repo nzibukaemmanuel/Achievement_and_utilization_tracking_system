@@ -21,7 +21,7 @@ export type IndividualMonthlyScoreItem = {
 };
 
 type IndividualMonthlyScoreFilters = {
-  piPeriodId?: string | null;
+  bonusPeriodId?: string | null;
   employeeId?: string | null;
   search?: string | null;
   projectId?: string | null;
@@ -53,7 +53,7 @@ export type EmployeeScoreGroup = {
 };
 
 export type ComputeIndividualMonthlyScoresVars = {
-  piPeriodId: string;
+  bonusPeriodId: string;
 };
 
 export type ComputeIndividualMonthlyScoresResponse = {

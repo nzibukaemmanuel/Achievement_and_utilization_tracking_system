@@ -3,7 +3,34 @@
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
     <div class="flex items-center gap-3">
-      @if (!isAdminViewingFinance()) {
+      @if (isFinance()) {
+        @if (store.isEditingSalary()) {
+          <auts-button
+            variant="secondary"
+            label="Cancel"
+            [disabled]="store.savingSalary()"
+            (clicked)="store.cancelEditSalary()"
+          />
+          <auts-button
+            variant="primary"
+            label="Save"
+            icon="save"
+            iconPosition="left"
+            [iconSize]="16"
+            [disabled]="store.savingSalary()"
+            (clicked)="store.saveSalaryEdits()"
+          />
+        } @else {
+          <auts-button
+            variant="secondary"
+            label="Edit Salary"
+            icon="pencil"
+            iconPosition="left"
+            [iconSize]="12"
+            (clicked)="store.enterEditSalary()"
+          />
+        }
+      } @else {
         <auts-button
           variant="secondary"
           label="View Bonus Scores"
@@ -13,16 +40,27 @@
           (clicked)="viewBonusScores()"
         />
       }
-      @let btn = actionButtonConfig();
-      <auts-button
-        [variant]="btn.variant"
-        [label]="btn.label"
-        [icon]="btn.icon"
-        iconPosition="left"
-        [iconSize]="btn.iconSize"
-        [disabled]="btn.disabled"
-        (clicked)="onActionButtonClicked()"
-      />
+      @if (isFinance()) {
+        <auts-button
+          variant="primary"
+          label="Export Monthly Bonus"
+          icon="download"
+          iconPosition="left"
+          [iconSize]="14"
+          [disabled]="!store.bonusPeriodId() || exporting()"
+          (clicked)="onExportClicked()"
+        />
+      } @else {
+        <auts-button
+          variant="primary"
+          label="Calculate Monthly Scores"
+          icon="calculator"
+          iconPosition="left"
+          [iconSize]="16"
+          [disabled]="!store.bonusPeriodId() || store.computing()"
+          (clicked)="store.computeScores()"
+        />
+      }
     </div>
   </div>
 
@@ -41,10 +79,10 @@
         class="w-80"
       />
       <auts-dropdown-filter
-        [options]="store.piPeriodOptions()"
-        placeholder="Filter by PI Period"
-        [selectedValue]="store.piPeriodId() ?? ''"
-        (selectedValueChange)="onPiPeriodSelect($event)"
+        [options]="store.bonusPeriodOptions()"
+        placeholder="Filter by BP"
+        [selectedValue]="store.bonusPeriodId() ?? ''"
+        (selectedValueChange)="onBonusPeriodSelect($event)"
         width="w-full sm:w-44"
       />
       <auts-dropdown-filter
@@ -87,7 +125,7 @@
       >
         <auts-empty-state
           title="No Scores Found"
-          description="Select a PI period and calculate monthly scores to see individual utilisation data here."
+          description="Select a Bonus Period and calculate monthly scores to see individual utilisation data here."
           illustrationSrc="no-data-illustration.png"
         />
       </div>
@@ -95,8 +133,11 @@
       <auts-table
         [groups]="tableGroups()"
         [columns]="columns()"
-        [groupBadgeColumnIndex]="groupBadgeColumnIndex()"
+        [groupBadgeColumnIndex]="1"
+        [hideGroupExpandBadge]="isFinance()"
+        [clickable]="isFinance() && !store.isEditingSalary()"
         [title]="tableTitle()"
+        (rowClick)="openModal($event)"
       >
         <auts-pagination
           [currentPage]="store.currentPage()"
@@ -113,3 +154,20 @@
     }
   }
 </div>
+
+<!-- Bonus detail modal -->
+@if (store.selectedEmployee()) {
+  <auts-add-modal
+    variant="bonus-detail"
+    title=""
+    dialogClass="w-145"
+    [bonusFullName]="store.selectedEmployee()!.fullName"
+    [bonusInitials]="toInitials(store.selectedEmployee()!.fullName)"
+    [bonusSeniorityLabel]="bonusSeniorityLabel()"
+    [bonusRows]="bonusRows()"
+    [bonusTotalScore]="bonusTotalScore()"
+    [bonusLoading]="store.modalLoading()"
+    [bonusPeriodLabel]="store.bonusPeriodLabel()"
+    (cancelled)="store.closeModal()"
+  />
+}

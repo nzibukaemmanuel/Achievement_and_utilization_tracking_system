@@ -1,11 +1,13 @@
 import { gql } from 'apollo-angular';
 import type {
-  GetPiEarnedBonusesResponse,
-  GetPiEarnedBonusesVars,
+  GetEarnedBonusesResponse,
+  GetEarnedBonusesVars,
+  GetMonthlyEarnedBonusesResponse,
+  GetMonthlyEarnedBonusesVars,
 } from '@core/types/bonus-scores.types';
 
-export const GET_PI_EARNED_BONUSES = gql<GetPiEarnedBonusesResponse, GetPiEarnedBonusesVars>`
-  query PiEarnedBonuses($input: PiEarnedBonusPageInput!) {
+export const GET_EARNED_BONUSES = gql<GetEarnedBonusesResponse, GetEarnedBonusesVars>`
+  query EarnedBonuses($input: PiEarnedBonusPageInput!) {
     piEarnedBonuses(input: $input) {
       content {
         id
@@ -15,6 +17,36 @@ export const GET_PI_EARNED_BONUSES = gql<GetPiEarnedBonusesResponse, GetPiEarned
         }
         score
         amount
+        maxBonus
+        maxPercentOfSalary
+      }
+      meta {
+        currentPage
+        totalElements
+        totalPages
+      }
+    }
+  }
+`;
+
+export const GET_MONTHLY_EARNED_BONUSES = gql<
+  GetMonthlyEarnedBonusesResponse,
+  GetMonthlyEarnedBonusesVars
+>`
+  query MonthlyEarnedBonuses($input: MonthlyEarnedBonusPageInput!) {
+    monthlyEarnedBonuses(input: $input) {
+      content {
+        id
+        employee {
+          id
+          fullName
+        }
+        periodMonth
+        periodYear
+        score
+        amount
+        maxBonus
+        seniorityLevel
       }
       meta {
         currentPage
