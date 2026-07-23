@@ -17,6 +17,7 @@ const requiredQuestion: Question = {
   required: true,
   position: 0,
   config: null,
+  isSatisfactionQuestion: false,
 };
 
 const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => ({

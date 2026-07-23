@@ -10,6 +10,7 @@ const dropdownQuestion: Question = {
   required: true,
   position: 0,
   config: '{"options":["Email","Slack"]}',
+  isSatisfactionQuestion: false,
 };
 
 describe('QuestionEditorModalComponent', () => {

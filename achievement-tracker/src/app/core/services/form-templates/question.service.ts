@@ -28,6 +28,7 @@ export function mapGqlQuestion(gql: GqlQuestion): Question {
     required: gql.required,
     position: gql.position,
     config: gql.config,
+    isSatisfactionQuestion: gql.isSatisfactionQuestion,
   };
 }
 

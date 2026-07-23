@@ -39,14 +39,16 @@
       [attr.aria-label]="'Move ' + question.label + ' down'"
       (clicked)="moveDown.emit(question.id)"
     />
-    <auts-button
-      variant="icon"
-      icon="pencil"
-      [iconSize]="16"
-      [attr.aria-label]="'Edit ' + question.label"
-      (clicked)="editRequest.emit(question.id)"
-    />
-    @if (!locked()) {
+    @if (!question.isSatisfactionQuestion) {
+      <auts-button
+        variant="icon"
+        icon="pencil"
+        [iconSize]="16"
+        [attr.aria-label]="'Edit ' + question.label"
+        (clicked)="editRequest.emit(question.id)"
+      />
+    }
+    @if (!locked() && !question.isSatisfactionQuestion) {
       <auts-button
         variant="icon"
         icon="trash-2"
