@@ -86,13 +86,13 @@ describe('SendSurveyModalComponent', () => {
     expect(mockStakeholdersSvc.load).toHaveBeenCalledOnce();
   });
 
-  describe('publishedTemplates / templateOptions', () => {
-    it('excludes DRAFT templates', async () => {
+  describe('activeTemplates / templateOptions', () => {
+    it('excludes inactive templates', async () => {
       const fixture = await setup([
-        makeTemplate({ status: 'DRAFT' }),
+        makeTemplate({ id: 'ft-1', isActive: false }),
         makeTemplate({ id: 'ft-2' }),
       ]);
-      expect(fixture.componentInstance['publishedTemplates']()).toHaveLength(1);
+      expect(fixture.componentInstance['activeTemplates']()).toHaveLength(1);
       expect(fixture.componentInstance['templateOptions']()).toEqual([
         { value: 'ft-2', label: 'End of PI Survey' },
       ]);

@@ -46,12 +46,12 @@ export class SendSurveyModalComponent implements OnInit {
   protected readonly sending = signal(false);
   protected readonly touched = signal(false);
 
-  protected readonly publishedTemplates = computed(() =>
-    this.templateService.templates().filter((t) => t.status === 'PUBLISHED'),
+  protected readonly activeTemplates = computed(() =>
+    this.templateService.templates().filter((t) => t.isActive),
   );
 
   protected readonly templateOptions = computed((): FilterOption[] =>
-    this.publishedTemplates().map((t) => ({ value: t.id, label: t.title })),
+    this.activeTemplates().map((t) => ({ value: t.id, label: t.title })),
   );
 
   protected readonly recipientBreakdown = computed(() =>
