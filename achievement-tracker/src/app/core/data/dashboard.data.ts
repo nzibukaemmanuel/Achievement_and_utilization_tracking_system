@@ -22,21 +22,28 @@ import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import type { PageInput } from '@core/types/gql-page.types';
 
+export const RECENT_PI_PAGE_SIZE = 5;
+export const ALL_PERIODS_PAGE_SIZE = 100;
+export const ACTIVE_BONUS_PERIOD_PAGE_SIZE = 1;
+
 export const RECENT_PI_PAGE: PageInput = {
   page: 0,
-  pageSize: 5,
+  pageSize: RECENT_PI_PAGE_SIZE,
   sortBy: 'startDate',
   sortDirection: 'DESC',
 };
 
 export const ALL_PERIODS_PAGE: PageInput = {
   page: 0,
-  pageSize: 100,
+  pageSize: ALL_PERIODS_PAGE_SIZE,
   sortBy: 'startDate',
   sortDirection: 'DESC',
 };
 
-export const ACTIVE_BONUS_PERIOD_PAGE: PageInput = { page: 0, pageSize: 1 };
+export const ACTIVE_BONUS_PERIOD_PAGE: PageInput = {
+  page: 0,
+  pageSize: ACTIVE_BONUS_PERIOD_PAGE_SIZE,
+};
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
