@@ -1,12 +1,13 @@
 import type { TemplateRef } from '@angular/core';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { EarnedBonusItem, MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
 import type {
   EmployeeScoreGroup,
   IndividualMonthlyScoreItem,
 } from '@core/types/bonus-calculator.types';
 import type { TableColumn, TableGroup } from '@core/types/table.types';
 import type { TabItem } from '@core/types/tab-nav.types';
+import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 import { MONTH_NAMES } from './date.data';
 
 export const MONTH_FILTER_OPTIONS: FilterOption[] = [
@@ -23,11 +24,11 @@ export const SENIORITY_LABELS: Record<string, string> = {
 };
 
 export function buildBonusScoresColumns(
-  nameTpl: TemplateRef<{ $implicit: PiEarnedBonusItem }>,
-  chevronTpl: TemplateRef<{ $implicit: PiEarnedBonusItem }>,
+  nameTpl: TemplateRef<{ $implicit: EarnedBonusItem }>,
+  chevronTpl: TemplateRef<{ $implicit: EarnedBonusItem }>,
   projectMap: Map<string, string>,
   seniorityMap: Map<string, string>,
-): TableColumn<PiEarnedBonusItem>[] {
+): TableColumn<EarnedBonusItem>[] {
   return [
     { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
     { header: 'Project', cell: (b) => projectMap.get(b.employee.id) ?? '—', colWidth: 'w-44' },
@@ -44,40 +45,66 @@ export function buildBonusScoresColumns(
   ];
 }
 
+export type SalaryEditState = {
+  readonly isEditingSalary: boolean;
+  readonly salaryEdits: Record<string, string>;
+  readonly salaryEditErrors: Record<string, string>;
+  readonly onSalaryEdit: (employeeId: string, value: string) => void;
+};
+
 export function buildMonthlyScoreColumns(
   nameTpl: TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>,
-  isFinance: boolean,
+  isFinance = false,
+  maxPercentOfSalaryMap: Map<string, number> = new Map(),
+  maxBonusMap: Map<string, number> = new Map(),
+  editState?: SalaryEditState,
 ): TableColumn<IndividualMonthlyScoreItem>[] {
-  const nameColumn: TableColumn<IndividualMonthlyScoreItem> = {
-    kind: 'template',
-    header: 'Employee Name',
-    templateRef: nameTpl,
-    colWidth: 'w-64',
-  };
-
   if (isFinance) {
+    const maxPercentColumn: TableColumn<IndividualMonthlyScoreItem> = editState?.isEditingSalary
+      ? {
+          kind: 'score',
+          header: 'Max% of Salary',
+          cell: (item) => {
+            const raw = editState.salaryEdits[item.employee.id] ?? '';
+            return raw ? `${raw}%` : '';
+          },
+          onInput: (item, value) =>
+            editState.onSalaryEdit(item.employee.id, value.replace(/%/g, '')),
+          error: (item) => editState.salaryEditErrors[item.employee.id] || null,
+          placeholder: 'e.g., 12.5',
+          colWidth: 'w-40',
+        }
+      : {
+          header: 'Max% of Salary',
+          cell: (item) => {
+            const value = maxPercentOfSalaryMap.get(item.employee.id);
+            return value != null ? `${value}%` : '—';
+          },
+          colWidth: 'w-40',
+        };
+
     return [
-      nameColumn,
+      { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
       {
         header: 'Position',
         cell: (item) => SENIORITY_LABELS[item.seniorityLevel] ?? item.seniorityLevel,
         colWidth: 'w-44',
       },
       {
-        header: 'Max Bonus per Position',
-        cell: (item) => (item.maxBonus == null ? '—' : String(item.maxBonus)),
-        colWidth: 'w-44',
-      },
-      {
-        header: 'Bonus Scores',
-        cell: (item) => `${item.score.toFixed(2)}%`,
+        header: 'Max Amount',
+        cell: (item) => {
+          const value = maxBonusMap.get(item.employee.id);
+          return value != null ? String(value) : '—';
+        },
         colWidth: 'w-36',
       },
+      maxPercentColumn,
+      { header: 'Bonus Scores', cell: (item) => `${item.score.toFixed(2)}%`, colWidth: 'w-36' },
     ];
   }
 
   return [
-    nameColumn,
+    { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
     { header: 'Project', cell: (item) => item.project.name, colWidth: 'w-48' },
     {
       header: 'Position',
@@ -99,8 +126,16 @@ export function buildMonthlyScoreColumns(
 }
 
 export const BONUS_CALCULATOR_TABS: TabItem[] = [
-  { label: 'Staffing', route: '/bonus-calculator/staffing', queryParamsHandling: 'preserve' },
-  { label: 'Finance', route: '/bonus-calculator/finance', queryParamsHandling: 'preserve' },
+  {
+    label: 'Staffing',
+    route: '/bonus-calculator/staffing',
+    queryParamsHandling: 'preserve',
+  },
+  {
+    label: 'Finance',
+    route: '/bonus-calculator/finance',
+    queryParamsHandling: 'preserve',
+  },
 ];
 
 export const BONUS_SCORES_TABS: TabItem[] = [
@@ -124,4 +159,17 @@ export function buildMonthlyScoreTableGroups(
     primary: g.primary,
     extras: g.extras,
   }));
+}
+
+/** Sorts an employee's backend-aggregated monthly earned bonuses into chronological breakdown rows. */
+export function buildBonusDetailRows(
+  monthlyEarnedBonuses: MonthlyEarnedBonusItem[],
+): BonusDetailRow[] {
+  return [...monthlyEarnedBonuses]
+    .sort((a, b) => a.periodYear - b.periodYear || a.periodMonth - b.periodMonth)
+    .map((item) => ({
+      month: MONTH_NAMES[item.periodMonth - 1] ?? '',
+      maxBonus: String(item.maxBonus),
+      bonus: `${item.score.toFixed(2)}%`,
+    }));
 }

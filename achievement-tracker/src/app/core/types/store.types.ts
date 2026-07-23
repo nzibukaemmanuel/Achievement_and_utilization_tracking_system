@@ -151,10 +151,15 @@ export type PiObjectiveScoresState = {
 };
 
 export type BonusCalculatorState = {
-  piPeriodId: NullableString;
+  bonusPeriodId: NullableString;
   employeeSearch: string;
   selectedMonth: string;
   currentPage: number;
+  selectedEmployee: BonusScoresSelectedEmployee | null;
+  isEditingSalary: boolean;
+  salaryEdits: Record<string, string>;
+  salaryEditErrors: Record<string, string>;
+  savingSalary: boolean;
 };
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
@@ -183,7 +188,7 @@ export type BonusScoresSelectedEmployee = {
 };
 
 export type BonusScoresState = {
-  piPeriodId: string | null;
+  bonusPeriodId: string | null;
   currentPage: number;
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
