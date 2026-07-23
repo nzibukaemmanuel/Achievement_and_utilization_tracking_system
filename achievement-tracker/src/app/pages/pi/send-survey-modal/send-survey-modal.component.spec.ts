@@ -86,16 +86,18 @@ describe('SendSurveyModalComponent', () => {
     expect(mockStakeholdersSvc.load).toHaveBeenCalledOnce();
   });
 
-  describe('activeTemplates / templateOptions', () => {
-    it('excludes inactive templates', async () => {
+  describe('activeTemplate', () => {
+    it('is null when no template is active', async () => {
+      const fixture = await setup([makeTemplate({ id: 'ft-1', isActive: false })]);
+      expect(fixture.componentInstance['activeTemplate']()).toBeNull();
+    });
+
+    it('resolves the one active template', async () => {
       const fixture = await setup([
         makeTemplate({ id: 'ft-1', isActive: false }),
         makeTemplate({ id: 'ft-2' }),
       ]);
-      expect(fixture.componentInstance['activeTemplates']()).toHaveLength(1);
-      expect(fixture.componentInstance['templateOptions']()).toEqual([
-        { value: 'ft-2', label: 'End of PI Survey' },
-      ]);
+      expect(fixture.componentInstance['activeTemplate']()?.id).toBe('ft-2');
     });
   });
 
@@ -115,20 +117,18 @@ describe('SendSurveyModalComponent', () => {
   });
 
   describe('error / canSend', () => {
-    it('requires a template to be selected', async () => {
+    it('requires an active template', async () => {
       const fixture = await setup([], [makeStakeholder({ projectIds: ['p-1'] })]);
       expect(fixture.componentInstance['canSend']()).toBe(false);
     });
 
     it('requires at least one recipient', async () => {
       const fixture = await setup([makeTemplate()], []);
-      fixture.componentInstance['selectedTemplateId'].set('ft-1');
       expect(fixture.componentInstance['canSend']()).toBe(false);
     });
 
-    it('is valid once a template is selected and recipients exist', async () => {
+    it('is valid once there is an active template and recipients exist', async () => {
       const fixture = await setup([makeTemplate()], [makeStakeholder({ projectIds: ['p-1'] })]);
-      fixture.componentInstance['selectedTemplateId'].set('ft-1');
       expect(fixture.componentInstance['canSend']()).toBe(true);
     });
   });
@@ -142,7 +142,6 @@ describe('SendSurveyModalComponent', () => {
 
     it('calls the mutation with piPeriodId and formTemplateId, toasts the message, and closes', async () => {
       const fixture = await setup([makeTemplate()], [makeStakeholder({ projectIds: ['p-1'] })]);
-      fixture.componentInstance['selectedTemplateId'].set('ft-1');
       mockApollo.mutate.mockReturnValue(
         of({ data: { sendFeedbackSurvey: { message: 'Sent 1 survey invite(s); skipped 0' } } }),
       );
@@ -162,7 +161,6 @@ describe('SendSurveyModalComponent', () => {
 
     it('does not close on failure', async () => {
       const fixture = await setup([makeTemplate()], [makeStakeholder({ projectIds: ['p-1'] })]);
-      fixture.componentInstance['selectedTemplateId'].set('ft-1');
       mockApollo.mutate.mockImplementation(() => {
         throw new Error('boom');
       });
