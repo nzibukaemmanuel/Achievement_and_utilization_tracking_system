@@ -161,6 +161,16 @@ describe('BonusPeriodDetailStore', () => {
       ]);
     });
 
+    it('defaults client target achievement to 100 when no score is available', async () => {
+      projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
+
+      await store.load('bp-1');
+
+      expect(store.paginatedClientProjects()).toEqual([
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
+      ]);
+    });
+
     it('includes all internal-type projects with their target achievement', async () => {
       projectsSignal.set([makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' })]);
       mockPiService.getProjectScores.mockResolvedValue({

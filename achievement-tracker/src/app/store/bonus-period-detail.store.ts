@@ -127,7 +127,7 @@ export const BonusPeriodDetailStore = signalStore(
           detailedBonusPeriod.clientProjects.map((project) => ({
             id: project.id,
             name: project.name,
-            targetAchievement: targetAchievementByProjectId.get(project.id) ?? 0,
+            targetAchievement: targetAchievementByProjectId.get(project.id) ?? 100,
           }));
 
         const internalProjectScores: BonusPeriodProjectScore[] = [];
