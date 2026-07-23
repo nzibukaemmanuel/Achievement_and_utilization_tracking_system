@@ -25,6 +25,7 @@ const makeTemplate = (overrides: Partial<FormTemplate> = {}): FormTemplate => ({
   description: null,
   status: 'DRAFT',
   version: 1,
+  isActive: false,
   createdBy: 'Admin',
   questions: [],
   createdAt: '1 Jan 2025',
@@ -41,6 +42,8 @@ describe('FormTemplatesStore', () => {
     update: ReturnType<typeof vi.fn>;
     publish: ReturnType<typeof vi.fn>;
     createVersion: ReturnType<typeof vi.fn>;
+    activate: ReturnType<typeof vi.fn>;
+    deactivate: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
   };
   let mockQuestionService: {
@@ -60,6 +63,8 @@ describe('FormTemplatesStore', () => {
       update: vi.fn().mockResolvedValue(makeTemplate()),
       publish: vi.fn().mockResolvedValue(makeTemplate({ status: 'PUBLISHED' })),
       createVersion: vi.fn().mockResolvedValue(makeTemplate({ version: 2 })),
+      activate: vi.fn().mockResolvedValue(makeTemplate({ status: 'PUBLISHED', isActive: true })),
+      deactivate: vi.fn().mockResolvedValue(makeTemplate({ status: 'PUBLISHED', isActive: false })),
       delete: vi.fn().mockResolvedValue(undefined),
     };
     mockQuestionService = {
@@ -208,6 +213,64 @@ describe('FormTemplatesStore', () => {
     await store.publishTemplate('ft-1');
     expect(store.currentTemplate()).toEqual(published);
     expect(mockToast.success).toHaveBeenCalledWith('Form template published');
+  });
+
+  // ── activeTemplate ─────────────────────────────────────────────────────────
+
+  it('activeTemplate returns null when no template is active', () => {
+    mockTemplateService.templates.set([makeTemplate({ id: 'ft-1', isActive: false })]);
+    expect(store.activeTemplate()).toBeNull();
+  });
+
+  it('activeTemplate returns the template with isActive true', () => {
+    mockTemplateService.templates.set([
+      makeTemplate({ id: 'ft-1', isActive: false }),
+      makeTemplate({ id: 'ft-2', isActive: true }),
+    ]);
+    expect(store.activeTemplate()?.id).toBe('ft-2');
+  });
+
+  // ── activate confirm flow ──────────────────────────────────────────────────
+
+  it('openActivateConfirm sets pendingActivateTemplateId', () => {
+    store.openActivateConfirm('ft-1');
+    expect(store.pendingActivateTemplateId()).toBe('ft-1');
+  });
+
+  it('cancelActivateConfirm clears pendingActivateTemplateId', () => {
+    store.openActivateConfirm('ft-1');
+    store.cancelActivateConfirm();
+    expect(store.pendingActivateTemplateId()).toBeNull();
+  });
+
+  it('confirmActivate calls service.activate with the pending id and clears it', async () => {
+    store.openActivateConfirm('ft-1');
+    await store.confirmActivate();
+    expect(mockTemplateService.activate).toHaveBeenCalledWith('ft-1');
+    expect(store.pendingActivateTemplateId()).toBeNull();
+  });
+
+  it('confirmActivate does nothing when nothing is pending', async () => {
+    await store.confirmActivate();
+    expect(mockTemplateService.activate).not.toHaveBeenCalled();
+  });
+
+  it('activateTemplate shows a success toast and updates currentTemplate when it matches', async () => {
+    await store.loadTemplate('ft-1');
+    const activated = makeTemplate({ id: 'ft-1', status: 'PUBLISHED', isActive: true });
+    mockTemplateService.activate.mockResolvedValue(activated);
+    await store.activateTemplate('ft-1');
+    expect(store.currentTemplate()).toEqual(activated);
+    expect(mockToast.success).toHaveBeenCalledWith('Form template activated');
+  });
+
+  it('deactivateTemplate shows a success toast and updates currentTemplate when it matches', async () => {
+    await store.loadTemplate('ft-1');
+    const deactivated = makeTemplate({ id: 'ft-1', status: 'PUBLISHED', isActive: false });
+    mockTemplateService.deactivate.mockResolvedValue(deactivated);
+    await store.deactivateTemplate('ft-1');
+    expect(store.currentTemplate()).toEqual(deactivated);
+    expect(mockToast.success).toHaveBeenCalledWith('Form template deactivated');
   });
 
   // ── createVersion ─────────────────────────────────────────────────────────

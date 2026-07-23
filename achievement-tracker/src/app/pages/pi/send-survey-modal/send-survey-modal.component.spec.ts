@@ -18,6 +18,7 @@ const makeTemplate = (overrides: Partial<FormTemplate> = {}): FormTemplate => ({
   description: null,
   status: 'PUBLISHED',
   version: 1,
+  isActive: true,
   createdBy: 'Admin',
   questions: [],
   createdAt: '',

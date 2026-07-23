@@ -30,6 +30,7 @@ export interface FormTemplate {
   description: string | null;
   status: TemplateStatus;
   version: number;
+  isActive: boolean;
   createdBy: string;
   questions: Question[];
   createdAt: string;
@@ -55,6 +56,7 @@ export type GqlFormTemplate = {
   description: string | null;
   status: TemplateStatus;
   version: number;
+  isActive: boolean;
   createdBy: { id: string; fullName: string };
   questions: GqlQuestion[];
   createdAt: string | null;
@@ -119,6 +121,14 @@ export type PublishFormTemplateResponse = {
 
 export type CreateFormTemplateVersionResponse = {
   createFormTemplateVersion: GqlFormTemplate;
+};
+
+export type ActivateFormTemplateResponse = {
+  activateFormTemplate: GqlFormTemplate;
+};
+
+export type DeactivateFormTemplateResponse = {
+  deactivateFormTemplate: GqlFormTemplate;
 };
 
 export type DeleteFormTemplateResponse = {

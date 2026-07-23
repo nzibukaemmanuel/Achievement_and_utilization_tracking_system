@@ -16,6 +16,7 @@ export const GET_FORM_TEMPLATES = gql<GetFormTemplatesResponse, GetFormTemplates
         description
         status
         version
+        isActive
         createdBy {
           id
           fullName
@@ -43,6 +44,7 @@ export const GET_FORM_TEMPLATE = gql<GetFormTemplateResponse, GqlWithId>`
       description
       status
       version
+      isActive
       createdBy {
         id
         fullName

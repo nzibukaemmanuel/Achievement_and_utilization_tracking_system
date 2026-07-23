@@ -6,6 +6,8 @@ import type {
   UpdateFormTemplateVars,
   PublishFormTemplateResponse,
   CreateFormTemplateVersionResponse,
+  ActivateFormTemplateResponse,
+  DeactivateFormTemplateResponse,
   DeleteFormTemplateResponse,
   AddQuestionResponse,
   AddQuestionVars,
@@ -26,6 +28,7 @@ export const CREATE_FORM_TEMPLATE = gql<CreateFormTemplateResponse, CreateFormTe
       description
       status
       version
+      isActive
       createdBy {
         id
         fullName
@@ -53,6 +56,7 @@ export const UPDATE_FORM_TEMPLATE = gql<UpdateFormTemplateResponse, UpdateFormTe
       description
       status
       version
+      isActive
       createdBy {
         id
         fullName
@@ -80,6 +84,7 @@ export const PUBLISH_FORM_TEMPLATE = gql<PublishFormTemplateResponse, GqlWithId>
       description
       status
       version
+      isActive
       createdBy {
         id
         fullName
@@ -110,6 +115,63 @@ export const CREATE_FORM_TEMPLATE_VERSION = gql<CreateFormTemplateVersionRespons
       description
       status
       version
+      isActive
+      createdBy {
+        id
+        fullName
+      }
+      questions {
+        id
+        type
+        label
+        helpText
+        required
+        position
+        config
+      }
+      createdAt
+    }
+  }
+`;
+
+export const ACTIVATE_FORM_TEMPLATE = gql<ActivateFormTemplateResponse, GqlWithId>`
+  mutation ActivateFormTemplate($id: ID!) {
+    activateFormTemplate(id: $id) {
+      id
+      lineageId
+      title
+      description
+      status
+      version
+      isActive
+      createdBy {
+        id
+        fullName
+      }
+      questions {
+        id
+        type
+        label
+        helpText
+        required
+        position
+        config
+      }
+      createdAt
+    }
+  }
+`;
+
+export const DEACTIVATE_FORM_TEMPLATE = gql<DeactivateFormTemplateResponse, GqlWithId>`
+  mutation DeactivateFormTemplate($id: ID!) {
+    deactivateFormTemplate(id: $id) {
+      id
+      lineageId
+      title
+      description
+      status
+      version
+      isActive
       createdBy {
         id
         fullName
