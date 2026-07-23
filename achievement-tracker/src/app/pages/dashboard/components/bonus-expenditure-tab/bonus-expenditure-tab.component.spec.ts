@@ -15,7 +15,8 @@ import { UserService } from '@core/services/user/user.service';
 import { UserRole } from '@core/enums/user-role.enum';
 import type {
   BonusExpenditureReportData,
-  DashboardPiItem,
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
   WorkforceTrendData,
 } from '@core/types/dashboard.types';
 import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
@@ -65,17 +66,8 @@ describe('BonusExpenditureTabComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
-    activePiId: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<never[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    justEndedBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    justEndedBonusPeriodCode: ReturnType<typeof signal<string | null>>;
-    allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
@@ -97,17 +89,19 @@ describe('BonusExpenditureTabComponent', () => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      activePiCode: signal<string | null>(null),
-      activePiId: signal<string | null>(null),
-      totalProjects: signal(0),
-      totalInactivePis: signal(0),
-      recentPis: signal([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
-      justEndedBonusPeriodId: signal<string | null>(null),
-      justEndedBonusPeriodCode: signal<string | null>(null),
-      allBonusPeriods: signal<BonusPeriodListItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: null,
+        totalProjects: 0,
+        totalInactivePis: 0,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: null,
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal<WorkforceTrendData | null>(null),
@@ -175,14 +169,17 @@ describe('BonusExpenditureTabComponent', () => {
 
   describe('bonusPeriodOptions', () => {
     it('prepends a placeholder and formats the Bonus Period month range', () => {
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({
-          id: 'bp-1',
-          code: 'BP-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-        }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const opts = create().componentInstance['bonusPeriodOptions']();
       expect(opts[0]).toEqual({ value: '', label: 'Filter by BP' });
       expect(opts[1].label).toBe('BP-26.1 (Jan-Mar)');
@@ -191,18 +188,24 @@ describe('BonusExpenditureTabComponent', () => {
 
   describe('BP filter default selection', () => {
     it('defaults selection to the just-ended Bonus Period once the list resolves', () => {
-      mockService.justEndedBonusPeriodId.set('bp-9');
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: { id: 'bp-9', code: 'BP-26.9' },
+        allBonusPeriods: [
+          makeBonusPeriod({ id: 'bp-1' }),
+          makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
+        ],
+      }));
       const fixture = create();
       expect(getStore(fixture).selectedBonusPeriod()).toBe('bp-9');
     });
 
     it('falls back to the first Bonus Period when there is no just-ended one', () => {
-      mockService.justEndedBonusPeriodId.set(null);
-      mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
       const fixture = create();
       expect(getStore(fixture).selectedBonusPeriod()).toBe('bp-1');
     });
@@ -211,8 +214,11 @@ describe('BonusExpenditureTabComponent', () => {
   describe('bonusExpenditureFilterId (Admin/Staffing/Finance)', () => {
     it('queries bonusExpenditureReport with the selected Bonus Period id, not its resolved PI id', async () => {
       mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
-      mockService.justEndedBonusPeriodId.set(null);
-      mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
       const fixture = create();
       await vi.waitFor(() => expect(getStore(fixture).selectedBonusPiPeriod()).toBe('pi-1'));
       expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('bp-1', null);
@@ -339,7 +345,7 @@ describe('BonusExpenditureTabComponent', () => {
   describe('canFilterByPi restrictions (Delivery Coach)', () => {
     beforeEach(() => {
       mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
-      mockService.activePiId.set('pi-1');
+      mockService.pi.update((s) => ({ ...s, active: { id: 'pi-1', code: 'PI-26.1' } }));
     });
 
     it('defaults the PI filter to the active PI and loads bonus expenditure directly', () => {

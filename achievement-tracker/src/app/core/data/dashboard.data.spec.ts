@@ -8,7 +8,7 @@ import {
   BONUS_ELIGIBILITY_LABELS,
   PIE_CHART_LABEL_ORDER,
   PIE_OPTIONS,
-  PI_TABLE_COLUMNS,
+  OVERVIEW_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
   DASHBOARD_TABS,
   formatAllocationMonth,
@@ -40,7 +40,7 @@ import {
 } from './dashboard.data';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { UserRole } from '@core/enums/user-role.enum';
-import type { DashboardPiRow } from '@core/types/dashboard.types';
+import type { DashboardPiRow, OverviewTableRow } from '@core/types/dashboard.types';
 import type { TableColumn } from '@core/types/table.types';
 
 // chart.js callbacks carry complex generic `this`/context types; invoking them
@@ -48,9 +48,12 @@ import type { TableColumn } from '@core/types/table.types';
 type AnyFn = (...args: unknown[]) => unknown;
 const asFn = (value: unknown): AnyFn => value as AnyFn;
 
-// PI_TABLE_COLUMNS are text columns; narrow off the TableColumn union to reach `cell`.
-type CellColumn = Extract<TableColumn<DashboardPiRow>, { cell: (item: DashboardPiRow) => string }>;
-const cellOf = (col: TableColumn<DashboardPiRow>): CellColumn['cell'] => (col as CellColumn).cell;
+// OVERVIEW_TABLE_COLUMNS are text columns; narrow off the TableColumn union to reach `cell`.
+type CellColumn = Extract<
+  TableColumn<OverviewTableRow>,
+  { cell: (item: OverviewTableRow) => string }
+>;
+const cellOf = (col: TableColumn<OverviewTableRow>): CellColumn['cell'] => (col as CellColumn).cell;
 
 const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
   id: 'pi-1',
@@ -175,21 +178,21 @@ describe('dashboard.data', () => {
     });
   });
 
-  describe('PI_TABLE_COLUMNS', () => {
+  describe('OVERVIEW_TABLE_COLUMNS', () => {
     it('renders the code in the Name column', () => {
-      const nameCol = PI_TABLE_COLUMNS[0];
+      const nameCol = OVERVIEW_TABLE_COLUMNS[0];
       expect(nameCol.header).toBe('Name');
       expect(cellOf(nameCol)(makePiRow({ code: 'PI-9' }))).toBe('PI-9');
     });
 
     it('renders createdAt in the Date Created column when present', () => {
-      const dateCol = PI_TABLE_COLUMNS[1];
+      const dateCol = OVERVIEW_TABLE_COLUMNS[1];
       expect(dateCol.header).toBe('Date Created');
       expect(typeof cellOf(dateCol)(makePiRow())).toBe('string');
     });
 
     it('falls back to startDate when createdAt is empty', () => {
-      const dateCol = PI_TABLE_COLUMNS[1];
+      const dateCol = OVERVIEW_TABLE_COLUMNS[1];
       const result = cellOf(dateCol)(makePiRow({ createdAt: '', startDate: '2026-03-01' }));
       expect(typeof result).toBe('string');
     });

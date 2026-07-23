@@ -10,18 +10,46 @@ import type {
   AllocationDetail,
   BarTooltipState,
   BonusExpenditureDetail,
-  DashboardPiRow,
+  OverviewTableRow,
 } from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
 import { BONUS_PERIOD_STATUS_LABELS } from '@core/data/bonus-period.data';
-import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
 import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import { UserRole } from '@core/enums/user-role.enum';
+import type { PageInput } from '@core/types/gql-page.types';
+
+export const RECENT_PI_PAGE_SIZE = 5;
+export const ALL_PERIODS_PAGE_SIZE = 100;
+export const JUST_ENDED_BONUS_PERIOD_PAGE_SIZE = 1;
+
+export const RECENT_PI_PAGE: PageInput = {
+  page: 0,
+  pageSize: RECENT_PI_PAGE_SIZE,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+export const ALL_PERIODS_PAGE: PageInput = {
+  page: 0,
+  pageSize: ALL_PERIODS_PAGE_SIZE,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+// Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
+// Period, not whichever one happens to be ACTIVE (which is often none, since
+// that status is only ever set via an explicit manual activation action).
+export const JUST_ENDED_BONUS_PERIOD_PAGE: PageInput = {
+  page: 0,
+  pageSize: JUST_ENDED_BONUS_PERIOD_PAGE_SIZE,
+  sortBy: 'endDate',
+  sortDirection: 'DESC',
+};
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
@@ -153,12 +181,14 @@ export function getPieOptions(
   };
 }
 
-export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
-  { header: 'Name', cell: (pi) => pi.code },
-  { header: 'Date Created', cell: (pi) => formatStartDate(pi.createdAt || pi.startDate) },
+// Column layout is identical for the PI and Bonus Period recent-periods tables, so both
+// modes of the overview's single auts-table share this one definition (see OverviewTableRow).
+export const OVERVIEW_TABLE_COLUMNS: readonly TableColumn<OverviewTableRow>[] = [
+  { header: 'Name', cell: (row) => row.code },
+  { header: 'Date Created', cell: (row) => formatStartDate(row.createdAt || row.startDate) },
 ];
 
-export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
+export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
   value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
   activeValue: 'Ongoing',
   activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
@@ -171,12 +201,7 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
   },
 };
 
-export const BP_TABLE_COLUMNS: readonly TableColumn<BonusPeriodListItem>[] = [
-  { header: 'Name', cell: (bp) => bp.code },
-  { header: 'Date Created', cell: (bp) => formatStartDate(bp.createdAt || bp.startDate) },
-];
-
-export const BP_TABLE_STATUS_CONFIG: TableStatusConfig<BonusPeriodListItem> = {
+export const BP_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
   value: (bp) => BONUS_PERIOD_STATUS_LABELS[bp.status] ?? bp.status,
   activeValue: 'Active',
   activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
