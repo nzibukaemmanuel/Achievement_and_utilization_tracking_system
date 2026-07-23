@@ -213,3 +213,13 @@ export type ResourcesState = {
   clockItProjectId: string;
   tabsLoaded: Record<ResourcePageTab, boolean>;
 };
+
+export type ProjectDetailTab = 'programIncrement' | 'stakeholders';
+
+export type ProjectDetailState = {
+  projectId: NullableString;
+  activeTab: ProjectDetailTab;
+  stakeholdersModalOpen: boolean;
+  selectedStakeholderIds: Set<string>;
+  currentPage: number;
+};
