@@ -11,6 +11,8 @@ import type {
   GetPiTargetAchievementExportDataResponse,
   GetPiTargetAchievementExportDataVars,
   GetJustEndedPiResponse,
+  GetProjectFeedbackScoresResponse,
+  GetProjectFeedbackScoresVars,
 } from '@core/types/pi.types';
 
 export const LIST_PI_PERIODS = gql<ListPiPeriodsResponse, ListPiPeriodsVars>`
@@ -129,6 +131,25 @@ export const GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT = gql<
         }
         targetAchievement
       }
+    }
+  }
+`;
+
+export const GET_PROJECT_FEEDBACK_SCORES = gql<
+  GetProjectFeedbackScoresResponse,
+  GetProjectFeedbackScoresVars
+>`
+  query GetProjectFeedbackScores($piPeriodId: ID!) {
+    projectFeedbackScores(piPeriodId: $piPeriodId) {
+      id
+      score
+      computedAt
+      project {
+        id
+        name
+      }
+      createdAt
+      updatedAt
     }
   }
 `;

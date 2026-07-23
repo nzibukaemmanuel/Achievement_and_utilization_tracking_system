@@ -224,6 +224,31 @@ export type FinalizeAllProjectScoresVars = {
   piPeriodId: string;
 };
 
+export type ProjectFeedbackScore = {
+  id: string;
+  score: number | null;
+  computedAt: string;
+  project: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ComputeProjectFeedbackScoresResponse = {
+  computeProjectFeedbackScores: ProjectFeedbackScore[];
+};
+
+export type ComputeProjectFeedbackScoresVars = {
+  piPeriodId: string;
+};
+
+export type GetProjectFeedbackScoresResponse = {
+  projectFeedbackScores: ProjectFeedbackScore[];
+};
+
+export type GetProjectFeedbackScoresVars = {
+  piPeriodId: string;
+};
+
 export type FinalizePiPeriodResponse = {
   finalizePiPeriod: Pi;
 };
