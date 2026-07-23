@@ -32,6 +32,15 @@ export const routes: Routes = [
         loadChildren: () => import('@routes/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
+        path: 'resources/projects/:id',
+        canActivate: [roleGuard],
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        loadComponent: () =>
+          import('@pages/resources/pages/project-detail-page.component').then(
+            (m) => m.ProjectDetailPageComponent,
+          ),
+      },
+      {
         path: 'resources',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_DC_AND_STAFFING },
