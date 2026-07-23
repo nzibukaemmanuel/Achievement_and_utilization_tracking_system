@@ -110,6 +110,23 @@ describe('PiDetailComponent', () => {
     await expect(create()).resolves.not.toThrow();
   });
 
+  it('disables the Send Survey button with a tooltip when the PI is not Computing', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const button = comp['headerButtons']().find((b) => b.label === 'Send Survey');
+    expect(button?.disabled).toBe(true);
+    expect(button?.showTooltip).toBe(true);
+  });
+
+  it('enables the Send Survey button when the PI is Computing', async () => {
+    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'COMPUTING' });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const button = comp['headerButtons']().find((b) => b.label === 'Send Survey');
+    expect(button?.disabled).toBe(false);
+    expect(button?.showTooltip).toBe(false);
+  });
+
   it('initialises showUploadModal as false', async () => {
     const fixture = await create();
     expect(fixture.componentInstance['store'].showUploadModal()).toBe(false);

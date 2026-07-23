@@ -156,6 +156,8 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
 
+  protected readonly isComputingPi = computed(() => this.piStatus() === PiStatus.Computing);
+
   protected readonly computeAllTooltipText = computed(() =>
     this.isCompletedPi()
       ? 'Not available for a completed PI'
@@ -167,6 +169,7 @@ export class PiDetailComponent implements OnInit {
   protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
     const isEditing = this.store.isEditingScores();
     const isCompleted = this.isCompletedPi();
+    const isComputing = this.isComputingPi();
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
@@ -178,9 +181,9 @@ export class PiDetailComponent implements OnInit {
         iconPosition: 'left',
         iconSize: 14,
         variant: 'outline',
-        disabled: false,
-        tooltip: '',
-        showTooltip: false,
+        disabled: !isComputing,
+        tooltip: 'Surveys can only be sent while the PI is Computing',
+        showTooltip: !isComputing,
         click: () => this.showSendSurveyModal.set(true),
       });
     }
