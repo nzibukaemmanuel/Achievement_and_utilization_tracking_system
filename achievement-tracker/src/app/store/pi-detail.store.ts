@@ -685,6 +685,20 @@ export const PiDetailStore = signalStore(
         await loadData(piId);
       },
 
+      async computeFeedbackScore(projectId: string): Promise<void> {
+        const piId = store.piId();
+        if (!piId) return;
+        await piService.computeProjectFeedbackScore(projectId, piId);
+        toast.success('Feedback score computed successfully.');
+      },
+
+      async computeAllFeedbackScores(): Promise<void> {
+        const piId = store.piId();
+        if (!piId) return;
+        await piService.computeProjectFeedbackScores(piId);
+        toast.success('Feedback scores computed successfully.');
+      },
+
       async exportTargetAchievement(): Promise<void> {
         const piId = store.piId();
         if (!piId || store.pi()?.status !== 'COMPLETED') return;

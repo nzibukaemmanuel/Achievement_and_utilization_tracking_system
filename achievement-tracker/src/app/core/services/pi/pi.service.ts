@@ -5,6 +5,8 @@ import type {
   AssignProjectsToPiPeriodVars,
   BatchMetricScoreImportResult,
   BatchPiObjectiveImportResult,
+  ComputeProjectFeedbackScoreResponse,
+  ComputeProjectFeedbackScoreVars,
   ComputeProjectFeedbackScoresResponse,
   ComputeProjectFeedbackScoresVars,
   CreatePiInput,
@@ -57,6 +59,7 @@ import type {
 } from '@core/types/pi.types';
 import {
   ASSIGN_PROJECTS_TO_PI_PERIOD,
+  COMPUTE_PROJECT_FEEDBACK_SCORE,
   COMPUTE_PROJECT_FEEDBACK_SCORES,
   CREATE_PI_PERIOD,
   DELETE_PI_OBJECTIVE_SCORE,
@@ -339,6 +342,15 @@ export class PiService {
       }),
     );
     return result.data?.computeProjectFeedbackScores ?? [];
+  }
+
+  public async computeProjectFeedbackScore(projectId: string, piPeriodId: string): Promise<void> {
+    await firstValueFrom(
+      this.apollo.mutate<ComputeProjectFeedbackScoreResponse, ComputeProjectFeedbackScoreVars>({
+        mutation: COMPUTE_PROJECT_FEEDBACK_SCORE,
+        variables: { projectId, piPeriodId },
+      }),
+    );
   }
 
   public async getPiTargetAchievementExportData(

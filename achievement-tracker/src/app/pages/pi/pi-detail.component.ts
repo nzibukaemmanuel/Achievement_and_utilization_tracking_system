@@ -102,6 +102,19 @@ export class PiDetailComponent implements OnInit {
     },
   ];
 
+  protected readonly surveyMenuItems: PiMenuItemConfig[] = [
+    {
+      label: 'Send Survey',
+      icon: 'upload',
+      handler: () => this.showSendSurveyModal.set(true),
+    },
+    {
+      label: 'Compute Survey Score',
+      icon: 'check',
+      handler: () => void this.store.computeAllFeedbackScores(),
+    },
+  ];
+
   protected readonly openBonusProject = computed(() => {
     const id = this.store.openBonusDropdownId();
     return id ? (this.store.projects().find((p) => p.id === id) ?? null) : null;
@@ -174,20 +187,6 @@ export class PiDetailComponent implements OnInit {
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
 
-    if (this.canManagePi()) {
-      buttons.push({
-        label: 'Send Survey',
-        icon: 'upload',
-        iconPosition: 'left',
-        iconSize: 14,
-        variant: 'outline',
-        disabled: !isComputing,
-        tooltip: 'Surveys can only be sent while the PI is Computing',
-        showTooltip: !isComputing,
-        click: () => this.showSendSurveyModal.set(true),
-      });
-    }
-
     if (this.canManagePi() && activeTab !== 'project-scores') {
       buttons.push({
         label: 'Add Project',
@@ -199,6 +198,21 @@ export class PiDetailComponent implements OnInit {
         tooltip: completedTooltip,
         showTooltip: isCompleted,
         click: () => this.store.openAddProjectModal(),
+      });
+    }
+
+    if (this.canManagePi()) {
+      buttons.push({
+        label: 'Survey Actions',
+        icon: 'chevron-down',
+        iconPosition: 'right',
+        iconSize: 14,
+        variant: 'outline',
+        disabled: !isComputing,
+        tooltip: 'Surveys can only be sent or scored while the PI is Computing',
+        showTooltip: !isComputing,
+        isSurveyDropdownTrigger: true,
+        click: () => {},
       });
     }
 
@@ -322,6 +336,11 @@ export class PiDetailComponent implements OnInit {
         show: () => !this.isCompleted() && this.isDeliveryCoach(),
       },
       {
+        label: 'Compute Survey Score',
+        handler: (p) => void this.store.computeFeedbackScore(p.id),
+        show: () => this.isComputingPi() && this.canManagePi(),
+      },
+      {
         label: 'Remove Project',
         handler: (p) => this.store.openDeleteConfirm(p.id),
         show: () => !this.isCompleted() && this.canManagePi(),
@@ -335,7 +354,9 @@ export class PiDetailComponent implements OnInit {
       const target = event.target as HTMLElement | null;
       if (target?.closest?.('[data-add-project-dropdown]')) return;
       if (target?.closest?.('[data-upload-dropdown]')) return;
+      if (target?.closest?.('[data-survey-dropdown]')) return;
       this.store.closeAllDropdowns();
+      this.surveyDropdownOpen.set(false);
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
@@ -346,8 +367,10 @@ export class PiDetailComponent implements OnInit {
     if (target?.closest?.('[data-manage-columns]')) return;
     if (target?.closest?.('[data-add-project-dropdown]')) return;
     if (target?.closest?.('[data-upload-dropdown]')) return;
+    if (target?.closest?.('[data-survey-dropdown]')) return;
     if (target?.closest?.('[data-bonus-menu]')) return;
     this.store.closeAllDropdowns();
+    this.surveyDropdownOpen.set(false);
   }
 
   public ngOnInit(): void {
@@ -388,6 +411,13 @@ export class PiDetailComponent implements OnInit {
     left: 0,
   });
 
+  protected readonly surveyDropdownOpen = signal(false);
+
+  protected readonly surveyMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+
   protected readonly manageColumnsPosition = signal<{ top: number; left: number }>({
     top: 0,
     left: 0,
@@ -408,5 +438,18 @@ export class PiDetailComponent implements OnInit {
       });
     }
     this.store.toggleUploadDropdown();
+  }
+
+  protected toggleSurveyDropdown(event: Event): void {
+    event.stopPropagation();
+    if (!this.surveyDropdownOpen()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.surveyMenuPosition.set({
+        top: rect.bottom + 4,
+        left: rect.right - 288,
+      });
+    }
+    this.surveyDropdownOpen.update((open) => !open);
   }
 }

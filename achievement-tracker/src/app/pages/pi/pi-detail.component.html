@@ -641,6 +641,18 @@
       (keydown.enter)="toggleUploadDropdown($event)"
     />
   </ng-template>
+  <ng-template #surveyDropdownTriggerButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (click)="toggleSurveyDropdown($event)"
+      (keydown.enter)="toggleSurveyDropdown($event)"
+    />
+  </ng-template>
   <ng-template #plainButton>
     <auts-button
       [label]="btn.label"
@@ -684,6 +696,33 @@
               [icon]="item.icon"
               [iconSize]="14"
               (clicked)="item.handler()"
+            />
+          }
+        </div>
+      }
+    </div>
+  } @else if (btn.isSurveyDropdownTrigger) {
+    <div class="relative" data-survey-dropdown>
+      @if (btn.showTooltip) {
+        <auts-tooltip [text]="btn.tooltip">
+          <ng-container *ngTemplateOutlet="surveyDropdownTriggerButton" />
+        </auts-tooltip>
+      } @else {
+        <ng-container *ngTemplateOutlet="surveyDropdownTriggerButton" />
+      }
+      @if (surveyDropdownOpen()) {
+        <div
+          class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          [style.top.px]="surveyMenuPosition().top"
+          [style.left.px]="surveyMenuPosition().left"
+        >
+          @for (item of surveyMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler(); surveyDropdownOpen.set(false)"
             />
           }
         </div>
