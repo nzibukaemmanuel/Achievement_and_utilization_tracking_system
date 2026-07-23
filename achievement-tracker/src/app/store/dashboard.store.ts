@@ -113,13 +113,14 @@ export const DashboardStore = signalStore(
     activeTab: 'overview',
     allocationViewMode: 'project',
     bonusViewMode: 'headcount',
-    selectedBonusPiPeriod: '',
+    selectedBonusPeriod: '',
+    resolvedBonusPeriodPiId: null,
     selectedBonusCountry: '',
     exporting: false,
     exportDropdownOpen: false,
     exportMenuPosition: { top: 0, left: 0 },
   }),
-  withComputed(() => {
+  withComputed((store) => {
     const service = inject(DashboardService);
     const themeService = inject(ThemeService);
 
@@ -128,42 +129,42 @@ export const DashboardStore = signalStore(
       overviewLoading: computed(() => service.overviewLoading()),
 
       statCards: computed(() => [
-        { label: 'JUST ENDED PI', value: service.justEndedPiCode() ?? '—' },
-        { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
-        { label: 'TOTAL CONFIGURATIONS', value: String(service.totalConfigurations()) },
-        { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },
+        { label: 'JUST ENDED PI', value: service.pi().active?.code ?? '—' },
+        { label: 'TOTAL PROJECTS', value: String(service.pi().totalProjects) },
+        { label: 'BONUS PERIOD', value: service.bonusPeriod().active?.code ?? '—' },
+        { label: 'TOTAL INACTIVE PIs', value: String(service.pi().totalInactivePis) },
       ]),
 
       barSeries: computed(() => [
-        { name: 'Score', data: service.topProjects().map((p) => p.score) },
+        { name: 'Score', data: service.pi().topProjects.map((p) => p.score) },
       ]),
 
-      barCategories: computed(() => service.topProjects().map((p) => p.name)),
+      barCategories: computed(() => service.pi().topProjects.map((p) => p.name)),
 
       barColors: computed(() => {
         const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
-        const count = service.topProjects().length;
+        const count = service.pi().topProjects.length;
         return count > 0 ? colors.slice(0, count) : [...colors];
       }),
 
       barLegendItems: computed(() => {
         const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
-        return service.topProjects().map((p, i) => ({
+        return service.pi().topProjects.map((p, i) => ({
           name: p.name,
           color: colors[i % colors.length],
         }));
       }),
 
-      pieSeries: computed(() => service.projectTypeSlices().map((s) => s.percentage)),
+      pieSeries: computed(() => service.bonusPeriod().projectTypeSlices.map((s) => s.percentage)),
 
-      pieLabels: computed(() => service.projectTypeSlices().map((s) => s.label)),
+      pieLabels: computed(() => service.bonusPeriod().projectTypeSlices.map((s) => s.label)),
 
       pieColors: computed(() => {
         const colors = getPieColors();
-        return service.projectTypeSlices().map((_, i) => colors[i % colors.length]);
+        return service.bonusPeriod().projectTypeSlices.map((_, i) => colors[i % colors.length]);
       }),
 
-      recentPis: computed(() => service.recentPis()),
+      recentPis: computed(() => service.pi().recentPis),
 
       piStatusLabels: computed(() => PI_STATUS_LABELS),
 
@@ -186,9 +187,23 @@ export const DashboardStore = signalStore(
         ];
       }),
 
-      allPiPeriods: computed(() => service.allPiPeriods()),
+      allPiPeriods: computed(() => service.pi().allPiPeriods),
 
-      justEndedPiCode: computed(() => service.justEndedPiCode()),
+      activePiCode: computed(() => service.pi().active?.code ?? null),
+
+      allBonusPeriods: computed(() => service.bonusPeriod().allBonusPeriods),
+
+      recentBonusPeriods: computed(() => service.bonusPeriod().allBonusPeriods.slice(0, 5)),
+
+      activeBonusPeriodId: computed(() => service.bonusPeriod().active?.id ?? null),
+
+      activeBonusPeriodCode: computed(() => service.bonusPeriod().active?.code ?? null),
+
+      // The workforceTrend/bonusExpenditureReport backend queries are keyed by PI
+      // id, so this bridges the BP-facing filter to that PI-scoped data. It's
+      // resolved asynchronously by setBonusPeriod() into resolvedBonusPeriodPiId,
+      // since the linked PI period isn't available on the bonus period list query.
+      selectedBonusPiPeriod: computed(() => store.resolvedBonusPeriodPiId() ?? ''),
 
       bonusExpenditureLoading: computed(() => service.bonusExpenditureLoading()),
       bonusWorkforceTrend: computed(() => service.bonusWorkforceTrend()),
@@ -269,8 +284,8 @@ export const DashboardStore = signalStore(
       setAllocationViewMode(mode: AllocationViewMode): void {
         patchState(store, { allocationViewMode: mode });
       },
-      loadOverview(piPeriodId: string | null): void {
-        void service.fetchOverviewByPi(piPeriodId);
+      loadBonusComposition(bonusPeriodId: string | null): void {
+        void service.fetchOverviewByBonusPeriod(bonusPeriodId);
       },
       loadWorkforceTrend(
         piPeriodId: string,
@@ -285,11 +300,15 @@ export const DashboardStore = signalStore(
       loadBonusExpenditure(piPeriodId: string, country?: string | null): void {
         void service.fetchBonusExpenditure(piPeriodId, country);
       },
-      loadTopProjects(piPeriodId: string): void {
-        void service.fetchOverviewByPi(piPeriodId);
+      async setBonusPeriod(id: string): Promise<void> {
+        patchState(store, { selectedBonusPeriod: id, resolvedBonusPeriodPiId: null });
+        const piId = id ? await service.getBonusPeriodPiId(id) : null;
+        patchState(store, { resolvedBonusPeriodPiId: piId });
       },
-      setBonusPiPeriod(id: string): void {
-        patchState(store, { selectedBonusPiPeriod: id });
+      // Stateless resolution for consumers (e.g. allocation-trends-tab) that keep
+      // their own local Bonus Period selection instead of the shared store state.
+      resolvePiPeriodIdForBonusPeriod(bonusPeriodId: string): Promise<string | null> {
+        return service.getBonusPeriodPiId(bonusPeriodId);
       },
       setBonusCountry(country: string): void {
         patchState(store, { selectedBonusCountry: country });

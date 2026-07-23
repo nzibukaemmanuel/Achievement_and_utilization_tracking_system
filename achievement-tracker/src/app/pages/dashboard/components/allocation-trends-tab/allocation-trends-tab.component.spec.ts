@@ -10,7 +10,23 @@ import { AllocationTrendsTabComponent } from './allocation-trends-tab.component'
 import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
-import type { DashboardPiItem, WorkforceTrendData } from '@core/types/dashboard.types';
+import type {
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
+  WorkforceTrendData,
+} from '@core/types/dashboard.types';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
+
+const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
+  id: 'bp-1',
+  code: 'BP-26.1',
+  startDate: '2026-01-01',
+  endDate: '2026-04-30',
+  status: 'ACTIVE',
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  ...overrides,
+});
 
 const localStorageStore: Record<string, string> = {};
 const localStorageMock = {
@@ -79,14 +95,8 @@ describe('AllocationTrendsTabComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    justEndedPiCode: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    totalConfigurations: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<never[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -94,24 +104,29 @@ describe('AllocationTrendsTabComponent', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
-    fetchOverviewByPi: ReturnType<typeof vi.fn>;
+    fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
-    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
+    getBonusPeriodPiId: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      justEndedPiCode: signal<string | null>(null),
-      totalProjects: signal(0),
-      totalInactivePis: signal(0),
-      totalConfigurations: signal(0),
-      recentPis: signal([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: null,
+        totalProjects: 0,
+        totalInactivePis: 0,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: null,
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal<WorkforceTrendData | null>(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),
@@ -119,10 +134,10 @@ describe('AllocationTrendsTabComponent', () => {
       bonusCountryReports: signal([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
-      fetchOverviewByPi: vi.fn().mockResolvedValue(undefined),
+      fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
-      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
+      getBonusPeriodPiId: vi.fn().mockResolvedValue(null),
     };
 
     TestBed.configureTestingModule({
@@ -193,24 +208,90 @@ describe('AllocationTrendsTabComponent', () => {
     ],
   };
 
+  describe('bonusPeriodOptions', () => {
+    it('prepends a placeholder and formats the Bonus Period month range', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
+      const opts = create().componentInstance['bonusPeriodOptions']();
+      expect(opts[0]).toEqual({ value: '', label: 'Filter by BP' });
+      expect(opts[1].label).toBe('BP-26.1 (Jan-Mar)');
+    });
+  });
+
+  describe('BP filter default selection', () => {
+    it('defaults selection to the active Bonus Period once the list resolves', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: { id: 'bp-9', code: 'BP-26.9' },
+        allBonusPeriods: [
+          makeBonusPeriod({ id: 'bp-1' }),
+          makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
+        ],
+      }));
+      const instance = create().componentInstance;
+      expect(instance['selectedBonusPeriod']()).toBe('bp-9');
+    });
+
+    it('falls back to the first Bonus Period when there is no active one', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
+      const instance = create().componentInstance;
+      expect(instance['selectedBonusPeriod']()).toBe('bp-1');
+    });
+  });
+
+  describe('resolvedPiPeriodId', () => {
+    it('resolves the linked PI period id via the store when the BP selection changes', async () => {
+      mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
+      const instance = create().componentInstance;
+      instance['selectedBonusPeriod'].set('bp-1');
+      await vi.waitFor(() => expect(instance['resolvedPiPeriodId']()).toBe('pi-1'));
+      expect(mockService.getBonusPeriodPiId).toHaveBeenCalledWith('bp-1');
+    });
+
+    it('clears to empty when the selection is cleared', async () => {
+      mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
+      const instance = create().componentInstance;
+      instance['selectedBonusPeriod'].set('bp-1');
+      await vi.waitFor(() => expect(instance['resolvedPiPeriodId']()).toBe('pi-1'));
+      instance['selectedBonusPeriod'].set('');
+      await vi.waitFor(() => expect(instance['resolvedPiPeriodId']()).toBe(''));
+    });
+  });
+
   describe('allocationChartSubtitle', () => {
     it('returns "Stacked by position" when no PI is selected', () => {
       expect(create().componentInstance['allocationChartSubtitle']()).toBe('Stacked by position');
     });
 
-    it('includes PI code and month range when a PI period is selected', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+    it('includes PI code and month range when a Bonus Period linked to that PI is selected', () => {
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
+      fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       expect(fixture.componentInstance['allocationChartSubtitle']()).toContain('PI-26.1');
     });
   });
@@ -233,35 +314,41 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('returns project subtitle in project mode', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
+      fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'project' });
       expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by project');
     });
 
     it('returns position subtitle in team mode', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-2',
-          code: 'PI-26.2',
-          startDate: '2026-04-01',
-          endDate: null,
-          status: 'UPCOMING',
-          createdAt: '2026-04-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-2',
+            code: 'PI-26.2',
+            startDate: '2026-04-01',
+            endDate: null,
+            status: 'UPCOMING',
+            createdAt: '2026-04-01',
+          },
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-2');
+      fixture.componentInstance['resolvedPiPeriodId'].set('pi-2');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'team' });
       expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by position');
     });
@@ -496,19 +583,22 @@ describe('AllocationTrendsTabComponent', () => {
       expect(create().componentInstance['selectedPiCode']()).toBe('');
     });
 
-    it('returns the code of the selected PI period', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: null,
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+    it('returns the code of the PI period linked to the selected Bonus Period', () => {
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: null,
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
+      fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       expect(fixture.componentInstance['selectedPiCode']()).toBe('PI-26.1');
     });
   });
@@ -518,19 +608,22 @@ describe('AllocationTrendsTabComponent', () => {
       expect(create().componentInstance['monthlyTotalsSubtitle']()).toBe('');
     });
 
-    it('returns the PI code when a period is selected', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+    it('returns the PI code when a Bonus Period linked to that PI is selected', () => {
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
+      fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       expect(fixture.componentInstance['monthlyTotalsSubtitle']()).toBe('PI-26.1');
     });
   });

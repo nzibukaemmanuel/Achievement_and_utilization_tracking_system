@@ -69,14 +69,14 @@ export class AllocationTrendsTabComponent {
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly selectedPiPeriod = signal('');
+  protected readonly selectedBonusPeriod = signal('');
   protected readonly selectedCountry = signal('');
 
   constructor() {
-    const savedPi = localStorage.getItem('dashboard_alloc_pi');
-    if (savedPi) this.selectedPiPeriod.set(savedPi);
+    const savedBp = localStorage.getItem('dashboard_alloc_bp');
+    if (savedBp) this.selectedBonusPeriod.set(savedBp);
 
-    effect(() => localStorage.setItem('dashboard_alloc_pi', this.selectedPiPeriod()));
+    effect(() => localStorage.setItem('dashboard_alloc_bp', this.selectedBonusPeriod()));
 
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
     // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
@@ -84,30 +84,47 @@ export class AllocationTrendsTabComponent {
     document.addEventListener('scroll', onScroll, true);
     this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
+    // Defaults the BP filter to the currently active Bonus Period, once resolved,
+    // unless the user already has a persisted selection.
     effect(() => {
-      const periods = this.store.allPiPeriods();
+      const periods = this.store.allBonusPeriods();
       if (periods.length) {
-        const activeCode = this.store.justEndedPiCode();
-        const active =
-          (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
-        if (active && !this.selectedPiPeriod()) this.selectedPiPeriod.set(active.id);
+        const activeId = this.store.activeBonusPeriodId();
+        const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
+        if (active && !this.selectedBonusPeriod()) this.selectedBonusPeriod.set(active.id);
       }
     });
 
+    // The workforceTrend backend query is keyed by PI period id, so the selected
+    // Bonus Period is resolved to its linked PI period id here — the bonus period
+    // list query doesn't carry that link, only the single-item lookup does.
     effect(() => {
-      const piPeriodId = this.selectedPiPeriod();
+      const bpId = this.selectedBonusPeriod();
+      if (!bpId) {
+        this.resolvedPiPeriodId.set('');
+        return;
+      }
+      void this.store
+        .resolvePiPeriodIdForBonusPeriod(bpId)
+        .then((piId) => this.resolvedPiPeriodId.set(piId ?? ''));
+    });
+
+    effect(() => {
+      const piPeriodId = this.resolvedPiPeriodId();
       const country = this.selectedCountry();
       if (piPeriodId) this.store.loadWorkforceTrend(piPeriodId, country || null, null);
     });
   }
 
-  protected readonly piPeriodOptions = computed((): FilterOption[] => [
-    { value: '', label: 'Filter by PI' },
-    ...this.store.allPiPeriods().map((pi) => ({
-      value: pi.id,
-      label: `${pi.code} (${formatPiMonthRange(pi.startDate, pi.endDate)})`,
+  protected readonly bonusPeriodOptions = computed((): FilterOption[] => [
+    { value: '', label: 'Filter by BP' },
+    ...this.store.allBonusPeriods().map((bp) => ({
+      value: bp.id,
+      label: `${bp.code} (${formatPiMonthRange(bp.startDate, bp.endDate)})`,
     })),
   ]);
+
+  protected readonly resolvedPiPeriodId = signal('');
 
   protected readonly countryOptions = computed((): FilterOption[] => [
     { value: '', label: 'All' },
@@ -115,9 +132,7 @@ export class AllocationTrendsTabComponent {
   ]);
 
   protected readonly allocationChartSubtitle = computed((): string => {
-    const piId = this.selectedPiPeriod();
-    if (!piId) return 'Stacked by position';
-    const pi = this.store.allPiPeriods().find((p) => p.id === piId);
+    const pi = this.selectedPiPeriodInfo();
     if (!pi) return 'Stacked by position';
     const range = formatPiMonthRange(pi.startDate, pi.endDate);
     return `Stacked by position. ${pi.code} (${range})`;
@@ -132,7 +147,7 @@ export class AllocationTrendsTabComponent {
   protected readonly isCountryFiltered = computed(() => !!this.selectedCountry());
 
   protected readonly selectedPiPeriodInfo = computed(
-    () => this.store.allPiPeriods().find((p) => p.id === this.selectedPiPeriod()) ?? null,
+    () => this.store.allPiPeriods().find((p) => p.id === this.resolvedPiPeriodId()) ?? null,
   );
 
   protected readonly selectedPiCode = computed(() => this.selectedPiPeriodInfo()?.code ?? '');
@@ -446,12 +461,7 @@ export class AllocationTrendsTabComponent {
     }));
   });
 
-  protected readonly monthlyTotalsSubtitle = computed((): string => {
-    const piId = this.selectedPiPeriod();
-    if (!piId) return '';
-    const pi = this.store.allPiPeriods().find((p) => p.id === piId);
-    return pi?.code ?? '';
-  });
+  protected readonly monthlyTotalsSubtitle = computed((): string => this.selectedPiCode());
 
   private onDonutTooltip(chart: Chart, tooltip: TooltipModel<'doughnut'>): void {
     if (tooltip.opacity === 0) {

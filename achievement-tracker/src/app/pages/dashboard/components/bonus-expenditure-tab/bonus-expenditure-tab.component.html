@@ -2,11 +2,11 @@
   <!-- Filter row -->
   <div class="flex items-center gap-3">
     <auts-dropdown-filter
-      [options]="piPeriodOptions()"
-      placeholder="Filter by PI"
+      [options]="bonusPeriodOptions()"
+      placeholder="Filter by BP"
       width="w-44"
-      [selectedValue]="store.selectedBonusPiPeriod()"
-      (selectedValueChange)="store.setBonusPiPeriod($event)"
+      [selectedValue]="store.selectedBonusPeriod()"
+      (selectedValueChange)="store.setBonusPeriod($event)"
     />
     <auts-dropdown-filter
       [options]="countryOptions()"
@@ -53,7 +53,7 @@
       [title]="bonusTableTitle()"
       [groupedDetail]="activeBonusTableDetail()"
       [groupedFormatValue]="bonusValueFormatter()"
-      emptyMessage="Select a PI period to view bonus expenditure detail."
+      emptyMessage="Select a Bonus Period to view bonus expenditure detail."
     />
   }
 </div>

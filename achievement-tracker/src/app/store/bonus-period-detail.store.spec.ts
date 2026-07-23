@@ -23,7 +23,9 @@ const makeBonusPeriodDetail = (overrides: Partial<BonusPeriod> = {}): BonusPerio
     endDate: '2026-03-31',
     status: 'COMPLETED',
   },
-  clientProjects: [{ id: 'p-client-1', name: 'Squadron' }],
+  clientProjects: [
+    { id: 'p-client-1', name: 'Squadron', type: 'EXTERNAL', bonusEligibility: 'CLIENT' },
+  ],
   createdBy: { id: 'u1', fullName: 'Jane Doe', email: 'jane@example.com' },
   ...overrides,
 });

@@ -165,13 +165,15 @@ export type BonusCalculatorState = {
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
 export type AllocationViewMode = 'project' | 'team';
 export type BonusViewMode = 'headcount' | 'bonus-fte' | 'max-amount';
+export type OverviewTableMode = 'pi' | 'bonus-period';
 
 export type DashboardState = {
   openMenuId: NullableString;
   activeTab: DashboardTab;
   allocationViewMode: AllocationViewMode;
   bonusViewMode: BonusViewMode;
-  selectedBonusPiPeriod: string;
+  selectedBonusPeriod: string;
+  resolvedBonusPeriodPiId: string | null;
   selectedBonusCountry: string;
   exporting: boolean;
   exportDropdownOpen: boolean;

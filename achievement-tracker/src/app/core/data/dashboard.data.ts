@@ -10,15 +10,40 @@ import type {
   AllocationDetail,
   BarTooltipState,
   BonusExpenditureDetail,
-  DashboardPiRow,
+  OverviewTableRow,
 } from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
+import { BONUS_PERIOD_STATUS_LABELS } from '@core/data/bonus-period.data';
 import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { BonusViewMode } from '@core/types/store.types';
+import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import type { PageInput } from '@core/types/gql-page.types';
+
+export const RECENT_PI_PAGE_SIZE = 5;
+export const ALL_PERIODS_PAGE_SIZE = 100;
+export const ACTIVE_BONUS_PERIOD_PAGE_SIZE = 1;
+
+export const RECENT_PI_PAGE: PageInput = {
+  page: 0,
+  pageSize: RECENT_PI_PAGE_SIZE,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+export const ALL_PERIODS_PAGE: PageInput = {
+  page: 0,
+  pageSize: ALL_PERIODS_PAGE_SIZE,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+export const ACTIVE_BONUS_PERIOD_PAGE: PageInput = {
+  page: 0,
+  pageSize: ACTIVE_BONUS_PERIOD_PAGE_SIZE,
+};
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
@@ -131,12 +156,14 @@ export function getPieOptions(
   };
 }
 
-export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
-  { header: 'Name', cell: (pi) => pi.code },
-  { header: 'Date Created', cell: (pi) => formatStartDate(pi.createdAt || pi.startDate) },
+// Column layout is identical for the PI and Bonus Period recent-periods tables, so both
+// modes of the overview's single auts-table share this one definition (see OverviewTableRow).
+export const OVERVIEW_TABLE_COLUMNS: readonly TableColumn<OverviewTableRow>[] = [
+  { header: 'Name', cell: (row) => row.code },
+  { header: 'Date Created', cell: (row) => formatStartDate(row.createdAt || row.startDate) },
 ];
 
-export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
+export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
   value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
   activeValue: 'Ongoing',
   activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
@@ -146,6 +173,19 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
     Upcoming: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
     Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
     Completed: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+  },
+};
+
+export const BP_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
+  value: (bp) => BONUS_PERIOD_STATUS_LABELS[bp.status] ?? bp.status,
+  activeValue: 'Active',
+  activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+  inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+  classesMap: {
+    Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+    Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+    Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
   },
 };
 
@@ -482,4 +522,14 @@ export const BONUS_VIEW_MODES: readonly {
   { label: 'Headcount', value: 'headcount', icon: 'users' },
   { label: 'Bonus FTE', value: 'bonus-fte', icon: 'bar-chart-3' },
   { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
+];
+
+export const OVERVIEW_TABLE_MODES: readonly {
+  label: string;
+  value: OverviewTableMode;
+  iconName?: IconName;
+  iconSrc?: string;
+}[] = [
+  { label: 'Program Increment', value: 'pi', iconName: 'calendar' },
+  { label: 'Bonus Period', value: 'bonus-period', iconSrc: 'icons/bonus-period.svg' },
 ];

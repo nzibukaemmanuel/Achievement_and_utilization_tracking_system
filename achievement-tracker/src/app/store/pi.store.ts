@@ -104,40 +104,24 @@ export const PiStore = signalStore(
       },
       async createPi(input: CreatePiInput): Promise<void> {
         patchState(store, { showCreateModal: false });
-        try {
-          await piService.create(input);
-          toast.success('PI created successfully');
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await piService.create(input);
+        toast.success('PI created successfully');
       },
       async activate(pi: Pi): Promise<void> {
-        try {
-          await piService.activate(pi.id);
-          toast.success(`${pi.code} activated successfully.`);
-          dashboardService.setActivePiCode(pi.code);
-          void dashboardService.refreshSummary();
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await piService.activate(pi.id);
+        toast.success(`${pi.code} activated successfully.`);
+        dashboardService.setActivePi({ id: pi.id, code: pi.code });
+        void dashboardService.refreshSummary();
       },
       async deactivate(pi: Pi): Promise<void> {
-        try {
-          await piService.deactivate(pi.id);
-          toast.success(`${pi.code} deactivated successfully.`);
-          dashboardService.setActivePiCode(null);
-          void dashboardService.refreshSummary();
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await piService.deactivate(pi.id);
+        toast.success(`${pi.code} deactivated successfully.`);
+        dashboardService.setActivePi(null);
+        void dashboardService.refreshSummary();
       },
       async finalize(pi: Pi): Promise<void> {
-        try {
-          await piService.finalize(pi.id);
-          toast.success(`${pi.code} finalized successfully.`);
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await piService.finalize(pi.id);
+        toast.success(`${pi.code} finalized successfully.`);
       },
       openDeleteConfirm(pi: Pi): void {
         patchState(store, { pendingDeletePi: pi });
@@ -149,12 +133,8 @@ export const PiStore = signalStore(
         const pi = store.pendingDeletePi();
         patchState(store, { pendingDeletePi: null });
         if (!pi) return;
-        try {
-          await piService.delete(pi.id);
-          toast.success(`${pi.code} deleted successfully.`);
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await piService.delete(pi.id);
+        toast.success(`${pi.code} deleted successfully.`);
       },
     };
   }),

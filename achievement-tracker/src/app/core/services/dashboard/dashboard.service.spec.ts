@@ -5,19 +5,21 @@ import { DashboardService } from './dashboard.service';
 import {
   GET_DASHBOARD_SUMMARY,
   GET_DASHBOARD_PI_LIST,
-  GET_DASHBOARD_PROJECTS,
   GET_TOP_PERFORMING_PROJECTS,
   GET_WORKFORCE_TREND,
   GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
+import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
 
-type QueryArgs = { query: unknown };
+type QueryArgs = {
+  query: unknown;
+  variables?: { input?: { status?: string | null } };
+};
 
 const SUMMARY = {
   dashboardSummary: {
     activePiCode: 'PI-2026-Q1',
     totalProjects: 12,
-    totalScoringFrameworks: 4,
     totalPis: 7,
   },
 };
@@ -41,14 +43,67 @@ const PI_CONTENT = [
   },
 ];
 
-const PROJECTS = {
-  projects: {
+const ACTIVE_BONUS_PERIOD = {
+  bonusPeriods: {
     content: [
+      {
+        id: 'bp-1',
+        code: 'BP-26.1',
+        startDate: '2026-01-01',
+        endDate: '2026-04-30',
+        status: 'ACTIVE',
+        createdAt: '2026-01-01',
+        updatedAt: '2026-01-01',
+      },
+    ],
+    meta: { currentPage: 0, totalElements: 1, totalPages: 1 },
+  },
+};
+
+const ALL_BONUS_PERIODS = {
+  bonusPeriods: {
+    content: [
+      ACTIVE_BONUS_PERIOD.bonusPeriods.content[0],
+      {
+        id: 'bp-0',
+        code: 'BP-25.4',
+        startDate: '2025-10-01',
+        endDate: '2025-12-31',
+        status: 'FINALIZED',
+        createdAt: '2025-10-01',
+        updatedAt: '2025-10-01',
+      },
+      {
+        id: 'bp-2',
+        code: 'BP-26.2',
+        startDate: '2026-05-01',
+        endDate: '2026-08-31',
+        status: 'UPCOMING',
+        createdAt: '2026-05-01',
+        updatedAt: '2026-05-01',
+      },
+    ],
+    meta: { currentPage: 0, totalElements: 3, totalPages: 1 },
+  },
+};
+
+const BONUS_PERIOD_DETAIL = {
+  bonusPeriod: {
+    id: 'bp-1',
+    code: 'BP-26.1',
+    startDate: '2026-01-01',
+    endDate: '2026-04-30',
+    status: 'ACTIVE',
+    piPeriod: null,
+    clientProjects: [
       { id: 'p1', name: 'Alpha', type: 'CLIENT', bonusEligibility: 'CLIENT' },
       { id: 'p2', name: 'Beta', type: 'CLIENT', bonusEligibility: 'CLIENT' },
       { id: 'p3', name: 'Gamma', type: 'INTERNAL', bonusEligibility: 'CLIENT_NON_BILLABLE' },
       { id: 'p4', name: 'Delta', type: 'INTERNAL', bonusEligibility: 'INTERNAL_APPROVED' },
     ],
+    createdBy: { id: 'u1', fullName: 'Jane Doe', email: 'jane@example.com' },
+    createdAt: '2026-01-01',
+    updatedAt: '2026-01-01',
   },
 };
 
@@ -95,20 +150,20 @@ describe('DashboardService', () => {
         return of({ data: SUMMARY });
       case GET_DASHBOARD_PI_LIST:
         return of({ data: { piPeriods: { content: PI_CONTENT } } });
-      case GET_DASHBOARD_PROJECTS:
-        return of({ data: PROJECTS });
       case GET_TOP_PERFORMING_PROJECTS:
         return of({ data: TOP_PROJECTS });
       case GET_WORKFORCE_TREND:
         return of({ data: WORKFORCE_TREND });
       case GET_BONUS_EXPENDITURE_REPORT:
         return of({ data: BONUS_EXPENDITURE_REPORT });
+      case GET_BONUS_PERIOD:
+        return of({ data: BONUS_PERIOD_DETAIL });
       default:
         return of({ data: null });
     }
   };
 
-  const setup = (impl: (args: QueryArgs) => unknown = routeQuery) => {
+  const setup = (impl: (args: QueryArgs) => unknown) => {
     TestBed.resetTestingModule();
     mockApollo = { query: vi.fn().mockImplementation(impl) };
     TestBed.configureTestingModule({
@@ -117,7 +172,19 @@ describe('DashboardService', () => {
     service = TestBed.inject(DashboardService);
   };
 
-  beforeEach(() => setup());
+  const routeByBonusPeriodVariables = (args: {
+    query: unknown;
+    variables?: { input?: { status?: string | null } };
+  }) => {
+    if (args.query === LIST_BONUS_PERIODS) {
+      return args.variables?.input?.status === 'ACTIVE'
+        ? of({ data: ACTIVE_BONUS_PERIOD })
+        : of({ data: ALL_BONUS_PERIODS });
+    }
+    return routeQuery(args);
+  };
+
+  beforeEach(() => setup(routeByBonusPeriodVariables));
 
   afterEach(() => {
     vi.clearAllMocks();
@@ -127,39 +194,48 @@ describe('DashboardService', () => {
   describe('initial state', () => {
     it('exposes zeroed signals before loading', () => {
       expect(service.loading()).toBe(false);
-      expect(service.justEndedPiCode()).toBeNull();
-      expect(service.totalProjects()).toBe(0);
-      expect(service.recentPis()).toEqual([]);
+      expect(service.pi()).toEqual({
+        active: null,
+        totalProjects: 0,
+        totalInactivePis: 0,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      });
       expect(service.workforceTrend()).toBeNull();
+      expect(service.bonusPeriod()).toEqual({
+        active: null,
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      });
     });
   });
 
   describe('load()', () => {
     it('populates summary signals from the GraphQL response', async () => {
       await service.load();
-      expect(service.justEndedPiCode()).toBe('PI-2026-Q1');
-      expect(service.totalProjects()).toBe(12);
-      expect(service.totalConfigurations()).toBe(4);
+      expect(service.pi().active?.code).toBe('PI-2026-Q1');
+      expect(service.pi().totalProjects).toBe(12);
     });
 
     it('computes inactive PIs as total minus the one active PI', async () => {
       await service.load();
-      expect(service.totalInactivePis()).toBe(6);
+      expect(service.pi().totalInactivePis).toBe(6);
     });
 
     it('counts all PIs as inactive when there is no active PI', async () => {
       setup((args) =>
         args.query === GET_DASHBOARD_SUMMARY
           ? of({ data: { dashboardSummary: { ...SUMMARY.dashboardSummary, activePiCode: null } } })
-          : routeQuery(args),
+          : routeByBonusPeriodVariables(args),
       );
       await service.load();
-      expect(service.totalInactivePis()).toBe(7);
+      expect(service.pi().totalInactivePis).toBe(7);
     });
 
     it('maps recent PIs and falls back to startDate when createdAt is empty', async () => {
       await service.load();
-      const rows = service.recentPis();
+      const rows = service.pi().recentPis;
       expect(rows).toHaveLength(2);
       expect(rows[0]).toEqual({
         id: 'pi-1',
@@ -171,37 +247,66 @@ describe('DashboardService', () => {
       expect(rows[1].createdAt).toBe('2025-10-01');
     });
 
-    it('builds project-type slices in the configured order with rounded percentages', async () => {
+    it('resolves the active Bonus Period id/code and full list', async () => {
       await service.load();
-      expect(service.projectTypeSlices()).toEqual([
+      expect(service.bonusPeriod().active).toEqual({ id: 'bp-1', code: 'BP-26.1' });
+      // bp-2 is UPCOMING and filtered out, matching fetchAllPiPeriods' behavior for PI periods.
+      expect(service.bonusPeriod().allBonusPeriods.map((bp) => bp.id)).toEqual(['bp-1', 'bp-0']);
+    });
+
+    it('builds project-type slices for the active Bonus Period', async () => {
+      await service.load();
+      expect(service.bonusPeriod().projectTypeSlices).toEqual([
         { label: 'Client Non-Billable', count: 1, percentage: 25 },
         { label: 'Internal Approved', count: 1, percentage: 25 },
         { label: 'Client Billable', count: 2, percentage: 50 },
       ]);
     });
 
+    it('leaves projectTypeSlices empty when there is no active Bonus Period', async () => {
+      setup((args) =>
+        args.query === LIST_BONUS_PERIODS && args.variables?.input?.status === 'ACTIVE'
+          ? of({ data: { bonusPeriods: { content: [] } } })
+          : routeByBonusPeriodVariables(args),
+      );
+      await service.load();
+      expect(service.bonusPeriod().projectTypeSlices).toEqual([]);
+      expect(service.bonusPeriod().active).toBeNull();
+    });
+
     it('keeps only the top 6 projects and converts taScore to a clamped percentage', async () => {
       await service.load();
-      const top = service.topProjects();
+      const top = service.pi().topProjects;
       expect(top).toHaveLength(6);
       expect(top[0]).toEqual({ name: 'P1', score: 95 });
       expect(top.some((p) => p.name === 'P7')).toBe(false);
+    });
+
+    it('fetches top projects scoped to the resolved active PI id', async () => {
+      await service.load();
+      expect(service.pi().active?.id).toBe('pi-1');
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: GET_TOP_PERFORMING_PROJECTS,
+          variables: { piPeriodId: 'pi-1' },
+        }),
+      );
     });
 
     it('clamps a taScore above 100 to 100', async () => {
       setup((args) =>
         args.query === GET_TOP_PERFORMING_PROJECTS
           ? of({ data: { topPerformingProjects: [{ id: 'x', name: 'Over', taScore: 150 }] } })
-          : routeQuery(args),
+          : routeByBonusPeriodVariables(args),
       );
       await service.load();
-      expect(service.topProjects()[0]).toEqual({ name: 'Over', score: 100 });
+      expect(service.pi().topProjects[0]).toEqual({ name: 'Over', score: 100 });
     });
 
     it('stores all PI periods', async () => {
       await service.load();
-      expect(service.allPiPeriods()).toHaveLength(2);
-      expect(service.allPiPeriods()[0].id).toBe('pi-1');
+      expect(service.pi().allPiPeriods).toHaveLength(2);
+      expect(service.pi().allPiPeriods[0].id).toBe('pi-1');
     });
 
     it('resets loading to false after completion', async () => {
@@ -211,38 +316,14 @@ describe('DashboardService', () => {
 
     it('tolerates an empty summary payload', async () => {
       setup((args) =>
-        args.query === GET_DASHBOARD_SUMMARY ? of({ data: null }) : routeQuery(args),
+        args.query === GET_DASHBOARD_SUMMARY
+          ? of({ data: null })
+          : routeByBonusPeriodVariables(args),
       );
       await service.load();
-      expect(service.justEndedPiCode()).toBeNull();
-      expect(service.totalProjects()).toBe(0);
-      expect(service.totalInactivePis()).toBe(0);
-    });
-
-    it('returns empty slices when the projects list is empty', async () => {
-      setup((args) =>
-        args.query === GET_DASHBOARD_PROJECTS
-          ? of({ data: { projects: { content: [] } } })
-          : routeQuery(args),
-      );
-      await service.load();
-      expect(service.projectTypeSlices()).toEqual([]);
-    });
-
-    it('ignores projects whose type is not in PIE_CHART_LABEL_ORDER', async () => {
-      setup((args) =>
-        args.query === GET_DASHBOARD_PROJECTS
-          ? of({
-              data: {
-                projects: {
-                  content: [{ id: 'p1', name: 'X', type: 'UNKNOWN_TYPE', bonusEligibility: null }],
-                },
-              },
-            })
-          : routeQuery(args),
-      );
-      await service.load();
-      expect(service.projectTypeSlices()).toEqual([]);
+      expect(service.pi().active).toBeNull();
+      expect(service.pi().totalProjects).toBe(0);
+      expect(service.pi().totalInactivePis).toBe(0);
     });
   });
 
@@ -265,24 +346,44 @@ describe('DashboardService', () => {
     });
 
     it('sets workforceTrend to null when the response is empty', async () => {
-      setup((args) => (args.query === GET_WORKFORCE_TREND ? of({ data: null }) : routeQuery(args)));
+      setup((args) =>
+        args.query === GET_WORKFORCE_TREND ? of({ data: null }) : routeByBonusPeriodVariables(args),
+      );
       await service.fetchWorkforceTrend('pi-1');
       expect(service.workforceTrend()).toBeNull();
     });
   });
 
-  describe('fetchOverviewByPi()', () => {
-    it('populates topProjects and projectTypeSlices, resets overviewLoading', async () => {
-      await service.fetchOverviewByPi('pi-1');
-      expect(service.topProjects()).toHaveLength(6);
-      expect(service.projectTypeSlices().length).toBeGreaterThan(0);
+  describe('fetchOverviewByBonusPeriod()', () => {
+    it('populates projectTypeSlices from the given Bonus Period, resets overviewLoading', async () => {
+      await service.fetchOverviewByBonusPeriod('bp-1');
+      expect(service.bonusPeriod().projectTypeSlices.length).toBeGreaterThan(0);
       expect(service.overviewLoading()).toBe(false);
     });
 
-    it('works with a null piPeriodId (no filter)', async () => {
-      await service.fetchOverviewByPi(null);
-      expect(service.topProjects()).toHaveLength(6);
+    it('clears projectTypeSlices for a null bonusPeriodId (no selection)', async () => {
+      await service.fetchOverviewByBonusPeriod(null);
+      expect(service.bonusPeriod().projectTypeSlices).toEqual([]);
       expect(service.overviewLoading()).toBe(false);
+    });
+
+    it('ignores client projects whose eligibility/type is not in PIE_CHART_LABEL_ORDER', async () => {
+      setup((args) =>
+        args.query === GET_BONUS_PERIOD
+          ? of({
+              data: {
+                bonusPeriod: {
+                  ...BONUS_PERIOD_DETAIL.bonusPeriod,
+                  clientProjects: [
+                    { id: 'p1', name: 'X', type: 'UNKNOWN_TYPE', bonusEligibility: null },
+                  ],
+                },
+              },
+            })
+          : routeByBonusPeriodVariables(args),
+      );
+      await service.fetchOverviewByBonusPeriod('bp-1');
+      expect(service.bonusPeriod().projectTypeSlices).toEqual([]);
     });
   });
 
@@ -315,7 +416,9 @@ describe('DashboardService', () => {
 
     it('sets bonusExpenditureReport to null when the response is empty', async () => {
       setup((args) =>
-        args.query === GET_BONUS_EXPENDITURE_REPORT ? of({ data: null }) : routeQuery(args),
+        args.query === GET_BONUS_EXPENDITURE_REPORT
+          ? of({ data: null })
+          : routeByBonusPeriodVariables(args),
       );
       await service.fetchBonusExpenditure('pi-1', 'GHANA');
       expect(service.bonusExpenditureReport()).toBeNull();
@@ -327,43 +430,55 @@ describe('DashboardService', () => {
     });
   });
 
-  describe('setActivePiCode()', () => {
-    it('sets justEndedPiCode to the given code', () => {
-      service.setActivePiCode('PI-25.1');
-      expect(service.justEndedPiCode()).toBe('PI-25.1');
+  describe('setActivePi()', () => {
+    const pi1 = { id: 'pi-25.1', code: 'PI-25.1' };
+    const pi2 = { id: 'pi-25.2', code: 'PI-25.2' };
+
+    it('sets active to the given pi', () => {
+      service.setActivePi(pi1);
+      expect(service.pi().active).toEqual(pi1);
     });
 
-    it('sets justEndedPiCode to null', () => {
-      service.setActivePiCode('PI-25.1');
-      service.setActivePiCode(null);
-      expect(service.justEndedPiCode()).toBeNull();
+    it('sets active to null', () => {
+      service.setActivePi(pi1);
+      service.setActivePi(null);
+      expect(service.pi().active).toBeNull();
     });
 
     it('increments totalInactivePis when going from active to no active PI', () => {
-      service.setActivePiCode('PI-25.1');
-      const before = service.totalInactivePis();
-      service.setActivePiCode(null);
-      expect(service.totalInactivePis()).toBe(before + 1);
+      service.setActivePi(pi1);
+      const before = service.pi().totalInactivePis;
+      service.setActivePi(null);
+      expect(service.pi().totalInactivePis).toBe(before + 1);
     });
 
     it('decrements totalInactivePis when going from no active PI to active', () => {
-      service['totalInactivePis'].set(5);
-      const before = service.totalInactivePis();
-      service.setActivePiCode('PI-25.1');
-      expect(service.totalInactivePis()).toBe(before - 1);
+      service.pi.update((s) => ({ ...s, totalInactivePis: 5 }));
+      const before = service.pi().totalInactivePis;
+      service.setActivePi(pi1);
+      expect(service.pi().totalInactivePis).toBe(before - 1);
     });
 
     it('does not go below 0 for totalInactivePis', () => {
-      service['totalInactivePis'].set(0);
-      service.setActivePiCode('PI-25.1');
-      expect(service.totalInactivePis()).toBe(0);
+      service.pi.update((s) => ({ ...s, totalInactivePis: 0 }));
+      service.setActivePi(pi1);
+      expect(service.pi().totalInactivePis).toBe(0);
     });
 
     it('does not change totalInactivePis when active state does not change', () => {
-      service.setActivePiCode('PI-25.1');
-      service['totalInactivePis'].set(3);
-      service.setActivePiCode('PI-25.2');
-      expect(service.totalInactivePis()).toBe(3);
+      service.setActivePi(pi1);
+      service.pi.update((s) => ({ ...s, totalInactivePis: 3 }));
+      service.setActivePi(pi2);
+      expect(service.pi().totalInactivePis).toBe(3);
+    });
+  });
+
+  describe('refreshSummary()', () => {
+    it('refreshes active and totalInactivePis from a fresh summary fetch', async () => {
+      await service.load();
+      await service.refreshSummary();
+      expect(service.pi().active).toEqual({ id: 'pi-1', code: 'PI-2026-Q1' });
+      expect(service.pi().totalInactivePis).toBe(6);
     });
   });
 });
