@@ -130,42 +130,42 @@ export const DashboardStore = signalStore(
       overviewLoading: computed(() => service.overviewLoading()),
 
       statCards: computed(() => [
-        { label: 'JUST ENDED PI', value: service.activePiCode() ?? '—' },
-        { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
-        { label: 'JUST ENDED BONUS PERIOD', value: service.justEndedBonusPeriodCode() ?? '—' },
-        { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },
+        { label: 'JUST ENDED PI', value: service.pi().active?.code ?? '—' },
+        { label: 'TOTAL PROJECTS', value: String(service.pi().totalProjects) },
+        { label: 'JUST ENDED BONUS PERIOD', value: service.bonusPeriod().active?.code ?? '—' },
+        { label: 'TOTAL INACTIVE PIs', value: String(service.pi().totalInactivePis) },
       ]),
 
       barSeries: computed(() => [
-        { name: 'Score', data: service.topProjects().map((p) => p.score) },
+        { name: 'Score', data: service.pi().topProjects.map((p) => p.score) },
       ]),
 
-      barCategories: computed(() => service.topProjects().map((p) => p.name)),
+      barCategories: computed(() => service.pi().topProjects.map((p) => p.name)),
 
       barColors: computed(() => {
         const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
-        const count = service.topProjects().length;
+        const count = service.pi().topProjects.length;
         return count > 0 ? colors.slice(0, count) : [...colors];
       }),
 
       barLegendItems: computed(() => {
         const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
-        return service.topProjects().map((p, i) => ({
+        return service.pi().topProjects.map((p, i) => ({
           name: p.name,
           color: colors[i % colors.length],
         }));
       }),
 
-      pieSeries: computed(() => service.projectTypeSlices().map((s) => s.percentage)),
+      pieSeries: computed(() => service.bonusPeriod().projectTypeSlices.map((s) => s.percentage)),
 
-      pieLabels: computed(() => service.projectTypeSlices().map((s) => s.label)),
+      pieLabels: computed(() => service.bonusPeriod().projectTypeSlices.map((s) => s.label)),
 
       pieColors: computed(() => {
         const colors = getPieColors();
-        return service.projectTypeSlices().map((_, i) => colors[i % colors.length]);
+        return service.bonusPeriod().projectTypeSlices.map((_, i) => colors[i % colors.length]);
       }),
 
-      recentPis: computed(() => service.recentPis()),
+      recentPis: computed(() => service.pi().recentPis),
 
       piStatusLabels: computed(() => PI_STATUS_LABELS),
 
@@ -188,17 +188,19 @@ export const DashboardStore = signalStore(
         ];
       }),
 
-      allPiPeriods: computed(() => service.allPiPeriods()),
+      allPiPeriods: computed(() => service.pi().allPiPeriods),
 
-      activePiCode: computed(() => service.activePiCode()),
+      activePiCode: computed(() => service.pi().active?.code ?? null),
 
-      allBonusPeriods: computed(() => service.allBonusPeriods()),
+      allBonusPeriods: computed(() => service.bonusPeriod().allBonusPeriods),
 
-      recentBonusPeriods: computed(() => service.allBonusPeriods().slice(0, RECENT_PERIODS_LIMIT)),
+      recentBonusPeriods: computed(() =>
+        service.bonusPeriod().allBonusPeriods.slice(0, RECENT_PERIODS_LIMIT),
+      ),
 
-      justEndedBonusPeriodId: computed(() => service.justEndedBonusPeriodId()),
+      justEndedBonusPeriodId: computed(() => service.bonusPeriod().active?.id ?? null),
 
-      justEndedBonusPeriodCode: computed(() => service.justEndedBonusPeriodCode()),
+      justEndedBonusPeriodCode: computed(() => service.bonusPeriod().active?.code ?? null),
 
       // The workforceTrend/bonusExpenditureReport backend queries are keyed by PI
       // id, so this bridges the BP-facing filter to that PI-scoped data. It's

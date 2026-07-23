@@ -25,17 +25,16 @@ import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { DashboardStore } from '@store/dashboard.store';
-import type { BarTooltipState, DashboardPiRow } from '@core/types/dashboard.types';
-import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
+import type { BarTooltipState, OverviewTableRow } from '@core/types/dashboard.types';
 import type { FilterOption } from '@core/types/filter-option.types';
 import type { OverviewTableMode } from '@core/types/store.types';
+import type { TableStatusConfig } from '@core/types/table.types';
 import {
   INITIAL_BAR_TOOLTIP_STATE,
   getBarOptions,
   getPieOptions,
-  PI_TABLE_COLUMNS,
+  OVERVIEW_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
-  BP_TABLE_COLUMNS,
   BP_TABLE_STATUS_CONFIG,
   OVERVIEW_TABLE_MODES,
   formatPiMonthRange,
@@ -240,12 +239,22 @@ export class OverviewTabComponent {
     });
   }
 
-  // ── PI / Bonus Period tables ─────────────────────────────────────────────────
+  // ── PI / Bonus Period table ───────────────────────────────────────────────────
+  // Both modes share one auts-table: only the items/title/status-label mapping switch.
 
-  protected readonly columns = PI_TABLE_COLUMNS;
-  protected readonly statusConfig = PI_TABLE_STATUS_CONFIG;
-  protected readonly bpColumns = BP_TABLE_COLUMNS;
-  protected readonly bpStatusConfig = BP_TABLE_STATUS_CONFIG;
+  protected readonly columns = OVERVIEW_TABLE_COLUMNS;
+
+  protected readonly tableTitle = computed(() =>
+    this.overviewTableMode() === 'pi' ? 'PIs' : 'Bonus Periods',
+  );
+
+  protected readonly tableItems = computed<readonly OverviewTableRow[]>(() =>
+    this.overviewTableMode() === 'pi' ? this.store.recentPis() : this.store.recentBonusPeriods(),
+  );
+
+  protected readonly tableStatusConfig = computed<TableStatusConfig<OverviewTableRow>>(() =>
+    this.overviewTableMode() === 'pi' ? PI_TABLE_STATUS_CONFIG : BP_TABLE_STATUS_CONFIG,
+  );
 
   protected onWindowScroll(): void {
     this.barTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
@@ -261,16 +270,30 @@ export class OverviewTabComponent {
     return true;
   }
 
-  private readonly _overviewBaseRoute = computed(() =>
-    this.overviewTableMode() === 'pi' ? '/pi' : '/bonus-period',
-  );
-
-  protected navigateToDetail(item: DashboardPiRow | BonusPeriodListItem): void {
-    void this._router.navigate([this._overviewBaseRoute(), item.id]);
+  protected navigateToPiDetail(pi: { id: string }): void {
+    void this._router.navigate(['/pi', pi.id]);
   }
 
-  protected navigateToList(): void {
-    void this._router.navigate([this._overviewBaseRoute()]);
+  protected navigateToPi(): void {
+    void this._router.navigate(['/pi']);
+  }
+
+  protected navigateToBonusPeriodDetail(bp: { id: string }): void {
+    void this._router.navigate(['/bonus-period', bp.id]);
+  }
+
+  protected navigateToBonusPeriods(): void {
+    void this._router.navigate(['/bonus-period']);
+  }
+
+  protected onTableRowClick(item: OverviewTableRow): void {
+    if (this.overviewTableMode() === 'pi') this.navigateToPiDetail(item);
+    else this.navigateToBonusPeriodDetail(item);
+  }
+
+  protected onTableViewAllClick(): void {
+    if (this.overviewTableMode() === 'pi') this.navigateToPi();
+    else this.navigateToBonusPeriods();
   }
 
   protected setTableMode(mode: OverviewTableMode): void {

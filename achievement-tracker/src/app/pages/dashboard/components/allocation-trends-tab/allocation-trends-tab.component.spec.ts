@@ -10,7 +10,11 @@ import { AllocationTrendsTabComponent } from './allocation-trends-tab.component'
 import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
-import type { DashboardPiItem, WorkforceTrendData } from '@core/types/dashboard.types';
+import type {
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
+  WorkforceTrendData,
+} from '@core/types/dashboard.types';
 import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 
 const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
@@ -91,17 +95,8 @@ describe('AllocationTrendsTabComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
-    activePiId: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<never[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    justEndedBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    justEndedBonusPeriodCode: ReturnType<typeof signal<string | null>>;
-    allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -119,17 +114,19 @@ describe('AllocationTrendsTabComponent', () => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      activePiCode: signal<string | null>(null),
-      activePiId: signal<string | null>(null),
-      totalProjects: signal(0),
-      totalInactivePis: signal(0),
-      recentPis: signal([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
-      justEndedBonusPeriodId: signal<string | null>(null),
-      justEndedBonusPeriodCode: signal<string | null>(null),
-      allBonusPeriods: signal<BonusPeriodListItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: null,
+        totalProjects: 0,
+        totalInactivePis: 0,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: null,
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal<WorkforceTrendData | null>(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),
@@ -213,14 +210,17 @@ describe('AllocationTrendsTabComponent', () => {
 
   describe('bonusPeriodOptions', () => {
     it('prepends a placeholder and formats the Bonus Period month range', () => {
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({
-          id: 'bp-1',
-          code: 'BP-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-        }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const opts = create().componentInstance['bonusPeriodOptions']();
       expect(opts[0]).toEqual({ value: '', label: 'Filter by BP' });
       expect(opts[1].label).toBe('BP-26.1 (Jan-Mar)');
@@ -229,18 +229,24 @@ describe('AllocationTrendsTabComponent', () => {
 
   describe('BP filter default selection', () => {
     it('defaults selection to the just-ended Bonus Period once the list resolves', () => {
-      mockService.justEndedBonusPeriodId.set('bp-9');
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: { id: 'bp-9', code: 'BP-26.9' },
+        allBonusPeriods: [
+          makeBonusPeriod({ id: 'bp-1' }),
+          makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
+        ],
+      }));
       const instance = create().componentInstance;
       expect(instance['selectedBonusPeriod']()).toBe('bp-9');
     });
 
     it('falls back to the first Bonus Period when there is no just-ended one', () => {
-      mockService.justEndedBonusPeriodId.set(null);
-      mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
       const instance = create().componentInstance;
       expect(instance['selectedBonusPeriod']()).toBe('bp-1');
     });
@@ -271,16 +277,19 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('includes PI code and month range when a Bonus Period linked to that PI is selected', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
       fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       expect(fixture.componentInstance['allocationChartSubtitle']()).toContain('PI-26.1');
@@ -305,16 +314,19 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('returns project subtitle in project mode', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
       fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'project' });
@@ -322,16 +334,19 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('returns position subtitle in team mode', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-2',
-          code: 'PI-26.2',
-          startDate: '2026-04-01',
-          endDate: null,
-          status: 'UPCOMING',
-          createdAt: '2026-04-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-2',
+            code: 'PI-26.2',
+            startDate: '2026-04-01',
+            endDate: null,
+            status: 'UPCOMING',
+            createdAt: '2026-04-01',
+          },
+        ],
+      }));
       const fixture = create();
       fixture.componentInstance['resolvedPiPeriodId'].set('pi-2');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'team' });
@@ -569,16 +584,19 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('returns the code of the PI period linked to the selected Bonus Period', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: null,
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: null,
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
       fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       expect(fixture.componentInstance['selectedPiCode']()).toBe('PI-26.1');
@@ -591,16 +609,19 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('returns the PI code when a Bonus Period linked to that PI is selected', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+            status: 'ACTIVE',
+            createdAt: '2026-01-01',
+          },
+        ],
+      }));
       const fixture = create();
       fixture.componentInstance['resolvedPiPeriodId'].set('pi-1');
       expect(fixture.componentInstance['monthlyTotalsSubtitle']()).toBe('PI-26.1');

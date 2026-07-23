@@ -1,5 +1,6 @@
 import type { GqlPage, PageInput } from './gql-page.types';
 import type { SeniorityLevel } from './seniority-level.types';
+import type { BonusPeriodListItem } from './bonus-period.types';
 
 export type BarTooltipState = {
   visible: boolean;
@@ -31,10 +32,36 @@ export type DashboardPiItem = {
 
 export type DashboardPiRow = Omit<DashboardPiItem, 'endDate'>;
 
+/** Shared shape for the overview's PI / Bonus Period recent-periods table, rendered by a single auts-table. */
+export type OverviewTableRow = {
+  id: string;
+  code: string;
+  startDate: string;
+  createdAt: string | null;
+  status: string;
+};
+
 export type DashboardSummaryData = {
   activePiCode: string | null;
   totalProjects: number;
   totalPis: number;
+};
+
+/** All PI-domain dashboard state, grouped since these fields are always read/set together. */
+export type DashboardPiSummary = {
+  active: { id: string; code: string } | null;
+  totalProjects: number;
+  totalInactivePis: number;
+  recentPis: DashboardPiRow[];
+  allPiPeriods: DashboardPiItem[];
+  topProjects: TopProject[];
+};
+
+/** All Bonus-Period-domain dashboard state, grouped since these fields are always read/set together. */
+export type DashboardBonusPeriodSummary = {
+  active: { id: string; code: string } | null;
+  allBonusPeriods: BonusPeriodListItem[];
+  projectTypeSlices: ProjectTypeSlice[];
 };
 
 export type TopPerformingProjectItem = {

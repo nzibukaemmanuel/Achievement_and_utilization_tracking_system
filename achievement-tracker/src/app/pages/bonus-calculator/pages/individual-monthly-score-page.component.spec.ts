@@ -1,33 +1,19 @@
-import { vi } from 'vitest';
-
-// Prevent exceljs / file-saver from loading into the shared module registry.
-// With isolate:false (Angular vitest builder default), an unguarded import of the real
-// service module would resolve those heavy libraries before the export-service spec can
-// vi.mock() them, causing all its tests to silently receive un-mocked implementations.
-vi.mock('@core/services/utilization-bonus/utilization-bonus-export.service', () => ({
-  UtilizationBonusExportService: class UtilizationBonusExportService {},
-}));
-
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
-import { Apollo } from 'apollo-angular';
 import { BonusCalculatorPageComponent } from './individual-monthly-score-page.component';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
 
-const mockApollo = {
-  query: vi.fn().mockReturnValue(of({})),
-  mutate: vi.fn().mockReturnValue(of({})),
-};
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockPiService = {
+const mockUserService = { role: vi.fn<() => string | null>(() => null) };
+const mockExportService = { export: vi.fn().mockResolvedValue(undefined) };
+const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
-  loadJustEndedPi: vi.fn().mockResolvedValue(null),
-  piPeriods: vi.fn(() => []),
+  bonusPeriods: vi.fn(() => []),
 };
 const mockBonusService = {
   load: vi.fn().mockResolvedValue(undefined),
@@ -37,13 +23,19 @@ const mockBonusService = {
   loading: vi.fn(() => false),
   computing: vi.fn(() => false),
   lastComputedAt: vi.fn(() => null),
+  maxPercentOfSalaryMap: vi.fn(() => new Map<string, number>()),
+  earnedBonusScoreMap: vi.fn(() => new Map<string, number>()),
+  earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
+  monthlyEarnedBonuses: vi.fn<() => unknown[]>(() => []),
+  monthlyLoading: vi.fn(() => false),
+  loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
+  updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
+  loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
 };
-const mockUserService = { role: vi.fn(() => null) };
-const mockExportService = { export: vi.fn().mockResolvedValue(undefined) };
 const mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
 const mockRoute = {
-  params: of({ view: 'staffing' }),
-  snapshot: { queryParams: {}, params: { view: 'staffing' } },
+  params: of({}),
+  snapshot: { queryParams: {}, params: {} },
 };
 
 // Shorthand to bypass TypeScript's protected access check for test assertions.
@@ -54,9 +46,8 @@ function configureModule() {
   TestBed.configureTestingModule({
     imports: [BonusCalculatorPageComponent],
     providers: [
-      { provide: Apollo, useValue: mockApollo },
       { provide: ToastService, useValue: mockToast },
-      { provide: PiService, useValue: mockPiService },
+      { provide: BonusPeriodService, useValue: mockBonusPeriodService },
       { provide: BonusCalculatorService, useValue: mockBonusService },
       { provide: UserService, useValue: mockUserService },
       { provide: UtilizationBonusExportService, useValue: mockExportService },
@@ -66,9 +57,33 @@ function configureModule() {
   });
 }
 
+// auts-tab-nav (rendered whenever isAdmin() is true) uses routerLinkActive, which subscribes to
+// real router events, so any Admin-role scenario needs a real Router (provideRouter) instead of
+// the plain { navigate } stub.
+function configureModuleWithRealRouter(routeOverride: typeof mockRoute = mockRoute) {
+  TestBed.configureTestingModule({
+    imports: [BonusCalculatorPageComponent],
+    providers: [
+      { provide: ToastService, useValue: mockToast },
+      { provide: BonusPeriodService, useValue: mockBonusPeriodService },
+      { provide: BonusCalculatorService, useValue: mockBonusService },
+      { provide: UserService, useValue: mockUserService },
+      { provide: UtilizationBonusExportService, useValue: mockExportService },
+      provideRouter([]),
+      { provide: ActivatedRoute, useValue: routeOverride },
+    ],
+  });
+}
+
 describe('BonusCalculatorPageComponent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(null);
+    mockBonusService.scores.mockReturnValue([]);
+    mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
+    mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
+    mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map());
+    mockBonusService.monthlyEarnedBonuses.mockReturnValue([]);
     configureModule();
   });
 
@@ -83,15 +98,183 @@ describe('BonusCalculatorPageComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  describe('ngOnInit - no piPeriodId in queryParams', () => {
-    it('calls piService.loadJustEndedPi when no piPeriodId in queryParams', async () => {
+  it('shows the "Calculate Monthly Scores" button for a non-Finance user', () => {
+    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector(
+      'auts-button[label="Calculate Monthly Scores"]',
+    );
+    expect(button).not.toBeNull();
+  });
+
+  describe('isFinance', () => {
+    it('is false when role is not Finance and not Admin-on-Finance-tab', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).isFinance()).toBe(false);
+    });
+
+    it('is true when role is Finance', () => {
+      mockUserService.role.mockReturnValue('FINANCE');
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
+    });
+
+    it('is false for an Admin on the staffing tab', () => {
+      mockUserService.role.mockReturnValue('ADMIN');
+      TestBed.resetTestingModule();
+      configureModuleWithRealRouter();
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).isFinance()).toBe(false);
+    });
+
+    it('is true for an Admin on the finance tab', () => {
+      mockUserService.role.mockReturnValue('ADMIN');
+      TestBed.resetTestingModule();
+      configureModuleWithRealRouter({
+        params: of({ view: 'finance' }),
+        snapshot: { queryParams: {}, params: { view: 'finance' } },
+      });
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
+    });
+  });
+
+  describe('admin view tabs', () => {
+    it('isAdmin is false when role is null', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).isAdmin()).toBe(false);
+    });
+
+    it('hides the tab-nav when isAdmin() is false', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeNull();
+    });
+
+    it('shows the tab-nav when isAdmin() is true', () => {
+      mockUserService.role.mockReturnValue('ADMIN');
+      TestBed.resetTestingModule();
+      configureModuleWithRealRouter();
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeTruthy();
+    });
+  });
+
+  describe('for a Staffing (non-Finance) user', () => {
+    it('shows the "View Bonus Scores" button', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
+      expect(button).not.toBeNull();
+    });
+
+    it('does not show the "Edit Salary" button', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('auts-button[label="Edit Salary"]');
+      expect(button).toBeNull();
+    });
+
+    it('does not show the "Export Monthly Bonus" button', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Export Monthly Bonus"]',
+      );
+      expect(button).toBeNull();
+    });
+  });
+
+  describe('for a Finance user', () => {
+    beforeEach(() => {
+      mockUserService.role.mockReturnValue('FINANCE');
+    });
+
+    it('does not show the "View Bonus Scores" button', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
+      expect(button).toBeNull();
+    });
+
+    it('does not show the "Calculate Monthly Scores" button', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Calculate Monthly Scores"]',
+      );
+      expect(button).toBeNull();
+    });
+
+    it('shows the "Export Monthly Bonus" button instead', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Export Monthly Bonus"]',
+      );
+      expect(button).not.toBeNull();
+    });
+
+    it('shows the "Edit Salary" button when not editing', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('auts-button[label="Edit Salary"]');
+      expect(button).not.toBeNull();
+    });
+
+    it('shows the "Save" and "Cancel" buttons while editing, not "Edit Salary"', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      asAny(fixture.componentInstance).store.enterEditSalary();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('auts-button[label="Save"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('auts-button[label="Cancel"]')).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('auts-button[label="Edit Salary"]')).toBeNull();
+    });
+  });
+
+  describe('onExportClicked()', () => {
+    it('does nothing when bonusPeriodId is null', async () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await asAny(fixture.componentInstance).onExportClicked();
+      expect(mockExportService.export).not.toHaveBeenCalled();
+    });
+
+    it('calls exportService.export with the bonusPeriodId', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockPiService.loadJustEndedPi).toHaveBeenCalled();
+      await asAny(fixture.componentInstance).store.initialize('bp-1');
+      await asAny(fixture.componentInstance).onExportClicked();
+      expect(mockExportService.export).toHaveBeenCalledWith('bp-1');
     });
 
-    it('initialises store with null when loadJustEndedPi returns null', async () => {
+    it('sets exporting() to false after completion', async () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await asAny(fixture.componentInstance).store.initialize('bp-1');
+      await asAny(fixture.componentInstance).onExportClicked();
+      expect(asAny(fixture.componentInstance).exporting()).toBe(false);
+    });
+  });
+
+  describe('ngOnInit - no bonusPeriodId in queryParams', () => {
+    it('loads bonus periods when no bonusPeriodId in queryParams', async () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      expect(mockBonusPeriodService.load).toHaveBeenCalled();
+    });
+
+    it('initialises store with null when no bonus periods exist', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
@@ -100,36 +283,37 @@ describe('BonusCalculatorPageComponent', () => {
     });
   });
 
-  describe('ngOnInit - piPeriodId in queryParams', () => {
+  describe('ngOnInit - bonusPeriodId in queryParams', () => {
     beforeEach(() => {
       TestBed.overrideProvider(ActivatedRoute, {
         useValue: {
-          params: of({ view: 'staffing' }),
-          snapshot: { queryParams: { piPeriodId: 'pi-123' }, params: { view: 'staffing' } },
+          params: of({}),
+          snapshot: { queryParams: { bonusPeriodId: 'bp-123' }, params: {} },
         },
       });
     });
 
-    it('initialises store directly with the piPeriodId from queryParams', async () => {
+    it('initialises store directly with the bonusPeriodId from queryParams', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('pi-123');
+      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('bp-123');
     });
 
-    it('does not call loadJustEndedPi when piPeriodId is in queryParams', async () => {
-      expect.assertions(1);
+    it('does not load bonus periods a second time from the page when bonusPeriodId is in queryParams', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockPiService.loadJustEndedPi).not.toHaveBeenCalled();
+      // The store's onInit hook always loads the list once; the page itself should not
+      // trigger a second load when a bonusPeriodId is already present in the URL.
+      expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
     });
   });
 
   describe('computed properties', () => {
-    it('tableTitle is empty string when no pi period selected', () => {
+    it('tableTitle is empty string when no bonus period selected', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       expect(asAny(fixture.componentInstance).tableTitle()).toBe('');
@@ -141,85 +325,53 @@ describe('BonusCalculatorPageComponent', () => {
       expect(asAny(fixture.componentInstance).lastCalculatedLabel()).toBe('');
     });
 
-    it('isAdmin is false when user role is null', () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isAdmin()).toBe(false);
-    });
-
-    it('isFinance is false in staffing view with null role', () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isFinance()).toBe(false);
-    });
-
-    it('groupBadgeColumnIndex is 1 in staffing view', () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).groupBadgeColumnIndex()).toBe(1);
-    });
-
-    it('actionButtonConfig returns Calculate Monthly Scores in staffing view', () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      const config = asAny(fixture.componentInstance).actionButtonConfig();
-      expect(config.label).toBe('Calculate Monthly Scores');
-      expect(config.variant).toBe('primary');
-      expect(config.icon).toBe('calculator');
-    });
-
-    it('actionButtonConfig is disabled when no piPeriodId', () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).actionButtonConfig().disabled).toBe(true);
-    });
-
     it('tableGroups is empty array when store has no scores', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       expect(asAny(fixture.componentInstance).tableGroups()).toEqual([]);
     });
-  });
 
-  describe('onActionButtonClicked()', () => {
-    it('calls store.computeScores in staffing view (not finance)', () => {
+    it('bonusSeniorityLabel is empty string when no employee selected', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'computeScores').mockResolvedValue(undefined);
-      c.onActionButtonClicked();
-      expect(c.store.computeScores).toHaveBeenCalled();
+      expect(asAny(fixture.componentInstance).bonusSeniorityLabel()).toBe('');
+    });
+
+    it('bonusRows is empty array when store has no monthly earned bonuses', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).bonusRows()).toEqual([]);
     });
   });
 
-  describe('onPiPeriodSelect()', () => {
-    it('calls store.selectPiPeriod with the given id', () => {
+  describe('onBonusPeriodSelect()', () => {
+    it('calls store.selectBonusPeriod with the given id', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-42');
-      expect(c.store.selectPiPeriod).toHaveBeenCalledWith('pi-42');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-42');
+      expect(c.store.selectBonusPeriod).toHaveBeenCalledWith('bp-42');
     });
 
     it('navigates to update queryParams when id is non-empty', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('pi-42');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('bp-42');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         [],
-        expect.objectContaining({ queryParams: { piPeriodId: 'pi-42' } }),
+        expect.objectContaining({ queryParams: { bonusPeriodId: 'bp-42' } }),
       );
     });
 
-    it('clears piPeriodId queryParam when id is empty', () => {
+    it('clears bonusPeriodId queryParam when id is empty', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      vi.spyOn(c.store, 'selectPiPeriod').mockResolvedValue(undefined);
-      c.onPiPeriodSelect('');
+      vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
+      c.onBonusPeriodSelect('');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         [],
         expect.objectContaining({ queryParams: {} }),
@@ -227,114 +379,52 @@ describe('BonusCalculatorPageComponent', () => {
     });
   });
 
-  describe('onExportClicked()', () => {
-    it('does nothing when piPeriodId is null', async () => {
-      expect.assertions(1);
+  describe('openModal()', () => {
+    it('does nothing for a non-Finance user', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await asAny(fixture.componentInstance).onExportClicked();
-      expect(mockExportService.export).not.toHaveBeenCalled();
+      const c = asAny(fixture.componentInstance);
+      vi.spyOn(c.store, 'selectEmployee').mockResolvedValue(undefined);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const item = { employee: { id: 'emp-1', fullName: 'Alice' } } as any;
+      c.openModal(item);
+      expect(c.store.selectEmployee).not.toHaveBeenCalled();
+    });
+
+    it('calls store.selectEmployee for a Finance user', () => {
+      mockUserService.role.mockReturnValue('FINANCE');
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const c = asAny(fixture.componentInstance);
+      vi.spyOn(c.store, 'selectEmployee').mockResolvedValue(undefined);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const item = { employee: { id: 'emp-1', fullName: 'Alice' } } as any;
+      c.openModal(item);
+      expect(c.store.selectEmployee).toHaveBeenCalledWith(item);
     });
   });
 
   describe('viewBonusScores()', () => {
-    it('navigates to the bonus-scores route', () => {
+    it('navigates to the staffing bonus-scores route', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       asAny(fixture.componentInstance).viewBonusScores();
       expect(mockRouter.navigate).toHaveBeenCalledWith(
-        [expect.stringContaining('bonus-scores')],
+        ['/bonus-calculator/bonus-scores/staffing'],
         expect.any(Object),
       );
     });
 
-    it('includes piPeriodId in queryParams when a period is selected', async () => {
+    it('includes bonusPeriodId in queryParams when a period is selected', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable(); // drain ngOnInit's loadJustEndedPi callback first
-      await asAny(fixture.componentInstance).store.initialize('pi-1');
+      await fixture.whenStable(); // drain ngOnInit's bonus-period-load callback first
+      await asAny(fixture.componentInstance).store.initialize('bp-1');
       asAny(fixture.componentInstance).viewBonusScores();
       expect(mockRouter.navigate).toHaveBeenCalledWith(
         expect.anything(),
-        expect.objectContaining({ queryParams: { piPeriodId: 'pi-1' } }),
+        expect.objectContaining({ queryParams: { bonusPeriodId: 'bp-1' } }),
       );
     });
-  });
-});
-
-describe('BonusCalculatorPageComponent — Finance role', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    TestBed.configureTestingModule({
-      imports: [BonusCalculatorPageComponent],
-      providers: [
-        { provide: Apollo, useValue: mockApollo },
-        { provide: ToastService, useValue: mockToast },
-        { provide: PiService, useValue: mockPiService },
-        { provide: BonusCalculatorService, useValue: mockBonusService },
-        { provide: UserService, useValue: { role: () => 'FINANCE' } },
-        { provide: UtilizationBonusExportService, useValue: mockExportService },
-        { provide: Router, useValue: mockRouter },
-        { provide: ActivatedRoute, useValue: mockRoute },
-      ],
-    });
-  });
-
-  it('isFinance is true when user role is FINANCE', () => {
-    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-    fixture.detectChanges();
-    expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
-  });
-
-  it('shows the "View Bonus Scores" button for Finance users', () => {
-    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-    fixture.detectChanges();
-    const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
-    expect(button).not.toBeNull();
-  });
-
-  it('shows the "Export Monthly Bonus" action button for Finance users', () => {
-    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-    fixture.detectChanges();
-    const config = asAny(fixture.componentInstance).actionButtonConfig();
-    expect(config.label).toBe('Export Monthly Bonus');
-  });
-});
-
-describe('BonusCalculatorPageComponent — Admin viewing Finance tab', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    TestBed.configureTestingModule({
-      imports: [BonusCalculatorPageComponent],
-      providers: [
-        provideRouter([]),
-        { provide: Apollo, useValue: mockApollo },
-        { provide: ToastService, useValue: mockToast },
-        { provide: PiService, useValue: mockPiService },
-        { provide: BonusCalculatorService, useValue: mockBonusService },
-        { provide: UserService, useValue: { role: () => 'ADMIN' } },
-        { provide: UtilizationBonusExportService, useValue: mockExportService },
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            params: of({ view: 'finance' }),
-            snapshot: { queryParams: {}, params: { view: 'finance' } },
-          },
-        },
-      ],
-    });
-  });
-
-  it('isAdminViewingFinance is true', () => {
-    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-    fixture.detectChanges();
-    expect(asAny(fixture.componentInstance).isAdminViewingFinance()).toBe(true);
-  });
-
-  it('hides the "View Bonus Scores" button', () => {
-    const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-    fixture.detectChanges();
-    const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
-    expect(button).toBeNull();
   });
 });
