@@ -8,8 +8,8 @@ import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/
 import type {
   DashboardPiRow,
   DashboardPiItem,
-  TopProject,
-  ProjectTypeSlice,
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
   WorkforceTrendData,
   BonusExpenditureReportData,
 } from '@core/types/dashboard.types';
@@ -38,16 +38,8 @@ const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPer
 describe('DashboardStore', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
-    topProjects: ReturnType<typeof signal<TopProject[]>>;
-    projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
-    allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
@@ -83,16 +75,19 @@ describe('DashboardStore', () => {
   beforeEach(() => {
     mockService = {
       loading: signal(false),
-      activePiCode: signal<string | null>('PI-25.1'),
-      totalProjects: signal(10),
-      totalInactivePis: signal(3),
-      recentPis: signal<DashboardPiRow[]>([]),
-      topProjects: signal<TopProject[]>([]),
-      projectTypeSlices: signal<ProjectTypeSlice[]>([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
-      activeBonusPeriodId: signal<string | null>('bp-1'),
-      activeBonusPeriodCode: signal<string | null>('BP-26.1'),
-      allBonusPeriods: signal<BonusPeriodListItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: { id: 'pi-1', code: 'PI-25.1' },
+        totalProjects: 10,
+        totalInactivePis: 3,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: { id: 'bp-1', code: 'BP-26.1' },
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal<WorkforceTrendData | null>(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal<WorkforceTrendData | null>(null),
@@ -135,20 +130,20 @@ describe('DashboardStore', () => {
     });
 
     it('falls back to a dash when there is no active PI', () => {
-      mockService.activePiCode.set(null);
+      mockService.pi.update((s) => ({ ...s, active: null }));
       const store = create();
       expect(store.statCards()[0].value).toBe('—');
     });
 
     it('falls back to a dash when there is no active Bonus Period', () => {
-      mockService.activeBonusPeriodCode.set(null);
+      mockService.bonusPeriod.update((s) => ({ ...s, active: null }));
       const store = create();
       expect(store.statCards()[2].value).toBe('—');
     });
 
     it('re-exposes activePiCode and allPiPeriods', () => {
       const periods = [{ id: 'p1' } as DashboardPiItem];
-      mockService.allPiPeriods.set(periods);
+      mockService.pi.update((s) => ({ ...s, allPiPeriods: periods }));
       const store = create();
       expect(store.activePiCode()).toBe('PI-25.1');
       expect(store.allPiPeriods()).toBe(periods);
@@ -156,7 +151,7 @@ describe('DashboardStore', () => {
 
     it('re-exposes allBonusPeriods, activeBonusPeriodId and activeBonusPeriodCode', () => {
       const periods = [makeBonusPeriod()];
-      mockService.allBonusPeriods.set(periods);
+      mockService.bonusPeriod.update((s) => ({ ...s, allBonusPeriods: periods }));
       const store = create();
       expect(store.allBonusPeriods()).toBe(periods);
       expect(store.activeBonusPeriodId()).toBe('bp-1');
@@ -165,7 +160,7 @@ describe('DashboardStore', () => {
 
     it('recentBonusPeriods returns only the first 5 of allBonusPeriods', () => {
       const periods = Array.from({ length: 7 }, (_, i) => makeBonusPeriod({ id: `bp-${i}` }));
-      mockService.allBonusPeriods.set(periods);
+      mockService.bonusPeriod.update((s) => ({ ...s, allBonusPeriods: periods }));
       const store = create();
       expect(store.recentBonusPeriods()).toHaveLength(5);
       expect(store.recentBonusPeriods()).toEqual(periods.slice(0, 5));
@@ -188,10 +183,13 @@ describe('DashboardStore', () => {
 
   describe('bar chart selectors', () => {
     beforeEach(() => {
-      mockService.topProjects.set([
-        { name: 'Alpha', score: 90 },
-        { name: 'Beta', score: 70 },
-      ]);
+      mockService.pi.update((s) => ({
+        ...s,
+        topProjects: [
+          { name: 'Alpha', score: 90 },
+          { name: 'Beta', score: 70 },
+        ],
+      }));
     });
 
     it('maps top projects into a single score series', () => {
@@ -210,7 +208,7 @@ describe('DashboardStore', () => {
     });
 
     it('returns the full palette when there are no projects', () => {
-      mockService.topProjects.set([]);
+      mockService.pi.update((s) => ({ ...s, topProjects: [] }));
       const store = create();
       expect(store.barColors().length).toBeGreaterThan(0);
     });
@@ -226,10 +224,13 @@ describe('DashboardStore', () => {
 
   describe('pie chart selectors', () => {
     beforeEach(() => {
-      mockService.projectTypeSlices.set([
-        { label: 'Client Billable', count: 4, percentage: 50 },
-        { label: 'Internal Approved', count: 4, percentage: 50 },
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        projectTypeSlices: [
+          { label: 'Client Billable', count: 4, percentage: 50 },
+          { label: 'Internal Approved', count: 4, percentage: 50 },
+        ],
+      }));
     });
 
     it('maps slices to a percentage series', () => {
@@ -292,7 +293,7 @@ describe('DashboardStore', () => {
   describe('recentPis / piStatusLabels', () => {
     it('re-exposes recent PIs from the service', () => {
       const rows = [makePiRow()];
-      mockService.recentPis.set(rows);
+      mockService.pi.update((s) => ({ ...s, recentPis: rows }));
       const store = create();
       expect(store.recentPis()).toBe(rows);
     });
@@ -599,10 +600,13 @@ describe('DashboardStore', () => {
     };
 
     it('does nothing when no bonus period is selected', async () => {
-      expect.assertions(1);
+      expect.assertions(4);
       const store = create();
       await store.onExportFormat('excel');
       expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();
+      expect(mockExportService.exportAsPdf).not.toHaveBeenCalled();
+      expect(mockExportService.exportAsCsv).not.toHaveBeenCalled();
+      expect(store.exporting()).toBe(false);
     });
 
     it('does nothing when the selected Bonus Period has no linked PI', async () => {

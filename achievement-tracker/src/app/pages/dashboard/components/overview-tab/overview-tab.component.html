@@ -141,45 +141,23 @@
   </div>
 
   <!-- Recent PIs / Bonus Periods table -->
-  @if (overviewTableMode() === 'pi') {
-    <auts-table
-      title="PIs"
-      [items]="store.recentPis()"
-      [columns]="columns"
-      [statusConfig]="statusConfig"
-      [clickable]="true"
-      [showChevron]="true"
-      (rowClick)="navigateToPiDetail($event)"
+  <auts-table
+    [title]="tableTitle()"
+    [items]="tableItems()"
+    [columns]="columns"
+    [statusConfig]="tableStatusConfig()"
+    [clickable]="true"
+    [showChevron]="true"
+    (rowClick)="onTableRowClick($event)"
+  >
+    <button
+      tableHeaderAction
+      type="button"
+      class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
+      (click)="onTableViewAllClick()"
     >
-      <button
-        tableHeaderAction
-        type="button"
-        class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
-        (click)="navigateToPi()"
-      >
-        View All
-        <auts-icon name="arrow-right" [size]="18" />
-      </button>
-    </auts-table>
-  } @else {
-    <auts-table
-      title="Bonus Periods"
-      [items]="store.recentBonusPeriods()"
-      [columns]="bpColumns"
-      [statusConfig]="bpStatusConfig"
-      [clickable]="true"
-      [showChevron]="true"
-      (rowClick)="navigateToBonusPeriodDetail($event)"
-    >
-      <button
-        tableHeaderAction
-        type="button"
-        class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
-        (click)="navigateToBonusPeriods()"
-      >
-        View All
-        <auts-icon name="arrow-right" [size]="18" />
-      </button>
-    </auts-table>
-  }
+      View All
+      <auts-icon name="arrow-right" [size]="18" />
+    </button>
+  </auts-table>
 </div>

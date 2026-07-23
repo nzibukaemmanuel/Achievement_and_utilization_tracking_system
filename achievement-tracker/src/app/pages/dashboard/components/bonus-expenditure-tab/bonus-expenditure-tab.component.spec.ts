@@ -11,7 +11,11 @@ import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import { ThemeService } from '@core/services/theme/theme.service';
-import type { DashboardPiItem, WorkforceTrendData } from '@core/types/dashboard.types';
+import type {
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
+  WorkforceTrendData,
+} from '@core/types/dashboard.types';
 import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 
 const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
@@ -57,17 +61,8 @@ describe('BonusExpenditureTabComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
-    activePiId: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<never[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
-    allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
@@ -89,17 +84,19 @@ describe('BonusExpenditureTabComponent', () => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      activePiCode: signal<string | null>(null),
-      activePiId: signal<string | null>(null),
-      totalProjects: signal(0),
-      totalInactivePis: signal(0),
-      recentPis: signal([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
-      activeBonusPeriodId: signal<string | null>(null),
-      activeBonusPeriodCode: signal<string | null>(null),
-      allBonusPeriods: signal<BonusPeriodListItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: null,
+        totalProjects: 0,
+        totalInactivePis: 0,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: null,
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal<WorkforceTrendData | null>(null),
@@ -165,14 +162,17 @@ describe('BonusExpenditureTabComponent', () => {
 
   describe('bonusPeriodOptions', () => {
     it('prepends a placeholder and formats the Bonus Period month range', () => {
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({
-          id: 'bp-1',
-          code: 'BP-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-        }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const opts = create().componentInstance['bonusPeriodOptions']();
       expect(opts[0]).toEqual({ value: '', label: 'Filter by BP' });
       expect(opts[1].label).toBe('BP-26.1 (Jan-Mar)');
@@ -181,18 +181,24 @@ describe('BonusExpenditureTabComponent', () => {
 
   describe('BP filter default selection', () => {
     it('defaults selection to the active Bonus Period once the list resolves', () => {
-      mockService.activeBonusPeriodId.set('bp-9');
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: { id: 'bp-9', code: 'BP-26.9' },
+        allBonusPeriods: [
+          makeBonusPeriod({ id: 'bp-1' }),
+          makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
+        ],
+      }));
       const fixture = create();
       expect(getStore(fixture).selectedBonusPeriod()).toBe('bp-9');
     });
 
     it('falls back to the first Bonus Period when there is no active one', () => {
-      mockService.activeBonusPeriodId.set(null);
-      mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
       const fixture = create();
       expect(getStore(fixture).selectedBonusPeriod()).toBe('bp-1');
     });

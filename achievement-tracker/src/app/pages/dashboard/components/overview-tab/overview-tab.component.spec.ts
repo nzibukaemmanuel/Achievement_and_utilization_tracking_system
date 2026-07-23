@@ -11,9 +11,8 @@ import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
 import type {
   DashboardPiRow,
-  DashboardPiItem,
-  TopProject,
-  ProjectTypeSlice,
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
 } from '@core/types/dashboard.types';
 import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 
@@ -65,17 +64,8 @@ describe('OverviewTabComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    activePiCode: ReturnType<typeof signal<string | null>>;
-    activePiId: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
-    topProjects: ReturnType<typeof signal<TopProject[]>>;
-    projectTypeSlices: ReturnType<typeof signal<ProjectTypeSlice[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
-    activeBonusPeriodId: ReturnType<typeof signal<string | null>>;
-    activeBonusPeriodCode: ReturnType<typeof signal<string | null>>;
-    allBonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -92,17 +82,19 @@ describe('OverviewTabComponent', () => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      activePiCode: signal<string | null>('PI-25.1'),
-      activePiId: signal<string | null>('pi-1'),
-      totalProjects: signal(10),
-      totalInactivePis: signal(3),
-      recentPis: signal<DashboardPiRow[]>([]),
-      topProjects: signal<TopProject[]>([]),
-      projectTypeSlices: signal<ProjectTypeSlice[]>([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
-      activeBonusPeriodId: signal<string | null>('bp-1'),
-      activeBonusPeriodCode: signal<string | null>('BP-26.1'),
-      allBonusPeriods: signal<BonusPeriodListItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: { id: 'pi-1', code: 'PI-25.1' },
+        totalProjects: 10,
+        totalInactivePis: 3,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: { id: 'bp-1', code: 'BP-26.1' },
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),
@@ -151,10 +143,13 @@ describe('OverviewTabComponent', () => {
   });
 
   it('stat cards reflect service signal values', () => {
-    mockService.activePiCode.set('PI-26.1');
-    mockService.totalProjects.set(42);
-    mockService.activeBonusPeriodCode.set('BP-26.1');
-    mockService.totalInactivePis.set(12);
+    mockService.pi.update((s) => ({
+      ...s,
+      active: { id: 'pi-2', code: 'PI-26.1' },
+      totalProjects: 42,
+      totalInactivePis: 12,
+    }));
+    mockService.bonusPeriod.update((s) => ({ ...s, active: { id: 'bp-2', code: 'BP-26.1' } }));
     const el: HTMLElement = create().nativeElement;
     expect(el.textContent).toContain('PI-26.1');
     expect(el.textContent).toContain('42');
@@ -163,55 +158,65 @@ describe('OverviewTabComponent', () => {
   });
 
   it('shows the "—" placeholder when there is no active PI or Bonus Period', () => {
-    mockService.activePiCode.set(null);
-    mockService.activeBonusPeriodCode.set(null);
+    mockService.pi.update((s) => ({ ...s, active: null }));
+    mockService.bonusPeriod.update((s) => ({ ...s, active: null }));
     const content = create().nativeElement.textContent;
     expect(content).toContain('—');
   });
 
   it('shows the bar chart empty state when there are no top projects and no active PI', () => {
-    mockService.topProjects.set([]);
-    mockService.activePiCode.set(null);
+    mockService.pi.update((s) => ({ ...s, topProjects: [], active: null }));
     expect(create().nativeElement.textContent).toContain('No PI period available.');
   });
 
   it('shows the bar chart empty state scoped to the active PI when there is one', () => {
-    mockService.topProjects.set([]);
-    mockService.activePiCode.set('PI-26.1');
+    mockService.pi.update((s) => ({
+      ...s,
+      topProjects: [],
+      active: { id: 'pi-2', code: 'PI-26.1' },
+    }));
     expect(create().nativeElement.textContent).toContain(
       'No project scores available for the current PI period.',
     );
   });
 
   it('includes the active PI code in the bar chart title', () => {
-    mockService.activePiCode.set('PI-26.1');
+    mockService.pi.update((s) => ({ ...s, active: { id: 'pi-2', code: 'PI-26.1' } }));
     expect(create().nativeElement.textContent).toContain('Top 6 Performing Projects (PI-26.1)');
   });
 
   it('shows the pie chart empty state when there are no project type slices', () => {
-    mockService.projectTypeSlices.set([]);
+    mockService.bonusPeriod.update((s) => ({ ...s, projectTypeSlices: [] }));
     expect(create().nativeElement.textContent).toContain('No project data available');
   });
 
   it('renders the PI table by default when recent PIs exist', () => {
-    mockService.recentPis.set([makePiRow()]);
+    mockService.pi.update((s) => ({ ...s, recentPis: [makePiRow()] }));
     expect(create().nativeElement.querySelector('auts-table')).toBeTruthy();
   });
 
-  describe('statusConfig', () => {
-    it('maps ONGOING to "Ongoing"', () => {
+  describe('tableStatusConfig', () => {
+    it('maps ONGOING to "Ongoing" for the PI table', () => {
       const comp = create().componentInstance;
-      expect(comp['statusConfig'].value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
+      expect(comp['tableStatusConfig']().value(makePiRow({ status: 'ONGOING' }))).toBe('Ongoing');
     });
 
-    it('maps UPCOMING to "Upcoming"', () => {
+    it('maps UPCOMING to "Upcoming" for the PI table', () => {
       const comp = create().componentInstance;
-      expect(comp['statusConfig'].value(makePiRow({ status: 'UPCOMING' }))).toBe('Upcoming');
+      expect(comp['tableStatusConfig']().value(makePiRow({ status: 'UPCOMING' }))).toBe('Upcoming');
     });
 
     it('falls back to raw status for unknown values', () => {
       const comp = create().componentInstance;
-      expect(comp['statusConfig'].value(makePiRow({ status: 'CUSTOM' }))).toBe('CUSTOM');
+      expect(comp['tableStatusConfig']().value(makePiRow({ status: 'CUSTOM' }))).toBe('CUSTOM');
+    });
+
+    it('switches to the Bonus Period status config when the mode changes', () => {
+      const comp = create().componentInstance;
+      comp['setTableMode']('bonus-period');
+      expect(comp['tableStatusConfig']().value(makeBonusPeriod({ status: 'ACTIVE' }))).toBe(
+        'Active',
+      );
     });
   });
 
@@ -235,28 +240,34 @@ describe('OverviewTabComponent', () => {
 
   describe('bonusPeriodOptions', () => {
     it('prepends a placeholder and formats the Bonus Period month range', () => {
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({
-          id: 'bp-2',
-          code: 'BP-26.2',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-        }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-2',
+            code: 'BP-26.2',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const opts = create().componentInstance['bonusPeriodOptions']();
       expect(opts[0]).toEqual({ value: '', label: 'Filter by BP' });
       expect(opts[1].label).toBe('BP-26.2 (Jan-Mar)');
     });
 
     it('formats a single month when start and end fall in the same month', () => {
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({
-          id: 'bp-3',
-          code: 'BP-26.3',
-          startDate: '2026-06-01',
-          endDate: '2026-06-30',
-        }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-3',
+            code: 'BP-26.3',
+            startDate: '2026-06-01',
+            endDate: '2026-06-30',
+          }),
+        ],
+      }));
       const opts = create().componentInstance['bonusPeriodOptions']();
       expect(opts[1].label).toBe('BP-26.3 (Jun-Jun)');
     });
@@ -264,18 +275,24 @@ describe('OverviewTabComponent', () => {
 
   describe('BP filter default selection', () => {
     it('defaults selection to the active Bonus Period once the list resolves', () => {
-      mockService.activeBonusPeriodId.set('bp-9');
-      mockService.allBonusPeriods.set([
-        makeBonusPeriod({ id: 'bp-1' }),
-        makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: { id: 'bp-9', code: 'BP-26.9' },
+        allBonusPeriods: [
+          makeBonusPeriod({ id: 'bp-1' }),
+          makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
+        ],
+      }));
       const instance = create().componentInstance;
       expect(instance['selectedOverviewBonusPeriod']()).toBe('bp-9');
     });
 
     it('falls back to the first Bonus Period when there is no active one', () => {
-      mockService.activeBonusPeriodId.set(null);
-      mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1' })]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
       const instance = create().componentInstance;
       expect(instance['selectedOverviewBonusPeriod']()).toBe('bp-1');
     });
@@ -283,7 +300,10 @@ describe('OverviewTabComponent', () => {
 
   describe('selectedBonusPeriodCode', () => {
     it('resolves the code of the currently selected Bonus Period', () => {
-      mockService.allBonusPeriods.set([makeBonusPeriod({ id: 'bp-1', code: 'BP-26.1' })]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1', code: 'BP-26.1' })],
+      }));
       const instance = create().componentInstance;
       expect(instance['selectedBonusPeriodCode']()).toBe('BP-26.1');
     });
@@ -291,7 +311,7 @@ describe('OverviewTabComponent', () => {
 
   describe('barData / pieData / barOptions', () => {
     it('barData returns a single dataset with bar colors', () => {
-      mockService.topProjects.set([{ name: 'Alpha', score: 80 }]);
+      mockService.pi.update((s) => ({ ...s, topProjects: [{ name: 'Alpha', score: 80 }] }));
       const data = create().componentInstance['barData']();
       expect(data.datasets).toHaveLength(1);
       expect(data.datasets[0].data).toEqual([80]);
@@ -299,7 +319,7 @@ describe('OverviewTabComponent', () => {
     });
 
     it('barOptions returns options with empty annotations', () => {
-      mockService.topProjects.set([{ name: 'Alpha', score: 80 }]);
+      mockService.pi.update((s) => ({ ...s, topProjects: [{ name: 'Alpha', score: 80 }] }));
       const options = create().componentInstance['barOptions']();
       expect(options).toBeDefined();
       const annotations = options.plugins?.annotation?.annotations as Record<string, unknown>;
@@ -307,7 +327,10 @@ describe('OverviewTabComponent', () => {
     });
 
     it('pieData builds datasets from the store pieSeries and pieColors', () => {
-      mockService.projectTypeSlices.set([{ label: 'Client Billable', count: 2, percentage: 100 }]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        projectTypeSlices: [{ label: 'Client Billable', count: 2, percentage: 100 }],
+      }));
       const data = create().componentInstance['pieData']();
       expect(data.datasets[0].data).toEqual([100]);
       expect(data.labels).toEqual(['Client Billable']);
@@ -318,28 +341,37 @@ describe('OverviewTabComponent', () => {
     });
 
     it('pieSingleCategory returns the sole category when it spans the full circle', () => {
-      mockService.projectTypeSlices.set([{ label: 'Client Billable', count: 2, percentage: 100 }]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        projectTypeSlices: [{ label: 'Client Billable', count: 2, percentage: 100 }],
+      }));
       const result = create().componentInstance['pieSingleCategory']();
       expect(result).toEqual({ label: 'Client Billable', value: 100 });
     });
 
     it('pieSingleCategory returns null when multiple categories are present', () => {
-      mockService.projectTypeSlices.set([
-        { label: 'Client Billable', count: 1, percentage: 50 },
-        { label: 'Internal Approved', count: 1, percentage: 50 },
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        projectTypeSlices: [
+          { label: 'Client Billable', count: 1, percentage: 50 },
+          { label: 'Internal Approved', count: 1, percentage: 50 },
+        ],
+      }));
       const result = create().componentInstance['pieSingleCategory']();
       expect(result).toBeNull();
     });
 
     it('pieSingleCategory returns null when there is no data', () => {
-      mockService.projectTypeSlices.set([]);
+      mockService.bonusPeriod.update((s) => ({ ...s, projectTypeSlices: [] }));
       const result = create().componentInstance['pieSingleCategory']();
       expect(result).toBeNull();
     });
 
     it('onPieTooltip anchors just past the centered label for a single full-circle category', () => {
-      mockService.projectTypeSlices.set([{ label: 'Client Billable', count: 2, percentage: 100 }]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        projectTypeSlices: [{ label: 'Client Billable', count: 2, percentage: 100 }],
+      }));
       const instance = create().componentInstance;
       const chart = {
         canvas: { getBoundingClientRect: () => ({ top: 10, left: 20 }), width: 200 },
@@ -365,10 +397,13 @@ describe('OverviewTabComponent', () => {
     });
 
     it('onPieTooltip nudges past the in-slice label for a multi-category pie', () => {
-      mockService.projectTypeSlices.set([
-        { label: 'Client Billable', count: 1, percentage: 50 },
-        { label: 'Internal Approved', count: 1, percentage: 50 },
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        projectTypeSlices: [
+          { label: 'Client Billable', count: 1, percentage: 50 },
+          { label: 'Internal Approved', count: 1, percentage: 50 },
+        ],
+      }));
       const instance = create().componentInstance;
       const chart = {
         canvas: { getBoundingClientRect: () => ({ top: 10, left: 20 }), width: 200 },
@@ -423,7 +458,9 @@ describe('OverviewTabComponent', () => {
   describe('navigateToPi', () => {
     it('navigates to /pi', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
       fixture.componentInstance['navigateToPi']();
       expect(spy).toHaveBeenCalledWith(['/pi']);
     });
@@ -432,7 +469,9 @@ describe('OverviewTabComponent', () => {
   describe('navigateToPiDetail', () => {
     it('navigates to /pi/:id', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
       fixture.componentInstance['navigateToPiDetail'](makePiRow({ id: 'pi-999' }));
       expect(spy).toHaveBeenCalledWith(['/pi', 'pi-999']);
     });
@@ -441,7 +480,9 @@ describe('OverviewTabComponent', () => {
   describe('navigateToBonusPeriods', () => {
     it('navigates to /bonus-period', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
       fixture.componentInstance['navigateToBonusPeriods']();
       expect(spy).toHaveBeenCalledWith(['/bonus-period']);
     });
@@ -450,7 +491,9 @@ describe('OverviewTabComponent', () => {
   describe('navigateToBonusPeriodDetail', () => {
     it('navigates to /bonus-period/:id', () => {
       const fixture = create();
-      const spy = vi.spyOn(fixture.componentInstance['router'], 'navigate').mockResolvedValue(true);
+      const spy = vi
+        .spyOn(fixture.componentInstance['_router'], 'navigate')
+        .mockResolvedValue(true);
       fixture.componentInstance['navigateToBonusPeriodDetail'](makeBonusPeriod({ id: 'bp-999' }));
       expect(spy).toHaveBeenCalledWith(['/bonus-period', 'bp-999']);
     });
@@ -463,7 +506,7 @@ describe('OverviewTabComponent', () => {
     });
 
     it('switches to the Bonus Period table', () => {
-      mockService.allBonusPeriods.set([makeBonusPeriod()]);
+      mockService.bonusPeriod.update((s) => ({ ...s, allBonusPeriods: [makeBonusPeriod()] }));
       const fixture = create();
       fixture.componentInstance['setTableMode']('bonus-period');
       fixture.detectChanges();
