@@ -3,6 +3,7 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
 import { GET_PROJECTS } from '@graphql/queries/resource.queries';
+import { LIST_PI_PERIODS } from '@graphql/queries/pi.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_RESOURCES,
@@ -13,8 +14,9 @@ import type {
   UpdateProjectBonusEligibilityVars,
   SyncResourcesResponse,
 } from '@core/types/resource.types';
+import type { ListPiPeriodsResponse } from '@core/types/pi.types';
 import { usePagination } from '@helpers/pagination.utils';
-import { BonusEligibility, Project } from '@core/types/project.types';
+import { BonusEligibility, Project, ProjectPiHistoryItem } from '@core/types/project.types';
 import {
   BONUS_ELIGIBILITY_FROM_BACKEND,
   BONUS_ELIGIBILITY_TO_BACKEND,
@@ -26,11 +28,11 @@ const LARGE_PAGE = { page: 0, pageSize: 1000 };
 export class ProjectsService {
   public readonly projects: Signal<readonly Project[]>;
   public readonly loading: Signal<boolean>;
+  public readonly piHistory: Signal<readonly ProjectPiHistoryItem[]>;
+  public readonly piHistoryLoading: Signal<boolean>;
 
-  // UI state
   public readonly searchQuery = signal('');
   public readonly typeFilter = signal('');
-  public readonly selectedProject = signal<Project | null>(null);
   public readonly openMenuProjectId = signal<string | null>(null);
 
   public readonly filteredProjects = computed(() => {
@@ -42,20 +44,24 @@ export class ProjectsService {
 
   private readonly _projects = signal<readonly Project[]>([]);
   private readonly _loading = signal(false);
+  private readonly _piHistory = signal<readonly ProjectPiHistoryItem[]>([]);
+  private readonly _piHistoryLoading = signal(false);
 
-  private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
+  private readonly _apollo = inject(Apollo);
+  private readonly _toast = inject(ToastService);
 
   constructor() {
     this.projects = this._projects.asReadonly();
     this.loading = this._loading.asReadonly();
+    this.piHistory = this._piHistory.asReadonly();
+    this.piHistoryLoading = this._piHistoryLoading.asReadonly();
   }
 
   public async load(type?: string): Promise<void> {
     this._loading.set(true);
     try {
       const result = await firstValueFrom(
-        this.apollo.query<GetProjectsResponse>({
+        this._apollo.query<GetProjectsResponse>({
           query: GET_PROJECTS,
           variables: {
             input: {
@@ -67,8 +73,6 @@ export class ProjectsService {
       );
       if (!result.data) return;
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -78,7 +82,7 @@ export class ProjectsService {
     this._loading.set(true);
     try {
       const result = await firstValueFrom(
-        this.apollo.query<GetProjectsResponse>({
+        this._apollo.query<GetProjectsResponse>({
           query: GET_PROJECTS,
           variables: {
             input: {
@@ -91,17 +95,56 @@ export class ProjectsService {
       );
       if (!result.data) return;
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
+    }
+  }
+
+  public async ensureProjectsLoaded(): Promise<void> {
+    if (this._projects().length === 0) await this.load();
+  }
+
+  public async loadPiHistory(projectId: string): Promise<void> {
+    this._piHistoryLoading.set(true);
+    try {
+      const periodsResult = await firstValueFrom(
+        this._apollo.query<ListPiPeriodsResponse>({
+          query: LIST_PI_PERIODS,
+          variables: { input: { page: LARGE_PAGE } },
+        }),
+      );
+      const periods = periodsResult.data?.piPeriods.content ?? [];
+
+      const matches = await Promise.all(
+        periods.map(async (period): Promise<ProjectPiHistoryItem | null> => {
+          const result = await firstValueFrom(
+            this._apollo.query<GetProjectsResponse>({
+              query: GET_PROJECTS,
+              variables: {
+                input: { page: LARGE_PAGE, filter: { periodId: period.id } },
+              },
+              fetchPolicy: 'network-only',
+            }),
+          );
+          const includesProject = (result.data?.projects.content ?? []).some(
+            (p) => p.id === projectId,
+          );
+          return includesProject
+            ? { id: period.id, code: period.code, status: String(period.status) }
+            : null;
+        }),
+      );
+
+      this._piHistory.set(matches.filter((m): m is ProjectPiHistoryItem => m !== null));
+    } finally {
+      this._piHistoryLoading.set(false);
     }
   }
 
   public async getAllProjects(): Promise<Project[]> {
     try {
       const result = await firstValueFrom(
-        this.apollo.query<GetProjectsResponse>({
+        this._apollo.query<GetProjectsResponse>({
           query: GET_PROJECTS,
           variables: {
             input: {
@@ -122,30 +165,24 @@ export class ProjectsService {
     projectId: string,
     eligibility: BonusEligibility,
   ): Promise<void> {
-    try {
-      const result = await firstValueFrom(
-        this.apollo.mutate<
-          UpdateProjectBonusEligibilityResponse,
-          UpdateProjectBonusEligibilityVars
-        >({
+    const result = await firstValueFrom(
+      this._apollo.mutate<UpdateProjectBonusEligibilityResponse, UpdateProjectBonusEligibilityVars>(
+        {
           mutation: UPDATE_PROJECT_BONUS_ELIGIBILITY,
           variables: {
             id: projectId,
             bonusEligibility: BONUS_ELIGIBILITY_TO_BACKEND[eligibility],
           },
-        }),
+        },
+      ),
+    );
+    if (result.data?.updateProjectBonusEligibility) {
+      const updated = result.data.updateProjectBonusEligibility;
+      const mapped = BONUS_ELIGIBILITY_FROM_BACKEND[updated.bonusEligibility ?? ''] ?? eligibility;
+      this._projects.update((projects) =>
+        projects.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
       );
-      if (result.data?.updateProjectBonusEligibility) {
-        const updated = result.data.updateProjectBonusEligibility;
-        const mapped =
-          BONUS_ELIGIBILITY_FROM_BACKEND[updated.bonusEligibility ?? ''] ?? eligibility;
-        this._projects.update((projects) =>
-          projects.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
-        );
-        this.toast.success(`Bonus eligibility updated successfully to ${eligibility}.`);
-      }
-    } catch {
-      // Apollo errorLink handles the toast
+      this._toast.success(`Bonus eligibility updated successfully to ${eligibility}.`);
     }
   }
 
@@ -153,14 +190,12 @@ export class ProjectsService {
     this._loading.set(true);
     try {
       await firstValueFrom(
-        this.apollo.mutate<SyncResourcesResponse>({
+        this._apollo.mutate<SyncResourcesResponse>({
           mutation: SYNC_RESOURCES,
         }),
       );
       await this.load();
-      this.toast.success('Resources synced successfully.');
-    } catch {
-      // Apollo errorLink handles the toast
+      this._toast.success('Resources synced successfully.');
     } finally {
       this._loading.set(false);
     }
@@ -175,14 +210,6 @@ export class ProjectsService {
     this.typeFilter.set(value);
     this.pagination.reset();
     void this.load(value);
-  }
-
-  public openProjectDetail(project: Project): void {
-    this.selectedProject.set(project);
-  }
-
-  public closeProjectDetail(): void {
-    this.selectedProject.set(null);
   }
 
   public toggleBonusMenu(projectId: string): void {
