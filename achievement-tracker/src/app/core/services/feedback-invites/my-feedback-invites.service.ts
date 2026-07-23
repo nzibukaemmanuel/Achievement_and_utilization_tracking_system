@@ -89,7 +89,11 @@ export class MyFeedbackInvitesService {
         }),
       );
       if (!result.data?.submitFeedbackResponse) return false;
-      this._invites.update((list) => list.filter((invite) => invite.id !== feedbackInviteId));
+      this._invites.update((list) =>
+        list.map((invite) =>
+          invite.id === feedbackInviteId ? { ...invite, status: 'SUBMITTED' } : invite,
+        ),
+      );
       return true;
     } catch {
       // Apollo errorLink handles the toast
