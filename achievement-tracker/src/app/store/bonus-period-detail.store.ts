@@ -122,22 +122,22 @@ export const BonusPeriodDetailStore = signalStore(
         const targetAchievementByProjectId = new Map(
           scoresData.projectScores.map((ps) => [ps.project.id, ps.targetAchievement]),
         );
-        const assignedClientProjectIds = new Set(
-          detailedBonusPeriod.clientProjects.map((p) => p.id),
-        );
 
-        const clientProjectScores: BonusPeriodProjectScore[] = [];
+        const clientProjectScores: BonusPeriodProjectScore[] =
+          detailedBonusPeriod.clientProjects.map((project) => ({
+            id: project.id,
+            name: project.name,
+            targetAchievement: targetAchievementByProjectId.get(project.id) ?? 100,
+          }));
+
         const internalProjectScores: BonusPeriodProjectScore[] = [];
 
         for (const project of projectsService.projects()) {
-          const targetAchievement = targetAchievementByProjectId.get(project.id) ?? 0;
-          if (project.type === ProjectType.Client && assignedClientProjectIds.has(project.id)) {
-            clientProjectScores.push({ id: project.id, name: project.name, targetAchievement });
-          } else if (project.type === ProjectType.Internal) {
+          if (project.type === ProjectType.Internal) {
             internalProjectScores.push({
               id: project.id,
               name: project.name,
-              targetAchievement,
+              targetAchievement: targetAchievementByProjectId.get(project.id) ?? 0,
             });
           }
         }

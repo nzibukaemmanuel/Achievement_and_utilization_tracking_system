@@ -149,8 +149,7 @@
   <auts-add-modal
     custom
     title="Add project to Utilization Period"
-    confirmLabel="Next"
-    confirmIcon="arrow-right"
+    confirmLabel="Assign"
     [isValid]="store.newlySelectedProjectCount() > 0"
     (confirmed)="store.confirmAddProjects()"
     (cancelled)="store.closeAddProjectModal()"
