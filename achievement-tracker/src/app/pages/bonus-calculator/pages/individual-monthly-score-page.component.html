@@ -3,7 +3,35 @@
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
     <div class="flex items-center gap-3">
-      @if (isFinance()) {
+      @if (canEditCap()) {
+        @if (store.isEditingCap()) {
+          <auts-button
+            variant="secondary"
+            label="Cancel"
+            [disabled]="store.savingCap()"
+            (clicked)="store.cancelEditCap()"
+          />
+          <auts-button
+            variant="primary"
+            label="Save"
+            icon="save"
+            iconPosition="left"
+            [iconSize]="16"
+            [disabled]="store.savingCap()"
+            (clicked)="store.saveCapEdits()"
+          />
+        } @else {
+          <auts-button
+            variant="secondary"
+            label="Override Cap"
+            icon="pencil"
+            iconPosition="left"
+            [iconSize]="12"
+            (clicked)="store.enterEditCap()"
+          />
+        }
+      }
+      @if (canEditSalary()) {
         @if (store.isEditingSalary()) {
           <auts-button
             variant="secondary"
@@ -30,7 +58,7 @@
             (clicked)="store.enterEditSalary()"
           />
         }
-      } @else {
+      } @else if (!isFinance()) {
         <auts-button
           variant="secondary"
           label="View Bonus Scores"
@@ -72,12 +100,28 @@
   <!-- Toolbar -->
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-wrap items-center gap-4">
-      <auts-search-bar
-        placeholder="Search by name or project"
-        [value]="store.employeeSearch()"
-        (searchChange)="store.setEmployeeSearch($event)"
-        class="w-80"
-      />
+      @if (isFinance()) {
+        <ng-container *ngTemplateOutlet="searchBarTpl" />
+        <ng-container *ngTemplateOutlet="bpFilterTpl" />
+        <ng-container *ngTemplateOutlet="monthFilterTpl" />
+      } @else if (store.staffingView() === 'scores') {
+        <ng-container *ngTemplateOutlet="searchBarTpl" />
+        <ng-container *ngTemplateOutlet="bpFilterTpl" />
+        <ng-container *ngTemplateOutlet="monthFilterTpl" />
+      } @else {
+        <ng-container *ngTemplateOutlet="bpFilterTpl" />
+      }
+      @if (isFinance() && store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW') {
+        <auts-dropdown-filter
+          [options]="MAX_PERCENT_FILTER_OPTIONS"
+          placeholder="Max % Status"
+          [selectedValue]="store.maxPercentFilter()"
+          (selectedValueChange)="store.setMaxPercentFilter($any($event))"
+        />
+      }
+    </div>
+
+    <ng-template #bpFilterTpl>
       <auts-dropdown-filter
         [options]="store.bonusPeriodOptions()"
         placeholder="Filter by BP"
@@ -85,22 +129,61 @@
         (selectedValueChange)="onBonusPeriodSelect($event)"
         width="w-full sm:w-44"
       />
+    </ng-template>
+
+    <ng-template #searchBarTpl>
+      <auts-search-bar
+        placeholder="Search by name or project"
+        [value]="store.employeeSearch()"
+        (searchChange)="store.setEmployeeSearch($event)"
+        class="w-80"
+      />
+    </ng-template>
+
+    <ng-template #monthFilterTpl>
       <auts-dropdown-filter
         [options]="store.piMonthOptions()"
         placeholder="Filter by month"
         [selectedValue]="store.selectedMonth()"
         (selectedValueChange)="store.filterByMonth($event)"
       />
+    </ng-template>
+    <div class="flex items-center gap-4">
+      @if (!isFinance()) {
+        <div class="flex flex-col items-end gap-1">
+          <!-- View toggle -->
+          <div class="flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
+            @for (mode of staffingViewModes; track mode.value; let last = $last) {
+              <auts-button
+                [variant]="
+                  store.staffingView() === mode.value ? 'toggle-active' : 'toggle-inactive'
+                "
+                [label]="mode.label"
+                (clicked)="store.setStaffingView(mode.value)"
+              />
+              @if (!last) {
+                <div class="w-px bg-brandDarkBlue-50"></div>
+              }
+            }
+          </div>
+          <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
+        </div>
+      } @else {
+        <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
+      }
     </div>
-    @if (store.lastComputedAt()) {
-      <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
-        <auts-icon name="clock" [size]="20" />
-        <span>Last calculated: {{ lastCalculatedLabel() }}</span>
-      </div>
-    }
+
+    <ng-template #lastCalculatedTpl>
+      @if (store.lastComputedAt()) {
+        <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
+          <auts-icon name="clock" [size]="20" />
+          <span>Last calculated: {{ lastCalculatedLabel() }}</span>
+        </div>
+      }
+    </ng-template>
   </div>
 
-  <!-- Employee name cell template -->
+  <!-- Employee name cell template (individual monthly scores) -->
   <ng-template #employeeNameTpl let-item>
     <div class="flex items-center gap-3">
       <div
@@ -114,7 +197,37 @@
     </div>
   </ng-template>
 
-  @if (store.loading()) {
+  <!-- Employee name cell template (cap override table) -->
+  <ng-template #capEmployeeNameTpl let-item>
+    <div class="flex items-center gap-3">
+      <div
+        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+      >
+        {{ toInitials(item.employee.fullName) }}
+      </div>
+      <span class="font-inter text-base font-medium text-brandDarkBlue">{{
+        item.employee.fullName
+      }}</span>
+    </div>
+  </ng-template>
+
+  @if (!isFinance() && store.staffingView() === 'bonuses') {
+    <!-- Monthly earned bonus table (default staffing view; maxBonus column becomes editable when overriding cap) -->
+    @if (store.modalLoading()) {
+      <div class="flex min-h-96 items-center justify-center">
+        <auts-spinner size="md" />
+      </div>
+    } @else {
+      <auts-table
+        [groups]="capTableGroups()"
+        [columns]="capOverrideColumns()"
+        [groupBadgeColumnIndex]="0"
+        [title]="tableTitle()"
+        [scrollable]="true"
+        [emptyMessage]="'No monthly earned bonuses found for this period.'"
+      />
+    }
+  } @else if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">
       <auts-spinner size="md" />
     </div>

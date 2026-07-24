@@ -160,6 +160,12 @@ export type BonusCalculatorState = {
   salaryEdits: Record<string, string>;
   salaryEditErrors: Record<string, string>;
   savingSalary: boolean;
+  maxPercentFilter: 'all' | 'pending' | 'filled';
+  staffingView: 'scores' | 'bonuses';
+  isEditingCap: boolean;
+  capEdits: Record<string, string>;
+  capEditErrors: Record<string, string>;
+  savingCap: boolean;
 };
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';

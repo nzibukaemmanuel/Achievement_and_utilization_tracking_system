@@ -26,6 +26,18 @@ const makeScoreGroup = () => ({
   extras: [],
 });
 
+const makeMonthlyEarnedBonus = (overrides: Partial<{ id: string; maxBonus: number }> = {}) => ({
+  id: 'meb-1',
+  employee: { id: 'emp-1', fullName: 'John Doe' },
+  periodMonth: 3,
+  periodYear: 2025,
+  score: 85,
+  amount: 1000,
+  maxBonus: 2000,
+  seniorityLevel: 'SA',
+  ...overrides,
+});
+
 const mockBonusService = {
   scores: vi.fn<() => ReturnType<typeof makeScoreGroup>[]>(() => []),
   meta: vi.fn(() => ({ totalPages: 3, totalElements: 25 })),
@@ -35,13 +47,14 @@ const mockBonusService = {
   maxPercentOfSalaryMap: vi.fn(() => new Map<string, number>()),
   earnedBonusScoreMap: vi.fn(() => new Map<string, number>()),
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
-  monthlyEarnedBonuses: vi.fn<() => unknown[]>(() => []),
+  monthlyEarnedBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(() => []),
   monthlyLoading: vi.fn(() => false),
   load: vi.fn().mockResolvedValue(undefined),
   compute: vi.fn().mockResolvedValue(undefined),
   loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
+  overrideBonusCap: vi.fn().mockResolvedValue(undefined),
 };
 
 const mockBonusPeriodService = {
@@ -513,6 +526,152 @@ describe('BonusCalculatorStore', () => {
       store.onSalaryEdit('emp-1', '15');
       await store.saveSalaryEdits();
       expect(mockToast.success).toHaveBeenCalledWith('Max % of Salary updated successfully.');
+    });
+  });
+
+  describe('setStaffingView()', () => {
+    it('updates staffingView', () => {
+      store.setStaffingView('scores');
+      expect(store.staffingView()).toBe('scores');
+    });
+
+    it('exits cap-edit mode when switching away from the bonuses view', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
+      store.enterEditCap();
+      expect(store.isEditingCap()).toBe(true);
+      store.setStaffingView('scores');
+      expect(store.isEditingCap()).toBe(false);
+      expect(store.capEdits()).toEqual({});
+    });
+
+    it('leaves cap-edit state untouched when staying on the bonuses view', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
+      store.enterEditCap();
+      store.setStaffingView('bonuses');
+      expect(store.isEditingCap()).toBe(true);
+    });
+  });
+
+  describe('enterEditCap()', () => {
+    it('does nothing when no bonus period is selected', () => {
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
+      store.enterEditCap();
+      expect(store.isEditingCap()).toBe(false);
+    });
+
+    it('seeds capEdits with the current maxBonus for each monthly earned bonus', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1', maxBonus: 2000 }),
+        makeMonthlyEarnedBonus({ id: 'meb-2', maxBonus: 1500 }),
+      ]);
+      store.enterEditCap();
+      expect(store.isEditingCap()).toBe(true);
+      expect(store.capEdits()).toEqual({ 'meb-1': '2000', 'meb-2': '1500' });
+    });
+  });
+
+  describe('cancelEditCap()', () => {
+    it('clears editing state', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
+      store.enterEditCap();
+      store.cancelEditCap();
+      expect(store.isEditingCap()).toBe(false);
+      expect(store.capEdits()).toEqual({});
+    });
+  });
+
+  describe('onCapEdit()', () => {
+    it('updates capEdits for the given mebId', () => {
+      store.onCapEdit('meb-1', '2500');
+      expect(store.capEdits()['meb-1']).toBe('2500');
+    });
+
+    it('sets a Required error for an empty value', () => {
+      store.onCapEdit('meb-1', '');
+      expect(store.capEditErrors()['meb-1']).toBe('Required');
+    });
+
+    it('sets an error for a value that is not greater than 0', () => {
+      store.onCapEdit('meb-1', '0');
+      expect(store.capEditErrors()['meb-1']).toBe('Must be greater than 0');
+    });
+
+    it('clears the error for a valid value', () => {
+      store.onCapEdit('meb-1', '2500');
+      expect(store.capEditErrors()['meb-1']).toBe('');
+    });
+  });
+
+  describe('saveCapEdits()', () => {
+    it('does nothing when bonusPeriodId is null', async () => {
+      store.onCapEdit('meb-1', '2500');
+      await store.saveCapEdits();
+      expect(mockBonusService.overrideBonusCap).not.toHaveBeenCalled();
+    });
+
+    it('shows an error toast and does not save when there are validation errors', async () => {
+      await store.initialize('bp-1');
+      store.onCapEdit('meb-1', '0');
+      await store.saveCapEdits();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Please fix the highlighted errors before saving.',
+      );
+      expect(mockBonusService.overrideBonusCap).not.toHaveBeenCalled();
+    });
+
+    it('calls service.overrideBonusCap only with entries whose value actually changed', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1', maxBonus: 2000 }),
+        makeMonthlyEarnedBonus({ id: 'meb-2', maxBonus: 1500 }),
+      ]);
+      store.onCapEdit('meb-1', '2500');
+      store.onCapEdit('meb-2', '1500');
+      await store.saveCapEdits();
+      expect(mockBonusService.overrideBonusCap).toHaveBeenCalledWith('bp-1', [
+        { mebId: 'meb-1', newMaxBonus: 2500 },
+      ]);
+    });
+
+    it('exits edit mode without saving when no entries changed', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1', maxBonus: 2000 }),
+      ]);
+      store.onCapEdit('meb-1', '2000');
+      await store.saveCapEdits();
+      expect(mockBonusService.overrideBonusCap).not.toHaveBeenCalled();
+      expect(store.isEditingCap()).toBe(false);
+    });
+
+    it('shows a success toast and exits edit mode after saving', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1', maxBonus: 2000 }),
+      ]);
+      store.onCapEdit('meb-1', '2500');
+      await store.saveCapEdits();
+      expect(mockToast.success).toHaveBeenCalledWith('Bonus cap overridden successfully.');
+      expect(store.isEditingCap()).toBe(false);
+    });
+
+    it('reloads scores and monthly earned bonuses after saving', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1', maxBonus: 2000 }),
+      ]);
+      store.onCapEdit('meb-1', '2500');
+      mockBonusService.load.mockClear();
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.saveCapEdits();
+      expect(mockBonusService.load).toHaveBeenCalled();
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+      );
     });
   });
 });

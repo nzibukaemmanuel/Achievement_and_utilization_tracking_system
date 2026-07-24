@@ -13,6 +13,9 @@ import type {
   GetMonthlyEarnedBonusesResponse,
   GetMonthlyEarnedBonusesVars,
   MonthlyEarnedBonusItem,
+  OverrideBonusCapEntry,
+  OverrideBonusCapResponse,
+  OverrideBonusCapVars,
   SetEmployeeMaxPercentResponse,
   SetEmployeeMaxPercentVars,
 } from '@core/types/bonus-scores.types';
@@ -22,7 +25,10 @@ import {
   GET_EARNED_BONUSES,
   GET_MONTHLY_EARNED_BONUSES,
 } from '@graphql/queries/bonus-scores.queries';
-import { SET_EMPLOYEE_MAX_PERCENT_OF_SALARY } from '@graphql/mutations/bonus-scores.mutations';
+import {
+  OVERRIDE_BONUS_CAP,
+  SET_EMPLOYEE_MAX_PERCENT_OF_SALARY,
+} from '@graphql/mutations/bonus-scores.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class BonusCalculatorService {
@@ -169,6 +175,7 @@ export class BonusCalculatorService {
   public async loadMonthlyEarnedBonuses(params: {
     employeeId?: string | null;
     bonusPeriodId?: string | null;
+    pageSize?: number;
   }): Promise<void> {
     this._monthlyLoading.set(true);
     try {
@@ -179,7 +186,12 @@ export class BonusCalculatorService {
             input: {
               employeeId: params.employeeId ?? null,
               bonusPeriodId: params.bonusPeriodId ?? null,
-              page: { page: 0, pageSize: 100, sortBy: 'periodMonth', sortDirection: 'ASC' },
+              page: {
+                page: 0,
+                pageSize: params.pageSize ?? 100,
+                sortBy: 'employeeId',
+                sortDirection: 'ASC',
+              },
             },
           },
           fetchPolicy: 'network-only',
@@ -189,5 +201,17 @@ export class BonusCalculatorService {
     } finally {
       this._monthlyLoading.set(false);
     }
+  }
+
+  public async overrideBonusCap(
+    bonusPeriodId: string,
+    entries: OverrideBonusCapEntry[],
+  ): Promise<void> {
+    await firstValueFrom(
+      this._apollo.mutate<OverrideBonusCapResponse, OverrideBonusCapVars>({
+        mutation: OVERRIDE_BONUS_CAP,
+        variables: { input: { bonusPeriodId, entries } },
+      }),
+    );
   }
 }

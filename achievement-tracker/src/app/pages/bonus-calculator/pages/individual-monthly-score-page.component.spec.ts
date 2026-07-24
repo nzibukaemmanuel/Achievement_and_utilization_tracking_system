@@ -11,9 +11,17 @@ import { UtilizationBonusExportService } from '@core/services/utilization-bonus/
 const mockToast = { success: vi.fn(), error: vi.fn() };
 const mockUserService = { role: vi.fn<() => string | null>(() => null) };
 const mockExportService = { export: vi.fn().mockResolvedValue(undefined) };
+type MockBonusPeriod = {
+  id: string;
+  code: string;
+  status: string;
+  startDate: string;
+  endDate: string;
+};
+
 const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
-  bonusPeriods: vi.fn(() => []),
+  bonusPeriods: vi.fn<() => MockBonusPeriod[]>(() => []),
 };
 const mockBonusService = {
   load: vi.fn().mockResolvedValue(undefined),
@@ -79,6 +87,7 @@ describe('BonusCalculatorPageComponent', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockUserService.role.mockReturnValue(null);
+    mockBonusPeriodService.bonusPeriods.mockReturnValue([]);
     mockBonusService.scores.mockReturnValue([]);
     mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
@@ -221,15 +230,37 @@ describe('BonusCalculatorPageComponent', () => {
       expect(button).not.toBeNull();
     });
 
-    it('shows the "Edit Salary" button when not editing', () => {
+    it('shows the "Edit Salary" button when not editing', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([
+        {
+          id: 'bp-1',
+          code: 'BP-1',
+          status: 'FINANCE_REVIEW',
+          startDate: '2026-01-01',
+          endDate: '2026-03-31',
+        },
+      ]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
       fixture.detectChanges();
       const button = fixture.nativeElement.querySelector('auts-button[label="Edit Salary"]');
       expect(button).not.toBeNull();
     });
 
-    it('shows the "Save" and "Cancel" buttons while editing, not "Edit Salary"', () => {
+    it('shows the "Save" and "Cancel" buttons while editing, not "Edit Salary"', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([
+        {
+          id: 'bp-1',
+          code: 'BP-1',
+          status: 'FINANCE_REVIEW',
+          startDate: '2026-01-01',
+          endDate: '2026-03-31',
+        },
+      ]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
       fixture.detectChanges();
       asAny(fixture.componentInstance).store.enterEditSalary();
       fixture.detectChanges();

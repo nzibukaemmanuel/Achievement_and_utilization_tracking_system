@@ -8,6 +8,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toInitials } from '@helpers/string.utils';
 import { formatDateShort } from '@helpers/date.utils';
@@ -28,18 +29,23 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
-import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_STAFFING, ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import {
   BONUS_CALCULATOR_TABS,
   SENIORITY_LABELS,
+  STAFFING_VIEW_MODES,
   buildBonusDetailRows,
+  buildCapOverrideColumns,
+  buildCapOverrideTableGroups,
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
+import type { MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
 
 @Component({
   selector: 'auts-bonus-calculator-page',
   imports: [
+    NgTemplateOutlet,
     ButtonComponent,
     SearchBarComponent,
     DropdownFilterComponent,
@@ -66,9 +72,12 @@ export class BonusCalculatorPageComponent implements OnInit {
   private readonly _exportService = inject(UtilizationBonusExportService);
   private readonly _employeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
+  private readonly _capEmployeeNameTpl =
+    viewChild.required<TemplateRef<{ $implicit: MonthlyEarnedBonusItem }>>('capEmployeeNameTpl');
 
   protected readonly isAdmin = computed(() => hasRole(this._userService.role(), ADMIN_ONLY));
   protected readonly tabs = BONUS_CALCULATOR_TABS;
+  protected readonly staffingViewModes = STAFFING_VIEW_MODES;
   protected readonly exporting = signal(false);
 
   private readonly _viewMode = signal<ViewMode>('staffing');
@@ -76,6 +85,24 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly isFinance = computed(
     () => this._isFinanceRole() || (this.isAdmin() && this._viewMode() === 'finance'),
   );
+
+  protected readonly canEditSalary = computed(
+    () => this.isFinance() && this.store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW',
+  );
+
+  protected readonly canEditCap = computed(
+    () =>
+      hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
+      this._viewMode() === 'staffing' &&
+      this.store.selectedBonusPeriod()?.status === 'COMPUTING' &&
+      this.store.staffingView() === 'bonuses',
+  );
+
+  protected readonly MAX_PERCENT_FILTER_OPTIONS = [
+    { value: 'all', label: 'All' },
+    { value: 'pending', label: 'Pending' },
+    { value: 'filled', label: 'Filled' },
+  ] as const;
 
   public ngOnInit() {
     this._route.params.subscribe((routeParams) => {
@@ -116,13 +143,32 @@ export class BonusCalculatorPageComponent implements OnInit {
       this.isFinance(),
       this.store.maxPercentOfSalaryMap(),
       this.store.maxBonusMap(),
-      {
-        isEditingSalary: this.store.isEditingSalary(),
-        salaryEdits: this.store.salaryEdits(),
-        salaryEditErrors: this.store.salaryEditErrors(),
-        onSalaryEdit: (employeeId, value) => this.store.onSalaryEdit(employeeId, value),
-      },
+      this.canEditSalary()
+        ? {
+            isEditingSalary: this.store.isEditingSalary(),
+            salaryEdits: this.store.salaryEdits(),
+            salaryEditErrors: this.store.salaryEditErrors(),
+            onSalaryEdit: (employeeId, value) => this.store.onSalaryEdit(employeeId, value),
+          }
+        : undefined,
     ),
+  );
+
+  protected readonly capOverrideColumns = computed(() =>
+    buildCapOverrideColumns(
+      this._capEmployeeNameTpl(),
+      this.store.isEditingCap()
+        ? {
+            capEdits: this.store.capEdits(),
+            capEditErrors: this.store.capEditErrors(),
+            onCapEdit: (mebId, value) => this.store.onCapEdit(mebId, value),
+          }
+        : undefined,
+    ),
+  );
+
+  protected readonly capTableGroups = computed(() =>
+    buildCapOverrideTableGroups(this.store.monthlyEarnedBonuses()),
   );
 
   protected readonly tableTitle = computed(() => {
