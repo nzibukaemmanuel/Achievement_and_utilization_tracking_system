@@ -79,6 +79,19 @@ function formatChartLabel(value: unknown): string {
   return '';
 }
 
+// ── Dashboard query paging/limits ─────────────────────────────────────────
+// Shared across dashboard.service.ts and dashboard.store.ts so both stay in
+// sync — e.g. the recent-items limit backs both the backend page size for
+// recent PIs and the frontend slice for recent Bonus Periods.
+export const DASHBOARD_FIRST_PAGE = 0;
+export const RECENT_PERIODS_LIMIT = 5;
+export const SINGLE_ITEM_PAGE_SIZE = 1;
+export const ALL_ITEMS_PAGE_SIZE = 100;
+export const TOP_PROJECTS_LIMIT = 6;
+
+// Shared by every chart options builder below.
+export const CHART_ANIMATION_DURATION_MS = 400;
+
 export const BONUS_ELIGIBILITY_LABELS: Record<string, string> = {
   CLIENT: 'Client Billable',
   CLIENT_NON_BILLABLE: 'Client Non-Billable',
@@ -94,7 +107,7 @@ export const PIE_CHART_LABEL_ORDER: readonly string[] = [
 export const PIE_OPTIONS: ChartOptions<'pie'> = {
   responsive: true,
   maintainAspectRatio: false,
-  animation: { duration: 400 },
+  animation: { duration: CHART_ANIMATION_DURATION_MS },
   plugins: {
     legend: { display: false },
     tooltip: {
@@ -128,7 +141,7 @@ export function getPieOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -263,7 +276,7 @@ export const EMPTY_ALLOCATION_DETAIL: AllocationDetail = {
 export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
   responsive: true,
   maintainAspectRatio: false,
-  animation: { duration: 400 },
+  animation: { duration: CHART_ANIMATION_DURATION_MS },
   cutout: '80%',
   plugins: {
     legend: { display: false },
@@ -282,7 +295,7 @@ export function getDoughnutOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     cutout: '80%',
     plugins: {
       legend: { display: false },
@@ -362,7 +375,7 @@ export function getAllocationProjectColors(): readonly string[] {
 export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   responsive: true,
   maintainAspectRatio: false,
-  animation: { duration: 400 },
+  animation: { duration: CHART_ANIMATION_DURATION_MS },
   plugins: {
     legend: { display: false },
     tooltip: {
@@ -398,11 +411,12 @@ export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
 
 export function getAllocationBarOptions(
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
+  dark: boolean,
 ): ChartOptions<'bar'> {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -434,8 +448,9 @@ export function getAllocationBarOptions(
           color: () => cssVar('--color-brandDarkBlue'),
           font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
         },
+        // Same grid colour scheme as the overview bar chart (getBarOptions).
         grid: {
-          color: cssVar('--color-brandDarkBlue-50'),
+          color: dark ? '#383835' : '#e6eaeb',
           display: true,
         },
         border: { display: false },
@@ -451,7 +466,7 @@ export function getBarOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     plugins: {
       legend: { display: false },
       tooltip: {

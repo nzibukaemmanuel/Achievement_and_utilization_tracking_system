@@ -282,6 +282,15 @@
     overflow: hidden;
   }
 
+  /* The app shell's <main> is the actual scrollable region (html/body never
+     scroll, see above). Reserving a stable gutter here stops a scrollbar
+     appearing/disappearing from shrinking its width — which would otherwise
+     resize every `responsive: true` chart.js chart inside it (e.g. when a
+     fixed-position tooltip briefly overflows the viewport on hover). */
+  #main-content {
+    scrollbar-gutter: stable;
+  }
+
   /* ── Transition pre-declarations ──────────────────────────────
      Every .dark .classname override below only produces a CSS
      transition if the property was *already declared* on the

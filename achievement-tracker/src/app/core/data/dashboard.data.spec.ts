@@ -282,20 +282,20 @@ describe('dashboard.data', () => {
 
   describe('getAllocationBarOptions', () => {
     it('formats the tooltip label with the dataset label and y value', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const label = asFn(options.plugins?.tooltip?.callbacks?.label);
       expect(label({ dataset: { label: 'Expert' }, parsed: { y: 8 } })).toBe(' Expert: 8');
     });
 
     it('falls back to an empty dataset label', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const label = asFn(options.plugins?.tooltip?.callbacks?.label);
       expect(label({ dataset: {}, parsed: { y: 3 } })).toBe(' : 3');
     });
 
     it('routes the external tooltip handler to the provided callback', () => {
       const onTooltip = vi.fn();
-      const options = getAllocationBarOptions(onTooltip);
+      const options = getAllocationBarOptions(onTooltip, false);
       const external = asFn(options.plugins?.tooltip?.external);
       const chart = { id: 'c' };
       const tooltip = { opacity: 1 };
@@ -304,21 +304,33 @@ describe('dashboard.data', () => {
     });
 
     it('datalabels display always returns false', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const display = asFn(options.plugins?.datalabels?.display);
       expect(display({})).toBe(false);
     });
 
     it('x-axis ticks color returns a string', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const colorFn = asFn(
         (options.scales?.['x'] as { ticks?: { color?: unknown } })?.ticks?.color,
       );
       expect(typeof colorFn({})).toBe('string');
     });
 
+    it('y-axis grid color matches the overview bar chart in light mode', () => {
+      const options = getAllocationBarOptions(() => undefined, false);
+      const grid = (options.scales?.['y'] as { grid?: { color?: unknown } })?.grid;
+      expect(grid?.color).toBe('#e6eaeb');
+    });
+
+    it('y-axis grid color matches the overview bar chart in dark mode', () => {
+      const options = getAllocationBarOptions(() => undefined, true);
+      const grid = (options.scales?.['y'] as { grid?: { color?: unknown } })?.grid;
+      expect(grid?.color).toBe('#383835');
+    });
+
     it('y-axis ticks color returns a string', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const colorFn = asFn(
         (options.scales?.['y'] as { ticks?: { color?: unknown } })?.ticks?.color,
       );

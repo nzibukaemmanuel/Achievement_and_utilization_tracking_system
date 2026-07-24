@@ -124,7 +124,7 @@ describe('DashboardStore', () => {
       expect(store.statCards()).toEqual([
         { label: 'JUST ENDED PI', value: 'PI-25.1' },
         { label: 'TOTAL PROJECTS', value: '10' },
-        { label: 'BONUS PERIOD', value: 'BP-26.1' },
+        { label: 'JUST ENDED BONUS PERIOD', value: 'BP-26.1' },
         { label: 'TOTAL INACTIVE PIs', value: '3' },
       ]);
     });
@@ -135,7 +135,7 @@ describe('DashboardStore', () => {
       expect(store.statCards()[0].value).toBe('—');
     });
 
-    it('falls back to a dash when there is no active Bonus Period', () => {
+    it('falls back to a dash when there is no just-ended Bonus Period', () => {
       mockService.bonusPeriod.update((s) => ({ ...s, active: null }));
       const store = create();
       expect(store.statCards()[2].value).toBe('—');
@@ -149,13 +149,13 @@ describe('DashboardStore', () => {
       expect(store.allPiPeriods()).toBe(periods);
     });
 
-    it('re-exposes allBonusPeriods, activeBonusPeriodId and activeBonusPeriodCode', () => {
+    it('re-exposes allBonusPeriods, justEndedBonusPeriodId and justEndedBonusPeriodCode', () => {
       const periods = [makeBonusPeriod()];
       mockService.bonusPeriod.update((s) => ({ ...s, allBonusPeriods: periods }));
       const store = create();
       expect(store.allBonusPeriods()).toBe(periods);
-      expect(store.activeBonusPeriodId()).toBe('bp-1');
-      expect(store.activeBonusPeriodCode()).toBe('BP-26.1');
+      expect(store.justEndedBonusPeriodId()).toBe('bp-1');
+      expect(store.justEndedBonusPeriodCode()).toBe('BP-26.1');
     });
 
     it('recentBonusPeriods returns only the first 5 of allBonusPeriods', () => {
@@ -508,6 +508,16 @@ describe('DashboardStore', () => {
       const store = create();
       await store.setBonusPeriod('bp-1');
       expect(store.selectedBonusPiPeriod()).toBe('');
+    });
+
+    it('setBonusPeriod skips the reset/refetch when called again with the already-resolved value', async () => {
+      mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
+      const store = create();
+      await store.setBonusPeriod('bp-1');
+      mockService.getBonusPeriodPiId.mockClear();
+      await store.setBonusPeriod('bp-1');
+      expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
+      expect(store.selectedBonusPiPeriod()).toBe('pi-1');
     });
 
     it('selectedBonusCountry starts empty', () => {

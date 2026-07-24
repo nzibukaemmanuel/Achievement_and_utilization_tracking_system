@@ -39,11 +39,13 @@ import {
 } from '@graphql/queries/dashboard.queries';
 import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
 import {
-  ACTIVE_BONUS_PERIOD_PAGE,
   ALL_PERIODS_PAGE,
   BONUS_ELIGIBILITY_LABELS,
+  DASHBOARD_FIRST_PAGE,
   PIE_CHART_LABEL_ORDER,
   RECENT_PI_PAGE,
+  SINGLE_ITEM_PAGE_SIZE,
+  TOP_PROJECTS_LIMIT,
 } from '@core/data/dashboard.data';
 
 @Injectable({ providedIn: 'root' })
@@ -63,6 +65,9 @@ export class DashboardService {
     topProjects: [],
   });
 
+  // `active` here holds the just-ended Bonus Period (most recent FINALIZED),
+  // mirroring how `pi.active` really means "just-ended PI" — see
+  // fetchJustEndedBonusPeriod() for why ACTIVE status isn't used.
   public readonly bonusPeriod = signal<DashboardBonusPeriodSummary>({
     active: null,
     allBonusPeriods: [],
@@ -83,10 +88,10 @@ export class DashboardService {
       this.pi.update((s) => ({ ...s, allPiPeriods }));
 
       if (this._userService.role() !== 'STAFFING_TEAM') {
-        const [summary, recentPis, activeBonusPeriod, allBonusPeriods] = await Promise.all([
+        const [summary, recentPis, justEndedBonusPeriod, allBonusPeriods] = await Promise.all([
           this.fetchDashboardSummary(),
           this.fetchRecentPis(),
-          this.fetchActiveBonusPeriod(),
+          this.fetchJustEndedBonusPeriod(),
           this.fetchAllBonusPeriods(),
         ]);
 
@@ -94,8 +99,8 @@ export class DashboardService {
 
         const [topProjects, projectTypeSlices] = await Promise.all([
           this.fetchTopProjects(activePiId),
-          activeBonusPeriod
-            ? this.fetchBonusComposition(activeBonusPeriod.id)
+          justEndedBonusPeriod
+            ? this.fetchBonusComposition(justEndedBonusPeriod.id)
             : Promise.resolve([]),
         ]);
 
@@ -111,8 +116,8 @@ export class DashboardService {
           topProjects,
         });
         this.bonusPeriod.set({
-          active: activeBonusPeriod
-            ? { id: activeBonusPeriod.id, code: activeBonusPeriod.code }
+          active: justEndedBonusPeriod
+            ? { id: justEndedBonusPeriod.id, code: justEndedBonusPeriod.code }
             : null,
           allBonusPeriods,
           projectTypeSlices,
@@ -285,13 +290,24 @@ export class DashboardService {
     return (data?.piPeriods?.content ?? []).map((p) => this.toPiRow(p));
   }
 
-  private async fetchActiveBonusPeriod(
-    page: PageInput = ACTIVE_BONUS_PERIOD_PAGE,
-  ): Promise<BonusPeriodListItem | null> {
+  // Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
+  // Period, not whichever one happens to be ACTIVE (which is often none, since
+  // that status is only ever set via an explicit manual activation action).
+  private async fetchJustEndedBonusPeriod(): Promise<BonusPeriodListItem | null> {
     const { data } = await firstValueFrom(
       this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
         query: LIST_BONUS_PERIODS,
-        variables: { input: { status: 'ACTIVE', page } },
+        variables: {
+          input: {
+            status: 'FINALIZED',
+            page: {
+              page: DASHBOARD_FIRST_PAGE,
+              pageSize: SINGLE_ITEM_PAGE_SIZE,
+              sortBy: 'endDate',
+              sortDirection: 'DESC',
+            },
+          },
+        },
         fetchPolicy: 'network-only',
       }),
     );
@@ -360,7 +376,7 @@ export class DashboardService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (data?.topPerformingProjects ?? []).slice(0, 6).map((p) => ({
+    return (data?.topPerformingProjects ?? []).slice(0, TOP_PROJECTS_LIMIT).map((p) => ({
       name: p.name,
       score: Math.min(100, Math.round(p.taScore)),
     }));

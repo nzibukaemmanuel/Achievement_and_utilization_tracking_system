@@ -228,7 +228,7 @@ describe('AllocationTrendsTabComponent', () => {
   });
 
   describe('BP filter default selection', () => {
-    it('defaults selection to the active Bonus Period once the list resolves', () => {
+    it('defaults selection to the just-ended Bonus Period once the list resolves', () => {
       mockService.bonusPeriod.update((s) => ({
         ...s,
         active: { id: 'bp-9', code: 'BP-26.9' },
@@ -241,7 +241,7 @@ describe('AllocationTrendsTabComponent', () => {
       expect(instance['selectedBonusPeriod']()).toBe('bp-9');
     });
 
-    it('falls back to the first Bonus Period when there is no active one', () => {
+    it('falls back to the first Bonus Period when there is no just-ended one', () => {
       mockService.bonusPeriod.update((s) => ({
         ...s,
         active: null,

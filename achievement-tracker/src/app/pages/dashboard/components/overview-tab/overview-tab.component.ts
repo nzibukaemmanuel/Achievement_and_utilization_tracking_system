@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   NgZone,
+  WritableSignal,
   computed,
   effect,
   inject,
@@ -10,6 +11,8 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
 import { NgChartsModule } from 'ng2-charts';
 import { Chart, registerables } from 'chart.js';
 import type { ChartData, ChartOptions, TooltipModel } from 'chart.js';
@@ -59,6 +62,12 @@ export class OverviewTabComponent {
   private readonly _zone = inject(NgZone);
   private readonly _themeService = inject(ThemeService);
   private readonly _destroyRef = inject(DestroyRef);
+  private readonly _userService = inject(UserService);
+
+  /** Bonus Period figures (composition chart, BP filter/table, BP stat card) are Finance/Admin data — Delivery Coach only sees PI data. */
+  protected readonly canViewBonusPeriodData = computed(() =>
+    hasRole(this._userService.role(), ADMIN_ONLY),
+  );
 
   protected readonly selectedOverviewBonusPeriod = signal('');
   protected readonly overviewTableMode = signal<OverviewTableMode>('pi');
@@ -75,12 +84,13 @@ export class OverviewTabComponent {
     document.addEventListener('scroll', onScroll, true);
     this._destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
-    // Defaults the BP filter to the currently active Bonus Period, once resolved,
+    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
     // unless the user already has a persisted selection.
     effect(() => {
+      if (!this.canViewBonusPeriodData()) return;
       const periods = this.store.allBonusPeriods();
       if (periods.length) {
-        const activeId = this.store.activeBonusPeriodId();
+        const activeId = this.store.justEndedBonusPeriodId();
         const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
         if (active && !this.selectedOverviewBonusPeriod()) {
           this.selectedOverviewBonusPeriod.set(active.id);
@@ -89,6 +99,7 @@ export class OverviewTabComponent {
     });
 
     effect(() => {
+      if (!this.canViewBonusPeriodData()) return;
       this.store.loadBonusComposition(this.selectedOverviewBonusPeriod() || null);
     });
   }
@@ -107,7 +118,17 @@ export class OverviewTabComponent {
         ?.code ?? null,
   );
 
-  protected readonly tableModes = OVERVIEW_TABLE_MODES;
+  protected readonly tableModes = computed(() =>
+    this.canViewBonusPeriodData()
+      ? OVERVIEW_TABLE_MODES
+      : OVERVIEW_TABLE_MODES.filter((mode) => mode.value === 'pi'),
+  );
+
+  protected readonly visibleStatCards = computed(() =>
+    this.canViewBonusPeriodData()
+      ? this.store.statCards()
+      : this.store.statCards().filter((card) => card.label !== 'JUST ENDED BONUS PERIOD'),
+  );
 
   // ── Bar chart ──────────────────────────────────────────────────────────────
 
@@ -137,10 +158,7 @@ export class OverviewTabComponent {
   );
 
   private onBarTooltip(chart: Chart, tooltip: TooltipModel<'bar'>): void {
-    if (tooltip.opacity === 0) {
-      this._zone.run(() => this.barTooltipState.update((s) => ({ ...s, visible: false })));
-      return;
-    }
+    if (this.hideTooltipOnZeroOpacity(tooltip.opacity, this.barTooltipState)) return;
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
@@ -186,10 +204,7 @@ export class OverviewTabComponent {
   });
 
   private onPieTooltip(chart: Chart, tooltip: TooltipModel<'pie'>): void {
-    if (tooltip.opacity === 0) {
-      this._zone.run(() => this.pieTooltipState.update((s) => ({ ...s, visible: false })));
-      return;
-    }
+    if (this.hideTooltipOnZeroOpacity(tooltip.opacity, this.pieTooltipState)) return;
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
@@ -244,6 +259,15 @@ export class OverviewTabComponent {
   protected onWindowScroll(): void {
     this.barTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
     this.pieTooltipState.update((s) => (s.visible ? { ...s, visible: false } : s));
+  }
+
+  private hideTooltipOnZeroOpacity(
+    opacity: number,
+    state: WritableSignal<BarTooltipState>,
+  ): boolean {
+    if (opacity !== 0) return false;
+    this._zone.run(() => state.update((s) => ({ ...s, visible: false })));
+    return true;
   }
 
   protected navigateToPiDetail(pi: { id: string }): void {
