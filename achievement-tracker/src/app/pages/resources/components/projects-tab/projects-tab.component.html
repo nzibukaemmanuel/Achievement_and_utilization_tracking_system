@@ -90,14 +90,14 @@
       [columns]="columns()"
       [clickable]="true"
       [rowHighlightId]="svc.openMenuProjectId()"
-      (rowClick)="svc.openProjectDetail($event)"
+      (rowClick)="viewProject($event)"
     >
       <auts-pagination
         [currentPage]="svc.pagination.currentPage()"
         [totalPages]="svc.pagination.totalPages()"
         [pageRangeEnd]="svc.pagination.pageRangeEnd()"
         [totalItems]="svc.filteredProjects().length"
-        [pageSize]="10"
+        [pageSize]="pageSize"
         [pageNumbers]="svc.pagination.pageNumbers()"
         (prevClicked)="svc.pagination.prev()"
         (nextClicked)="svc.pagination.next()"
@@ -106,10 +106,3 @@
     </auts-table>
   }
 </div>
-
-@if (svc.selectedProject()) {
-  <auts-project-detail-modal
-    [project]="svc.selectedProject()!"
-    (modalClose)="svc.closeProjectDetail()"
-  />
-}

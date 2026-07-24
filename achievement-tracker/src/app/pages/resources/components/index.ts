@@ -4,7 +4,6 @@ export * from './clock-it-toolbar/clock-it-toolbar.component';
 export * from './employee-detail-modal/employee-detail-modal.component';
 export * from './employees-tab/employees-tab.component';
 export * from './employees-toolbar/employees-toolbar.component';
-export * from './project-detail-modal/project-detail-modal.component';
 export * from './projects-tab/projects-tab.component';
 export * from './projects-toolbar/projects-toolbar.component';
 export * from './resource-filter/resource-filter.component';
