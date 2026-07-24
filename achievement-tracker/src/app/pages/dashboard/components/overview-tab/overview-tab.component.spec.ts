@@ -534,6 +534,7 @@ describe('OverviewTabComponent', () => {
     it('hides the BP Composition pie chart', () => {
       const el: HTMLElement = create().nativeElement;
       expect(el.textContent).not.toContain('BP Composition');
+      expect(el.querySelector('canvas[baseChart]')).toBeNull();
       expect(el.textContent).not.toContain('Share of total Bonus Period');
     });
 

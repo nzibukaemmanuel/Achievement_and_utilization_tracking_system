@@ -203,8 +203,8 @@ describe('SonarProjectsTabComponent', () => {
       fixture.detectChanges();
 
       expect(mockSvc.pendingLinkProjectId.set).not.toHaveBeenCalled();
-      expect(mockSvc.pendingReturnUrl.set).not.toHaveBeenCalled();
       expect(mockSvc.pendingLinkProjectName.set).not.toHaveBeenCalled();
+      expect(mockSvc.pendingReturnUrl.set).not.toHaveBeenCalled();
     });
   });
 });
