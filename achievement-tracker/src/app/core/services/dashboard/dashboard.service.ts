@@ -64,6 +64,9 @@ export class DashboardService {
     topProjects: [],
   });
 
+  // `active` here holds the just-ended Bonus Period (most recent FINALIZED),
+  // mirroring how `pi.active` really means "just-ended PI" — see
+  // fetchJustEndedBonusPeriod() for why ACTIVE status isn't used.
   public readonly bonusPeriod = signal<DashboardBonusPeriodSummary>({
     active: null,
     allBonusPeriods: [],
