@@ -109,6 +109,7 @@ export type PiDetailStateExtended = PiDetailState & {
   metricScoreErrors: Record<string, string>;
   linkedSonarProjects: SonarProject[];
   piObjectivesScore: number | null;
+  stakeholderSatisfactionScore: number | null;
   selectedProjectIds: string[];
   selectedProjectId: NullableString;
   projectSearchQuery: string;

@@ -435,8 +435,28 @@
           />
         </div>
 
+        <div class="flex items-center justify-between">
+          <label
+            for="stakeholder-satisfaction-readonly"
+            class="font-inter text-base text-brandDarkBlue"
+            >{{ stakeholderSatisfactionMetric }}</label
+          >
+          <input
+            id="stakeholder-satisfaction-readonly"
+            title="Stakeholders Satisfaction score (read-only, computed from survey feedback)"
+            type="text"
+            readonly
+            [value]="
+              store.stakeholderSatisfactionScore() !== null
+                ? store.stakeholderSatisfactionScore() + '%'
+                : '—'
+            "
+            class="h-10 w-score-input cursor-not-allowed rounded-lg border border-brandBase bg-brandGray-50 px-4 font-inter text-sm text-brandBase focus:outline-none"
+          />
+        </div>
+
         @for (metric of store.metricsWithWeights(); track metric.id) {
-          @if (metric.name !== 'PI Objectives') {
+          @if (metric.name !== 'PI Objectives' && metric.name !== stakeholderSatisfactionMetric) {
             <div class="flex flex-col gap-1">
               <div class="flex items-center justify-between">
                 <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">

@@ -32,7 +32,7 @@ import { SonarProjectsService } from '@core/services/resources/sonar-projects.se
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
-import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
+import { PI_STATUS_LABELS, STAKEHOLDER_SATISFACTION_METRIC, TABS } from '@core/data/pi.data';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
@@ -73,6 +73,7 @@ export class PiDetailComponent implements OnInit {
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly tabs = TABS;
+  protected readonly stakeholderSatisfactionMetric = STAKEHOLDER_SATISFACTION_METRIC;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
