@@ -22,24 +22,24 @@
 
 <ng-template #actionCell let-question>
   <div class="flex items-center gap-1">
-    <auts-button
-      variant="icon"
-      icon="chevron-down"
-      [iconSize]="16"
-      class="rotate-180"
-      [disabled]="isFirst(question)"
-      [attr.aria-label]="'Move ' + question.label + ' up'"
-      (clicked)="moveUp.emit(question.id)"
-    />
-    <auts-button
-      variant="icon"
-      icon="chevron-down"
-      [iconSize]="16"
-      [disabled]="isLast(question)"
-      [attr.aria-label]="'Move ' + question.label + ' down'"
-      (clicked)="moveDown.emit(question.id)"
-    />
     @if (!question.isSatisfactionQuestion) {
+      <auts-button
+        variant="icon"
+        icon="chevron-down"
+        [iconSize]="16"
+        class="rotate-180"
+        [disabled]="isFirst(question)"
+        [attr.aria-label]="'Move ' + question.label + ' up'"
+        (clicked)="moveUp.emit(question.id)"
+      />
+      <auts-button
+        variant="icon"
+        icon="chevron-down"
+        [iconSize]="16"
+        [disabled]="isLast(question)"
+        [attr.aria-label]="'Move ' + question.label + ' down'"
+        (clicked)="moveDown.emit(question.id)"
+      />
       <auts-button
         variant="icon"
         icon="pencil"
