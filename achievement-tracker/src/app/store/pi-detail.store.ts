@@ -685,14 +685,6 @@ export const PiDetailStore = signalStore(
         await loadData(piId);
       },
 
-      async computeFeedbackScore(projectId: string): Promise<void> {
-        const piId = store.piId();
-        if (!piId) return;
-        await piService.computeProjectFeedbackScore(projectId, piId);
-        toast.success('Feedback score computed successfully.');
-        await loadData(piId);
-      },
-
       async computeAllFeedbackScores(): Promise<void> {
         const piId = store.piId();
         if (!piId) return;

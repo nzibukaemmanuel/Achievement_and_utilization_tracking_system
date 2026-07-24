@@ -453,6 +453,24 @@
                     >
                       SonarQube
                     </a>
+                  } @else if (
+                    metric.name === 'Stakeholders Satisfaction' && activeFeedbackTemplateId()
+                  ) {
+                    <a
+                      [routerLink]="[
+                        '/configurations/feedback-templates',
+                        activeFeedbackTemplateId(),
+                        'responses',
+                      ]"
+                      [queryParams]="{
+                        piPeriodId: store.pi()?.id,
+                        projectName: selectedProjectName(),
+                      }"
+                      class="underline"
+                      title="View feedback responses"
+                    >
+                      {{ metric.name }}
+                    </a>
                   } @else {
                     {{ metric.name }}
                   }

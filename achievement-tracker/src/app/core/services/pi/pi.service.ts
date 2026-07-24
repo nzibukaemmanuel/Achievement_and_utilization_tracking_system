@@ -5,8 +5,6 @@ import type {
   AssignProjectsToPiPeriodVars,
   BatchMetricScoreImportResult,
   BatchPiObjectiveImportResult,
-  ComputeProjectFeedbackScoreResponse,
-  ComputeProjectFeedbackScoreVars,
   ComputeProjectFeedbackScoresResponse,
   ComputeProjectFeedbackScoresVars,
   CreatePiInput,
@@ -28,8 +26,6 @@ import type {
   GetPiPeriodVars,
   GetPiTargetAchievementExportDataResponse,
   GetPiTargetAchievementExportDataVars,
-  GetProjectFeedbackScoresResponse,
-  GetProjectFeedbackScoresVars,
   GetProjectPiObjectivesResponse,
   GetProjectPiObjectivesVars,
   GetProjectScoresWithTargetAchievementResponse,
@@ -59,7 +55,6 @@ import type {
 } from '@core/types/pi.types';
 import {
   ASSIGN_PROJECTS_TO_PI_PERIOD,
-  COMPUTE_PROJECT_FEEDBACK_SCORE,
   COMPUTE_PROJECT_FEEDBACK_SCORES,
   CREATE_PI_PERIOD,
   DELETE_PI_OBJECTIVE_SCORE,
@@ -78,7 +73,6 @@ import {
   GET_JUST_ENDED_PI,
   GET_PI_PERIOD,
   GET_PI_TARGET_ACHIEVEMENT_EXPORT_DATA,
-  GET_PROJECT_FEEDBACK_SCORES,
   GET_PROJECT_PI_OBJECTIVES,
   GET_PROJECT_SCORES_WITH_TARGET_ACHIEVEMENT,
   LIST_PI_PERIODS,
@@ -323,17 +317,6 @@ export class PiService {
     );
   }
 
-  public async getProjectFeedbackScores(piPeriodId: string): Promise<ProjectFeedbackScore[]> {
-    const { data } = await firstValueFrom(
-      this.apollo.query<GetProjectFeedbackScoresResponse, GetProjectFeedbackScoresVars>({
-        query: GET_PROJECT_FEEDBACK_SCORES,
-        variables: { piPeriodId },
-        fetchPolicy: 'network-only',
-      }),
-    );
-    return data?.projectFeedbackScores ?? [];
-  }
-
   public async computeProjectFeedbackScores(piPeriodId: string): Promise<ProjectFeedbackScore[]> {
     const result = await firstValueFrom(
       this.apollo.mutate<ComputeProjectFeedbackScoresResponse, ComputeProjectFeedbackScoresVars>({
@@ -342,15 +325,6 @@ export class PiService {
       }),
     );
     return result.data?.computeProjectFeedbackScores ?? [];
-  }
-
-  public async computeProjectFeedbackScore(projectId: string, piPeriodId: string): Promise<void> {
-    await firstValueFrom(
-      this.apollo.mutate<ComputeProjectFeedbackScoreResponse, ComputeProjectFeedbackScoreVars>({
-        mutation: COMPUTE_PROJECT_FEEDBACK_SCORE,
-        variables: { projectId, piPeriodId },
-      }),
-    );
   }
 
   public async getPiTargetAchievementExportData(
