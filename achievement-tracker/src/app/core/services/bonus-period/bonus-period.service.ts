@@ -57,8 +57,8 @@ export class BonusPeriodService {
           query: LIST_BONUS_PERIODS,
           variables: {
             input: {
-              code: params.code || null,
-              status: params.status || null,
+              code: params.code ?? null,
+              status: params.status ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
                 pageSize: params.pageSize ?? PAGE_SIZE,

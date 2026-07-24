@@ -209,7 +209,9 @@ export type GetBonusExpenditureReportVars = {
 export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {
-  piPeriodCode: string;
+  /** Whether periodCode/period refer to a PI or a Bonus Period — drives the "PI Period"/"Bonus Period" label and "PI TOTAL"/"BP TOTAL" column header in the exported file. */
+  periodKind: 'PI' | 'BP';
+  periodCode: string;
   period: string;
   country: string;
   headcountDetail: BonusExpenditureDetail;

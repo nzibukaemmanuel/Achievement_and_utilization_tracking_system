@@ -286,7 +286,7 @@ describe('BonusConfigurationPageComponent', () => {
     });
 
     it('handleSave does not call store.saveAll when there are no dirty changes', async () => {
-      expect.assertions(1);
+      expect.assertions(2);
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       fixture.detectChanges();
@@ -294,10 +294,13 @@ describe('BonusConfigurationPageComponent', () => {
       fixture.detectChanges();
       await Promise.resolve();
       expect(mockStore.saveAll).not.toHaveBeenCalled();
+      expect(fixture.componentInstance['getFormValue']('lvl-1', AmountField.ClientBillable)).toBe(
+        '100',
+      );
     });
 
     it('handleSave does not call store.saveAll when dirty values fail validation', async () => {
-      expect.assertions(1);
+      expect.assertions(2);
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       fixture.detectChanges();
@@ -309,6 +312,9 @@ describe('BonusConfigurationPageComponent', () => {
       fixture.detectChanges();
       await Promise.resolve();
       expect(mockStore.saveAll).not.toHaveBeenCalled();
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
+        'This field is required',
+      );
     });
   });
 });
