@@ -9,6 +9,8 @@ import {
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type {
   DashboardState,
@@ -278,6 +280,7 @@ export const DashboardStore = signalStore(
   withMethods((store) => {
     const service = inject(DashboardService);
     const exportService = inject(BonusExpenditureExportService);
+    const userService = inject(UserService);
     return {
       toggleMenu(id: string): void {
         patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
@@ -369,14 +372,33 @@ export const DashboardStore = signalStore(
         if (!piPeriodId || store.exporting()) return;
         patchState(store, { exporting: true });
         try {
-          const pi = store.allPiPeriods().find((p) => p.id === piPeriodId);
           const country = store.selectedBonusCountry();
           const countryLabel = country
             ? country.charAt(0).toUpperCase() + country.slice(1).toLowerCase()
             : 'All Countries';
+          // Delivery Coach reports against a PI directly; every other role
+          // reports against a Bonus Period (see canFilterByPi in
+          // bonus-expenditure-tab), so the export should reflect the same
+          // period type instead of always labeling it as PI.
+          const isDeliveryCoach = userService.role() === UserRole.DeliveryCoach;
+          let periodKind: 'PI' | 'BP';
+          let periodCode: string;
+          let period: string;
+          if (isDeliveryCoach) {
+            const pi = store.allPiPeriods().find((p) => p.id === piPeriodId);
+            periodKind = 'PI';
+            periodCode = pi?.code ?? piPeriodId;
+            period = pi ? formatPiMonthRange(pi.startDate, pi.endDate) : '';
+          } else {
+            const bp = store.allBonusPeriods().find((b) => b.id === store.selectedBonusPeriod());
+            periodKind = 'BP';
+            periodCode = bp?.code ?? store.selectedBonusPeriod();
+            period = bp ? formatPiMonthRange(bp.startDate, bp.endDate) : '';
+          }
           const payload: BonusExportPayload = {
-            piPeriodCode: pi?.code ?? piPeriodId,
-            period: pi ? formatPiMonthRange(pi.startDate, pi.endDate) : '',
+            periodKind,
+            periodCode,
+            period,
             country: countryLabel,
             headcountDetail: store.bonusExpenditureDetail(),
             fteDetail: store.bonusFteDetail(),

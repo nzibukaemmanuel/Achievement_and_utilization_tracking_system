@@ -181,11 +181,9 @@ export function getPieOptions(
   };
 }
 
-// Column layout is identical for the PI and Bonus Period recent-periods tables, so both
-// modes of the overview's single auts-table share this one definition (see OverviewTableRow).
 export const OVERVIEW_TABLE_COLUMNS: readonly TableColumn<OverviewTableRow>[] = [
   { header: 'Name', cell: (row) => row.code },
-  { header: 'Date Created', cell: (row) => formatStartDate(row.createdAt || row.startDate) },
+  { header: 'Date Created', cell: (row) => formatStartDate(row.createdAt ?? row.startDate) },
 ];
 
 export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {

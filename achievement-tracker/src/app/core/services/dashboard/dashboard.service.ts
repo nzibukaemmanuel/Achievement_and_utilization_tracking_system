@@ -228,21 +228,17 @@ export class DashboardService {
   public setActivePi(pi: { id: string; code: string } | null): void {
     const wasActive = this.pi().active !== null;
     const willBeActive = pi !== null;
-    this.pi.update((s) => ({
-      ...s,
-      active: pi,
-      totalInactivePis:
-        wasActive && !willBeActive
-          ? s.totalInactivePis + 1
-          : !wasActive && willBeActive
-            ? Math.max(0, s.totalInactivePis - 1)
-            : s.totalInactivePis,
-    }));
+    this.pi.update((s) => {
+      let totalInactivePis = s.totalInactivePis;
+      if (wasActive && !willBeActive) {
+        totalInactivePis = s.totalInactivePis + 1;
+      } else if (!wasActive && willBeActive) {
+        totalInactivePis = Math.max(0, s.totalInactivePis - 1);
+      }
+      return { ...s, active: pi, totalInactivePis };
+    });
   }
 
-  // The bonusPeriods list query returns the lightweight `BonusPeriods` GraphQL
-  // type, which has no piPeriod field — only the single-item `bonusPeriod(id)`
-  // query does. So the linked PI period is resolved lazily per selection.
   public async getBonusPeriodPiId(bonusPeriodId: string): Promise<string | null> {
     const { data } = await firstValueFrom(
       this._apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
@@ -302,9 +298,6 @@ export class DashboardService {
     return (data?.piPeriods?.content ?? []).map((p) => this.toPiRow(p));
   }
 
-  // Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
-  // Period, not whichever one happens to be ACTIVE (which is often none, since
-  // that status is only ever set via an explicit manual activation action).
   private async fetchJustEndedBonusPeriod(
     page: PageInput = JUST_ENDED_BONUS_PERIOD_PAGE,
   ): Promise<BonusPeriodListItem | null> {
