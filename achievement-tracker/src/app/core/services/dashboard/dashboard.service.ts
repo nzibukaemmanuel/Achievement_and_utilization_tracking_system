@@ -46,6 +46,7 @@ import {
   JUST_ENDED_BONUS_PERIOD_PAGE,
   getTopProjectsLimit,
 } from '@core/data/dashboard.data';
+import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 
 @Injectable({ providedIn: 'root' })
 export class DashboardService {
@@ -86,12 +87,25 @@ export class DashboardService {
       const allPiPeriods = await this.fetchAllPiPeriods();
       this.pi.update((s) => ({ ...s, allPiPeriods }));
 
-      if (this._userService.role() !== 'STAFFING_TEAM') {
-        const [summary, recentPis, justEndedBonusPeriod, allBonusPeriods] = await Promise.all([
+      // Bonus Period data backs Allocation Trends' and Bonus Expenditure's BP
+      // filters, so every role that reaches the dashboard needs it — unlike
+      // the Overview-only fields below, which only Admin/Delivery Coach see.
+      const [justEndedBonusPeriod, allBonusPeriods] = await Promise.all([
+        this.fetchJustEndedBonusPeriod(),
+        this.fetchAllBonusPeriods(),
+      ]);
+      this.bonusPeriod.update((s) => ({
+        ...s,
+        active: justEndedBonusPeriod
+          ? { id: justEndedBonusPeriod.id, code: justEndedBonusPeriod.code }
+          : null,
+        allBonusPeriods,
+      }));
+
+      if (hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH)) {
+        const [summary, recentPis] = await Promise.all([
           this.fetchDashboardSummary(),
           this.fetchRecentPis(),
-          this.fetchJustEndedBonusPeriod(),
-          this.fetchAllBonusPeriods(),
         ]);
 
         const activePiId = allPiPeriods.find((pi) => pi.code === summary.activePiCode)?.id ?? null;
@@ -114,13 +128,7 @@ export class DashboardService {
           allPiPeriods,
           topProjects,
         });
-        this.bonusPeriod.set({
-          active: justEndedBonusPeriod
-            ? { id: justEndedBonusPeriod.id, code: justEndedBonusPeriod.code }
-            : null,
-          allBonusPeriods,
-          projectTypeSlices,
-        });
+        this.bonusPeriod.update((s) => ({ ...s, projectTypeSlices }));
       }
     } finally {
       this.loading.set(false);
