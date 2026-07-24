@@ -23,6 +23,20 @@ export type PiProject = {
   bonusEligible: string;
 };
 
+export type Stakeholder = {
+  id: string;
+  name: string;
+  email: string;
+};
+
+export type ProjectPiHistoryItem = {
+  id: string;
+  code: string;
+  status: string;
+};
+
+export type ProjectDetailRow = ProjectPiHistoryItem | Stakeholder;
+
 export type ObjectiveScoreRow = {
   id: string;
   existingId?: string;
