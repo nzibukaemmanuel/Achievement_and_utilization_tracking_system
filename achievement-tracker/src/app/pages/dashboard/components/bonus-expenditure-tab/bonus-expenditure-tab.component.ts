@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  type OnInit,
   signal,
 } from '@angular/core';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -38,7 +39,7 @@ import {
   templateUrl: './bonus-expenditure-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BonusExpenditureTabComponent {
+export class BonusExpenditureTabComponent implements OnInit {
   protected readonly store = inject(DashboardStore);
   private readonly _userService = inject(UserService);
 
@@ -50,9 +51,6 @@ export class BonusExpenditureTabComponent {
   protected readonly selectedPi = signal('');
 
   constructor() {
-    const saved = localStorage.getItem('dashboard_bonus_bp');
-    if (saved) this.store.setBonusPeriod(saved);
-
     effect(() => localStorage.setItem('dashboard_bonus_bp', this.store.selectedBonusPeriod()));
 
     const savedPi = localStorage.getItem('dashboard_bonus_pi');
@@ -72,8 +70,6 @@ export class BonusExpenditureTabComponent {
       }
     });
 
-    // Defaults the PI filter to the current active PI, once resolved, unless
-    // the user already has a persisted selection.
     effect(() => {
       if (!this.canFilterByPi()) return;
       const activeId = this.store.activePiId();
@@ -92,7 +88,11 @@ export class BonusExpenditureTabComponent {
     });
   }
 
-  /** The id actually sent to the bonusExpenditureReport query: a real PI id for Delivery Coach's direct PI selection, or the selected Bonus Period's own id for everyone else — the backend's `piPeriodId` filter is actually keyed by the Bonus Period's id under the hood, not the linked PI period's id. */
+  public ngOnInit(): void {
+    const saved = localStorage.getItem('dashboard_bonus_bp');
+    if (saved) void this.store.setBonusPeriod(saved);
+  }
+
   protected readonly bonusExpenditureFilterId = computed(() =>
     this.canFilterByPi() ? this.store.selectedBonusPiPeriod() : this.store.selectedBonusPeriod(),
   );
