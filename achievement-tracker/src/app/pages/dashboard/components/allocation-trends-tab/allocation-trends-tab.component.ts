@@ -20,6 +20,8 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { DashboardStore } from '@store/dashboard.store';
 import type {
   AllocationDetail,
@@ -70,15 +72,27 @@ export class AllocationTrendsTabComponent {
   private readonly _zone = inject(NgZone);
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _themeService = inject(ThemeService);
+  private readonly _userService = inject(UserService);
+
+  /** Delivery Coach gets a direct PI filter in place of the BP filter (which then resolves to a PI internally for everyone else). */
+  protected readonly canFilterByPi = computed(
+    () => this._userService.role() === UserRole.DeliveryCoach,
+  );
 
   protected readonly selectedBonusPeriod = signal('');
   protected readonly selectedCountry = signal('');
+  protected readonly selectedPi = signal('');
 
   constructor() {
     const savedBp = localStorage.getItem('dashboard_alloc_bp');
     if (savedBp) this.selectedBonusPeriod.set(savedBp);
 
     effect(() => localStorage.setItem('dashboard_alloc_bp', this.selectedBonusPeriod()));
+
+    const savedPi = localStorage.getItem('dashboard_alloc_pi');
+    if (savedPi) this.selectedPi.set(savedPi);
+
+    effect(() => localStorage.setItem('dashboard_alloc_pi', this.selectedPi()));
 
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
     // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
@@ -89,6 +103,7 @@ export class AllocationTrendsTabComponent {
     // Defaults the BP filter to the just-ended Bonus Period, once resolved,
     // unless the user already has a persisted selection.
     effect(() => {
+      if (this.canFilterByPi()) return;
       const periods = this.store.allBonusPeriods();
       if (periods.length) {
         const activeId = this.store.justEndedBonusPeriodId();
@@ -97,24 +112,18 @@ export class AllocationTrendsTabComponent {
       }
     });
 
-    // The workforceTrend backend query is keyed by PI period id, so the selected
-    // Bonus Period is resolved to its linked PI period id here — the bonus period
-    // list query doesn't carry that link, only the single-item lookup does.
+    // Defaults the PI filter to the current active PI, once resolved, unless
+    // the user already has a persisted selection.
     effect(() => {
-      const bpId = this.selectedBonusPeriod();
-      if (!bpId) {
-        this.resolvedPiPeriodId.set('');
-        return;
-      }
-      void this.store
-        .resolvePiPeriodIdForBonusPeriod(bpId)
-        .then((piId) => this.resolvedPiPeriodId.set(piId ?? ''));
+      if (!this.canFilterByPi()) return;
+      const activeId = this.store.activePiId();
+      if (activeId && !this.selectedPi()) this.selectedPi.set(activeId);
     });
 
     effect(() => {
-      const piPeriodId = this.resolvedPiPeriodId();
+      const filterId = this.workforceTrendFilterId();
       const country = this.selectedCountry();
-      if (piPeriodId) this.store.loadWorkforceTrend(piPeriodId, country || null, null);
+      if (filterId) this.store.loadWorkforceTrend(filterId, country || null, null);
     });
   }
 
@@ -126,7 +135,18 @@ export class AllocationTrendsTabComponent {
     })),
   ]);
 
-  protected readonly resolvedPiPeriodId = signal('');
+  protected readonly piOptions = computed((): FilterOption[] => [
+    { value: '', label: 'Filter by PI' },
+    ...this.store.allPiPeriods().map((pi) => ({
+      value: pi.id,
+      label: `${pi.code} (${formatPiMonthRange(pi.startDate, pi.endDate)})`,
+    })),
+  ]);
+
+  /** The id actually sent to the workforceTrend query: a real PI id for Delivery Coach's direct PI selection, or the selected Bonus Period's own id for everyone else — the backend's `piPeriodId` filter is actually keyed by the Bonus Period's id under the hood, not the linked PI period's id. */
+  protected readonly workforceTrendFilterId = computed(() =>
+    this.canFilterByPi() ? this.selectedPi() : this.selectedBonusPeriod(),
+  );
 
   protected readonly countryOptions = computed((): FilterOption[] => [
     { value: '', label: 'All' },
@@ -148,11 +168,32 @@ export class AllocationTrendsTabComponent {
 
   protected readonly isCountryFiltered = computed(() => !!this.selectedCountry());
 
+  /** The period shown in chart subtitles/headers: the selected PI for Delivery Coach, or the selected Bonus Period for everyone else — Allocation Trends data is Bonus-Period-scoped for those roles (see workforceTrendFilterId). */
   protected readonly selectedPiPeriodInfo = computed(
-    () => this.store.allPiPeriods().find((p) => p.id === this.resolvedPiPeriodId()) ?? null,
+    (): { code: string; startDate: string; endDate: string | null } | null =>
+      this.canFilterByPi()
+        ? (this.store.allPiPeriods().find((p) => p.id === this.selectedPi()) ?? null)
+        : (this.store.allBonusPeriods().find((bp) => bp.id === this.selectedBonusPeriod()) ?? null),
   );
 
-  protected readonly selectedPiCode = computed(() => this.selectedPiPeriodInfo()?.code ?? '');
+  protected readonly selectedPeriodCode = computed(() => this.selectedPiPeriodInfo()?.code ?? '');
+
+  protected readonly emptyFilterMessageSuffix = computed(() =>
+    this.canFilterByPi() ? 'a PI' : 'a Bonus Period',
+  );
+
+  /** "PI Total"/"PI TOTAL HEADCOUNT" for Delivery Coach's direct PI selection, "BP Total"/"BP TOTAL HEADCOUNT" for everyone else — Allocation Trends data is Bonus-Period-scoped for those roles. */
+  protected readonly periodTotalLabel = computed(() =>
+    this.canFilterByPi() ? 'PI Total' : 'BP Total',
+  );
+
+  protected readonly allocationStatCards = computed(() => {
+    const cards = this.store.allocationStatCards();
+    if (this.canFilterByPi()) return cards;
+    return cards.map((card) =>
+      card.label === 'PI TOTAL HEADCOUNT' ? { ...card, label: 'BP TOTAL HEADCOUNT' } : card,
+    );
+  });
 
   protected readonly chartSubtitle = computed((): string => {
     const pi = this.selectedPiPeriodInfo();
@@ -262,7 +303,7 @@ export class AllocationTrendsTabComponent {
       })),
       {
         kind: 'text' as const,
-        header: 'PI TOTAL',
+        header: this.canFilterByPi() ? 'PI TOTAL' : 'BP TOTAL',
         cell: (row: AllocationTableItem) => String(row.piTotal),
         cellClass: () => 'font-semibold',
       },
@@ -468,7 +509,7 @@ export class AllocationTrendsTabComponent {
     }));
   });
 
-  protected readonly monthlyTotalsSubtitle = computed((): string => this.selectedPiCode());
+  protected readonly monthlyTotalsSubtitle = computed((): string => this.selectedPeriodCode());
 
   private onDonutTooltip(chart: Chart, tooltip: TooltipModel<'doughnut'>): void {
     if (tooltip.opacity === 0) {

@@ -34,8 +34,12 @@ import {
   MONTHLY_TOTALS_COLORS,
   EMPTY_ALLOCATION_DETAIL,
   ALLOCATION_COLORS,
+  TOP_PROJECTS_LIMIT,
+  TOP_PROJECTS_LIMIT_DELIVERY_COACH,
+  getTopProjectsLimit,
 } from './dashboard.data';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
+import { UserRole } from '@core/enums/user-role.enum';
 import type { DashboardPiRow, OverviewTableRow } from '@core/types/dashboard.types';
 import type { TableColumn } from '@core/types/table.types';
 
@@ -74,8 +78,8 @@ describe('dashboard.data', () => {
   });
 
   describe('colour palettes', () => {
-    it('getBarColorsLight returns 6 entries', () => {
-      expect(getBarColorsLight()).toHaveLength(6);
+    it('getBarColorsLight returns 8 entries', () => {
+      expect(getBarColorsLight()).toHaveLength(8);
     });
 
     it('getPieColors returns 3 entries', () => {
@@ -94,6 +98,18 @@ describe('dashboard.data', () => {
 
     it('getDonutColors returns 3 entries', () => {
       expect(getDonutColors()).toHaveLength(3);
+    });
+  });
+
+  describe('getTopProjectsLimit', () => {
+    it('returns the default limit for non-Delivery-Coach roles', () => {
+      expect(getTopProjectsLimit(UserRole.Admin)).toBe(TOP_PROJECTS_LIMIT);
+      expect(getTopProjectsLimit(null)).toBe(TOP_PROJECTS_LIMIT);
+      expect(getTopProjectsLimit('')).toBe(TOP_PROJECTS_LIMIT);
+    });
+
+    it('returns the higher limit for Delivery Coach', () => {
+      expect(getTopProjectsLimit(UserRole.DeliveryCoach)).toBe(TOP_PROJECTS_LIMIT_DELIVERY_COACH);
     });
   });
 

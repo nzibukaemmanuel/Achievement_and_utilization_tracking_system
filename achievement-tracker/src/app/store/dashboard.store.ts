@@ -191,6 +191,7 @@ export const DashboardStore = signalStore(
       allPiPeriods: computed(() => service.pi().allPiPeriods),
 
       activePiCode: computed(() => service.pi().active?.code ?? null),
+      activePiId: computed(() => service.pi().active?.id ?? null),
 
       allBonusPeriods: computed(() => service.bonusPeriod().allBonusPeriods),
 
@@ -202,9 +203,12 @@ export const DashboardStore = signalStore(
 
       justEndedBonusPeriodCode: computed(() => service.bonusPeriod().active?.code ?? null),
 
-      // The workforceTrend/bonusExpenditureReport backend queries are keyed by PI
-      // id, so this bridges the BP-facing filter to that PI-scoped data. It's
-      // resolved asynchronously by setBonusPeriod() into resolvedBonusPeriodPiId,
+      // The linked PI period for the selected Bonus Period — used for PI-facing
+      // display (e.g. export payload period/code), NOT for the
+      // workforceTrend/bonusExpenditureReport queries themselves, which are
+      // actually keyed by the Bonus Period's own id despite the `piPeriodId`
+      // field name (see bonus-expenditure-tab's bonusExpenditureFilterId).
+      // Resolved asynchronously by setBonusPeriod() into resolvedBonusPeriodPiId,
       // since the linked PI period isn't available on the bonus period list query.
       selectedBonusPiPeriod: computed(() => store.resolvedBonusPeriodPiId() ?? ''),
 
@@ -290,6 +294,9 @@ export const DashboardStore = signalStore(
       loadBonusComposition(bonusPeriodId: string | null): void {
         void service.fetchOverviewByBonusPeriod(bonusPeriodId);
       },
+      loadTopProjectsForPi(piPeriodId: string | null): void {
+        void service.fetchTopProjectsForPi(piPeriodId);
+      },
       loadWorkforceTrend(
         piPeriodId: string,
         country?: string | null,
@@ -309,10 +316,11 @@ export const DashboardStore = signalStore(
         const piId = id ? await service.getBonusPeriodPiId(id) : null;
         patchState(store, { resolvedBonusPeriodPiId: piId });
       },
-      // Stateless resolution for consumers (e.g. allocation-trends-tab) that keep
-      // their own local Bonus Period selection instead of the shared store state.
-      resolvePiPeriodIdForBonusPeriod(bonusPeriodId: string): Promise<string | null> {
-        return service.getBonusPeriodPiId(bonusPeriodId);
+      // Delivery Coach selects a PI period directly (no BP-to-PI resolution
+      // needed), so this bypasses setBonusPeriod's lookup and feeds
+      // selectedBonusPiPeriod straight from the chosen PI id.
+      setBonusPiDirect(piPeriodId: string | null): void {
+        patchState(store, { selectedBonusPeriod: '', resolvedBonusPeriodPiId: piPeriodId });
       },
       setBonusCountry(country: string): void {
         patchState(store, { selectedBonusCountry: country });

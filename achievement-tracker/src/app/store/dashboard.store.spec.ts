@@ -50,6 +50,7 @@ describe('DashboardStore', () => {
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
     fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
+    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
     getBonusPeriodPiId: ReturnType<typeof vi.fn>;
   };
 
@@ -98,6 +99,7 @@ describe('DashboardStore', () => {
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
       fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
+      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
       getBonusPeriodPiId: vi.fn().mockResolvedValue(null),
     };
   });
@@ -141,11 +143,12 @@ describe('DashboardStore', () => {
       expect(store.statCards()[2].value).toBe('—');
     });
 
-    it('re-exposes activePiCode and allPiPeriods', () => {
+    it('re-exposes activePiCode, activePiId and allPiPeriods', () => {
       const periods = [{ id: 'p1' } as DashboardPiItem];
       mockService.pi.update((s) => ({ ...s, allPiPeriods: periods }));
       const store = create();
       expect(store.activePiCode()).toBe('PI-25.1');
+      expect(store.activePiId()).toBe('pi-1');
       expect(store.allPiPeriods()).toBe(periods);
     });
 
@@ -178,6 +181,20 @@ describe('DashboardStore', () => {
       const store = create();
       store.loadBonusComposition(null);
       expect(mockService.fetchOverviewByBonusPeriod).toHaveBeenCalledWith(null);
+    });
+  });
+
+  describe('loadTopProjectsForPi', () => {
+    it('delegates to the service with the given PI id', () => {
+      const store = create();
+      store.loadTopProjectsForPi('pi-2');
+      expect(mockService.fetchTopProjectsForPi).toHaveBeenCalledWith('pi-2');
+    });
+
+    it('delegates with null when there is no selection', () => {
+      const store = create();
+      store.loadTopProjectsForPi(null);
+      expect(mockService.fetchTopProjectsForPi).toHaveBeenCalledWith(null);
     });
   });
 
@@ -518,6 +535,21 @@ describe('DashboardStore', () => {
       await store.setBonusPeriod('bp-1');
       expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
       expect(store.selectedBonusPiPeriod()).toBe('pi-1');
+    });
+
+    it('setBonusPiDirect sets selectedBonusPiPeriod and clears selectedBonusPeriod, without resolving via a BP', async () => {
+      const store = create();
+      store.setBonusPiDirect('pi-2');
+      expect(store.selectedBonusPeriod()).toBe('');
+      expect(store.selectedBonusPiPeriod()).toBe('pi-2');
+      expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
+    });
+
+    it('setBonusPiDirect with null clears selectedBonusPiPeriod', () => {
+      const store = create();
+      store.setBonusPiDirect('pi-2');
+      store.setBonusPiDirect(null);
+      expect(store.selectedBonusPiPeriod()).toBe('');
     });
 
     it('selectedBonusCountry starts empty', () => {

@@ -78,6 +78,7 @@ describe('OverviewTabComponent', () => {
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
     fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
+    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
   };
@@ -107,6 +108,7 @@ describe('OverviewTabComponent', () => {
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
       fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
+      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
     };
@@ -461,8 +463,8 @@ describe('OverviewTabComponent', () => {
     });
   });
 
-  describe('navigateToPi / navigateToPiDetail', () => {
-    it('navigates to /pi when in PI mode', () => {
+  describe('navigateToPi', () => {
+    it('navigates to /pi', () => {
       const fixture = create();
       const spy = vi
         .spyOn(fixture.componentInstance['_router'], 'navigate')
@@ -470,7 +472,9 @@ describe('OverviewTabComponent', () => {
       fixture.componentInstance['navigateToPi']();
       expect(spy).toHaveBeenCalledWith(['/pi']);
     });
+  });
 
+  describe('navigateToPiDetail', () => {
     it('navigates to /pi/:id', () => {
       const fixture = create();
       const spy = vi
@@ -481,7 +485,7 @@ describe('OverviewTabComponent', () => {
     });
   });
 
-  describe('navigateToBonusPeriods / navigateToBonusPeriodDetail', () => {
+  describe('navigateToBonusPeriods', () => {
     it('navigates to /bonus-period', () => {
       const fixture = create();
       const spy = vi
@@ -490,7 +494,9 @@ describe('OverviewTabComponent', () => {
       fixture.componentInstance['navigateToBonusPeriods']();
       expect(spy).toHaveBeenCalledWith(['/bonus-period']);
     });
+  });
 
+  describe('navigateToBonusPeriodDetail', () => {
     it('navigates to /bonus-period/:id', () => {
       const fixture = create();
       const spy = vi
@@ -506,9 +512,17 @@ describe('OverviewTabComponent', () => {
       mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
     });
 
-    it('hides the "Filter by BP" dropdown', () => {
+    it('shows the "Filter by PI" dropdown instead of "Filter by BP"', () => {
       const el: HTMLElement = create().nativeElement;
-      expect(el.querySelector('auts-dropdown-filter')).toBeNull();
+      expect(el.querySelector('auts-dropdown-filter')).toBeTruthy();
+      expect(el.textContent).toContain('Filter by PI');
+      expect(el.textContent).not.toContain('Filter by BP');
+    });
+
+    it('defaults the PI filter to the active PI and loads its top projects', () => {
+      const instance = create().componentInstance;
+      expect(instance['selectedOverviewPi']()).toBe('pi-1');
+      expect(mockService.fetchTopProjectsForPi).toHaveBeenCalledWith('pi-1');
     });
 
     it('hides the JUST ENDED BONUS PERIOD stat card and renders only 3', () => {

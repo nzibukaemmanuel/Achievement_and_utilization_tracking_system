@@ -41,11 +41,10 @@ import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-per
 import {
   ALL_PERIODS_PAGE,
   BONUS_ELIGIBILITY_LABELS,
-  DASHBOARD_FIRST_PAGE,
   PIE_CHART_LABEL_ORDER,
   RECENT_PI_PAGE,
-  SINGLE_ITEM_PAGE_SIZE,
-  TOP_PROJECTS_LIMIT,
+  JUST_ENDED_BONUS_PERIOD_PAGE,
+  getTopProjectsLimit,
 } from '@core/data/dashboard.data';
 
 @Injectable({ providedIn: 'root' })
@@ -148,6 +147,11 @@ export class DashboardService {
     } finally {
       this.allocationLoading.set(false);
     }
+  }
+
+  public async fetchTopProjectsForPi(piPeriodId: string | null): Promise<void> {
+    const topProjects = await this.fetchTopProjects(piPeriodId);
+    this.pi.update((s) => ({ ...s, topProjects }));
   }
 
   public async fetchOverviewByBonusPeriod(bonusPeriodId: string | null): Promise<void> {
@@ -293,21 +297,13 @@ export class DashboardService {
   // Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
   // Period, not whichever one happens to be ACTIVE (which is often none, since
   // that status is only ever set via an explicit manual activation action).
-  private async fetchJustEndedBonusPeriod(): Promise<BonusPeriodListItem | null> {
+  private async fetchJustEndedBonusPeriod(
+    page: PageInput = JUST_ENDED_BONUS_PERIOD_PAGE,
+  ): Promise<BonusPeriodListItem | null> {
     const { data } = await firstValueFrom(
       this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
         query: LIST_BONUS_PERIODS,
-        variables: {
-          input: {
-            status: 'FINALIZED',
-            page: {
-              page: DASHBOARD_FIRST_PAGE,
-              pageSize: SINGLE_ITEM_PAGE_SIZE,
-              sortBy: 'endDate',
-              sortDirection: 'DESC',
-            },
-          },
-        },
+        variables: { input: { status: 'FINALIZED', page } },
         fetchPolicy: 'network-only',
       }),
     );
@@ -376,7 +372,8 @@ export class DashboardService {
         fetchPolicy: 'network-only',
       }),
     );
-    return (data?.topPerformingProjects ?? []).slice(0, TOP_PROJECTS_LIMIT).map((p) => ({
+    const limit = getTopProjectsLimit(this._userService.role());
+    return (data?.topPerformingProjects ?? []).slice(0, limit).map((p) => ({
       name: p.name,
       score: Math.min(100, Math.round(p.taScore)),
     }));

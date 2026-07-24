@@ -50,6 +50,8 @@ export class TableComponent<T extends { id: string }> {
   public readonly groupedDetail = input<GroupedDynamicDetail | null>(null);
   /** Formats numeric cell values in the grouped-dynamic variant. */
   public readonly groupedFormatValue = input<(v: number) => string>((v) => String(Math.round(v)));
+  /** Header for the grouped-dynamic variant's trailing total column. */
+  public readonly groupedTotalHeader = input<string>('PI TOTAL');
   public readonly rowActions = input<readonly TableRowAction<T>[]>([]);
   public readonly statusConfig = input<TableStatusConfig<T> | null>(null);
   public readonly openMenuId = input<string | null>(null);

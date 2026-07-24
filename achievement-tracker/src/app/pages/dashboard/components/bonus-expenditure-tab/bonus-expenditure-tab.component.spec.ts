@@ -11,12 +11,17 @@ import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import type {
+  BonusExpenditureReportData,
   DashboardPiSummary,
   DashboardBonusPeriodSummary,
   WorkforceTrendData,
 } from '@core/types/dashboard.types';
 import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
+
+const mockUserService = { role: vi.fn<() => string>(() => UserRole.Admin) };
 
 const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
   id: 'bp-1',
@@ -66,7 +71,7 @@ describe('BonusExpenditureTabComponent', () => {
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
-    bonusExpenditureReport: ReturnType<typeof signal<null>>;
+    bonusExpenditureReport: ReturnType<typeof signal<BonusExpenditureReportData | null>>;
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
@@ -100,7 +105,7 @@ describe('BonusExpenditureTabComponent', () => {
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal<WorkforceTrendData | null>(null),
-      bonusExpenditureReport: signal(null),
+      bonusExpenditureReport: signal<BonusExpenditureReportData | null>(null),
       bonusCountryReports: signal([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
@@ -124,6 +129,7 @@ describe('BonusExpenditureTabComponent', () => {
         { provide: DashboardService, useValue: mockService },
         { provide: BonusExpenditureExportService, useValue: mockExportService },
         { provide: ThemeService, useValue: { isDark: vi.fn(() => false) } },
+        { provide: UserService, useValue: mockUserService },
         DashboardStore,
       ],
     });
@@ -131,6 +137,7 @@ describe('BonusExpenditureTabComponent', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(UserRole.Admin);
     localStorage.clear();
   });
 
@@ -201,6 +208,21 @@ describe('BonusExpenditureTabComponent', () => {
       }));
       const fixture = create();
       expect(getStore(fixture).selectedBonusPeriod()).toBe('bp-1');
+    });
+  });
+
+  describe('bonusExpenditureFilterId (Admin/Staffing/Finance)', () => {
+    it('queries bonusExpenditureReport with the selected Bonus Period id, not its resolved PI id', async () => {
+      mockService.getBonusPeriodPiId.mockResolvedValue('pi-1');
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
+      const fixture = create();
+      await vi.waitFor(() => expect(getStore(fixture).selectedBonusPiPeriod()).toBe('pi-1'));
+      expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('bp-1', null);
+      expect(mockService.fetchBonusExpenditure).not.toHaveBeenCalledWith('pi-1', null);
     });
   });
 
@@ -283,6 +305,80 @@ describe('BonusExpenditureTabComponent', () => {
       expect(fixture.componentInstance['bonusTableTitle']()).toContain(
         'Max Bonus Amount by Position',
       );
+    });
+  });
+
+  describe('stat cards grid', () => {
+    it('spans grid-cols-3 when all countries are shown', () => {
+      mockService.bonusCountryReports.set([
+        { country: 'GHANA', grandTotal: 100 },
+        { country: 'RWANDA', grandTotal: 200 },
+      ]);
+      mockService.bonusExpenditureReport.set({
+        piPeriodId: 'pi-1',
+        grandTotal: 300,
+        bonusFteTotal: 5,
+        country: null,
+        rows: [],
+      });
+      const el: HTMLElement = create().nativeElement;
+      const grid = el.querySelector('.grid.gap-3');
+      expect(grid?.className).toContain('grid-cols-3');
+      expect(grid?.className).not.toContain('grid-cols-2');
+    });
+
+    it('spans grid-cols-2 (not grid-cols-3) when a single country is filtered', () => {
+      mockService.bonusExpenditureReport.set({
+        piPeriodId: 'pi-1',
+        grandTotal: 100,
+        bonusFteTotal: 5,
+        country: 'GHANA',
+        rows: [],
+      });
+      const el: HTMLElement = create().nativeElement;
+      const grid = el.querySelector('.grid.gap-3');
+      expect(grid?.className).toContain('grid-cols-2');
+      expect(grid?.className).not.toContain('grid-cols-3');
+    });
+  });
+
+  describe('canFilterByPi restrictions (Delivery Coach)', () => {
+    beforeEach(() => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      mockService.pi.update((s) => ({ ...s, active: { id: 'pi-1', code: 'PI-26.1' } }));
+    });
+
+    it('defaults the PI filter to the active PI and loads bonus expenditure directly', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['selectedPi']()).toBe('pi-1');
+      expect(getStore(fixture).selectedBonusPiPeriod()).toBe('pi-1');
+      expect(mockService.fetchBonusExpenditure).toHaveBeenCalledWith('pi-1', null);
+    });
+
+    it('does not default a Bonus Period selection or resolve a PI id from one', () => {
+      const fixture = create();
+      expect(getStore(fixture).selectedBonusPeriod()).toBe('');
+      expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
+    });
+
+    it('keeps the "PI TOTAL" table header for Delivery Coach', () => {
+      mockService.bonusWorkforceTrend.set(trend);
+      const fixture = create();
+      const headerTexts = Array.from(fixture.nativeElement.querySelectorAll('thead th')).map((th) =>
+        (th as HTMLElement).textContent?.trim(),
+      );
+      expect(headerTexts.at(-1)).toBe('PI TOTAL');
+    });
+  });
+
+  describe('grouped table total header (Admin/Staffing/Finance)', () => {
+    it('shows "BP TOTAL" instead of "PI TOTAL"', () => {
+      mockService.bonusWorkforceTrend.set(trend);
+      const fixture = create();
+      const headerTexts = Array.from(fixture.nativeElement.querySelectorAll('thead th')).map((th) =>
+        (th as HTMLElement).textContent?.trim(),
+      );
+      expect(headerTexts.at(-1)).toBe('BP TOTAL');
     });
   });
 });

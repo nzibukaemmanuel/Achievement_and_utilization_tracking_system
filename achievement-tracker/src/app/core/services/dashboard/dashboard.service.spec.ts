@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { DashboardService } from './dashboard.service';
+import { UserService } from '@core/services/user/user.service';
 import {
   GET_DASHBOARD_SUMMARY,
   GET_DASHBOARD_PI_LIST,
@@ -163,11 +164,15 @@ describe('DashboardService', () => {
     }
   };
 
-  const setup = (impl: (args: QueryArgs) => unknown) => {
+  const setup = (impl: (args: QueryArgs) => unknown, role = '') => {
     TestBed.resetTestingModule();
     mockApollo = { query: vi.fn().mockImplementation(impl) };
     TestBed.configureTestingModule({
-      providers: [DashboardService, { provide: Apollo, useValue: mockApollo }],
+      providers: [
+        DashboardService,
+        { provide: Apollo, useValue: mockApollo },
+        { provide: UserService, useValue: { role: () => role } },
+      ],
     });
     service = TestBed.inject(DashboardService);
   };
@@ -282,6 +287,14 @@ describe('DashboardService', () => {
       expect(top.some((p) => p.name === 'P7')).toBe(false);
     });
 
+    it('keeps up to 8 projects for a Delivery Coach', async () => {
+      setup(routeByBonusPeriodVariables, 'DELIVERY_COACH');
+      await service.load();
+      const top = service.pi().topProjects;
+      expect(top).toHaveLength(7);
+      expect(top.some((p) => p.name === 'P7')).toBe(true);
+    });
+
     it('fetches top projects scoped to the resolved active PI id', async () => {
       await service.load();
       expect(service.pi().active?.id).toBe('pi-1');
@@ -301,6 +314,22 @@ describe('DashboardService', () => {
       );
       await service.load();
       expect(service.pi().topProjects[0]).toEqual({ name: 'Over', score: 100 });
+    });
+
+    it('fetchTopProjectsForPi refetches and replaces topProjects for the given PI id', async () => {
+      setup((args) =>
+        args.query === GET_TOP_PERFORMING_PROJECTS
+          ? of({ data: { topPerformingProjects: [{ id: 'x', name: 'Other', taScore: 42 }] } })
+          : routeByBonusPeriodVariables(args),
+      );
+      await service.fetchTopProjectsForPi('pi-2');
+      expect(service.pi().topProjects).toEqual([{ name: 'Other', score: 42 }]);
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: GET_TOP_PERFORMING_PROJECTS,
+          variables: { piPeriodId: 'pi-2' },
+        }),
+      );
     });
 
     it('stores all PI periods', async () => {

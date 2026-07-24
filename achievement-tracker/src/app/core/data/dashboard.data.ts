@@ -20,11 +20,12 @@ import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
 import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import { UserRole } from '@core/enums/user-role.enum';
 import type { PageInput } from '@core/types/gql-page.types';
 
 export const RECENT_PI_PAGE_SIZE = 5;
 export const ALL_PERIODS_PAGE_SIZE = 100;
-export const ACTIVE_BONUS_PERIOD_PAGE_SIZE = 1;
+export const JUST_ENDED_BONUS_PERIOD_PAGE_SIZE = 1;
 
 export const RECENT_PI_PAGE: PageInput = {
   page: 0,
@@ -40,9 +41,14 @@ export const ALL_PERIODS_PAGE: PageInput = {
   sortDirection: 'DESC',
 };
 
-export const ACTIVE_BONUS_PERIOD_PAGE: PageInput = {
+// Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
+// Period, not whichever one happens to be ACTIVE (which is often none, since
+// that status is only ever set via an explicit manual activation action).
+export const JUST_ENDED_BONUS_PERIOD_PAGE: PageInput = {
   page: 0,
-  pageSize: ACTIVE_BONUS_PERIOD_PAGE_SIZE,
+  pageSize: JUST_ENDED_BONUS_PERIOD_PAGE_SIZE,
+  sortBy: 'endDate',
+  sortDirection: 'DESC',
 };
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
@@ -56,11 +62,11 @@ export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
 };
 
 export function getBarColorsDark(): readonly string[] {
-  return ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4'];
+  return ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4', '#16bdca', '#8da2fb'];
 }
 
 export function getBarColorsLight(): readonly string[] {
-  return ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
+  return ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4', '#0694a2', '#6875f5'];
 }
 
 export function getPieColors(): readonly string[] {
@@ -88,6 +94,12 @@ export const RECENT_PERIODS_LIMIT = 5;
 export const SINGLE_ITEM_PAGE_SIZE = 1;
 export const ALL_ITEMS_PAGE_SIZE = 100;
 export const TOP_PROJECTS_LIMIT = 6;
+export const TOP_PROJECTS_LIMIT_DELIVERY_COACH = 8;
+
+// Delivery Coach sees a deeper Top Projects bar chart than other roles.
+export function getTopProjectsLimit(role: string | null): number {
+  return role === UserRole.DeliveryCoach ? TOP_PROJECTS_LIMIT_DELIVERY_COACH : TOP_PROJECTS_LIMIT;
+}
 
 // Shared by every chart options builder below.
 export const CHART_ANIMATION_DURATION_MS = 400;
