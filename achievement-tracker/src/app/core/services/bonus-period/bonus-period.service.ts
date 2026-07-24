@@ -11,17 +11,21 @@ import type {
   BonusPeriod,
   BonusPeriodListItem,
   BonusPeriodLoadParams,
+  CloseBonusPeriodResponse,
+  CloseBonusPeriodVars,
   CreateBonusPeriodInput,
   CreateBonusPeriodResponse,
   CreateBonusPeriodVars,
   DeleteBonusPeriodResponse,
   DeleteBonusPeriodVars,
-  FinalizeBonusPeriodResponse,
-  FinalizeBonusPeriodVars,
+  FinalizeStaffingCapsResponse,
+  FinalizeStaffingCapsVars,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
   ListBonusPeriodsResponse,
   ListBonusPeriodsVars,
+  SubmitFinanceApprovalResponse,
+  SubmitFinanceApprovalVars,
   UnassignClientProjectsResponse,
   UnassignPiPeriodResponse,
   UnassignPiPeriodVars,
@@ -32,9 +36,11 @@ import type {
 import {
   ASSIGN_CLIENT_PROJECTS_TO_BONUS_PERIOD,
   ASSIGN_PI_PERIOD_TO_BONUS_PERIOD,
+  CLOSE_BONUS_PERIOD,
   CREATE_BONUS_PERIOD,
   DELETE_BONUS_PERIOD,
-  FINALIZE_BONUS_PERIOD,
+  FINALIZE_STAFFING_CAPS,
+  SUBMIT_FINANCE_APPROVAL,
   UNASSIGN_CLIENT_PROJECTS_FROM_BONUS_PERIOD,
   UNASSIGN_PI_PERIOD_FROM_BONUS_PERIOD,
   UPDATE_BONUS_PERIOD,
@@ -137,17 +143,42 @@ export class BonusPeriodService {
     );
   }
 
-  public async finalize(id: string): Promise<void> {
+  public async finalizeStaffingCaps(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this._apollo.mutate<FinalizeBonusPeriodResponse, FinalizeBonusPeriodVars>({
-        mutation: FINALIZE_BONUS_PERIOD,
+      this._apollo.mutate<FinalizeStaffingCapsResponse, FinalizeStaffingCapsVars>({
+        mutation: FINALIZE_STAFFING_CAPS,
         variables: { id },
       }),
     );
-    if (!result.data?.finalizeBonusPeriod)
-      throw new Error('Failed to finalize utilization period.');
+    if (!result.data?.finalizeStaffingCaps) throw new Error('Failed to finalize staffing caps.');
     this.bonusPeriods.update((list) =>
-      list.map((bp) => (bp.id === id ? result.data!.finalizeBonusPeriod : bp)),
+      list.map((bp) => (bp.id === id ? result.data!.finalizeStaffingCaps : bp)),
+    );
+  }
+
+  public async submitFinanceApproval(id: string): Promise<void> {
+    const result = await firstValueFrom(
+      this._apollo.mutate<SubmitFinanceApprovalResponse, SubmitFinanceApprovalVars>({
+        mutation: SUBMIT_FINANCE_APPROVAL,
+        variables: { id },
+      }),
+    );
+    if (!result.data?.submitFinanceApproval) throw new Error('Failed to submit finance approval.');
+    this.bonusPeriods.update((list) =>
+      list.map((bp) => (bp.id === id ? result.data!.submitFinanceApproval : bp)),
+    );
+  }
+
+  public async closeBonusPeriod(id: string): Promise<void> {
+    const result = await firstValueFrom(
+      this._apollo.mutate<CloseBonusPeriodResponse, CloseBonusPeriodVars>({
+        mutation: CLOSE_BONUS_PERIOD,
+        variables: { id },
+      }),
+    );
+    if (!result.data?.closeBonusPeriod) throw new Error('Failed to close utilization period.');
+    this.bonusPeriods.update((list) =>
+      list.map((bp) => (bp.id === id ? result.data!.closeBonusPeriod : bp)),
     );
   }
 
