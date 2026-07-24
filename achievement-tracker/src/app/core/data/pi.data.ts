@@ -28,11 +28,6 @@ export const TABS: readonly { value: PiDetailTab; label: string }[] = [
   { value: 'project-scores', label: 'Project Scores' },
 ];
 
-// Matches the backend's exact metric name (StringConstants.STAKEHOLDER_SATISFACTION_METRIC) —
-// required in every scoring framework, its score is auto-computed from survey feedback, never
-// manually entered.
-export const STAKEHOLDER_SATISFACTION_METRIC = 'Stakeholders Satisfaction';
-
 export const PROJECT_SCORE_METRICS: readonly ProjectScoreMetric[] = [
   { id: 'pi-objectives', name: 'PI Objectives' },
   { id: 'operational-stability', name: 'Operational Stability' },

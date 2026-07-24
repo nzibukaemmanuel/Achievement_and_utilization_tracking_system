@@ -15,7 +15,6 @@ import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 import { BONUS_ELIGIBILITY_OPTIONS } from '@core/data/resource.data';
-import { STAKEHOLDER_SATISFACTION_METRIC } from '@core/data/pi.data';
 
 const NOT_ASSIGNABLE_TO_PI_MESSAGE = 'Only internal projects can be assigned to a PI period.';
 
@@ -177,7 +176,6 @@ export const PiDetailStore = signalStore(
     metricScoreErrors: {},
     linkedSonarProjects: [],
     piObjectivesScore: null,
-    stakeholderSatisfactionScore: null,
     selectedProjectIds: [],
     selectedProjectId: null,
     projectSearchQuery: '',
@@ -252,12 +250,7 @@ export const PiDetailStore = signalStore(
             const v = row.scores?.[m];
             return v === null || v === undefined ? '' : String(v);
           };
-          if (
-            isEditing &&
-            m !== 'Target Achievement' &&
-            m !== 'PI Objectives' &&
-            m !== STAKEHOLDER_SATISFACTION_METRIC
-          ) {
+          if (isEditing && m !== 'Target Achievement' && m !== 'PI Objectives') {
             return {
               kind: 'score' as const,
               header: m,
@@ -396,7 +389,6 @@ export const PiDetailStore = signalStore(
         metricScoreErrors: {},
         linkedSonarProjects: [],
         piObjectivesScore: null,
-        stakeholderSatisfactionScore: null,
       });
     };
 
@@ -406,7 +398,6 @@ export const PiDetailStore = signalStore(
       if (scoreRow) {
         for (const metric of store.metricsWithWeights()) {
           if (metric.name === 'PI Objectives') continue;
-          if (metric.name === STAKEHOLDER_SATISFACTION_METRIC) continue;
           const score = scoreRow.scores[metric.name];
           if (score !== null && score !== undefined && score !== 0) {
             metricScoresMap[metric.id] = String(score);
@@ -418,7 +409,6 @@ export const PiDetailStore = signalStore(
         metricScoreErrors: {},
         linkedSonarProjects: [],
         piObjectivesScore: scoreRow?.scores['PI Objectives'] ?? null,
-        stakeholderSatisfactionScore: scoreRow?.scores[STAKEHOLDER_SATISFACTION_METRIC] ?? null,
       });
     };
 
@@ -910,7 +900,7 @@ export const PiDetailStore = signalStore(
           const scoresMap = store.metricScoresMap();
           const scores = store
             .metricsWithWeights()
-            .filter((m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC)
+            .filter((m) => m.name !== 'PI Objectives')
             .map((m) => ({
               metricId: m.id,
               achievedScore: parseScoreToNumber(scoresMap[m.id] ?? ''),
@@ -1017,9 +1007,7 @@ export const PiDetailStore = signalStore(
           return;
         }
 
-        const metrics = store
-          .metricsWithWeights()
-          .filter((m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC);
+        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
         patchState(store, { isSavingScores: true });
 
         try {
@@ -1043,9 +1031,7 @@ export const PiDetailStore = signalStore(
       },
 
       downloadProjectScoresTemplate(): void {
-        const metrics = store
-          .metricsWithWeights()
-          .filter((m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC);
+        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
         const headers = ['Project ID', 'Project Name', ...metrics.map((m) => m.name)];
         const internalApprovedProjects = store
           .projects()
@@ -1128,9 +1114,7 @@ export const PiDetailStore = signalStore(
         const columns = Object.keys(rows[0]);
         const piId = store.piId() ?? '';
         const type = store.uploadScoresType()!;
-        const metrics = store
-          .metricsWithWeights()
-          .filter((m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC);
+        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
         uploadPreviewState.set({
           piId,
           piCode: store.pi()?.code ?? '',
@@ -1155,11 +1139,7 @@ export const PiDetailStore = signalStore(
         const fileUploadMetadata = fileName ? { fileName } : undefined;
 
         if (type === 'project-scores') {
-          const metrics = store
-            .metricsWithWeights()
-            .filter(
-              (m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC,
-            );
+          const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
           const clientErrors = collectClientErrors(rows, (row) =>
             validateMetricScoreRow(
               row,
@@ -1209,11 +1189,7 @@ export const PiDetailStore = signalStore(
         const fileUploadMetadata = fileName ? { fileName } : undefined;
 
         if (type === 'project-scores') {
-          const metrics = store
-            .metricsWithWeights()
-            .filter(
-              (m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC,
-            );
+          const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
           await submitProjectScoresBatch(
             piId,
             rows,
@@ -1240,11 +1216,7 @@ export const PiDetailStore = signalStore(
         const fileUploadMetadata = fileName ? { fileName } : undefined;
 
         if (type === 'project-scores') {
-          const metrics = store
-            .metricsWithWeights()
-            .filter(
-              (m) => m.name !== 'PI Objectives' && m.name !== STAKEHOLDER_SATISFACTION_METRIC,
-            );
+          const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
           await submitProjectScoresBatch(
             piId,
             rows,
