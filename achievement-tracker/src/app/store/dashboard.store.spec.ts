@@ -4,6 +4,8 @@ import { vi } from 'vitest';
 import { DashboardStore } from './dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type {
   DashboardPiRow,
@@ -60,6 +62,7 @@ describe('DashboardStore', () => {
     exportAsPdf: vi.fn(),
     exportAsCsv: vi.fn(),
   };
+  const mockUserService = { role: signal('') };
 
   const create = () => {
     TestBed.configureTestingModule({
@@ -68,6 +71,7 @@ describe('DashboardStore', () => {
         { provide: DashboardService, useValue: mockService },
         { provide: ThemeService, useValue: mockThemeService },
         { provide: BonusExpenditureExportService, useValue: mockExportService },
+        { provide: UserService, useValue: mockUserService },
       ],
     });
     return TestBed.inject(DashboardStore);
@@ -102,6 +106,7 @@ describe('DashboardStore', () => {
       fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
       getBonusPeriodPiId: vi.fn().mockResolvedValue(null),
     };
+    mockUserService.role.set('');
   });
 
   afterEach(() => {
@@ -652,12 +657,13 @@ describe('DashboardStore', () => {
     });
 
     it('does nothing when the selected Bonus Period has no linked PI', async () => {
-      expect.assertions(1);
+      expect.assertions(2);
       mockService.getBonusPeriodPiId.mockResolvedValue(null);
       const store = create();
       await store.setBonusPeriod('bp-1');
       await store.onExportFormat('excel');
       expect(mockExportService.exportAsExcel).not.toHaveBeenCalled();
+      expect(store.exporting()).toBe(false);
     });
 
     it('calls exportAsExcel and resets exporting on success', async () => {
@@ -688,6 +694,40 @@ describe('DashboardStore', () => {
       await selectBonusPeriodWithLinkedPi(store);
       await expect(store.onExportFormat('excel')).rejects.toThrow('fail');
       expect(store.exporting()).toBe(false);
+    });
+
+    it('exports against the selected Bonus Period for a non-Delivery-Coach role', async () => {
+      mockUserService.role.set(UserRole.Admin);
+      mockService.bonusPeriod.update((s) => ({ ...s, allBonusPeriods: [makeBonusPeriod()] }));
+      const store = create();
+      await selectBonusPeriodWithLinkedPi(store);
+      await store.onExportFormat('excel');
+      const payload = mockExportService.exportAsExcel.mock.calls[0][0];
+      expect(payload.periodKind).toBe('BP');
+      expect(payload.periodCode).toBe('BP-26.1');
+    });
+
+    it('exports against the selected PI for a Delivery Coach', async () => {
+      mockUserService.role.set(UserRole.DeliveryCoach);
+      mockService.pi.update((s) => ({
+        ...s,
+        allPiPeriods: [
+          {
+            id: 'pi-1',
+            code: 'PI-25.1',
+            startDate: '2025-01-01',
+            endDate: '2025-04-30',
+            status: 'ONGOING',
+            createdAt: '2025-01-01',
+          },
+        ],
+      }));
+      const store = create();
+      store.setBonusPiDirect('pi-1');
+      await store.onExportFormat('excel');
+      const payload = mockExportService.exportAsExcel.mock.calls[0][0];
+      expect(payload.periodKind).toBe('PI');
+      expect(payload.periodCode).toBe('PI-25.1');
     });
   });
 });

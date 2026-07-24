@@ -76,8 +76,14 @@ export type UpdateBonusPeriodVars = {
 export type DeleteBonusPeriodResponse = { deleteBonusPeriod: { message: string } };
 export type DeleteBonusPeriodVars = { id: string };
 
-export type FinalizeBonusPeriodResponse = { finalizeBonusPeriod: BonusPeriodListItem };
-export type FinalizeBonusPeriodVars = { id: string };
+export type FinalizeStaffingCapsResponse = { finalizeStaffingCaps: BonusPeriodListItem };
+export type FinalizeStaffingCapsVars = { id: string };
+
+export type SubmitFinanceApprovalResponse = { submitFinanceApproval: BonusPeriodListItem };
+export type SubmitFinanceApprovalVars = { id: string };
+
+export type CloseBonusPeriodResponse = { closeBonusPeriod: BonusPeriodListItem };
+export type CloseBonusPeriodVars = { id: string };
 
 export type CapOverrideHistoryResponse = { capOverrideHistory: GqlPage<AuditLogEntry> };
 export type CapOverrideHistoryVars = { bonusPeriodId: string; input: PageInput };

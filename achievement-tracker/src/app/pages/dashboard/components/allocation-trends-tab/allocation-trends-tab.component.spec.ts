@@ -781,8 +781,9 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('does not resolve a PI id from a Bonus Period selection', () => {
-      create();
+      const instance = create().componentInstance;
       expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
+      expect(instance['selectedPi']()).toBe('pi-1');
     });
   });
 });

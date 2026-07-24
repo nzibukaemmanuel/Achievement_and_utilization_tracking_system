@@ -186,10 +186,26 @@
   color: var(--color-purple-50);
 }
 
+.dark .bg-purple-50 {
+  background-color: var(--color-purple-800);
+}
+.dark .border-purple-100 {
+  border-color: var(--color-purple);
+}
+.dark .text-purple-800 {
+  color: var(--color-purple-50);
+}
+
 .dark .border-brandGray-100 {
   border-color: var(--color-brandGray-400);
 }
 .dark .text-brandGray-800 {
+  color: #ececeb;
+}
+.dark .border-brandGray-200 {
+  border-color: var(--color-brandGray-400);
+}
+.dark .text-brandGray-600 {
   color: #ececeb;
 }
 
