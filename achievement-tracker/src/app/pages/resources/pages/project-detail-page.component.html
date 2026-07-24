@@ -14,12 +14,7 @@
 </ng-template>
 
 <div class="flex flex-col gap-3 p-6">
-  <auts-breadcrumb
-    [items]="[
-      { label: 'Resources', routerLink: '/resources/projects' },
-      { label: store.project()?.name ?? '' },
-    ]"
-  />
+  <auts-breadcrumb [items]="breadcrumbItems()" />
 
   <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Project Details</h1>
 

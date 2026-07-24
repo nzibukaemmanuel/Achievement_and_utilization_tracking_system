@@ -31,6 +31,7 @@ import {
 import { PI_STATUS_TABLE_CONFIG } from '@core/data/pi.data';
 import { toInitials } from '@helpers/string.utils';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
+import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 
 @Component({
   selector: 'auts-project-detail-page',
@@ -54,6 +55,11 @@ export class ProjectDetailPageComponent implements OnInit {
   protected readonly tabs = PROJECT_DETAIL_TABS;
   protected readonly mockStakeholderPool = MOCK_STAKEHOLDER_POOL;
   protected readonly pageSize = PAGE_SIZE;
+
+  protected readonly breadcrumbItems = computed<BreadcrumbItem[]>(() => [
+    { label: 'Resources', routerLink: '/resources/projects' },
+    { label: this.store.project()?.name ?? '' },
+  ]);
 
   protected readonly statusBadgeClass = computed(
     () => PROJECT_STATUS_BADGE_CLASSES[this.store.project()?.status ?? ''] ?? '',
