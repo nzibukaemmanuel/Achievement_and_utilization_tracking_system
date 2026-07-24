@@ -7,7 +7,8 @@ export type AuditAction =
   | 'CREATE'
   | 'DELETE'
   | 'INGEST'
-  | 'REVERT';
+  | 'REVERT'
+  | 'ACCESS';
 
 export type AuditEntityType =
   | 'RESOURCE_SYNC'
