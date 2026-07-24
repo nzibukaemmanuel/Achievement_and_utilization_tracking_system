@@ -112,7 +112,7 @@ describe('PiPageComponent', () => {
     expect(fixture.nativeElement.querySelector('h1')?.textContent).toContain('Program Increments');
   });
 
-  it('clicking the Create PI button opens the create modal (DOM interaction)', () => {
+  it('clicking the Create Program Increment button opens the create modal (DOM interaction)', () => {
     const fixture = createFixture();
     const el: HTMLElement = fixture.nativeElement;
     const btn = el.querySelector('auts-button button') as HTMLButtonElement;
