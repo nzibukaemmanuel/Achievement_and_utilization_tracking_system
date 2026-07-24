@@ -1,3 +1,80 @@
+<ng-template #historyActionCell let-entry>
+  <span
+    class="inline-flex items-center border px-3 py-0.5 font-inter font-medium"
+    [class]="entry.badgeClass"
+  >
+    {{ entry.actionLabel }}
+  </span>
+</ng-template>
+
+<ng-template #historyTimestampCell let-entry>
+  <div class="flex w-full items-center justify-between">
+    <span>{{ entry.formattedDate }}</span>
+    <auts-icon
+      name="chevron-down"
+      [size]="20"
+      class="shrink-0 text-brandDarkBlue-400 transition-transform duration-200"
+      [class.rotate-180]="expandedHistoryId() === entry.id"
+    />
+  </div>
+</ng-template>
+
+<ng-template #historyDiffPanel let-entry>
+  <div class="bg-brandGray-50 px-6 pb-5 pt-3">
+    <div class="rounded-r-lg border-l-4 border-brandDarkBlue bg-brandBase-50 px-5 py-4">
+      @if (entry.isCompute) {
+        <p class="font-inter text-sm text-brandDarkBlue">
+          Records computed:
+          <span class="font-semibold">{{ entry.recordsComputed ?? '—' }}</span>
+        </p>
+      } @else if (entry.rows.length > 0) {
+        <p class="mb-3 font-inter text-sm font-medium uppercase text-brandDarkBlue">
+          {{ entry.rows.length }} employee{{ entry.rows.length === 1 ? '' : 's' }}
+          {{ entry.rowsLabel }}
+        </p>
+        <table class="w-full table-auto">
+          <thead>
+            <tr>
+              <th class="pb-2 pr-6 text-left font-inter text-sm font-medium text-brandDarkBlue-400">
+                Employee
+              </th>
+              <th class="pb-2 pr-6 text-left font-inter text-sm font-medium text-brandDarkBlue-400">
+                {{ entry.oldValueLabel }}
+              </th>
+              <th class="pb-2 text-left font-inter text-sm font-medium text-brandDarkBlue-400">
+                {{ entry.newValueLabel }}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of entry.rows; track row.fullName) {
+              <tr>
+                <td class="py-1 pr-6 font-inter text-sm text-brandDarkBlue">{{ row.fullName }}</td>
+                <td class="py-1 pr-6">
+                  <span
+                    class="inline-flex items-center rounded-md border border-brandError-100 bg-brandError-50 px-2.5 py-0.5 font-inter text-xs text-brandError-700"
+                    >{{ row.oldValue }}</span
+                  >
+                </td>
+                <td class="py-1">
+                  <span
+                    class="inline-flex items-center rounded-md border border-brandSuccess-100 bg-brandSuccess-50 px-2.5 py-0.5 font-inter text-xs text-brandSuccess-700"
+                    >{{ row.newValue }}</span
+                  >
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="font-inter text-sm italic text-brandDarkBlue-400">
+          No details available for this entry.
+        </p>
+      }
+    </div>
+  </div>
+</ng-template>
+
 <div class="flex flex-col gap-3 p-6">
   <!-- Breadcrumb -->
   <auts-breadcrumb
@@ -104,12 +181,12 @@
       </auts-card>
     </div>
 
-    <!-- Projects table -->
-    @if (store.activeTab() === 'client') {
+    <!-- Projects / History table -->
+    @if (store.activeTab() === 'client' || store.activeTab() === 'internal') {
       <auts-table
-        [items]="store.paginatedClientProjects()"
+        [items]="projectItems()"
         [columns]="projectColumns"
-        [emptyMessage]="'No client projects found for this utilization period.'"
+        [emptyMessage]="projectEmptyMessage()"
       >
         <auts-pagination
           [currentPage]="store.currentPage()"
@@ -123,24 +200,34 @@
           (pageClicked)="store.goToPage($event)"
         />
       </auts-table>
-    } @else {
-      <auts-table
-        [items]="store.paginatedInternalProjectScores()"
-        [columns]="projectColumns"
-        [emptyMessage]="'No internal project scores found for this utilization period.'"
-      >
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalProjects()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
-        />
-      </auts-table>
+    } @else if (store.activeTab() === 'cap-history' || store.activeTab() === 'finance-history') {
+      @if (store.historyLoading()) {
+        <div class="flex min-h-48 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else {
+        <auts-table
+          [items]="historyItems()"
+          [columns]="historyColumns()"
+          [rowHighlightId]="expandedHistoryId()"
+          [expandRowTemplate]="historyDiffPanelTpl()"
+          [expandedRowId]="expandedHistoryId()"
+          [emptyMessage]="historyEmptyMessage()"
+          (rowClick)="toggleHistoryRow($event)"
+        >
+          <auts-pagination
+            [currentPage]="historyPage()"
+            [totalPages]="historyMeta().totalPages"
+            [pageRangeEnd]="historyPage() * pageSize"
+            [totalItems]="historyMeta().totalElements"
+            [pageSize]="pageSize"
+            [pageNumbers]="[]"
+            (prevClicked)="onHistoryPageChange(historyPage() - 1)"
+            (nextClicked)="onHistoryPageChange(historyPage() + 1)"
+            (pageClicked)="onHistoryPageChange($event)"
+          />
+        </auts-table>
+      }
     }
   }
 </div>
@@ -171,13 +258,11 @@
 
         @if (store.addProjectDropdownOpen()) {
           <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
-            <div class="border-b border-brandDarkBlue-100 px-3 py-2">
-              <input
-                type="text"
+            <div class="p-2">
+              <auts-search-bar
                 placeholder="Search projects..."
-                class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
                 [value]="store.projectSearchQuery()"
-                (input)="store.setProjectSearchQuery($any($event.target).value)"
+                (searchChange)="store.setProjectSearchQuery($event)"
               />
             </div>
             <div class="scrollbar-visible max-h-52 overflow-y-auto">

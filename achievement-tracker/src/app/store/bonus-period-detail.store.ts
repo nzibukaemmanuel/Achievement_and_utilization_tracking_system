@@ -8,9 +8,14 @@ import { ProjectType } from '@core/enum/project-type.enum';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusPeriodDetailState, BonusPeriodDetailTab } from '@core/types/store.types';
 import type { BonusPeriodProjectScore } from '@core/types/bonus-period.types';
+import { Apollo } from 'apollo-angular';
+import { firstValueFrom } from 'rxjs';
+import { CAP_OVERRIDE_HISTORY, FINANCE_ENTRY_HISTORY } from '@graphql/queries/bonus-period.queries';
 
 const NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE =
   'Only external projects can be added to a Utilization Period.';
+
+const EMPTY_PAGE_META = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 export const BonusPeriodDetailStore = signalStore(
   withState<BonusPeriodDetailState>({
@@ -27,6 +32,13 @@ export const BonusPeriodDetailStore = signalStore(
     projectSearchQuery: '',
     addProjectDropdownOpen: false,
     allAvailableProjects: [],
+    capHistoryItems: [],
+    capHistoryPage: 1,
+    capHistoryMeta: EMPTY_PAGE_META,
+    financeHistoryItems: [],
+    financeHistoryPage: 1,
+    financeHistoryMeta: EMPTY_PAGE_META,
+    historyLoading: false,
   }),
   withComputed((store) => {
     const bonusPeriod = computed(() => store.detailedBonusPeriod());
@@ -98,6 +110,14 @@ export const BonusPeriodDetailStore = signalStore(
     const piService = inject(PiService);
     const projectsService = inject(ProjectsService);
     const toast = inject(ToastService);
+    const apollo = inject(Apollo);
+
+    const PAGE_INPUT = (page: number) => ({
+      page: page - 1,
+      pageSize: 10,
+      sortBy: 'performedAt',
+      sortDirection: 'DESC' as const,
+    });
 
     const loadData = async (id: string): Promise<void> => {
       patchState(store, { detailLoading: true });
@@ -220,9 +240,52 @@ export const BonusPeriodDetailStore = signalStore(
         patchState(store, { addProjectDropdownOpen: false });
       },
 
+      async loadCapHistory(bonusPeriodId: string, page = 1): Promise<void> {
+        patchState(store, { historyLoading: true, capHistoryPage: page });
+        try {
+          const { data } = await firstValueFrom(
+            apollo.query({
+              query: CAP_OVERRIDE_HISTORY,
+              variables: { bonusPeriodId, input: PAGE_INPUT(page) },
+              fetchPolicy: 'network-only',
+            }),
+          );
+          if (data) {
+            patchState(store, {
+              capHistoryItems: data.capOverrideHistory.content,
+              capHistoryMeta: data.capOverrideHistory.meta,
+            });
+          }
+        } finally {
+          patchState(store, { historyLoading: false });
+        }
+      },
+
+      async loadFinanceHistory(bonusPeriodId: string, page = 1): Promise<void> {
+        patchState(store, { historyLoading: true, financeHistoryPage: page });
+        try {
+          const { data } = await firstValueFrom(
+            apollo.query({
+              query: FINANCE_ENTRY_HISTORY,
+              variables: { bonusPeriodId, input: PAGE_INPUT(page) },
+              fetchPolicy: 'network-only',
+            }),
+          );
+          if (data) {
+            patchState(store, {
+              financeHistoryItems: data.financeEntryHistory.content,
+              financeHistoryMeta: data.financeEntryHistory.meta,
+            });
+          }
+        } finally {
+          patchState(store, { historyLoading: false });
+        }
+      },
+
       async confirmAddProjects(): Promise<void> {
-        if (store.detailedBonusPeriod()?.status === 'FINALIZED') {
-          toast.error('Not available for a finalized Utilization Period.');
+        const status = store.detailedBonusPeriod()?.status;
+        if (status === 'FINALIZED' || status === 'CLOSED') {
+          toast.error('Not available for a finalized or closed Utilization Period.');
           patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
           return;
         }
