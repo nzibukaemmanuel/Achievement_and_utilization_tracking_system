@@ -1,3 +1,4 @@
+import { AuditLogEntry } from './audit-log.types';
 import type { GqlPage, PageInput } from './gql-page.types';
 import type { Pi } from './pi.types';
 
@@ -83,6 +84,12 @@ export type SubmitFinanceApprovalVars = { id: string };
 
 export type CloseBonusPeriodResponse = { closeBonusPeriod: BonusPeriodListItem };
 export type CloseBonusPeriodVars = { id: string };
+
+export type CapOverrideHistoryResponse = { capOverrideHistory: GqlPage<AuditLogEntry> };
+export type CapOverrideHistoryVars = { bonusPeriodId: string; input: PageInput };
+
+export type FinanceEntryHistoryResponse = { financeEntryHistory: GqlPage<AuditLogEntry> };
+export type FinanceEntryHistoryVars = { bonusPeriodId: string; input: PageInput };
 
 export type AssignPiPeriodResponse = { assignPiPeriodToBonusPeriod: BonusPeriod };
 export type AssignPiPeriodVars = { input: { bonusPeriodId: string; piPeriodId: string } };
