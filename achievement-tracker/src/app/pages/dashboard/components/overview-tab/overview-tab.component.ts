@@ -327,11 +327,11 @@ export class OverviewTabComponent {
   }
 
   protected navigateToBonusPeriodDetail(bp: { id: string }): void {
-    void this._router.navigate(['/bonus-period', bp.id]);
+    void this._router.navigate(['/utilization-period', bp.id]);
   }
 
   protected navigateToBonusPeriods(): void {
-    void this._router.navigate(['/bonus-period']);
+    void this._router.navigate(['/utilization-period']);
   }
 
   protected onTableRowClick(item: OverviewTableRow): void {
