@@ -486,24 +486,24 @@ describe('OverviewTabComponent', () => {
   });
 
   describe('navigateToBonusPeriods', () => {
-    it('navigates to /bonus-period', () => {
+    it('navigates to /utilization-period', () => {
       const fixture = create();
       const spy = vi
         .spyOn(fixture.componentInstance['_router'], 'navigate')
         .mockResolvedValue(true);
       fixture.componentInstance['navigateToBonusPeriods']();
-      expect(spy).toHaveBeenCalledWith(['/bonus-period']);
+      expect(spy).toHaveBeenCalledWith(['/utilization-period']);
     });
   });
 
   describe('navigateToBonusPeriodDetail', () => {
-    it('navigates to /bonus-period/:id', () => {
+    it('navigates to /utilization-period/:id', () => {
       const fixture = create();
       const spy = vi
         .spyOn(fixture.componentInstance['_router'], 'navigate')
         .mockResolvedValue(true);
       fixture.componentInstance['navigateToBonusPeriodDetail'](makeBonusPeriod({ id: 'bp-999' }));
-      expect(spy).toHaveBeenCalledWith(['/bonus-period', 'bp-999']);
+      expect(spy).toHaveBeenCalledWith(['/utilization-period', 'bp-999']);
     });
   });
 
