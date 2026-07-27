@@ -79,6 +79,13 @@ export const routes: Routes = [
       },
     ],
   },
+  {
+    path: 'welcome',
+    title: 'Welcome – AUTS',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('@pages/welcome/pages/welcome-page.component').then((m) => m.WelcomePageComponent),
+  },
   ...AUTH_ROUTES,
   {
     path: '**',
