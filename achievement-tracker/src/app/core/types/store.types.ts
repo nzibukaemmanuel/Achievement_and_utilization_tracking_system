@@ -10,10 +10,12 @@ import type {
   BonusPeriodListItem,
   BonusPeriodProjectScore,
 } from './bonus-period.types';
+import type { PageMeta } from './gql-page.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
 import type { UploadedByUser } from './user.types';
+import { AuditLogEntry } from './audit-log.types';
 
 type NullableString = string | null;
 
@@ -49,7 +51,7 @@ export type BonusPeriodState = {
   pendingDeleteBonusPeriod: BonusPeriodListItem | null;
 };
 
-export type BonusPeriodDetailTab = 'client' | 'internal';
+export type BonusPeriodDetailTab = 'client' | 'internal' | 'cap-history' | 'finance-history';
 
 export type BonusPeriodDetailState = {
   bonusPeriodId: NullableString;
@@ -65,6 +67,13 @@ export type BonusPeriodDetailState = {
   projectSearchQuery: string;
   addProjectDropdownOpen: boolean;
   allAvailableProjects: Project[];
+  capHistoryItems: AuditLogEntry[];
+  capHistoryPage: number;
+  capHistoryMeta: PageMeta;
+  financeHistoryItems: AuditLogEntry[];
+  financeHistoryPage: number;
+  financeHistoryMeta: PageMeta;
+  historyLoading: boolean;
 };
 export type GlobalMetricsState = {
   searchQuery: string;

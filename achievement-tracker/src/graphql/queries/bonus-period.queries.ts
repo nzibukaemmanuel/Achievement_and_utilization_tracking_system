@@ -1,5 +1,9 @@
 import { gql } from 'apollo-angular';
 import type {
+  CapOverrideHistoryResponse,
+  CapOverrideHistoryVars,
+  FinanceEntryHistoryResponse,
+  FinanceEntryHistoryVars,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
   ListBonusPeriodsResponse,
@@ -17,6 +21,52 @@ export const LIST_BONUS_PERIODS = gql<ListBonusPeriodsResponse, ListBonusPeriods
         status
         createdAt
         updatedAt
+      }
+      meta {
+        currentPage
+        totalElements
+        totalPages
+      }
+    }
+  }
+`;
+
+const AUDIT_LOG_FIELDS = `
+        id
+        actor {
+          id
+          fullName
+          email
+        }
+        entityType
+        entityId
+        action
+        beforeState
+        afterState
+        stateDiff
+        performedAt
+`;
+
+export const CAP_OVERRIDE_HISTORY = gql<CapOverrideHistoryResponse, CapOverrideHistoryVars>`
+  query CapOverrideHistory($bonusPeriodId: ID!, $input: PageInput!) {
+    capOverrideHistory(bonusPeriodId: $bonusPeriodId, input: $input) {
+      content {
+        ${AUDIT_LOG_FIELDS}
+      }
+      meta {
+        currentPage
+        totalElements
+        totalPages
+      }
+    }
+  }
+`;
+
+export const FINANCE_ENTRY_HISTORY = gql<FinanceEntryHistoryResponse, FinanceEntryHistoryVars>`
+  query FinanceEntryHistory($bonusPeriodId: ID!, $input: PageInput!) {
+    financeEntryHistory(bonusPeriodId: $bonusPeriodId, input: $input) {
+      content {
+        ${AUDIT_LOG_FIELDS}
       }
       meta {
         currentPage

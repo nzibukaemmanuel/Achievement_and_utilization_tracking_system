@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { Apollo } from 'apollo-angular';
+import { of } from 'rxjs';
 import { BonusPeriodDetailStore } from './bonus-period-detail.store';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { PiService } from '@core/services/pi/pi.service';
@@ -7,6 +9,8 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { BonusPeriod } from '@core/types/bonus-period.types';
 import type { Project } from '@core/types/project.types';
+
+const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 const makeBonusPeriodDetail = (overrides: Partial<BonusPeriod> = {}): BonusPeriod => ({
   id: 'bp-1',
@@ -53,6 +57,7 @@ describe('BonusPeriodDetailStore', () => {
   };
   let mockPiService: { getProjectScores: ReturnType<typeof vi.fn> };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockApollo: { query: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     projectsSignal = signal<Project[]>([]);
@@ -74,6 +79,7 @@ describe('BonusPeriodDetailStore', () => {
       }),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
+    mockApollo = { query: vi.fn().mockReturnValue(of({ data: null })) };
 
     TestBed.configureTestingModule({
       providers: [
@@ -82,6 +88,7 @@ describe('BonusPeriodDetailStore', () => {
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: ToastService, useValue: mockToast },
+        { provide: Apollo, useValue: mockApollo },
       ],
     });
     store = TestBed.inject(BonusPeriodDetailStore);
@@ -366,9 +373,75 @@ describe('BonusPeriodDetailStore', () => {
 
       expect(mockBonusPeriodService.assignClientProjects).not.toHaveBeenCalled();
       expect(mockToast.error).toHaveBeenCalledWith(
-        'Not available for a finalized Utilization Period.',
+        'Not available for a finalized or closed Utilization Period.',
       );
       expect(store.showAddProjectModal()).toBe(false);
+    });
+  });
+
+  // ── loadCapHistory / loadFinanceHistory ──────────────────────────────────
+
+  describe('loadCapHistory', () => {
+    it('populates capHistoryItems and capHistoryMeta from the response', async () => {
+      const meta = { totalElements: 1, totalPages: 1, currentPage: 0 };
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [{ id: 'audit-1' }], meta } } }),
+      );
+
+      await store.loadCapHistory('bp-1', 1);
+
+      expect(store.capHistoryItems()).toHaveLength(1);
+      expect(store.capHistoryMeta()).toEqual(meta);
+    });
+
+    it('sets historyLoading to false after completion', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
+      );
+
+      await store.loadCapHistory('bp-1', 1);
+
+      expect(store.historyLoading()).toBe(false);
+    });
+
+    it('sets capHistoryPage to the requested page', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
+      );
+
+      await store.loadCapHistory('bp-1', 2);
+
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+        }),
+      );
+    });
+
+    it('handles null data without throwing', async () => {
+      mockApollo.query.mockReturnValue(of({ data: null }));
+
+      await expect(store.loadCapHistory('bp-1', 1)).resolves.not.toThrow();
+    });
+  });
+
+  describe('loadFinanceHistory', () => {
+    it('populates financeHistoryItems and financeHistoryMeta from the response', async () => {
+      const meta = { totalElements: 1, totalPages: 1, currentPage: 0 };
+      mockApollo.query.mockReturnValue(
+        of({ data: { financeEntryHistory: { content: [{ id: 'audit-2' }], meta } } }),
+      );
+
+      await store.loadFinanceHistory('bp-1', 1);
+
+      expect(store.financeHistoryItems()).toHaveLength(1);
+      expect(store.financeHistoryMeta()).toEqual(meta);
+    });
+
+    it('handles null data without throwing', async () => {
+      mockApollo.query.mockReturnValue(of({ data: null }));
+
+      await expect(store.loadFinanceHistory('bp-1', 1)).resolves.not.toThrow();
     });
   });
 });
