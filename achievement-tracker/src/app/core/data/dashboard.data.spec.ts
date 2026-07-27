@@ -226,11 +226,25 @@ describe('dashboard.data', () => {
       expect(tab.allowedRoles).toContain('FINANCE');
     });
 
-    it('bonus-expenditure tab still allows ADMIN, DELIVERY_COACH, and STAFFING_TEAM', () => {
+    it('bonus-expenditure tab still allows ADMIN and STAFFING_TEAM, but not DELIVERY_COACH', () => {
       const tab = DASHBOARD_TABS.find((t) => t.value === 'bonus-expenditure')!;
       expect(tab.allowedRoles).toContain('ADMIN');
-      expect(tab.allowedRoles).toContain('DELIVERY_COACH');
       expect(tab.allowedRoles).toContain('STAFFING_TEAM');
+      expect(tab.allowedRoles).not.toContain('DELIVERY_COACH');
+    });
+
+    it('allocation-trends tab allows ADMIN and STAFFING_TEAM, but not DELIVERY_COACH', () => {
+      const tab = DASHBOARD_TABS.find((t) => t.value === 'allocation-trends')!;
+      expect(tab.allowedRoles).toContain('ADMIN');
+      expect(tab.allowedRoles).toContain('STAFFING_TEAM');
+      expect(tab.allowedRoles).not.toContain('DELIVERY_COACH');
+    });
+
+    it('overview tab is the only tab DELIVERY_COACH can access', () => {
+      const deliveryCoachTabs = DASHBOARD_TABS.filter((t) =>
+        (t.allowedRoles as readonly string[]).includes('DELIVERY_COACH'),
+      );
+      expect(deliveryCoachTabs.map((t) => t.value)).toEqual(['overview']);
     });
   });
 
