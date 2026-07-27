@@ -63,8 +63,14 @@ export type GetMonthlyEarnedBonusesVars = {
   };
 };
 
+export type MonthlyEarnedBonusGroup = {
+  employeeId: string;
+  primary: MonthlyEarnedBonusItem;
+  extras: MonthlyEarnedBonusItem[];
+};
+
 export type GetMonthlyEarnedBonusesResponse = {
-  monthlyEarnedBonuses: GqlPage<MonthlyEarnedBonusItem>;
+  monthlyEarnedBonuses: GqlPage<MonthlyEarnedBonusGroup>;
 };
 
 export type OverrideBonusCapEntry = { mebId: string; newMaxBonus: number };

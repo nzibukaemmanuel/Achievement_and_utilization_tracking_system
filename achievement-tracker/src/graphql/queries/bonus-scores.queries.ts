@@ -36,17 +36,33 @@ export const GET_MONTHLY_EARNED_BONUSES = gql<
   query MonthlyEarnedBonuses($input: MonthlyEarnedBonusPageInput!) {
     monthlyEarnedBonuses(input: $input) {
       content {
-        id
-        employee {
+        employeeId
+        primary {
           id
-          fullName
+          employee {
+            id
+            fullName
+          }
+          periodMonth
+          periodYear
+          score
+          amount
+          maxBonus
+          seniorityLevel
         }
-        periodMonth
-        periodYear
-        score
-        amount
-        maxBonus
-        seniorityLevel
+        extras {
+          id
+          employee {
+            id
+            fullName
+          }
+          periodMonth
+          periodYear
+          score
+          amount
+          maxBonus
+          seniorityLevel
+        }
       }
       meta {
         currentPage

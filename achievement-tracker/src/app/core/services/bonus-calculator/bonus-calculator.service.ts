@@ -197,7 +197,11 @@ export class BonusCalculatorService {
           fetchPolicy: 'network-only',
         }),
       );
-      if (data) this._monthlyEarnedBonuses.set(data.monthlyEarnedBonuses.content);
+      if (data) {
+        this._monthlyEarnedBonuses.set(
+          data.monthlyEarnedBonuses.content.flatMap((group) => [group.primary, ...group.extras]),
+        );
+      }
     } finally {
       this._monthlyLoading.set(false);
     }
