@@ -40,6 +40,14 @@ const mockBonusService = {
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
 };
+const mockFinanceReviewBonusPeriod: MockBonusPeriod = {
+  id: 'bp-1',
+  code: 'BP-1',
+  status: 'FINANCE_REVIEW',
+  startDate: '2026-01-01',
+  endDate: '2026-03-31',
+};
+
 const mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
 const mockRoute = {
   params: of({}),
@@ -231,15 +239,7 @@ describe('BonusCalculatorPageComponent', () => {
     });
 
     it('shows the "Edit Salary" button when not editing', async () => {
-      mockBonusPeriodService.bonusPeriods.mockReturnValue([
-        {
-          id: 'bp-1',
-          code: 'BP-1',
-          status: 'FINANCE_REVIEW',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-        },
-      ]);
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
@@ -249,15 +249,7 @@ describe('BonusCalculatorPageComponent', () => {
     });
 
     it('shows the "Save" and "Cancel" buttons while editing, not "Edit Salary"', async () => {
-      mockBonusPeriodService.bonusPeriods.mockReturnValue([
-        {
-          id: 'bp-1',
-          code: 'BP-1',
-          status: 'FINANCE_REVIEW',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-        },
-      ]);
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
