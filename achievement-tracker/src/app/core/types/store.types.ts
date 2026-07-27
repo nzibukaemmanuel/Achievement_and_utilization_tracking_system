@@ -66,7 +66,8 @@ export type BonusPeriodDetailState = {
   selectedProjectIds: string[];
   projectSearchQuery: string;
   addProjectDropdownOpen: boolean;
-  allAvailableProjects: Project[];
+  availableClientProjects: Project[];
+  availableProjectsLoading: boolean;
   capHistoryItems: AuditLogEntry[];
   capHistoryPage: number;
   capHistoryMeta: PageMeta;

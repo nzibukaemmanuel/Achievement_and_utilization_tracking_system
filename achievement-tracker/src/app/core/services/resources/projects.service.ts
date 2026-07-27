@@ -13,6 +13,7 @@ import type {
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
   SyncResourcesResponse,
+  ProjectPageInput,
 } from '@core/types/resource.types';
 import type { ListPiPeriodsResponse } from '@core/types/pi.types';
 import { usePagination } from '@helpers/pagination.utils';
@@ -141,13 +142,13 @@ export class ProjectsService {
     }
   }
 
-  public async getAllProjects(): Promise<Project[]> {
+  public async getAllProjects(input?: ProjectPageInput): Promise<Project[]> {
     try {
       const result = await firstValueFrom(
         this._apollo.query<GetProjectsResponse>({
           query: GET_PROJECTS,
           variables: {
-            input: {
+            input: input ?? {
               page: LARGE_PAGE,
             },
           },

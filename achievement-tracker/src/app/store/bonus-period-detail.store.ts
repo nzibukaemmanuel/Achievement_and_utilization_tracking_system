@@ -11,6 +11,7 @@ import type { BonusPeriodProjectScore } from '@core/types/bonus-period.types';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { CAP_OVERRIDE_HISTORY, FINANCE_ENTRY_HISTORY } from '@graphql/queries/bonus-period.queries';
+import { LARGE_PAGE } from '@core/data/resource.data';
 
 const NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE =
   'Only external projects can be added to a Utilization Period.';
@@ -33,7 +34,8 @@ export const BonusPeriodDetailStore = signalStore(
     selectedProjectIds: [],
     projectSearchQuery: '',
     addProjectDropdownOpen: false,
-    allAvailableProjects: [],
+    availableClientProjects: [],
+    availableProjectsLoading: false,
     capHistoryItems: [],
     capHistoryPage: 1,
     capHistoryMeta: EMPTY_PAGE_META,
@@ -61,14 +63,11 @@ export const BonusPeriodDetailStore = signalStore(
       () => new Set(store.clientProjectScores().map((p) => p.id)),
     );
 
-    const availableClientProjects = computed(() =>
-      store.allAvailableProjects().filter((p) => p.type === ProjectType.Client),
-    );
-
     const filteredAvailableProjects = computed(() => {
       const query = store.projectSearchQuery().trim().toLowerCase();
-      if (!query) return availableClientProjects();
-      return availableClientProjects().filter((p) => p.name.toLowerCase().includes(query));
+      const projects = store.availableClientProjects();
+      if (!query) return projects;
+      return projects.filter((p) => p.name.toLowerCase().includes(query));
     });
 
     const newlySelectedProjectCount = computed(
@@ -101,9 +100,9 @@ export const BonusPeriodDetailStore = signalStore(
       }),
       selectedProjects: computed(() => {
         const assignedIds = assignedProjectIds();
-        return availableClientProjects().filter(
-          (p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id),
-        );
+        return store
+          .availableClientProjects()
+          .filter((p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id));
       }),
     };
   }),
@@ -136,22 +135,14 @@ export const BonusPeriodDetailStore = signalStore(
 
         const piPeriod = detailedBonusPeriod.piPeriod;
         if (!piPeriod) {
-          const allAvailableProjects = await projectsService.getAllProjects();
-          patchState(store, {
-            clientProjectScores,
-            internalProjectScores: [],
-            allAvailableProjects,
-          });
+          patchState(store, { clientProjectScores, internalProjectScores: [] });
           return;
         }
 
-        const [, scoresData, allAvailableProjects] = await Promise.all([
+        const [, scoresData] = await Promise.all([
           projectsService.loadByPiPeriod(piPeriod.id),
           piService.getProjectScores(piPeriod.id),
-          projectsService.getAllProjects(),
         ]);
-
-        patchState(store, { allAvailableProjects });
 
         const targetAchievementByProjectId = new Map(
           scoresData.projectScores.map((ps) => [ps.project.id, ps.targetAchievement]),
@@ -204,12 +195,25 @@ export const BonusPeriodDetailStore = signalStore(
         );
       },
 
-      openAddProjectModal(): void {
+      async openAddProjectModal(): Promise<void> {
         patchState(store, {
           showAddProjectModal: true,
           selectedProjectIds: store.clientProjectScores().map((p) => p.id),
           projectSearchQuery: '',
+          availableProjectsLoading: true,
         });
+        try {
+          const projects = await projectsService.getAllProjects({
+            status: 'IN_PROGRESS',
+            type: 'EXTERNAL',
+            page: LARGE_PAGE,
+          });
+          patchState(store, {
+            availableClientProjects: projects.filter((p) => p.type === ProjectType.Client),
+          });
+        } finally {
+          patchState(store, { availableProjectsLoading: false });
+        }
       },
 
       closeAddProjectModal(): void {
@@ -301,8 +305,8 @@ export const BonusPeriodDetailStore = signalStore(
         const assignedIds = new Set(store.clientProjectScores().map((p) => p.id));
         const newIds = store.selectedProjectIds().filter((id) => !assignedIds.has(id));
 
-        const typeById = new Map(store.allAvailableProjects().map((p) => [p.id, p.type]));
-        const assignableIds = newIds.filter((id) => typeById.get(id) === ProjectType.Client);
+        const availableIds = new Set(store.availableClientProjects().map((p) => p.id));
+        const assignableIds = newIds.filter((id) => availableIds.has(id));
         if (assignableIds.length < newIds.length) {
           toast.error(NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE);
         }

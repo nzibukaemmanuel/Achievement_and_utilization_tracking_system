@@ -247,6 +247,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
       ]);
       await store.load('bp-1');
+      await store.openAddProjectModal();
 
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-client-1']);
     });
@@ -257,6 +258,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
       await store.load('bp-1');
+      await store.openAddProjectModal();
       store.setProjectSearchQuery('mesh');
 
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-client-2']);
@@ -264,11 +266,30 @@ describe('BonusPeriodDetailStore', () => {
   });
 
   describe('openAddProjectModal', () => {
+    it('does not call getAllProjects during load', async () => {
+      await store.load('bp-1');
+      expect(mockProjectsService.getAllProjects).not.toHaveBeenCalled();
+    });
+
+    it('fetches available client projects lazily when the modal opens', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
+      ]);
+      await store.load('bp-1');
+
+      await store.openAddProjectModal();
+
+      expect(mockProjectsService.getAllProjects).toHaveBeenCalledTimes(1);
+      expect(store.availableClientProjects().map((p) => p.id)).toEqual(['p-client-1']);
+      expect(store.availableProjectsLoading()).toBe(false);
+    });
+
     it('opens the modal and seeds selectedProjectIds with already-assigned client projects', async () => {
       projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
       await store.load('bp-1');
 
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
 
       expect(store.showAddProjectModal()).toBe(true);
       expect(store.selectedProjectIds()).toEqual(['p-client-1']);
@@ -292,7 +313,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-client-2');
 
       await store.confirmAddProjects();
@@ -309,7 +330,7 @@ describe('BonusPeriodDetailStore', () => {
     it('does nothing when no new project is selected', async () => {
       projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
 
       await store.confirmAddProjects();
 
@@ -323,7 +344,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
       ]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-internal-1');
 
       await store.confirmAddProjects();
@@ -342,7 +363,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
       ]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-client-2');
       store.toggleProjectSelection('p-internal-1');
 
@@ -362,7 +383,7 @@ describe('BonusPeriodDetailStore', () => {
       );
       projectsSignal.set([makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' })]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-client-2');
 
       await store.confirmAddProjects();
