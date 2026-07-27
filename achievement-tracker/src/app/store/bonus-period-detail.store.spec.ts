@@ -146,35 +146,31 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-client-1', type: 'External' }),
         makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
-      mockPiService.getProjectScores.mockResolvedValue({
-        piPeriod: { id: 'pi-1', code: 'PI-26.1' },
-        metricColumns: [],
-        projectScores: [
-          {
-            project: { id: 'p-client-1', name: 'Squadron', status: 'Active' },
-            metricScores: [],
-            targetAchievement: 90,
-          },
-          {
-            project: { id: 'p-client-2', name: 'Mesh', status: 'Active' },
-            metricScores: [],
-            targetAchievement: 70,
-          },
-        ],
-      });
 
       await store.load('bp-1');
 
       expect(store.paginatedClientProjects()).toEqual([
-        { id: 'p-client-1', name: 'Squadron', targetAchievement: 90 },
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
       ]);
     });
 
-    it('defaults client target achievement to 100 when no score is available', async () => {
-      projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
+    it('shows client projects with the constant target achievement of 100', async () => {
+      await store.load('bp-1');
+
+      expect(store.paginatedClientProjects()).toEqual([
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
+      ]);
+    });
+
+    it('shows client projects even when no PI period is assigned', async () => {
+      mockBonusPeriodService.getById.mockResolvedValue(
+        makeBonusPeriodDetail({ piPeriod: null }),
+      );
 
       await store.load('bp-1');
 
+      expect(mockProjectsService.loadByPiPeriod).not.toHaveBeenCalled();
+      expect(mockPiService.getProjectScores).not.toHaveBeenCalled();
       expect(store.paginatedClientProjects()).toEqual([
         { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
       ]);

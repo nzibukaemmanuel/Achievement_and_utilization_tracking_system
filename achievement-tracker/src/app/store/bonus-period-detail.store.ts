@@ -17,6 +17,8 @@ const NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE =
 
 const EMPTY_PAGE_META = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
+const CLIENT_PROJECT_TARGET_ACHIEVEMENT = 100;
+
 export const BonusPeriodDetailStore = signalStore(
   withState<BonusPeriodDetailState>({
     bonusPeriodId: null,
@@ -125,9 +127,21 @@ export const BonusPeriodDetailStore = signalStore(
         const detailedBonusPeriod = await bonusPeriodService.getById(id);
         patchState(store, { detailedBonusPeriod });
 
+        const clientProjectScores: BonusPeriodProjectScore[] =
+          detailedBonusPeriod.clientProjects.map((project) => ({
+            id: project.id,
+            name: project.name,
+            targetAchievement: CLIENT_PROJECT_TARGET_ACHIEVEMENT,
+          }));
+
         const piPeriod = detailedBonusPeriod.piPeriod;
         if (!piPeriod) {
-          patchState(store, { clientProjectScores: [], internalProjectScores: [] });
+          const allAvailableProjects = await projectsService.getAllProjects();
+          patchState(store, {
+            clientProjectScores,
+            internalProjectScores: [],
+            allAvailableProjects,
+          });
           return;
         }
 
@@ -142,13 +156,6 @@ export const BonusPeriodDetailStore = signalStore(
         const targetAchievementByProjectId = new Map(
           scoresData.projectScores.map((ps) => [ps.project.id, ps.targetAchievement]),
         );
-
-        const clientProjectScores: BonusPeriodProjectScore[] =
-          detailedBonusPeriod.clientProjects.map((project) => ({
-            id: project.id,
-            name: project.name,
-            targetAchievement: targetAchievementByProjectId.get(project.id) ?? 100,
-          }));
 
         const internalProjectScores: BonusPeriodProjectScore[] = [];
 
