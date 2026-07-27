@@ -163,9 +163,7 @@ describe('BonusPeriodDetailStore', () => {
     });
 
     it('shows client projects even when no PI period is assigned', async () => {
-      mockBonusPeriodService.getById.mockResolvedValue(
-        makeBonusPeriodDetail({ piPeriod: null }),
-      );
+      mockBonusPeriodService.getById.mockResolvedValue(makeBonusPeriodDetail({ piPeriod: null }));
 
       await store.load('bp-1');
 
