@@ -66,3 +66,13 @@ export type GetMonthlyEarnedBonusesVars = {
 export type GetMonthlyEarnedBonusesResponse = {
   monthlyEarnedBonuses: GqlPage<MonthlyEarnedBonusItem>;
 };
+
+export type OverrideBonusCapEntry = { mebId: string; newMaxBonus: number };
+
+export type OverrideBonusCapVars = {
+  input: { bonusPeriodId: string; entries: OverrideBonusCapEntry[] };
+};
+
+export type OverrideBonusCapResponse = {
+  overrideBonusCap: MonthlyEarnedBonusItem[];
+};

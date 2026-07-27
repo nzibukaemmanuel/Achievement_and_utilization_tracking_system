@@ -22,6 +22,13 @@ function validateMaxPercentOfSalary(value: string): string {
   return '';
 }
 
+function validateCapOverride(value: string): string {
+  if (!value) return 'Required';
+  const num = Number(value);
+  if (Number.isNaN(num) || num <= 0) return 'Must be greater than 0';
+  return '';
+}
+
 export const BonusCalculatorStore = signalStore(
   withState<BonusCalculatorState>({
     bonusPeriodId: null,
@@ -33,6 +40,12 @@ export const BonusCalculatorStore = signalStore(
     salaryEdits: {},
     salaryEditErrors: {},
     savingSalary: false,
+    maxPercentFilter: 'all',
+    staffingView: 'bonuses',
+    isEditingCap: false,
+    capEdits: {},
+    capEditErrors: {},
+    savingCap: false,
   }),
   withComputed((store) => {
     const service = inject(BonusCalculatorService);
@@ -40,14 +53,26 @@ export const BonusCalculatorStore = signalStore(
 
     const filteredScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
-      if (!q) return service.scores();
-      return service
-        .scores()
-        .filter(
+      const maxFilter = store.maxPercentFilter();
+      const maxMap = service.maxPercentOfSalaryMap();
+
+      let scores = service.scores();
+
+      if (q) {
+        scores = scores.filter(
           (g) =>
             g.primary.employee.fullName.toLowerCase().includes(q) ||
             g.primary.project.name.toLowerCase().includes(q),
         );
+      }
+
+      if (maxFilter === 'pending') {
+        scores = scores.filter((g) => maxMap.get(g.primary.employee.id) == null);
+      } else if (maxFilter === 'filled') {
+        scores = scores.filter((g) => maxMap.get(g.primary.employee.id) != null);
+      }
+
+      return scores;
     });
 
     const selectedBonusPeriod = computed(
@@ -118,13 +143,30 @@ export const BonusCalculatorStore = signalStore(
       setEmployeeSearch(query: string): void {
         patchState(store, { employeeSearch: query });
       },
+      setMaxPercentFilter(filter: 'all' | 'pending' | 'filled'): void {
+        patchState(store, { maxPercentFilter: filter });
+      },
       async searchEmployees(name: string): Promise<void> {
         patchState(store, { employeeSearch: name, currentPage: 1 });
         await reloadScores();
       },
       async initialize(bonusPeriodId: string | null): Promise<void> {
-        patchState(store, { bonusPeriodId, selectedMonth: '', currentPage: 1 });
-        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(bonusPeriodId)]);
+        patchState(store, {
+          bonusPeriodId,
+          selectedMonth: '',
+          currentPage: 1,
+          isEditingCap: false,
+          capEdits: {},
+          capEditErrors: {},
+        });
+        const loads: Promise<void>[] = [
+          reloadScores(),
+          service.loadMaxPercentOfSalaryMap(bonusPeriodId),
+        ];
+        if (bonusPeriodId) {
+          loads.push(service.loadMonthlyEarnedBonuses({ bonusPeriodId, pageSize: 500 }));
+        }
+        await Promise.all(loads);
       },
       async selectBonusPeriod(bonusPeriodId: string): Promise<void> {
         const resolvedId = bonusPeriodId.length > 0 ? bonusPeriodId : null;
@@ -132,8 +174,20 @@ export const BonusCalculatorStore = signalStore(
           bonusPeriodId: resolvedId,
           selectedMonth: '',
           currentPage: 1,
+          isEditingCap: false,
+          capEdits: {},
+          capEditErrors: {},
         });
-        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(resolvedId)]);
+        const loads: Promise<void>[] = [
+          reloadScores(),
+          service.loadMaxPercentOfSalaryMap(resolvedId),
+        ];
+        if (resolvedId) {
+          loads.push(
+            service.loadMonthlyEarnedBonuses({ bonusPeriodId: resolvedId, pageSize: 500 }),
+          );
+        }
+        await Promise.all(loads);
       },
       async filterByMonth(month: string): Promise<void> {
         patchState(store, { selectedMonth: month, currentPage: 1 });
@@ -227,6 +281,73 @@ export const BonusCalculatorStore = signalStore(
           patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
         } finally {
           patchState(store, { savingSalary: false });
+        }
+      },
+
+      enterEditCap(): void {
+        if (!store.bonusPeriodId()) return;
+        const edits: Record<string, string> = {};
+        const errors: Record<string, string> = {};
+        for (const meb of service.monthlyEarnedBonuses()) {
+          edits[meb.id] = String(meb.maxBonus);
+          errors[meb.id] = '';
+        }
+        patchState(store, { isEditingCap: true, capEdits: edits, capEditErrors: errors });
+      },
+
+      cancelEditCap(): void {
+        patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
+      },
+
+      setStaffingView(view: 'scores' | 'bonuses'): void {
+        if (view !== 'bonuses' && store.isEditingCap()) {
+          patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
+        }
+        patchState(store, { staffingView: view });
+      },
+
+      onCapEdit(mebId: string, value: string): void {
+        const error = validateCapOverride(value);
+        patchState(store, (s) => ({
+          capEdits: { ...s.capEdits, [mebId]: value },
+          capEditErrors: { ...s.capEditErrors, [mebId]: error },
+        }));
+      },
+
+      async saveCapEdits(): Promise<void> {
+        const bonusPeriodId = store.bonusPeriodId();
+        if (!bonusPeriodId) return;
+
+        const errors = store.capEditErrors();
+        if (Object.values(errors).some(Boolean)) {
+          toast.error('Please fix the highlighted errors before saving.');
+          return;
+        }
+
+        const allItems = service.monthlyEarnedBonuses();
+        const entries = allItems
+          .filter((meb) => {
+            const edited = store.capEdits()[meb.id];
+            return edited !== '' && Number(edited) !== meb.maxBonus;
+          })
+          .map((meb) => ({ mebId: meb.id, newMaxBonus: Number(store.capEdits()[meb.id]) }));
+
+        if (entries.length === 0) {
+          patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
+          return;
+        }
+
+        patchState(store, { savingCap: true });
+        try {
+          await service.overrideBonusCap(bonusPeriodId, entries);
+          toast.success('Bonus cap overridden successfully.');
+          patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
+          await Promise.all([
+            reloadScores(),
+            service.loadMonthlyEarnedBonuses({ bonusPeriodId, pageSize: 500 }),
+          ]);
+        } finally {
+          patchState(store, { savingCap: false });
         }
       },
     };
