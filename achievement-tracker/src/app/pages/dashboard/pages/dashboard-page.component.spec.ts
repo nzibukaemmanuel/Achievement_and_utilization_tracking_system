@@ -254,6 +254,15 @@ describe('DashboardPageComponent', () => {
       expect(fixture.componentInstance['tabs']()).toHaveLength(1);
       expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
     });
+
+    it('hides the tab nav for Delivery Coach (Overview only)', () => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      const fixture = create();
+      expect(fixture.componentInstance['tabs']()).toEqual([
+        expect.objectContaining({ route: 'overview' }),
+      ]);
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
+    });
   });
 
   describe('isBonusTab', () => {

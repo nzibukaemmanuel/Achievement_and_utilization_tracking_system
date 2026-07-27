@@ -3,8 +3,8 @@ import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
 import {
   ADMIN_AND_DELIVERY_COACH,
-  ADMIN_DC_AND_STAFFING,
-  MANAGEMENT_ONLY,
+  ADMIN_AND_STAFFING,
+  ADMIN_STAFFING_AND_FINANCE,
 } from '@helpers/permissions';
 import type {
   AllocationDetail,
@@ -85,10 +85,6 @@ function formatChartLabel(value: unknown): string {
   return '';
 }
 
-// ── Dashboard query paging/limits ─────────────────────────────────────────
-// Shared across dashboard.service.ts and dashboard.store.ts so both stay in
-// sync — e.g. the recent-items limit backs both the backend page size for
-// recent PIs and the frontend slice for recent Bonus Periods.
 export const DASHBOARD_FIRST_PAGE = 0;
 export const RECENT_PERIODS_LIMIT = 5;
 export const SINGLE_ITEM_PAGE_SIZE = 1;
@@ -214,8 +210,12 @@ export const BP_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
 
 export const DASHBOARD_TABS = [
   { label: 'Overview', value: 'overview', allowedRoles: ADMIN_AND_DELIVERY_COACH },
-  { label: 'Allocation Trends', value: 'allocation-trends', allowedRoles: ADMIN_DC_AND_STAFFING },
-  { label: 'Bonus Expenditure', value: 'bonus-expenditure', allowedRoles: MANAGEMENT_ONLY },
+  { label: 'Allocation Trends', value: 'allocation-trends', allowedRoles: ADMIN_AND_STAFFING },
+  {
+    label: 'Bonus Expenditure',
+    value: 'bonus-expenditure',
+    allowedRoles: ADMIN_STAFFING_AND_FINANCE,
+  },
 ] as const;
 
 export const MONTH_ABBR = [
