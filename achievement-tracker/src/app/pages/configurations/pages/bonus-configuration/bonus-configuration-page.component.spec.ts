@@ -439,20 +439,18 @@ describe('BonusConfigurationPageComponent - real template', () => {
     fixture.detectChanges();
 
     const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
-    // billable + non-billable + internal-approved cells all editable for a non-locked entry.
+
     expect(inputs.length).toBe(3);
     expect(fixture.nativeElement.textContent).toContain('GHS');
   });
 
-  it('locks the non-billable cell for Expert/Principal seniority levels', () => {
+  it('keeps the non-billable cell editable for Expert/Principal seniority levels', () => {
     mockStore.entries.set([RWANDA_ENTRY]);
     const fixture = setup('ADMIN');
     fixture.detectChanges();
 
-    // Only billable + internal-approved should be editable; non-billable is locked ("—").
     const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
-    expect(inputs.length).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('—');
+    expect(inputs.length).toBe(3);
   });
 
   it('updates the billable amount via user input and reflects the new value', () => {
