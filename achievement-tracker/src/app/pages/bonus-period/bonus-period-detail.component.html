@@ -19,6 +19,20 @@
   </div>
 </ng-template>
 
+<ng-template #paginationBar let-vm>
+  <auts-pagination
+    [currentPage]="vm.currentPage"
+    [totalPages]="vm.totalPages"
+    [pageRangeEnd]="vm.pageRangeEnd"
+    [totalItems]="vm.totalItems"
+    [pageSize]="pageSize"
+    [pageNumbers]="vm.pageNumbers"
+    (prevClicked)="vm.onPrev()"
+    (nextClicked)="vm.onNext()"
+    (pageClicked)="vm.onPage($event)"
+  />
+</ng-template>
+
 <ng-template #historyDiffPanel let-entry>
   <div class="bg-brandGray-50 px-6 pb-5 pt-3">
     <div class="rounded-r-lg border-l-4 border-brandDarkBlue bg-brandBase-50 px-5 py-4">
@@ -32,40 +46,7 @@
           {{ entry.rows.length }} employee{{ entry.rows.length === 1 ? '' : 's' }}
           {{ entry.rowsLabel }}
         </p>
-        <table class="w-full table-auto">
-          <thead>
-            <tr>
-              <th class="pb-2 pr-6 text-left font-inter text-sm font-medium text-brandDarkBlue-400">
-                Employee
-              </th>
-              <th class="pb-2 pr-6 text-left font-inter text-sm font-medium text-brandDarkBlue-400">
-                {{ entry.oldValueLabel }}
-              </th>
-              <th class="pb-2 text-left font-inter text-sm font-medium text-brandDarkBlue-400">
-                {{ entry.newValueLabel }}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (row of entry.rows; track row.fullName) {
-              <tr>
-                <td class="py-1 pr-6 font-inter text-sm text-brandDarkBlue">{{ row.fullName }}</td>
-                <td class="py-1 pr-6">
-                  <span
-                    class="inline-flex items-center rounded-md border border-brandError-100 bg-brandError-50 px-2.5 py-0.5 font-inter text-xs text-brandError-700"
-                    >{{ row.oldValue }}</span
-                  >
-                </td>
-                <td class="py-1">
-                  <span
-                    class="inline-flex items-center rounded-md border border-brandSuccess-100 bg-brandSuccess-50 px-2.5 py-0.5 font-inter text-xs text-brandSuccess-700"
-                    >{{ row.newValue }}</span
-                  >
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
+        <auts-table [items]="entry.rows" [columns]="historyDiffColumns(entry)" [compact]="true" />
       } @else {
         <p class="font-inter text-sm italic text-brandDarkBlue-400">
           No details available for this entry.
@@ -142,31 +123,17 @@
     <div class="flex items-stretch gap-3">
       <auts-card variant="detail">
         <div class="flex flex-col gap-0.5">
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              Utilization Period: <span class="font-semibold">{{ bonusPeriodRange() }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              Created: <span class="font-bold">{{ createdAtLabel() }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              Author:
-              <span class="font-bold">{{ store.bonusPeriod()?.createdBy?.fullName ?? '—' }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              PI Period: <span class="font-bold">{{ piPeriodLabel() }}</span>
-            </p>
-          </div>
+          @for (item of summaryInfoItems(); track item.label) {
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon [name]="item.icon" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                {{ item.label }}:
+                <span [class.font-semibold]="!item.bold" [class.font-bold]="item.bold">{{
+                  item.value
+                }}</span>
+              </p>
+            </div>
+          }
         </div>
       </auts-card>
 
@@ -188,16 +155,8 @@
         [columns]="projectColumns"
         [emptyMessage]="projectEmptyMessage()"
       >
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalProjects()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
+        <ng-container
+          *ngTemplateOutlet="paginationBar; context: { $implicit: projectsPaginationVm() }"
         />
       </auts-table>
     } @else if (store.activeTab() === 'cap-history' || store.activeTab() === 'finance-history') {
@@ -215,16 +174,8 @@
           [emptyMessage]="historyEmptyMessage()"
           (rowClick)="toggleHistoryRow($event)"
         >
-          <auts-pagination
-            [currentPage]="historyPage()"
-            [totalPages]="historyMeta().totalPages"
-            [pageRangeEnd]="historyPage() * pageSize"
-            [totalItems]="historyMeta().totalElements"
-            [pageSize]="pageSize"
-            [pageNumbers]="[]"
-            (prevClicked)="onHistoryPageChange(historyPage() - 1)"
-            (nextClicked)="onHistoryPageChange(historyPage() + 1)"
-            (pageClicked)="onHistoryPageChange($event)"
+          <ng-container
+            *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"
           />
         </auts-table>
       }
