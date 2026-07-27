@@ -195,7 +195,7 @@ describe('SonarProjectsTabComponent', () => {
     });
 
     it('does not set pending link state when projectFilter is absent', () => {
-      expect.assertions(3);
+      expect.assertions(4);
       TestBed.overrideProvider(ActivatedRoute, {
         useValue: { queryParams: of({}) },
       });
@@ -205,6 +205,7 @@ describe('SonarProjectsTabComponent', () => {
       expect(mockSvc.pendingLinkProjectId.set).not.toHaveBeenCalled();
       expect(mockSvc.pendingLinkProjectName.set).not.toHaveBeenCalled();
       expect(mockSvc.pendingReturnUrl.set).not.toHaveBeenCalled();
+      expect(mockSvc.onProjectFilter).not.toHaveBeenCalled();
     });
   });
 });
