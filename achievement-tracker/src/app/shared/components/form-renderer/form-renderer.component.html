@@ -49,11 +49,7 @@
           />
         }
         @case ('SINGLE_CHOICE') {
-          <div
-            class="flex flex-col gap-2"
-            role="radiogroup"
-            [attr.aria-label]="question.label"
-          >
+          <div class="flex flex-col gap-2" role="radiogroup" [attr.aria-label]="question.label">
             @for (option of choiceOptions(question); track option.value) {
               <label class="flex items-center gap-2 font-inter text-sm text-brandDarkBlue">
                 <input
