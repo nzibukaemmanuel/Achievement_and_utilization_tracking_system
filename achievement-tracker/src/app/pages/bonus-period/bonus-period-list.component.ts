@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_AND_FINANCE, ADMIN_AND_STAFFING, ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_FINANCE, ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -69,7 +69,7 @@ export class BonusPeriodListComponent {
   );
 
   private readonly _canFinalizeStaffingCaps = computed(() =>
-    hasRole(this._userService.role(), ADMIN_ONLY),
+    hasRole(this._userService.role(), ADMIN_AND_STAFFING),
   );
 
   private readonly _canManageFinance = computed(() =>

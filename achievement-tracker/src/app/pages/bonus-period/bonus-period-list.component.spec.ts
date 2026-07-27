@@ -483,7 +483,7 @@ describe('BonusPeriodListComponent', () => {
     expect(true).toBe(true);
   });
 
-  // ── role-based access: Admin has full CRUD, Finance/Staffing are read-only ──
+  // ── role-based access: Admin and Staffing have full CRUD, Finance is read-only ──
 
   describe('role-based row actions', () => {
     const upcoming = makeBonusPeriod({ status: 'UPCOMING' });
@@ -500,19 +500,19 @@ describe('BonusPeriodListComponent', () => {
       expect(actions.find((a) => a.label === 'Delete')?.show?.(upcoming)).toBe(true);
     });
 
-    it('hides Edit, Activate, Finalize Caps, and Delete for Finance (read-only)', () => {
-      mockUserService.role.set('FINANCE');
+    it('shows Edit, Activate, Finalize Caps, and Delete for Staffing', () => {
+      mockUserService.role.set('STAFFING_TEAM');
       const fixture = create();
       const actions = fixture.componentInstance['rowActions']();
 
-      expect(actions.find((a) => a.label === 'Edit')?.show?.(upcoming)).toBe(false);
-      expect(actions.find((a) => a.label === 'Activate')?.show?.(upcoming)).toBe(false);
-      expect(actions.find((a) => a.label === 'Finalize Caps')?.show?.(computing)).toBe(false);
-      expect(actions.find((a) => a.label === 'Delete')?.show?.(upcoming)).toBe(false);
+      expect(actions.find((a) => a.label === 'Edit')?.show?.(upcoming)).toBe(true);
+      expect(actions.find((a) => a.label === 'Activate')?.show?.(upcoming)).toBe(true);
+      expect(actions.find((a) => a.label === 'Finalize Caps')?.show?.(computing)).toBe(true);
+      expect(actions.find((a) => a.label === 'Delete')?.show?.(upcoming)).toBe(true);
     });
 
-    it('hides Edit, Activate, Finalize Caps, and Delete for Staffing (read-only)', () => {
-      mockUserService.role.set('STAFFING_TEAM');
+    it('hides Edit, Activate, Finalize Caps, and Delete for Finance (read-only)', () => {
+      mockUserService.role.set('FINANCE');
       const fixture = create();
       const actions = fixture.componentInstance['rowActions']();
 
