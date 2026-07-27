@@ -23,4 +23,6 @@ export const STATUS_OPTIONS: FilterOption[] = [
 export const BONUS_PERIOD_DETAIL_TABS: { value: BonusPeriodDetailTab; label: string }[] = [
   { value: 'client', label: 'Client Projects' },
   { value: 'internal', label: 'Internal Projects' },
+  { value: 'cap-history', label: 'Cap Override History' },
+  { value: 'finance-history', label: 'Finance Entry History' },
 ];
