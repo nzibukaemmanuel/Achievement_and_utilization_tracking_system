@@ -8,6 +8,7 @@ export const ROLE_LABELS: Record<string, string> = {
   DELIVERY_COACH: 'Delivery Coach',
   STAFFING_TEAM: 'Staffing Team',
   FINANCE: 'Finance',
+  EMPLOYEE: 'Employee',
 };
 
 export const ROLE_OPTIONS: FilterOption[] = [
