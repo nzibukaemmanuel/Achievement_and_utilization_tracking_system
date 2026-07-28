@@ -35,8 +35,6 @@ import {
   type FormRow,
   type SeniorityLevelUpdate,
 } from '@core/types/bonus-configuration.types';
-import { SeniorityLevel } from '@core/types/seniority-level.types';
-
 @Component({
   selector: 'auts-bonus-configuration-page',
   imports: [
@@ -190,7 +188,6 @@ export class BonusConfigurationPageComponent implements OnInit {
   private validateDirtyRows(changes: SeniorityLevelUpdate[]): boolean {
     const changedIds = new Set(changes.map((c) => c.id));
     const form = this.formValues();
-    const entries = this.store.entries();
     let valid = true;
 
     this.formErrors.update((prev) => {
@@ -198,15 +195,12 @@ export class BonusConfigurationPageComponent implements OnInit {
       for (const id of changedIds) {
         const row = form[id];
         if (!row) continue;
-        const entry = entries.find((e) => e.id === id);
         const rowErrors: FieldErrors = { ...next[id] };
         for (const field of [
           AmountField.ClientBillable,
           AmountField.ClientNonBillable,
           AmountField.InternalApproved,
         ]) {
-          if (field === AmountField.ClientNonBillable && entry && this.isNonBillableLocked(entry))
-            continue;
           const error = BonusConfigurationPageComponent.validateAmount(row[field]);
           if (error) {
             rowErrors[field] = error;
@@ -234,13 +228,7 @@ export class BonusConfigurationPageComponent implements OnInit {
     this.formErrors.set({});
   }
 
-  protected isNonBillableLocked(entry: BonusConfigEntry): boolean {
-    return entry.name === SeniorityLevel.Expert || entry.name === SeniorityLevel.Principal;
-  }
-
   protected updateAmountField(id: string, field: AmountField, event: Event): void {
-    const entry = this.store.entries().find((e) => e.id === id);
-    if (field === AmountField.ClientNonBillable && entry && this.isNonBillableLocked(entry)) return;
     const value = (event.target as HTMLInputElement).value;
     this.formValues.update((prev) => {
       const row: FormRow = prev[id] ?? {

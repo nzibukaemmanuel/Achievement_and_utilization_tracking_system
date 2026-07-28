@@ -180,15 +180,15 @@ describe('PiListComponent', () => {
     expect(comp['dateError']()).toBe('Start date must be before the end date.');
   });
 
-  it('codeError blocks creation when the predicted code already exists', () => {
+  it('does not block creation when a PI already exists for that year — the predicted code skips ahead instead', () => {
     mockPiService.piPeriods.set([makePi({ code: 'PI-26.1', startDate: '2025-12-01' })]);
     const fixture = create();
     const comp = fixture.componentInstance;
     comp['startDate'].set(new Date('2026-02-01'));
     comp['endDate'].set(new Date('2026-04-01'));
     comp['selectedFramework'].set('fw-1');
-    expect(comp['codeError']()).toBe("PI period with code 'PI-26.1' already exists");
-    expect(comp['isCreatePiValid']()).toBe(false);
+    expect(comp['codeError']()).toBeNull();
+    expect(comp['isCreatePiValid']()).toBe(true);
   });
 
   it('codeError is null when the predicted code is unused', () => {

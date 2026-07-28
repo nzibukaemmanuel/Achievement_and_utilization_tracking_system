@@ -4,12 +4,16 @@ import type {
   AssignClientProjectsVars,
   AssignPiPeriodResponse,
   AssignPiPeriodVars,
+  CloseBonusPeriodResponse,
+  CloseBonusPeriodVars,
   CreateBonusPeriodResponse,
   CreateBonusPeriodVars,
   DeleteBonusPeriodResponse,
   DeleteBonusPeriodVars,
-  FinalizeBonusPeriodResponse,
-  FinalizeBonusPeriodVars,
+  FinalizeStaffingCapsResponse,
+  FinalizeStaffingCapsVars,
+  SubmitFinanceApprovalResponse,
+  SubmitFinanceApprovalVars,
   UnassignClientProjectsResponse,
   UnassignPiPeriodResponse,
   UnassignPiPeriodVars,
@@ -77,9 +81,28 @@ export const DELETE_BONUS_PERIOD = gql<DeleteBonusPeriodResponse, DeleteBonusPer
   }
 `;
 
-export const FINALIZE_BONUS_PERIOD = gql<FinalizeBonusPeriodResponse, FinalizeBonusPeriodVars>`
-  mutation FinalizeBonusPeriod($id: ID!) {
-    finalizeBonusPeriod(id: $id) {
+export const FINALIZE_STAFFING_CAPS = gql<FinalizeStaffingCapsResponse, FinalizeStaffingCapsVars>`
+  mutation FinalizeStaffingCaps($id: ID!) {
+    finalizeStaffingCaps(id: $id) {
+      ${BONUS_PERIOD_LIST_FIELDS}
+    }
+  }
+`;
+
+export const SUBMIT_FINANCE_APPROVAL = gql<
+  SubmitFinanceApprovalResponse,
+  SubmitFinanceApprovalVars
+>`
+  mutation SubmitFinanceApproval($id: ID!) {
+    submitFinanceApproval(id: $id) {
+      ${BONUS_PERIOD_LIST_FIELDS}
+    }
+  }
+`;
+
+export const CLOSE_BONUS_PERIOD = gql<CloseBonusPeriodResponse, CloseBonusPeriodVars>`
+  mutation CloseBonusPeriod($id: ID!) {
+    closeBonusPeriod(id: $id) {
       ${BONUS_PERIOD_LIST_FIELDS}
     }
   }
