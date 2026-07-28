@@ -7,6 +7,7 @@ import type {
   ProjectScore,
 } from '@core/types/project.types';
 import type {
+  BonusCapOverrideEntry,
   BonusPeriod,
   BonusPeriodListItem,
   BonusPeriodProjectScore,
@@ -70,7 +71,7 @@ export type BonusPeriodDetailState = {
   addProjectDropdownOpen: boolean;
   availableClientProjects: Project[];
   availableProjectsLoading: boolean;
-  capHistoryItems: AuditLogEntry[];
+  capHistoryItems: BonusCapOverrideEntry[];
   capHistoryPage: number;
   capHistoryMeta: PageMeta;
   financeHistoryItems: AuditLogEntry[];
