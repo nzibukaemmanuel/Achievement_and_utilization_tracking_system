@@ -45,9 +45,11 @@
     </div>
   </div>
 
-  <div class="mt-4 px-6">
-    <auts-tab-nav [tabs]="tabs()" />
-  </div>
+  @if (showTabNav()) {
+    <div class="mt-4 px-6">
+      <auts-tab-nav [tabs]="tabs()" />
+    </div>
+  }
 
   @if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">

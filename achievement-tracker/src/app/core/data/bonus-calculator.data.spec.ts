@@ -1,4 +1,7 @@
 import type { TemplateRef } from '@angular/core';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type { ScoreColumn, TextColumn } from '@core/types/table.types';
 import {
   BONUS_CALCULATOR_TABS,
   BONUS_SCORES_TABS,
@@ -9,8 +12,12 @@ import {
   buildMonthlyScoreTableGroups,
 } from './bonus-calculator.data';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const mockTpl = {} as TemplateRef<any>;
+function mockTemplateRef<T>(): TemplateRef<T> {
+  return {} as unknown as TemplateRef<T>;
+}
+
+const mockBonusScoreTpl = mockTemplateRef<{ $implicit: EarnedBonusItem }>();
+const mockMonthlyScoreTpl = mockTemplateRef<{ $implicit: IndividualMonthlyScoreItem }>();
 
 describe('bonus-calculator.data', () => {
   describe('MONTH_FILTER_OPTIONS', () => {
@@ -51,153 +58,252 @@ describe('bonus-calculator.data', () => {
 
   describe('buildBonusScoresColumns()', () => {
     it('returns 5 columns', () => {
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), new Map());
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        new Map(),
+      );
       expect(cols).toHaveLength(5);
     });
 
     it('first column is an Employee Name template column', () => {
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), new Map());
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        new Map(),
+      );
       expect(cols[0]).toMatchObject({ kind: 'template', header: 'Employee Name' });
     });
 
     it('Project column cell returns project name from map', () => {
       const projectMap = new Map([['emp-1', 'Amali Project']]);
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, projectMap, new Map());
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[1] as any).cell;
-      expect(cell({ employee: { id: 'emp-1' } })).toBe('Amali Project');
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        projectMap,
+        new Map(),
+      );
+      const cell = (cols[1] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ employee: { id: 'emp-1' } } as EarnedBonusItem)).toBe('Amali Project');
     });
 
     it('Project column cell returns "—" for unknown employee', () => {
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), new Map());
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[1] as any).cell;
-      expect(cell({ employee: { id: 'unknown' } })).toBe('—');
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        new Map(),
+      );
+      const cell = (cols[1] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ employee: { id: 'unknown' } } as EarnedBonusItem)).toBe('—');
     });
 
     it('Position column cell returns label from SENIORITY_LABELS', () => {
       const seniorityMap = new Map([['emp-1', 'EX']]);
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), seniorityMap);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ employee: { id: 'emp-1' } })).toBe('Expert');
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        seniorityMap,
+      );
+      const cell = (cols[2] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ employee: { id: 'emp-1' } } as EarnedBonusItem)).toBe('Expert');
     });
 
     it('Position column cell returns "—" when employee not in map', () => {
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), new Map());
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ employee: { id: 'missing' } })).toBe('—');
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        new Map(),
+      );
+      const cell = (cols[2] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ employee: { id: 'missing' } } as EarnedBonusItem)).toBe('—');
     });
 
     it('Position column cell returns raw code for unrecognised seniority', () => {
       const seniorityMap = new Map([['emp-2', 'XX']]);
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), seniorityMap);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ employee: { id: 'emp-2' } })).toBe('XX');
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        seniorityMap,
+      );
+      const cell = (cols[2] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ employee: { id: 'emp-2' } } as EarnedBonusItem)).toBe('XX');
     });
 
     it('Bonus Scores column cell formats score with 2 decimal places and % suffix', () => {
-      const cols = buildBonusScoresColumns(mockTpl, mockTpl, new Map(), new Map());
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[3] as any).cell;
-      expect(cell({ score: 87.5 })).toBe('87.50%');
-      expect(cell({ score: 100 })).toBe('100.00%');
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        new Map(),
+      );
+      const cell = (cols[3] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ score: 87.5 } as EarnedBonusItem)).toBe('87.50%');
+      expect(cell({ score: 100 } as EarnedBonusItem)).toBe('100.00%');
     });
   });
 
-  describe('buildMonthlyScoreColumns() - staffing mode', () => {
+  describe('buildMonthlyScoreColumns()', () => {
     it('returns 6 columns', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
       expect(cols).toHaveLength(6);
     });
 
     it('first column is the Employee Name template column', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
       expect(cols[0]).toMatchObject({ kind: 'template', header: 'Employee Name' });
     });
 
     it('Project column cell returns project name', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[1] as any).cell;
-      expect(cell({ project: { name: 'My Project' } })).toBe('My Project');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[1] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ project: { name: 'My Project' } } as IndividualMonthlyScoreItem)).toBe(
+        'My Project',
+      );
     });
 
     it('Position column cell maps seniority level codes', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ seniorityLevel: 'PR' })).toBe('Principal');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ seniorityLevel: 'PR' } as IndividualMonthlyScoreItem)).toBe('Principal');
     });
 
     it('Position column cell falls back to raw code for unknown level', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ seniorityLevel: 'ZZ' })).toBe('ZZ');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ seniorityLevel: 'ZZ' } as IndividualMonthlyScoreItem)).toBe('ZZ');
     });
 
     it('Capacity column cell appends % symbol', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[3] as any).cell;
-      expect(cell({ capacityPercent: 75 })).toBe('75%');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ capacityPercent: 75 } as IndividualMonthlyScoreItem)).toBe('75%');
     });
 
     it('Project Score column cell formats taScore with 2 decimal places', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[4] as any).cell;
-      expect(cell({ pta: { taScore: 92.1 } })).toBe('92.10%');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ pta: { taScore: 92.1 } } as IndividualMonthlyScoreItem)).toBe('92.10%');
     });
 
     it('Attained Bonus column cell formats score with 2 decimal places', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[5] as any).cell;
-      expect(cell({ score: 42.5 })).toBe('42.50%');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[5] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ score: 42.5 } as IndividualMonthlyScoreItem)).toBe('42.50%');
     });
   });
 
   describe('buildMonthlyScoreColumns() - finance mode', () => {
-    it('returns 4 columns', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, true);
-      expect(cols).toHaveLength(4);
+    it('returns 5 columns', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      expect(cols).toHaveLength(5);
     });
 
     it('first column is the Employee Name template column', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, true);
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
       expect(cols[0]).toMatchObject({ kind: 'template', header: 'Employee Name' });
     });
 
     it('Position column cell maps seniority level codes', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[1] as any).cell;
-      expect(cell({ seniorityLevel: 'SA' })).toBe('Senior Associate');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      const cell = (cols[1] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ seniorityLevel: 'SA' } as IndividualMonthlyScoreItem)).toBe('Senior Associate');
     });
 
-    it('Max Bonus column cell returns "—" for null maxBonus', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ maxBonus: null })).toBe('—');
+    it('Max Amount column is labeled "Max Amount"', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      expect(cols[2]).toMatchObject({ header: 'Max Amount' });
     });
 
-    it('Max Bonus column cell stringifies numeric maxBonus', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[2] as any).cell;
-      expect(cell({ maxBonus: 5000 })).toBe('5000');
+    it('Max Amount column cell returns "—" for an unmapped employee', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ employee: { id: 'missing' } } as IndividualMonthlyScoreItem)).toBe('—');
+    });
+
+    it('Max Amount column cell returns the period-cumulative maxBonus from the map', () => {
+      const maxBonusMap = new Map([['emp-1', 6000]]);
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), maxBonusMap);
+      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('6000');
+    });
+
+    it('Max% of Salary column cell returns the mapped value with a % suffix when not editing', () => {
+      const maxPercentOfSalaryMap = new Map([['emp-1', 12.5]]);
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, maxPercentOfSalaryMap);
+      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('12.5%');
+    });
+
+    it('Max% of Salary column cell returns "—" for an unmapped employee when not editing', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ employee: { id: 'missing' } } as IndividualMonthlyScoreItem)).toBe('—');
+    });
+
+    it('Max% of Salary column becomes an editable score column when editing', () => {
+      const onSalaryEdit = vi.fn();
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
+        isEditingSalary: true,
+        salaryEdits: { 'emp-1': '15' },
+        salaryEditErrors: {},
+        onSalaryEdit,
+      });
+      expect(cols[3]).toMatchObject({ kind: 'score', header: 'Max% of Salary' });
+      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
+      expect(scoreColumn.cell(employee)).toBe('15%');
+      scoreColumn.onInput?.(employee, '20');
+      expect(onSalaryEdit).toHaveBeenCalledWith('emp-1', '20');
+    });
+
+    it('Max% of Salary editable column strips a user-typed % before forwarding the value', () => {
+      const onSalaryEdit = vi.fn();
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
+        isEditingSalary: true,
+        salaryEdits: {},
+        salaryEditErrors: {},
+        onSalaryEdit,
+      });
+      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
+      scoreColumn.onInput?.(employee, '20%');
+      expect(onSalaryEdit).toHaveBeenCalledWith('emp-1', '20');
+    });
+
+    it('Max% of Salary editable column cell is blank for an empty edit', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
+        isEditingSalary: true,
+        salaryEdits: {},
+        salaryEditErrors: {},
+        onSalaryEdit: vi.fn(),
+      });
+      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
+      expect(scoreColumn.cell(employee)).toBe('');
+    });
+
+    it('Max% of Salary editable column surfaces the error for the row', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
+        isEditingSalary: true,
+        salaryEdits: {},
+        salaryEditErrors: { 'emp-1': 'Required' },
+        onSalaryEdit: vi.fn(),
+      });
+      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
+      expect(scoreColumn.error?.(employee)).toBe('Required');
     });
 
     it('Bonus Scores column cell formats score with 2 decimal places', () => {
-      const cols = buildMonthlyScoreColumns(mockTpl, true);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const cell = (cols[3] as any).cell;
-      expect(cell({ score: 33.33 })).toBe('33.33%');
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ score: 33.33 } as IndividualMonthlyScoreItem)).toBe('33.33%');
     });
   });
 
@@ -207,10 +313,8 @@ describe('bonus-calculator.data', () => {
     });
 
     it('maps each EmployeeScoreGroup to a TableGroup', () => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const primary = { id: 'row-1' } as any;
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const extra = { id: 'row-2' } as any;
+      const primary = { id: 'row-1' } as IndividualMonthlyScoreItem;
+      const extra = { id: 'row-2' } as IndividualMonthlyScoreItem;
       const result = buildMonthlyScoreTableGroups([
         { employeeId: 'emp-1', primary, extras: [] },
         { employeeId: 'emp-2', primary, extras: [extra] },

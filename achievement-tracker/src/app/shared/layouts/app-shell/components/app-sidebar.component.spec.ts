@@ -37,7 +37,7 @@ describe('AppSidebarComponent', () => {
     expect(labels).toEqual([
       'Dashboard',
       'Resources',
-      'PI',
+      'Program Increment',
       'Utilization Period',
       'Bonus Calculator',
       'Configurations',

@@ -8,7 +8,7 @@ import {
   BONUS_ELIGIBILITY_LABELS,
   PIE_CHART_LABEL_ORDER,
   PIE_OPTIONS,
-  PI_TABLE_COLUMNS,
+  OVERVIEW_TABLE_COLUMNS,
   PI_TABLE_STATUS_CONFIG,
   DASHBOARD_TABS,
   formatAllocationMonth,
@@ -34,9 +34,13 @@ import {
   MONTHLY_TOTALS_COLORS,
   EMPTY_ALLOCATION_DETAIL,
   ALLOCATION_COLORS,
+  TOP_PROJECTS_LIMIT,
+  TOP_PROJECTS_LIMIT_DELIVERY_COACH,
+  getTopProjectsLimit,
 } from './dashboard.data';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
-import type { DashboardPiRow } from '@core/types/dashboard.types';
+import { UserRole } from '@core/enums/user-role.enum';
+import type { DashboardPiRow, OverviewTableRow } from '@core/types/dashboard.types';
 import type { TableColumn } from '@core/types/table.types';
 
 // chart.js callbacks carry complex generic `this`/context types; invoking them
@@ -44,9 +48,12 @@ import type { TableColumn } from '@core/types/table.types';
 type AnyFn = (...args: unknown[]) => unknown;
 const asFn = (value: unknown): AnyFn => value as AnyFn;
 
-// PI_TABLE_COLUMNS are text columns; narrow off the TableColumn union to reach `cell`.
-type CellColumn = Extract<TableColumn<DashboardPiRow>, { cell: (item: DashboardPiRow) => string }>;
-const cellOf = (col: TableColumn<DashboardPiRow>): CellColumn['cell'] => (col as CellColumn).cell;
+// OVERVIEW_TABLE_COLUMNS are text columns; narrow off the TableColumn union to reach `cell`.
+type CellColumn = Extract<
+  TableColumn<OverviewTableRow>,
+  { cell: (item: OverviewTableRow) => string }
+>;
+const cellOf = (col: TableColumn<OverviewTableRow>): CellColumn['cell'] => (col as CellColumn).cell;
 
 const makePiRow = (overrides: Partial<DashboardPiRow> = {}): DashboardPiRow => ({
   id: 'pi-1',
@@ -71,8 +78,8 @@ describe('dashboard.data', () => {
   });
 
   describe('colour palettes', () => {
-    it('getBarColorsLight returns 6 entries', () => {
-      expect(getBarColorsLight()).toHaveLength(6);
+    it('getBarColorsLight returns 8 entries', () => {
+      expect(getBarColorsLight()).toHaveLength(8);
     });
 
     it('getPieColors returns 3 entries', () => {
@@ -91,6 +98,18 @@ describe('dashboard.data', () => {
 
     it('getDonutColors returns 3 entries', () => {
       expect(getDonutColors()).toHaveLength(3);
+    });
+  });
+
+  describe('getTopProjectsLimit', () => {
+    it('returns the default limit for non-Delivery-Coach roles', () => {
+      expect(getTopProjectsLimit(UserRole.Admin)).toBe(TOP_PROJECTS_LIMIT);
+      expect(getTopProjectsLimit(null)).toBe(TOP_PROJECTS_LIMIT);
+      expect(getTopProjectsLimit('')).toBe(TOP_PROJECTS_LIMIT);
+    });
+
+    it('returns the higher limit for Delivery Coach', () => {
+      expect(getTopProjectsLimit(UserRole.DeliveryCoach)).toBe(TOP_PROJECTS_LIMIT_DELIVERY_COACH);
     });
   });
 
@@ -159,21 +178,21 @@ describe('dashboard.data', () => {
     });
   });
 
-  describe('PI_TABLE_COLUMNS', () => {
+  describe('OVERVIEW_TABLE_COLUMNS', () => {
     it('renders the code in the Name column', () => {
-      const nameCol = PI_TABLE_COLUMNS[0];
+      const nameCol = OVERVIEW_TABLE_COLUMNS[0];
       expect(nameCol.header).toBe('Name');
       expect(cellOf(nameCol)(makePiRow({ code: 'PI-9' }))).toBe('PI-9');
     });
 
     it('renders createdAt in the Date Created column when present', () => {
-      const dateCol = PI_TABLE_COLUMNS[1];
+      const dateCol = OVERVIEW_TABLE_COLUMNS[1];
       expect(dateCol.header).toBe('Date Created');
       expect(typeof cellOf(dateCol)(makePiRow())).toBe('string');
     });
 
     it('falls back to startDate when createdAt is empty', () => {
-      const dateCol = PI_TABLE_COLUMNS[1];
+      const dateCol = OVERVIEW_TABLE_COLUMNS[1];
       const result = cellOf(dateCol)(makePiRow({ createdAt: '', startDate: '2026-03-01' }));
       expect(typeof result).toBe('string');
     });
@@ -207,11 +226,25 @@ describe('dashboard.data', () => {
       expect(tab.allowedRoles).toContain('FINANCE');
     });
 
-    it('bonus-expenditure tab still allows ADMIN, DELIVERY_COACH, and STAFFING_TEAM', () => {
+    it('bonus-expenditure tab still allows ADMIN and STAFFING_TEAM, but not DELIVERY_COACH', () => {
       const tab = DASHBOARD_TABS.find((t) => t.value === 'bonus-expenditure')!;
       expect(tab.allowedRoles).toContain('ADMIN');
-      expect(tab.allowedRoles).toContain('DELIVERY_COACH');
       expect(tab.allowedRoles).toContain('STAFFING_TEAM');
+      expect(tab.allowedRoles).not.toContain('DELIVERY_COACH');
+    });
+
+    it('allocation-trends tab allows ADMIN and STAFFING_TEAM, but not DELIVERY_COACH', () => {
+      const tab = DASHBOARD_TABS.find((t) => t.value === 'allocation-trends')!;
+      expect(tab.allowedRoles).toContain('ADMIN');
+      expect(tab.allowedRoles).toContain('STAFFING_TEAM');
+      expect(tab.allowedRoles).not.toContain('DELIVERY_COACH');
+    });
+
+    it('overview tab is the only tab DELIVERY_COACH can access', () => {
+      const deliveryCoachTabs = DASHBOARD_TABS.filter((t) =>
+        (t.allowedRoles as readonly string[]).includes('DELIVERY_COACH'),
+      );
+      expect(deliveryCoachTabs.map((t) => t.value)).toEqual(['overview']);
     });
   });
 
@@ -279,20 +312,20 @@ describe('dashboard.data', () => {
 
   describe('getAllocationBarOptions', () => {
     it('formats the tooltip label with the dataset label and y value', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const label = asFn(options.plugins?.tooltip?.callbacks?.label);
       expect(label({ dataset: { label: 'Expert' }, parsed: { y: 8 } })).toBe(' Expert: 8');
     });
 
     it('falls back to an empty dataset label', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const label = asFn(options.plugins?.tooltip?.callbacks?.label);
       expect(label({ dataset: {}, parsed: { y: 3 } })).toBe(' : 3');
     });
 
     it('routes the external tooltip handler to the provided callback', () => {
       const onTooltip = vi.fn();
-      const options = getAllocationBarOptions(onTooltip);
+      const options = getAllocationBarOptions(onTooltip, false);
       const external = asFn(options.plugins?.tooltip?.external);
       const chart = { id: 'c' };
       const tooltip = { opacity: 1 };
@@ -301,21 +334,33 @@ describe('dashboard.data', () => {
     });
 
     it('datalabels display always returns false', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const display = asFn(options.plugins?.datalabels?.display);
       expect(display({})).toBe(false);
     });
 
     it('x-axis ticks color returns a string', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const colorFn = asFn(
         (options.scales?.['x'] as { ticks?: { color?: unknown } })?.ticks?.color,
       );
       expect(typeof colorFn({})).toBe('string');
     });
 
+    it('y-axis grid color matches the overview bar chart in light mode', () => {
+      const options = getAllocationBarOptions(() => undefined, false);
+      const grid = (options.scales?.['y'] as { grid?: { color?: unknown } })?.grid;
+      expect(grid?.color).toBe('#e6eaeb');
+    });
+
+    it('y-axis grid color matches the overview bar chart in dark mode', () => {
+      const options = getAllocationBarOptions(() => undefined, true);
+      const grid = (options.scales?.['y'] as { grid?: { color?: unknown } })?.grid;
+      expect(grid?.color).toBe('#383835');
+    });
+
     it('y-axis ticks color returns a string', () => {
-      const options = getAllocationBarOptions(() => undefined);
+      const options = getAllocationBarOptions(() => undefined, false);
       const colorFn = asFn(
         (options.scales?.['y'] as { ticks?: { color?: unknown } })?.ticks?.color,
       );
