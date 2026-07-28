@@ -134,7 +134,9 @@ export class BonusScoresService {
         }),
       );
       if (data) {
-        this.monthlyEarnedBonuses.set(data.monthlyEarnedBonuses.content);
+        this.monthlyEarnedBonuses.set(
+          data.monthlyEarnedBonuses.content.flatMap((group) => [group.primary, ...group.extras]),
+        );
       }
     } finally {
       this.monthlyLoading.set(false);

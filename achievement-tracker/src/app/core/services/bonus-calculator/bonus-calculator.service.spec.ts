@@ -233,6 +233,12 @@ describe('BonusCalculatorService', () => {
       seniorityLevel: 'Senior',
     });
 
+    const makeMonthlyEarnedBonusGroup = () => ({
+      employeeId: 'emp-1',
+      primary: makeMonthlyEarnedBonus(),
+      extras: [],
+    });
+
     it('initialises monthlyEarnedBonuses as empty array', () => {
       setup();
       expect(service.monthlyEarnedBonuses()).toEqual([]);
@@ -240,10 +246,20 @@ describe('BonusCalculatorService', () => {
 
     it('sets monthlyEarnedBonuses from the response', async () => {
       setup({
-        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonus()], meta: defaultMeta },
+        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonusGroup()], meta: defaultMeta },
       });
       await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
       expect(service.monthlyEarnedBonuses()).toHaveLength(1);
+    });
+
+    it('includes extras in the flattened monthlyEarnedBonuses list', async () => {
+      const group = {
+        ...makeMonthlyEarnedBonusGroup(),
+        extras: [{ ...makeMonthlyEarnedBonus(), id: 'meb-2', periodMonth: 4 }],
+      };
+      setup({ monthlyEarnedBonuses: { content: [group], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
+      expect(service.monthlyEarnedBonuses()).toHaveLength(2);
     });
 
     it('passes employeeId and bonusPeriodId to the query', async () => {
