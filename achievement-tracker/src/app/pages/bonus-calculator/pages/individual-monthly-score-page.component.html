@@ -23,7 +23,7 @@
         } @else {
           <auts-button
             variant="secondary"
-            label="Override Cap"
+            label="Edit Cap Amount"
             icon="pencil"
             iconPosition="left"
             [iconSize]="12"
@@ -34,7 +34,7 @@
       @if (!isFinance() && canFinalizeCaps()) {
         <auts-button
           variant="secondary"
-          label="Finalize Cap"
+          label="Finalize Bonus Period"
           icon="lock"
           iconPosition="left"
           [iconSize]="16"
@@ -62,26 +62,16 @@
         } @else {
           <auts-button
             variant="secondary"
-            label="Edit Salary"
+            label="Edit Max Salary"
             icon="pencil"
             iconPosition="left"
             [iconSize]="12"
+            [disabled]="isBonusPeriodFinalized()"
             (clicked)="store.enterEditSalary()"
           />
         }
       }
       @if (isFinance()) {
-        @if (store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview) {
-          <auts-button
-            variant="secondary"
-            label="Finalize Bonus Period"
-            icon="lock"
-            iconPosition="left"
-            [iconSize]="16"
-            [disabled]="store.finalizingBonusPeriod()"
-            (clicked)="store.finalizeBonusPeriod()"
-          />
-        }
         <auts-button
           variant="primary"
           label="Export Monthly Bonus"
@@ -108,6 +98,16 @@
   <!-- Admin view tabs -->
   @if (isAdmin()) {
     <auts-tab-nav [tabs]="tabs" />
+  }
+
+  <!-- Bonus period finalized banner -->
+  @if (isFinance() && isBonusPeriodFinalized()) {
+    <div
+      class="flex items-center gap-2 rounded-md bg-brandSuccess-100 px-4 py-3 font-inter text-sm text-brandSuccess-700"
+    >
+      <auts-icon name="info" [size]="18" class="text-brandSuccess-700" />
+      <span>{{ finalizedBannerMessage() }}</span>
+    </div>
   }
 
   <!-- Toolbar: search, BP filter, and month filter are constant across all views -->
@@ -168,7 +168,20 @@
     </ng-template>
 
     <ng-template #lastCalculatedTpl>
-      @if (store.lastComputedAt()) {
+      @if (
+        store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
+        isBonusPeriodFinalized()
+      ) {
+        <auts-button
+          variant="secondary"
+          label="Finalize Data"
+          icon="lock"
+          iconPosition="left"
+          [iconSize]="16"
+          [disabled]="store.finalizingBonusPeriod() || isBonusPeriodFinalized()"
+          (clicked)="store.openFinalizeBonusPeriodConfirm()"
+        />
+      } @else if (store.lastComputedAt()) {
         <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
           <auts-icon name="clock" [size]="20" />
           <span>Last calculated: {{ lastCalculatedLabel() }}</span>
@@ -361,5 +374,19 @@
     [bonusLoading]="store.modalLoading()"
     [bonusPeriodLabel]="store.bonusPeriodLabel()"
     (cancelled)="store.closeModal()"
+  />
+}
+
+<!-- Finalize bonus period confirmation modal -->
+@if (store.isConfirmingFinalizeBonusPeriod()) {
+  <auts-confirmation-modal
+    icon="lock"
+    title="Finalize Bonus Data?"
+    [message]="finalizeBonusPeriodConfirmMessage()"
+    confirmLabel="Finalize data"
+    cancelLabel="No, Cancel"
+    confirmVariant="primary"
+    (confirmed)="store.finalizeBonusPeriod()"
+    (cancelled)="store.cancelFinalizeBonusPeriodConfirm()"
   />
 }

@@ -180,6 +180,9 @@ export type BonusCalculatorState = {
   savingCap: boolean;
   finalizingBonusPeriod: boolean;
   finalizingCaps: boolean;
+  isConfirmingFinalizeBonusPeriod: boolean;
+  finalizedByName: NullableString;
+  finalizedAt: NullableString;
 };
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
