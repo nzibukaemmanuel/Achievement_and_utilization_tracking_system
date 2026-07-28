@@ -41,8 +41,6 @@ describe('StakeholdersService', () => {
     TestBed.resetTestingModule();
   });
 
-  // ── initial state ───────────────────────────────────────────────────────────
-
   it('starts with no stakeholders', () => {
     expect(svc.stakeholders()).toHaveLength(0);
   });
@@ -56,8 +54,6 @@ describe('StakeholdersService', () => {
     expect(svc.showModal()).toBe(false);
     expect(svc.editingStakeholder()).toBeNull();
   });
-
-  // ── load() ──────────────────────────────────────────────────────────────────
 
   describe('load()', () => {
     it('populates stakeholders from the query result', async () => {
@@ -87,8 +83,6 @@ describe('StakeholdersService', () => {
     });
   });
 
-  // ── create() ────────────────────────────────────────────────────────────────
-
   describe('create()', () => {
     it('adds the created stakeholder and returns true', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: makeRaw() } }));
@@ -114,8 +108,6 @@ describe('StakeholdersService', () => {
     });
   });
 
-  // ── update() ────────────────────────────────────────────────────────────────
-
   describe('update()', () => {
     it('replaces the matching stakeholder and returns true', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
@@ -135,8 +127,6 @@ describe('StakeholdersService', () => {
     });
   });
 
-  // ── delete() ────────────────────────────────────────────────────────────────
-
   describe('delete()', () => {
     it('removes the stakeholder from the list', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
@@ -147,8 +137,6 @@ describe('StakeholdersService', () => {
       expect(mockToast.success).toHaveBeenCalledWith('Stakeholder deleted successfully');
     });
   });
-
-  // ── mapStakeholder() (via load) ─────────────────────────────────────────────
 
   describe('mapStakeholder()', () => {
     it('maps the raw projects array to a flat projectIds list', async () => {
@@ -165,8 +153,6 @@ describe('StakeholdersService', () => {
       expect(svc.stakeholders()[0].projectIds).toEqual([]);
     });
   });
-
-  // ── attachToProjects() ───────────────────────────────────────────────────────
 
   describe('attachToProjects()', () => {
     it('updates the matching stakeholder with the returned projectIds', async () => {
@@ -197,8 +183,6 @@ describe('StakeholdersService', () => {
     });
   });
 
-  // ── detachFromProjects() ─────────────────────────────────────────────────────
-
   describe('detachFromProjects()', () => {
     it('updates the matching stakeholder with the returned projectIds', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ projects: [{ id: 'p-1' }] })]));
@@ -217,8 +201,6 @@ describe('StakeholdersService', () => {
       expect(result).toBe(false);
     });
   });
-
-  // ── onSearch() / filteredStakeholders ───────────────────────────────────────
 
   describe('onSearch()', () => {
     it('filters by name or email, case-insensitively', async () => {
@@ -241,8 +223,6 @@ describe('StakeholdersService', () => {
     });
   });
 
-  // ── emailValidator ──────────────────────────────────────────────────────────
-
   describe('emailValidator', () => {
     it('rejects an email already used by another stakeholder', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw({ email: 'taken@client.com' })]));
@@ -259,8 +239,6 @@ describe('StakeholdersService', () => {
       expect(svc.emailValidator()('jane@client.com')).toBeNull();
     });
   });
-
-  // ── modal state ─────────────────────────────────────────────────────────────
 
   describe('openAddModal() / openEditModal() / closeModal()', () => {
     it('openAddModal opens the modal with no editing stakeholder', () => {
@@ -300,8 +278,6 @@ describe('StakeholdersService', () => {
     });
   });
 
-  // ── delete confirm flow ─────────────────────────────────────────────────────
-
   describe('openDeleteConfirm() / cancelDelete() / confirmDelete()', () => {
     it('confirmDelete calls delete with the pending id and clears it', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
@@ -320,8 +296,6 @@ describe('StakeholdersService', () => {
       expect(mockApollo.mutate).not.toHaveBeenCalled();
     });
   });
-
-  // ── toggleMenu() / closeMenu() ───────────────────────────────────────────────
 
   describe('toggleMenu() / closeMenu()', () => {
     it('opens and closes by id', () => {
