@@ -89,10 +89,10 @@ export const routes: Routes = [
   ...AUTH_ROUTES,
   {
     path: '**',
-    title: 'Error – AUTS',
+    title: 'Page Not Found – AUTS',
     loadComponent: () =>
-      import('@pages/auth/pages/error/auth-error-page.component').then(
-        (m) => m.AuthErrorPageComponent,
+      import('@pages/auth/pages/not-found/not-found-page.component').then(
+        (m) => m.NotFoundPageComponent,
       ),
   },
 ];
