@@ -21,8 +21,6 @@ import { TemplatePreviewModalComponent } from '@pages/configurations/components/
 import { FormTemplatesStore } from '@store/form-templates.store';
 import type { QuestionInput } from '@core/types/form-template.types';
 
-const NEW_TEMPLATE_ROUTE_PARAM = 'new';
-
 @Component({
   selector: 'auts-feedback-template-builder',
   imports: [
@@ -65,11 +63,11 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
   );
 
   public ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id');
-    if (id === NEW_TEMPLATE_ROUTE_PARAM) {
+    if (this.route.snapshot.data['isNew']) {
       this.isNew.set(true);
       return;
     }
+    const id = this.route.snapshot.paramMap.get('id');
     if (id) {
       void this.store.loadTemplate(id);
     }

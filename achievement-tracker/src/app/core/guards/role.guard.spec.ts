@@ -113,6 +113,18 @@ describe('roleGuard', () => {
     expect(resolved).toBe(true);
   });
 
+  it('redirects STAKEHOLDER to /my-surveys when denied a route', async () => {
+    currentRole = 'STAKEHOLDER';
+    await TestBed.runInInjectionContext(() => roleGuard(route(['ADMIN']), state));
+    expect(routerStub.createUrlTree).toHaveBeenCalledWith(['/my-surveys']);
+  });
+
+  it('redirects STAFFING_TEAM to /bonus-calculator when denied a route', async () => {
+    currentRole = 'STAFFING_TEAM';
+    await TestBed.runInInjectionContext(() => roleGuard(route(['FINANCE']), state));
+    expect(routerStub.createUrlTree).toHaveBeenCalledWith(['/bonus-calculator']);
+  });
+
   it('does not call createUrlTree when route has no allowedRoles', async () => {
     await TestBed.runInInjectionContext(() => roleGuard(route(), state));
     expect(routerStub.createUrlTree).not.toHaveBeenCalled();
