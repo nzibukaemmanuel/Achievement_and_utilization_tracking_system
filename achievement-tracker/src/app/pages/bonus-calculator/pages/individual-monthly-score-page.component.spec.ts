@@ -8,6 +8,11 @@ import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.ser
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
+import { BonusCalculatorStore } from '@store/bonus-calculator.store';
+import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { TableGroup } from '@core/types/table.types';
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
 const mockUserService = { role: vi.fn<() => string | null>(() => null) };
@@ -75,9 +80,25 @@ const mockRoute = {
   snapshot: { queryParams: {}, params: {} },
 };
 
-// Shorthand to bypass TypeScript's protected access check for test assertions.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const asAny = (x: unknown) => x as any;
+// Exposes the component's protected test surface without widening to `any`.
+type TestableBonusCalculatorPage = {
+  store: InstanceType<typeof BonusCalculatorStore>;
+  isFinance(): boolean;
+  isAdmin(): boolean;
+  tableTitle(): string;
+  lastCalculatedLabel(): string;
+  tableGroups(): TableGroup<IndividualMonthlyScoreItem>[];
+  bonusSeniorityLabel(): string;
+  bonusRows(): BonusDetailRow[];
+  exporting(): boolean;
+  onExportClicked(): Promise<void>;
+  onBonusPeriodSelect(id: string): void;
+  openModal(item: IndividualMonthlyScoreItem): void;
+  openBonusScoreModal(item: EarnedBonusItem): void;
+};
+
+const asTestable = (component: BonusCalculatorPageComponent) =>
+  component as unknown as TestableBonusCalculatorPage;
 
 function configureModule() {
   TestBed.configureTestingModule({
@@ -176,14 +197,14 @@ describe('BonusCalculatorPageComponent', () => {
     it('is false when role is not Finance and not Admin-on-Finance-tab', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isFinance()).toBe(false);
+      expect(asTestable(fixture.componentInstance).isFinance()).toBe(false);
     });
 
     it('is true when role is Finance', () => {
       mockUserService.role.mockReturnValue('FINANCE');
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
+      expect(asTestable(fixture.componentInstance).isFinance()).toBe(true);
     });
 
     it('is false for an Admin on the staffing tab', () => {
@@ -192,7 +213,7 @@ describe('BonusCalculatorPageComponent', () => {
       configureModuleWithRealRouter();
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isFinance()).toBe(false);
+      expect(asTestable(fixture.componentInstance).isFinance()).toBe(false);
     });
 
     it('is true for an Admin on the finance tab', () => {
@@ -204,7 +225,7 @@ describe('BonusCalculatorPageComponent', () => {
       });
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isFinance()).toBe(true);
+      expect(asTestable(fixture.componentInstance).isFinance()).toBe(true);
     });
   });
 
@@ -212,7 +233,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('isAdmin is false when role is null', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).isAdmin()).toBe(false);
+      expect(asTestable(fixture.componentInstance).isAdmin()).toBe(false);
     });
 
     it('hides the tab-nav when isAdmin() is false', () => {
@@ -257,7 +278,7 @@ describe('BonusCalculatorPageComponent', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      await asAny(fixture.componentInstance).store.finalizeCaps();
+      await asTestable(fixture.componentInstance).store.finalizeCaps();
       expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-2');
     });
 
@@ -327,7 +348,7 @@ describe('BonusCalculatorPageComponent', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      await asAny(fixture.componentInstance).store.finalizeBonusPeriod();
+      await asTestable(fixture.componentInstance).store.finalizeBonusPeriod();
       expect(mockBonusPeriodService.submitFinanceApproval).toHaveBeenCalledWith('bp-1');
     });
 
@@ -347,7 +368,7 @@ describe('BonusCalculatorPageComponent', () => {
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
-      asAny(fixture.componentInstance).store.enterEditSalary();
+      asTestable(fixture.componentInstance).store.enterEditSalary();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('auts-button[label="Save"]')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('auts-button[label="Cancel"]')).not.toBeNull();
@@ -359,7 +380,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('does nothing when bonusPeriodId is null', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await asAny(fixture.componentInstance).onExportClicked();
+      await asTestable(fixture.componentInstance).onExportClicked();
       expect(mockExportService.export).not.toHaveBeenCalled();
     });
 
@@ -367,8 +388,8 @@ describe('BonusCalculatorPageComponent', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      await asAny(fixture.componentInstance).store.initialize('bp-1');
-      await asAny(fixture.componentInstance).onExportClicked();
+      await asTestable(fixture.componentInstance).store.initialize('bp-1');
+      await asTestable(fixture.componentInstance).onExportClicked();
       expect(mockExportService.export).toHaveBeenCalledWith('bp-1');
     });
 
@@ -376,9 +397,9 @@ describe('BonusCalculatorPageComponent', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      await asAny(fixture.componentInstance).store.initialize('bp-1');
-      await asAny(fixture.componentInstance).onExportClicked();
-      expect(asAny(fixture.componentInstance).exporting()).toBe(false);
+      await asTestable(fixture.componentInstance).store.initialize('bp-1');
+      await asTestable(fixture.componentInstance).onExportClicked();
+      expect(asTestable(fixture.componentInstance).exporting()).toBe(false);
     });
   });
 
@@ -392,10 +413,12 @@ describe('BonusCalculatorPageComponent', () => {
 
     it('initialises store with null when no bonus periods exist', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
+      vi.spyOn(asTestable(fixture.componentInstance).store, 'initialize').mockResolvedValue(
+        undefined,
+      );
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith(null);
+      expect(asTestable(fixture.componentInstance).store.initialize).toHaveBeenCalledWith(null);
     });
   });
 
@@ -411,15 +434,19 @@ describe('BonusCalculatorPageComponent', () => {
 
     it('initialises store directly with the bonusPeriodId from queryParams', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
+      vi.spyOn(asTestable(fixture.componentInstance).store, 'initialize').mockResolvedValue(
+        undefined,
+      );
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(asAny(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('bp-123');
+      expect(asTestable(fixture.componentInstance).store.initialize).toHaveBeenCalledWith('bp-123');
     });
 
     it('does not load bonus periods a second time from the page when bonusPeriodId is in queryParams', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      vi.spyOn(asAny(fixture.componentInstance).store, 'initialize').mockResolvedValue(undefined);
+      vi.spyOn(asTestable(fixture.componentInstance).store, 'initialize').mockResolvedValue(
+        undefined,
+      );
       fixture.detectChanges();
       await fixture.whenStable();
       // The store's onInit hook always loads the list once; the page itself should not
@@ -432,31 +459,31 @@ describe('BonusCalculatorPageComponent', () => {
     it('tableTitle is empty string when no bonus period selected', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).tableTitle()).toBe('');
+      expect(asTestable(fixture.componentInstance).tableTitle()).toBe('');
     });
 
     it('lastCalculatedLabel is empty string when lastComputedAt is null', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).lastCalculatedLabel()).toBe('');
+      expect(asTestable(fixture.componentInstance).lastCalculatedLabel()).toBe('');
     });
 
     it('tableGroups is empty array when store has no scores', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).tableGroups()).toEqual([]);
+      expect(asTestable(fixture.componentInstance).tableGroups()).toEqual([]);
     });
 
     it('bonusSeniorityLabel is empty string when no employee selected', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).bonusSeniorityLabel()).toBe('');
+      expect(asTestable(fixture.componentInstance).bonusSeniorityLabel()).toBe('');
     });
 
     it('bonusRows is empty array when store has no monthly earned bonuses', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).bonusRows()).toEqual([]);
+      expect(asTestable(fixture.componentInstance).bonusRows()).toEqual([]);
     });
   });
 
@@ -464,7 +491,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('calls store.selectBonusPeriod with the given id', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
+      const c = asTestable(fixture.componentInstance);
       vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
       c.onBonusPeriodSelect('bp-42');
       expect(c.store.selectBonusPeriod).toHaveBeenCalledWith('bp-42');
@@ -473,7 +500,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('navigates to update queryParams when id is non-empty', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
+      const c = asTestable(fixture.componentInstance);
       vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
       c.onBonusPeriodSelect('bp-42');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
@@ -485,7 +512,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('clears bonusPeriodId queryParam when id is empty', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
+      const c = asTestable(fixture.componentInstance);
       vi.spyOn(c.store, 'selectBonusPeriod').mockResolvedValue(undefined);
       c.onBonusPeriodSelect('');
       expect(mockRouter.navigate).toHaveBeenCalledWith(
@@ -499,10 +526,11 @@ describe('BonusCalculatorPageComponent', () => {
     it('does nothing for a non-Finance user', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
+      const c = asTestable(fixture.componentInstance);
       vi.spyOn(c.store, 'selectEmployee').mockResolvedValue(undefined);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const item = { employee: { id: 'emp-1', fullName: 'Alice' } } as any;
+      const item = {
+        employee: { id: 'emp-1', fullName: 'Alice' },
+      } as unknown as IndividualMonthlyScoreItem;
       c.openModal(item);
       expect(c.store.selectEmployee).not.toHaveBeenCalled();
     });
@@ -511,10 +539,11 @@ describe('BonusCalculatorPageComponent', () => {
       mockUserService.role.mockReturnValue('FINANCE');
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
+      const c = asTestable(fixture.componentInstance);
       vi.spyOn(c.store, 'selectEmployee').mockResolvedValue(undefined);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const item = { employee: { id: 'emp-1', fullName: 'Alice' } } as any;
+      const item = {
+        employee: { id: 'emp-1', fullName: 'Alice' },
+      } as unknown as IndividualMonthlyScoreItem;
       c.openModal(item);
       expect(c.store.selectEmployee).toHaveBeenCalledWith(item);
     });
@@ -524,10 +553,12 @@ describe('BonusCalculatorPageComponent', () => {
     it('calls store.selectBonusScoreEmployee with the given item', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const c = asAny(fixture.componentInstance);
+      const c = asTestable(fixture.componentInstance);
       vi.spyOn(c.store, 'selectBonusScoreEmployee').mockResolvedValue(undefined);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const item = { employee: { id: 'emp-1', fullName: 'Alice' }, score: 80 } as any;
+      const item = {
+        employee: { id: 'emp-1', fullName: 'Alice' },
+        score: 80,
+      } as unknown as EarnedBonusItem;
       c.openBonusScoreModal(item);
       expect(c.store.selectBonusScoreEmployee).toHaveBeenCalledWith(item);
     });
