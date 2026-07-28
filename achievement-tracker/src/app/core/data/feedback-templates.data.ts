@@ -1,6 +1,7 @@
 import { FilterOption } from '@core/types/filter-option.types';
 import { FormTemplate, QuestionType } from '@core/types/form-template.types';
 import { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import { formatDateLong } from '@helpers/date.utils';
 
 export const QUESTION_TYPE_OPTIONS: FilterOption[] = [
   { value: 'SHORT_TEXT', label: 'Short Text' },
@@ -35,7 +36,7 @@ export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
     }),
   },
   { header: 'Created By', cell: (t) => t.createdBy },
-  { header: 'Created At', cell: (t) => t.createdAt },
+  { header: 'Created At', cell: (t) => formatDateLong(t.createdAt) },
 ];
 
 export const FEEDBACK_TEMPLATE_STATUS_CONFIG: TableStatusConfig<FormTemplate> = {

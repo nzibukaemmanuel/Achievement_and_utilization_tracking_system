@@ -22,8 +22,6 @@ import {
   FinalizeAllProjectScoresVars,
   ComputeProjectFeedbackScoresResponse,
   ComputeProjectFeedbackScoresVars,
-  ComputeProjectFeedbackScoreResponse,
-  ComputeProjectFeedbackScoreVars,
   SubmitBatchProjectMetricScoresResponse,
   SubmitBatchProjectMetricScoresVars,
   SubmitBatchProjectPiObjectiveScoresResponse,
@@ -166,25 +164,6 @@ export const COMPUTE_PROJECT_FEEDBACK_SCORES = gql<
 >`
   mutation ComputeProjectFeedbackScores($piPeriodId: ID!) {
     computeProjectFeedbackScores(piPeriodId: $piPeriodId) {
-      id
-      score
-      computedAt
-      project {
-        id
-        name
-      }
-      createdAt
-      updatedAt
-    }
-  }
-`;
-
-export const COMPUTE_PROJECT_FEEDBACK_SCORE = gql<
-  ComputeProjectFeedbackScoreResponse,
-  ComputeProjectFeedbackScoreVars
->`
-  mutation ComputeProjectFeedbackScore($projectId: ID!, $piPeriodId: ID!) {
-    computeProjectFeedbackScore(projectId: $projectId, piPeriodId: $piPeriodId) {
       id
       score
       computedAt

@@ -242,23 +242,6 @@ export type ComputeProjectFeedbackScoresVars = {
   piPeriodId: string;
 };
 
-export type ComputeProjectFeedbackScoreResponse = {
-  computeProjectFeedbackScore: ProjectFeedbackScore;
-};
-
-export type ComputeProjectFeedbackScoreVars = {
-  projectId: string;
-  piPeriodId: string;
-};
-
-export type GetProjectFeedbackScoresResponse = {
-  projectFeedbackScores: ProjectFeedbackScore[];
-};
-
-export type GetProjectFeedbackScoresVars = {
-  piPeriodId: string;
-};
-
 export type FinalizePiPeriodResponse = {
   finalizePiPeriod: Pi;
 };
