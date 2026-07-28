@@ -24,7 +24,6 @@ import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.comp
 import { BonusScoresStore } from '@store/bonus-scores.store';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
-import type { ViewMode } from '@core/types/bonus-calculator.types';
 import {
   buildBonusDetailRows,
   buildBonusScoresColumns,
@@ -56,10 +55,9 @@ export class BonusScoresPageComponent implements OnInit {
   private readonly _bonusPeriodService = inject(BonusPeriodService);
 
   protected readonly toInitials = toInitials;
-  private _viewSegment: ViewMode = 'staffing';
 
   protected readonly breadcrumbs = signal<BreadcrumbItem[]>([
-    { label: 'Monthly Scores', routerLink: '/bonus-calculator/staffing' },
+    { label: 'Monthly Scores', routerLink: '/bonus-calculator/finance' },
     { label: 'Bonus Scores' },
   ]);
 
@@ -94,31 +92,26 @@ export class BonusScoresPageComponent implements OnInit {
   );
 
   public ngOnInit() {
-    this._route.params.subscribe((routeParams) => {
-      this._viewSegment = routeParams['view'] === 'finance' ? 'finance' : 'staffing';
+    const bonusPeriodId: string | null = this._route.snapshot.queryParams['bonusPeriodId'] ?? null;
 
-      const bonusPeriodId: string | null =
-        this._route.snapshot.queryParams['bonusPeriodId'] ?? null;
-
-      if (bonusPeriodId) {
-        this.breadcrumbs.set([
-          {
-            label: 'Monthly Scores',
-            routerLink: `/bonus-calculator/${this._viewSegment}`,
-            queryParams: { bonusPeriodId },
-          },
-          { label: 'Bonus Scores' },
-        ]);
-        void this.store.initialize(bonusPeriodId);
-        return;
+    if (bonusPeriodId) {
+      this.breadcrumbs.set([
+        {
+          label: 'Monthly Scores',
+          routerLink: '/bonus-calculator/finance',
+          queryParams: { bonusPeriodId },
+        },
+        { label: 'Bonus Scores' },
+      ]);
+      void this.store.initialize(bonusPeriodId);
+      return;
+    }
+    this._bonusPeriodService.load().then(async () => {
+      const latest = this._bonusPeriodService.bonusPeriods()[0] ?? null;
+      await this.store.initialize(latest?.id ?? null);
+      if (latest && this.store.totalElements() === 0) {
+        void this.store.selectBonusPeriod('');
       }
-      this._bonusPeriodService.load().then(async () => {
-        const latest = this._bonusPeriodService.bonusPeriods()[0] ?? null;
-        await this.store.initialize(latest?.id ?? null);
-        if (latest && this.store.totalElements() === 0) {
-          void this.store.selectBonusPeriod('');
-        }
-      });
     });
   }
 
@@ -133,7 +126,7 @@ export class BonusScoresPageComponent implements OnInit {
     this.breadcrumbs.set([
       {
         label: 'Monthly Scores',
-        routerLink: `/bonus-calculator/${this._viewSegment}`,
+        routerLink: '/bonus-calculator/finance',
         queryParams: Object.keys(backParams).length ? backParams : undefined,
       },
       { label: 'Bonus Scores' },

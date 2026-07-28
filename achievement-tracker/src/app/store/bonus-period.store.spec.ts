@@ -472,44 +472,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── finalizeStaffingCaps ──────────────────────────────────────────────────
-
-  describe('finalizeStaffingCaps', () => {
-    it('calls bonusPeriodService.finalizeStaffingCaps with the id when status is COMPUTING', async () => {
-      const bonusPeriod = makeBonusPeriod({ id: 'bp-3', code: 'BP-25.3', status: 'COMPUTING' });
-      await store.finalizeStaffingCaps(bonusPeriod);
-      expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-3');
-    });
-
-    it('shows success toast with the code', async () => {
-      const bonusPeriod = makeBonusPeriod({ id: 'bp-3', code: 'BP-25.3', status: 'COMPUTING' });
-      await store.finalizeStaffingCaps(bonusPeriod);
-      expect(mockToast.success).toHaveBeenCalledWith(
-        'BP-25.3 caps finalized. Pending finance review.',
-      );
-    });
-
-    it('propagates the error without showing a success toast', async () => {
-      mockBonusPeriodService.finalizeStaffingCaps.mockRejectedValue(new Error('Network error'));
-      await expect(
-        store.finalizeStaffingCaps(makeBonusPeriod({ status: 'COMPUTING' })),
-      ).rejects.toThrow('Network error');
-      expect(mockToast.success).not.toHaveBeenCalled();
-    });
-
-    it.each(['UPCOMING', 'ACTIVE', 'FINALIZED'] as const)(
-      'rejects finalizing a bonus period with status %s',
-      async (status) => {
-        const bonusPeriod = makeBonusPeriod({ id: 'bp-4', code: 'BP-25.4', status });
-        await store.finalizeStaffingCaps(bonusPeriod);
-        expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
-        expect(mockToast.error).toHaveBeenCalledWith(
-          'Only a utilization period in Computing status can have caps finalized.',
-        );
-      },
-    );
-  });
-
   // ── openDeleteConfirm / cancelDelete ─────────────────────────────────────
 
   describe('openDeleteConfirm / cancelDelete', () => {
