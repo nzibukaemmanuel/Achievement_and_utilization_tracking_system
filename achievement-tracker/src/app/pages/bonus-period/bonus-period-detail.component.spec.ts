@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { signal } from '@angular/core';
+import { Apollo } from 'apollo-angular';
+import { of } from 'rxjs';
 import { BonusPeriodDetailComponent } from './bonus-period-detail.component';
 import { BonusPeriodDetailStore } from '@store/bonus-period-detail.store';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
@@ -73,6 +75,7 @@ describe('BonusPeriodDetailComponent', () => {
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: PiService, useValue: mockPiService },
         { provide: UserService, useValue: mockUserService },
+        { provide: Apollo, useValue: { query: vi.fn().mockReturnValue(of({ data: null })) } },
       ],
     });
     TestBed.overrideComponent(BonusPeriodDetailComponent, {
@@ -131,7 +134,7 @@ describe('BonusPeriodDetailComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('PI-26.1 (Jan - Mar)');
   });
 
-  it('renders the Client Projects and Internal Projects tabs', async () => {
+  it('renders the Client Projects, Internal Projects, Cap Override History, and Finance Entry History tabs', async () => {
     const fixture = TestBed.createComponent(BonusPeriodDetailComponent);
     fixture.detectChanges();
     await fixture.whenStable();
@@ -139,7 +142,12 @@ describe('BonusPeriodDetailComponent', () => {
 
     const tabs = fixture.nativeElement.querySelectorAll('[role="tab"]');
     const labels = Array.from(tabs).map((el: unknown) => (el as HTMLElement).textContent?.trim());
-    expect(labels).toEqual(['Client Projects', 'Internal Projects']);
+    expect(labels).toEqual([
+      'Client Projects',
+      'Internal Projects',
+      'Cap Override History',
+      'Finance Entry History',
+    ]);
   });
 
   it('restores the active tab from the "tab" query param on init', () => {

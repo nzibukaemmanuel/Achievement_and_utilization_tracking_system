@@ -1,0 +1,61 @@
+<auts-modal
+  title="Manage Stakeholders"
+  confirmLabel="Save"
+  cancelLabel="Cancel"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <div class="flex flex-col gap-2">
+    <p class="font-inter text-sm font-medium text-brandDarkBlue">Select Stakeholder</p>
+
+    <button
+      type="button"
+      aria-haspopup="listbox"
+      [attr.aria-expanded]="dropdownOpen()"
+      (click)="toggleDropdown()"
+      class="flex w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue-400 transition-colors hover:border-brandDarkBlue focus:outline-none"
+    >
+      <span>{{ selectedCount() }} Selected</span>
+      <auts-icon
+        name="chevron-down"
+        [size]="16"
+        aria-hidden="true"
+        class="shrink-0 text-brandDarkBlue-300 transition-transform"
+        [class.rotate-180]="dropdownOpen()"
+      />
+    </button>
+
+    @if (dropdownOpen()) {
+      <div
+        class="flex max-h-52 w-full flex-col overflow-y-auto rounded-lg border border-brandDarkBlue-50"
+      >
+        @for (item of items(); track item.id) {
+          <label
+            class="flex cursor-pointer items-center gap-2 self-stretch px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+          >
+            <input
+              type="checkbox"
+              [checked]="draft().has(item.id)"
+              (change)="toggleItem(item.id)"
+              class="sr-only"
+            />
+            <span
+              class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+              [class]="
+                draft().has(item.id)
+                  ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                  : 'border-brandDarkBlue-100 bg-brandGray-50'
+              "
+              aria-hidden="true"
+            >
+              @if (draft().has(item.id)) {
+                <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+              }
+            </span>
+            {{ item.name }}
+          </label>
+        }
+      </div>
+    }
+  </div>
+</auts-modal>

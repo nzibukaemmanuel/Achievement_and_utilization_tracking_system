@@ -245,7 +245,7 @@ describe('ConfigurationsEditorComponent', () => {
   });
 
   it('hides the over-limit warning text when total weight is within the limit', async () => {
-    expect.assertions(1);
+    expect.assertions(2);
     const fixture = create();
     const s = getStore(fixture);
     patchState(unprotected(s), {
@@ -255,6 +255,7 @@ describe('ConfigurationsEditorComponent', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.textContent).not.toContain('Total weight exceeds the allowed limit');
+    expect(s.weightExceedsLimit()).toBe(false);
   });
 
   // ─── saveConfiguration ────────────────────────────────────────────────────

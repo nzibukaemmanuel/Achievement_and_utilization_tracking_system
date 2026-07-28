@@ -531,6 +531,42 @@ describe('TableComponent', () => {
       expect(err.textContent).toContain('Invalid score');
     });
 
+    it('renders the column placeholder on the editable score input', () => {
+      const fixture = create(
+        [makeRow()],
+        [
+          {
+            kind: 'score',
+            header: 'Score',
+            cell: () => '',
+            onInput: vi.fn(),
+            placeholder: 'e.g., 85',
+          },
+        ],
+      );
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('tbody td input');
+      expect(input.placeholder).toBe('e.g., 85');
+    });
+
+    it('restricts the editable score input to numeric/percent keys, matching the Add Project Scores modal', () => {
+      const fixture = create(
+        [makeRow()],
+        [{ kind: 'score', header: 'Score', cell: () => '5', onInput: vi.fn() }],
+      );
+      const input: HTMLInputElement = fixture.nativeElement.querySelector('tbody td input');
+      const letterEvent = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
+      input.dispatchEvent(letterEvent);
+      expect(letterEvent.defaultPrevented).toBe(true);
+
+      const digitEvent = new KeyboardEvent('keydown', { key: '5', cancelable: true });
+      input.dispatchEvent(digitEvent);
+      expect(digitEvent.defaultPrevented).toBe(false);
+
+      const percentEvent = new KeyboardEvent('keydown', { key: '%', cancelable: true });
+      input.dispatchEvent(percentEvent);
+      expect(percentEvent.defaultPrevented).toBe(false);
+    });
+
     it('renders an editable text input for the editing row and emits cellEdit/cellEditCommit', () => {
       const fixture = create(
         [makeRow()],
@@ -910,7 +946,7 @@ describe('TableComponent', () => {
       { header: 'Extra', cell: (r: Row) => r.status },
     ];
 
-    it('renders one row per group and expands extras on click of the expand badge', () => {
+    it('renders one row per group using only the primary item', () => {
       const fixture = create([], columns);
       const groups: TableGroup<Row>[] = [
         {
@@ -925,29 +961,7 @@ describe('TableComponent', () => {
       const rows = fixture.nativeElement.querySelectorAll('tbody tr');
       expect(rows.length).toBe(1);
       expect(rows[0].textContent).toContain('Primary');
-
-      const expandBtn = fixture.nativeElement.querySelector('tbody button');
-      expect(expandBtn.textContent.trim()).toBe('+1');
-      expandBtn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      fixture.detectChanges();
-
-      const rowsAfter = fixture.nativeElement.querySelectorAll('tbody tr');
-      expect(rowsAfter.length).toBe(2);
-      // Extra rows skip column 0 (see template `@if (i > 0)`), so only the 'Extra' column renders.
-      expect(rowsAfter[1].textContent).toContain('Extra-Status');
-      const expandBtnAfter = fixture.nativeElement.querySelector('tbody button');
-      expect(expandBtnAfter.textContent.trim()).toBe('−1');
-    });
-
-    it('does not render an expand badge when a group has no extras', () => {
-      const fixture = create([], columns);
-      const groups: TableGroup<Row>[] = [
-        { groupId: 'g-1', primary: makeRow({ id: 'r-1' }), extras: [] },
-      ];
-      fixture.componentRef.setInput('groups', groups);
-      fixture.detectChanges();
-      const expandBtn = fixture.nativeElement.querySelector('tbody button');
-      expect(expandBtn).toBeNull();
+      expect(fixture.nativeElement.textContent).not.toContain('Extra-Status');
     });
 
     it('renders the emptyMessage row when groups is an empty array', () => {
@@ -958,24 +972,39 @@ describe('TableComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('No groups');
     });
 
-    it('resets expandedGroupId when the groups input changes', () => {
+    it('emits rowClick with the group primary when clickable is true', () => {
       const fixture = create([], columns);
       const groups: TableGroup<Row>[] = [
         {
           groupId: 'g-1',
-          primary: makeRow({ id: 'r-1' }),
-          extras: [makeRow({ id: 'r-2' })],
+          primary: makeRow({ id: 'r-1', name: 'Primary' }),
+          extras: [makeRow({ id: 'r-2', name: 'Extra1' })],
         },
       ];
       fixture.componentRef.setInput('groups', groups);
+      fixture.componentRef.setInput('clickable', true);
       fixture.detectChanges();
-      fixture.componentInstance['toggleGroup']('g-1', new MouseEvent('click'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['expandedGroupId']()).toBe('g-1');
 
-      fixture.componentRef.setInput('groups', [...groups]);
+      const emitted: Row[] = [];
+      fixture.componentInstance.rowClick.subscribe((r) => emitted.push(r));
+      fixture.nativeElement.querySelector('tbody tr').dispatchEvent(new MouseEvent('click'));
+
+      expect(emitted).toEqual([groups[0].primary]);
+    });
+
+    it('does not emit rowClick when clickable is false', () => {
+      const fixture = create([], columns);
+      const groups: TableGroup<Row>[] = [
+        { groupId: 'g-1', primary: makeRow({ id: 'r-1' }), extras: [] },
+      ];
+      fixture.componentRef.setInput('groups', groups);
       fixture.detectChanges();
-      expect(fixture.componentInstance['expandedGroupId']()).toBeNull();
+
+      const emitted: Row[] = [];
+      fixture.componentInstance.rowClick.subscribe((r) => emitted.push(r));
+      fixture.nativeElement.querySelector('tbody tr').dispatchEvent(new MouseEvent('click'));
+
+      expect(emitted).toEqual([]);
     });
   });
 
@@ -1018,6 +1047,18 @@ describe('TableComponent', () => {
       expect(fixture.nativeElement.textContent).toContain('B1');
       expect(fixture.nativeElement.textContent).toContain('Category One Subtotal');
       expect(fixture.nativeElement.textContent).toContain('Grand Total');
+    });
+
+    it('renders the groupedTotalHeader input in place of the default "PI TOTAL"', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('groupedDetail', buildDetail());
+      fixture.componentRef.setInput('groupedTotalHeader', 'BP TOTAL');
+      fixture.detectChanges();
+
+      const headerTexts = Array.from(fixture.nativeElement.querySelectorAll('thead th')).map((th) =>
+        (th as HTMLElement).textContent?.trim(),
+      );
+      expect(headerTexts).toEqual(['Position', 'Jan', 'Feb', 'BP TOTAL']);
     });
 
     it('formats numeric values using the groupedFormatValue input', () => {

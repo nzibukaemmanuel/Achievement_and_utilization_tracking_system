@@ -8,9 +8,17 @@ import { ProjectType } from '@core/enum/project-type.enum';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusPeriodDetailState, BonusPeriodDetailTab } from '@core/types/store.types';
 import type { BonusPeriodProjectScore } from '@core/types/bonus-period.types';
+import { Apollo } from 'apollo-angular';
+import { firstValueFrom } from 'rxjs';
+import { CAP_OVERRIDE_HISTORY, FINANCE_ENTRY_HISTORY } from '@graphql/queries/bonus-period.queries';
+import { LARGE_PAGE } from '@core/data/resource.data';
 
 const NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE =
   'Only external projects can be added to a Utilization Period.';
+
+const EMPTY_PAGE_META = { totalElements: 0, totalPages: 1, currentPage: 0 };
+
+const CLIENT_PROJECT_TARGET_ACHIEVEMENT = 100;
 
 export const BonusPeriodDetailStore = signalStore(
   withState<BonusPeriodDetailState>({
@@ -26,7 +34,15 @@ export const BonusPeriodDetailStore = signalStore(
     selectedProjectIds: [],
     projectSearchQuery: '',
     addProjectDropdownOpen: false,
-    allAvailableProjects: [],
+    availableClientProjects: [],
+    availableProjectsLoading: false,
+    capHistoryItems: [],
+    capHistoryPage: 1,
+    capHistoryMeta: EMPTY_PAGE_META,
+    financeHistoryItems: [],
+    financeHistoryPage: 1,
+    financeHistoryMeta: EMPTY_PAGE_META,
+    historyLoading: false,
   }),
   withComputed((store) => {
     const bonusPeriod = computed(() => store.detailedBonusPeriod());
@@ -47,14 +63,11 @@ export const BonusPeriodDetailStore = signalStore(
       () => new Set(store.clientProjectScores().map((p) => p.id)),
     );
 
-    const availableClientProjects = computed(() =>
-      store.allAvailableProjects().filter((p) => p.type === ProjectType.Client),
-    );
-
     const filteredAvailableProjects = computed(() => {
       const query = store.projectSearchQuery().trim().toLowerCase();
-      if (!query) return availableClientProjects();
-      return availableClientProjects().filter((p) => p.name.toLowerCase().includes(query));
+      const projects = store.availableClientProjects();
+      if (!query) return projects;
+      return projects.filter((p) => p.name.toLowerCase().includes(query));
     });
 
     const newlySelectedProjectCount = computed(
@@ -87,9 +100,9 @@ export const BonusPeriodDetailStore = signalStore(
       }),
       selectedProjects: computed(() => {
         const assignedIds = assignedProjectIds();
-        return availableClientProjects().filter(
-          (p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id),
-        );
+        return store
+          .availableClientProjects()
+          .filter((p) => store.selectedProjectIds().includes(p.id) && !assignedIds.has(p.id));
       }),
     };
   }),
@@ -98,6 +111,14 @@ export const BonusPeriodDetailStore = signalStore(
     const piService = inject(PiService);
     const projectsService = inject(ProjectsService);
     const toast = inject(ToastService);
+    const apollo = inject(Apollo);
+
+    const PAGE_INPUT = (page: number) => ({
+      page: page - 1,
+      pageSize: 10,
+      sortBy: 'performedAt',
+      sortDirection: 'DESC' as const,
+    });
 
     const loadData = async (id: string): Promise<void> => {
       patchState(store, { detailLoading: true });
@@ -105,39 +126,36 @@ export const BonusPeriodDetailStore = signalStore(
         const detailedBonusPeriod = await bonusPeriodService.getById(id);
         patchState(store, { detailedBonusPeriod });
 
+        const clientProjectScores: BonusPeriodProjectScore[] =
+          detailedBonusPeriod.clientProjects.map((project) => ({
+            id: project.id,
+            name: project.name,
+            targetAchievement: CLIENT_PROJECT_TARGET_ACHIEVEMENT,
+          }));
+
         const piPeriod = detailedBonusPeriod.piPeriod;
         if (!piPeriod) {
-          patchState(store, { clientProjectScores: [], internalProjectScores: [] });
+          patchState(store, { clientProjectScores, internalProjectScores: [] });
           return;
         }
 
-        const [, scoresData, allAvailableProjects] = await Promise.all([
+        const [, scoresData] = await Promise.all([
           projectsService.loadByPiPeriod(piPeriod.id),
           piService.getProjectScores(piPeriod.id),
-          projectsService.getAllProjects(),
         ]);
-
-        patchState(store, { allAvailableProjects });
 
         const targetAchievementByProjectId = new Map(
           scoresData.projectScores.map((ps) => [ps.project.id, ps.targetAchievement]),
         );
-        const assignedClientProjectIds = new Set(
-          detailedBonusPeriod.clientProjects.map((p) => p.id),
-        );
 
-        const clientProjectScores: BonusPeriodProjectScore[] = [];
         const internalProjectScores: BonusPeriodProjectScore[] = [];
 
         for (const project of projectsService.projects()) {
-          const targetAchievement = targetAchievementByProjectId.get(project.id) ?? 0;
-          if (project.type === ProjectType.Client && assignedClientProjectIds.has(project.id)) {
-            clientProjectScores.push({ id: project.id, name: project.name, targetAchievement });
-          } else if (project.type === ProjectType.Internal) {
+          if (project.type === ProjectType.Internal) {
             internalProjectScores.push({
               id: project.id,
               name: project.name,
-              targetAchievement,
+              targetAchievement: targetAchievementByProjectId.get(project.id) ?? 0,
             });
           }
         }
@@ -177,12 +195,25 @@ export const BonusPeriodDetailStore = signalStore(
         );
       },
 
-      openAddProjectModal(): void {
+      async openAddProjectModal(): Promise<void> {
         patchState(store, {
           showAddProjectModal: true,
           selectedProjectIds: store.clientProjectScores().map((p) => p.id),
           projectSearchQuery: '',
+          availableProjectsLoading: true,
         });
+        try {
+          const projects = await projectsService.getAllProjects({
+            status: 'IN_PROGRESS',
+            type: 'EXTERNAL',
+            page: LARGE_PAGE,
+          });
+          patchState(store, {
+            availableClientProjects: projects.filter((p) => p.type === ProjectType.Client),
+          });
+        } finally {
+          patchState(store, { availableProjectsLoading: false });
+        }
       },
 
       closeAddProjectModal(): void {
@@ -220,9 +251,52 @@ export const BonusPeriodDetailStore = signalStore(
         patchState(store, { addProjectDropdownOpen: false });
       },
 
+      async loadCapHistory(bonusPeriodId: string, page = 1): Promise<void> {
+        patchState(store, { historyLoading: true, capHistoryPage: page });
+        try {
+          const { data } = await firstValueFrom(
+            apollo.query({
+              query: CAP_OVERRIDE_HISTORY,
+              variables: { bonusPeriodId, input: PAGE_INPUT(page) },
+              fetchPolicy: 'network-only',
+            }),
+          );
+          if (data) {
+            patchState(store, {
+              capHistoryItems: data.capOverrideHistory.content,
+              capHistoryMeta: data.capOverrideHistory.meta,
+            });
+          }
+        } finally {
+          patchState(store, { historyLoading: false });
+        }
+      },
+
+      async loadFinanceHistory(bonusPeriodId: string, page = 1): Promise<void> {
+        patchState(store, { historyLoading: true, financeHistoryPage: page });
+        try {
+          const { data } = await firstValueFrom(
+            apollo.query({
+              query: FINANCE_ENTRY_HISTORY,
+              variables: { bonusPeriodId, input: PAGE_INPUT(page) },
+              fetchPolicy: 'network-only',
+            }),
+          );
+          if (data) {
+            patchState(store, {
+              financeHistoryItems: data.financeEntryHistory.content,
+              financeHistoryMeta: data.financeEntryHistory.meta,
+            });
+          }
+        } finally {
+          patchState(store, { historyLoading: false });
+        }
+      },
+
       async confirmAddProjects(): Promise<void> {
-        if (store.detailedBonusPeriod()?.status === 'FINALIZED') {
-          toast.error('Not available for a finalized Utilization Period.');
+        const status = store.detailedBonusPeriod()?.status;
+        if (status === 'FINALIZED' || status === 'CLOSED') {
+          toast.error('Not available for a finalized or closed Utilization Period.');
           patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
           return;
         }
@@ -231,8 +305,8 @@ export const BonusPeriodDetailStore = signalStore(
         const assignedIds = new Set(store.clientProjectScores().map((p) => p.id));
         const newIds = store.selectedProjectIds().filter((id) => !assignedIds.has(id));
 
-        const typeById = new Map(store.allAvailableProjects().map((p) => [p.id, p.type]));
-        const assignableIds = newIds.filter((id) => typeById.get(id) === ProjectType.Client);
+        const availableIds = new Set(store.availableClientProjects().map((p) => p.id));
+        const assignableIds = newIds.filter((id) => availableIds.has(id));
         if (assignableIds.length < newIds.length) {
           toast.error(NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE);
         }

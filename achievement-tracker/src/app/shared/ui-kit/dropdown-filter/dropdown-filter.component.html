@@ -37,11 +37,17 @@
         </button>
       }
     </div>
+    <!-- Decorative click-target filler between the label and chevron buttons, both of
+    which are already independently keyboard-toggleable — aria-hidden and non-focusable,
+    so it is never reachable via the keyboard; the handler exists only to appease static
+    analysis, not to add a real interaction path. -->
     <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
     <div
       class="min-w-0 flex-1 cursor-pointer self-stretch"
       aria-hidden="true"
       (click)="toggleDropdown()"
+      (keydown.enter)="toggleDropdown()"
+      (keydown.space)="toggleDropdown()"
     ></div>
     <button
       type="button"
