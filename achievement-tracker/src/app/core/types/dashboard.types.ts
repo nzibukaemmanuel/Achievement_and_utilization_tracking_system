@@ -1,5 +1,6 @@
 import type { GqlPage, PageInput } from './gql-page.types';
 import type { SeniorityLevel } from './seniority-level.types';
+import type { BonusPeriodListItem } from './bonus-period.types';
 
 export type BarTooltipState = {
   visible: boolean;
@@ -31,18 +32,36 @@ export type DashboardPiItem = {
 
 export type DashboardPiRow = Omit<DashboardPiItem, 'endDate'>;
 
-export type DashboardProjectItem = {
+/** Shared shape for the overview's PI / Bonus Period recent-periods table, rendered by a single auts-table. */
+export type OverviewTableRow = {
   id: string;
-  name: string;
-  type: string;
-  bonusEligibility: string | null;
+  code: string;
+  startDate: string;
+  createdAt: string | null;
+  status: string;
 };
 
 export type DashboardSummaryData = {
   activePiCode: string | null;
   totalProjects: number;
-  totalScoringFrameworks: number;
   totalPis: number;
+};
+
+/** All PI-domain dashboard state, grouped since these fields are always read/set together. */
+export type DashboardPiSummary = {
+  active: { id: string; code: string } | null;
+  totalProjects: number;
+  totalInactivePis: number;
+  recentPis: DashboardPiRow[];
+  allPiPeriods: DashboardPiItem[];
+  topProjects: TopProject[];
+};
+
+/** All Bonus-Period-domain dashboard state, grouped since these fields are always read/set together. */
+export type DashboardBonusPeriodSummary = {
+  active: { id: string; code: string } | null;
+  allBonusPeriods: BonusPeriodListItem[];
+  projectTypeSlices: ProjectTypeSlice[];
 };
 
 export type TopPerformingProjectItem = {
@@ -64,19 +83,6 @@ export type GetDashboardPiListVars = {
     name?: string | null;
     status?: string | null;
     page: PageInput;
-  };
-};
-
-export type GetDashboardProjectsResponse = {
-  projects: GqlPage<DashboardProjectItem>;
-};
-
-export type GetDashboardProjectsVars = {
-  input: {
-    page: PageInput;
-    type?: string;
-    status?: string;
-    filter?: { periodId?: string | null };
   };
 };
 
@@ -203,7 +209,9 @@ export type GetBonusExpenditureReportVars = {
 export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {
-  piPeriodCode: string;
+  /** Whether periodCode/period refer to a PI or a Bonus Period — drives the "PI Period"/"Bonus Period" label and "PI TOTAL"/"BP TOTAL" column header in the exported file. */
+  periodKind: 'PI' | 'BP';
+  periodCode: string;
   period: string;
   country: string;
   headcountDetail: BonusExpenditureDetail;

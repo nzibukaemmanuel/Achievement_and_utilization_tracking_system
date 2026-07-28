@@ -15,7 +15,7 @@
 
     @if (!isReadOnly()) {
       <div
-        class="flex w-4xl items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
+        class="flex w-full items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
       >
         <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
         <span>Editing bonus amounts. Enter a whole number of 0 or more for each position.</span>
@@ -44,57 +44,51 @@
 
 <!-- Editable amount cell templates -->
 <ng-template #billableCell let-entry>
-  <div
-    class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
-  >
-    @if (getCurrencyCode(entry.country); as code) {
-      <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
-    }
-    @if (isReadOnly()) {
-      <span class="font-inter text-sm text-brandDarkBlue">{{
-        getFormValue(entry.id, AmountField.ClientBillable) || '—'
-      }}</span>
-    } @else {
-      <div class="flex flex-col gap-2 flex-1">
+  <div class="flex flex-col gap-1 w-full">
+    <div
+      class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
+    >
+      @if (getCurrencyCode(entry.country); as code) {
+        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+      }
+      @if (isReadOnly()) {
+        <span class="font-inter text-sm text-brandDarkBlue">{{
+          getFormValue(entry.id, AmountField.ClientBillable) || '—'
+        }}</span>
+      } @else {
         <input
           type="number"
           min="0"
           step="1"
           class="no-spin-buttons min-w-0 flex-1 bg-transparent font-inter text-sm text-brandDarkBlue placeholder-brandDarkBlue-300 focus:outline-none"
           [class.text-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
-          [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
           placeholder="—"
           [value]="getFormValue(entry.id, AmountField.ClientBillable)"
           (input)="updateAmountField(entry.id, AmountField.ClientBillable, $event)"
         />
-        @if (getFieldError(entry.id, AmountField.ClientBillable); as error) {
-          <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
-        }
-      </div>
+      }
+    </div>
+    @if (getFieldError(entry.id, AmountField.ClientBillable); as error) {
+      <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
   </div>
 </ng-template>
 
 <ng-template #nonBillableCell let-entry>
-  <div
-    class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
-    [class.cursor-not-allowed]="isNonBillableLocked(entry)"
-    [class.opacity-60]="isNonBillableLocked(entry)"
-  >
-    @if (isNonBillableLocked(entry)) {
-      <span class="font-inter text-sm text-brandDarkBlue-300">—</span>
-    } @else if (isReadOnly()) {
+  <div class="flex flex-col gap-1 w-full">
+    <div
+      class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
+    >
       @if (getCurrencyCode(entry.country); as code) {
         <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
       }
-      <span class="font-inter text-sm text-brandDarkBlue">{{
-        getFormValue(entry.id, AmountField.ClientNonBillable) || '—'
-      }}</span>
-    } @else {
-      @if (getCurrencyCode(entry.country); as code) {
-        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
-      }
-      <div class="flex flex-col gap-2 flex-1">
+      @if (isReadOnly()) {
+        <span class="font-inter text-sm text-brandDarkBlue">{{
+          getFormValue(entry.id, AmountField.ClientNonBillable) || '—'
+        }}</span>
+      } @else {
         <input
           type="number"
           min="0"
@@ -105,27 +99,28 @@
           [value]="getFormValue(entry.id, AmountField.ClientNonBillable)"
           (input)="updateAmountField(entry.id, AmountField.ClientNonBillable, $event)"
         />
-        @if (getFieldError(entry.id, AmountField.ClientNonBillable); as error) {
-          <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
-        }
-      </div>
+      }
+    </div>
+    @if (getFieldError(entry.id, AmountField.ClientNonBillable); as error) {
+      <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
   </div>
 </ng-template>
 
 <ng-template #internalCell let-entry>
-  <div
-    class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
-  >
-    @if (getCurrencyCode(entry.country); as code) {
-      <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
-    }
-    @if (isReadOnly()) {
-      <span class="font-inter text-sm text-brandDarkBlue">{{
-        getFormValue(entry.id, AmountField.InternalApproved) || '—'
-      }}</span>
-    } @else {
-      <div class="flex flex-col gap-2 flex-1">
+  <div class="flex flex-col gap-1 w-full">
+    <div
+      class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
+    >
+      @if (getCurrencyCode(entry.country); as code) {
+        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+      }
+      @if (isReadOnly()) {
+        <span class="font-inter text-sm text-brandDarkBlue">{{
+          getFormValue(entry.id, AmountField.InternalApproved) || '—'
+        }}</span>
+      } @else {
         <input
           type="number"
           min="0"
@@ -136,10 +131,10 @@
           [value]="getFormValue(entry.id, AmountField.InternalApproved)"
           (input)="updateAmountField(entry.id, AmountField.InternalApproved, $event)"
         />
-        @if (getFieldError(entry.id, AmountField.InternalApproved); as error) {
-          <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
-        }
-      </div>
+      }
+    </div>
+    @if (getFieldError(entry.id, AmountField.InternalApproved); as error) {
+      <p class="font-inter text-sm text-brandError-700">{{ error }}</p>
     }
   </div>
 </ng-template>

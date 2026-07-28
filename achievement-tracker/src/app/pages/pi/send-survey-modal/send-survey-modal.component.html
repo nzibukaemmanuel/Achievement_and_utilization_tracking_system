@@ -7,7 +7,7 @@
 >
   <div class="flex flex-col gap-4">
     <div class="flex flex-col gap-2">
-      <label class="font-inter text-sm font-medium text-brandDarkBlue">Template</label>
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Template</span>
       @if (activeTemplates().length === 0) {
         <p class="font-inter text-sm text-brandDarkBlue-400">
           No active template yet — activate a published template under Configuration → Feedback
@@ -25,7 +25,7 @@
     </div>
 
     <div class="flex flex-col gap-2">
-      <label class="font-inter text-sm font-medium text-brandDarkBlue">Recipients</label>
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Recipients</span>
       @if (stakeholdersSvc.loading()) {
         <div class="flex items-center justify-center py-4">
           <auts-spinner size="sm" />

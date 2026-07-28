@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { SendSurveyModalComponent } from './send-survey-modal.component';
@@ -61,6 +62,7 @@ describe('SendSurveyModalComponent', () => {
     await TestBed.configureTestingModule({
       imports: [SendSurveyModalComponent],
       providers: [
+        provideRouter([]),
         { provide: FormTemplateService, useValue: mockTemplateSvc },
         { provide: ToastService, useValue: mockToast },
         { provide: Apollo, useValue: mockApollo },

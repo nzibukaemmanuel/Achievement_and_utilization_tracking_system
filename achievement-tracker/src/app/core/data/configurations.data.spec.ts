@@ -11,8 +11,8 @@ type CellCol = { cell: (f: ScoringFramework) => string };
 
 describe('configurations.data', () => {
   describe('CONFIGURATION_TABS', () => {
-    it('has 4 tabs', () => {
-      expect(CONFIGURATION_TABS).toHaveLength(4);
+    it('has 5 tabs', () => {
+      expect(CONFIGURATION_TABS).toHaveLength(5);
     });
 
     it('first tab is Scoring Frameworks', () => {
