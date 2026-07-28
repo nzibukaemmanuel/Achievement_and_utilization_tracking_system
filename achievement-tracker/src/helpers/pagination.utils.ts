@@ -1,6 +1,7 @@
 import { Signal, computed, signal } from '@angular/core';
 
 export const PAGE_SIZE = 10;
+export const MIN_ITEMS_TO_PAGINATE = 6;
 
 export function getPageButtonClasses(currentPage: number, pageNumber: number): string {
   return currentPage === pageNumber

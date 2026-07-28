@@ -53,7 +53,7 @@ describe('BonusPeriodStore', () => {
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
-    finalize: ReturnType<typeof vi.fn>;
+    finalizeStaffingCaps: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     assignPiPeriod: ReturnType<typeof vi.fn>;
     unassignPiPeriod: ReturnType<typeof vi.fn>;
@@ -77,7 +77,7 @@ describe('BonusPeriodStore', () => {
       create: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
-      finalize: vi.fn().mockResolvedValue(undefined),
+      finalizeStaffingCaps: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
       assignPiPeriod: vi.fn().mockResolvedValue(undefined),
       unassignPiPeriod: vi.fn().mockResolvedValue(undefined),
@@ -472,26 +472,28 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── finalize ──────────────────────────────────────────────────────────────
+  // ── finalizeStaffingCaps ──────────────────────────────────────────────────
 
-  describe('finalize', () => {
-    it('calls bonusPeriodService.finalize with the id when status is COMPUTING', async () => {
+  describe('finalizeStaffingCaps', () => {
+    it('calls bonusPeriodService.finalizeStaffingCaps with the id when status is COMPUTING', async () => {
       const bonusPeriod = makeBonusPeriod({ id: 'bp-3', code: 'BP-25.3', status: 'COMPUTING' });
-      await store.finalize(bonusPeriod);
-      expect(mockBonusPeriodService.finalize).toHaveBeenCalledWith('bp-3');
+      await store.finalizeStaffingCaps(bonusPeriod);
+      expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-3');
     });
 
     it('shows success toast with the code', async () => {
       const bonusPeriod = makeBonusPeriod({ id: 'bp-3', code: 'BP-25.3', status: 'COMPUTING' });
-      await store.finalize(bonusPeriod);
-      expect(mockToast.success).toHaveBeenCalledWith('BP-25.3 finalized successfully.');
+      await store.finalizeStaffingCaps(bonusPeriod);
+      expect(mockToast.success).toHaveBeenCalledWith(
+        'BP-25.3 caps finalized. Pending finance review.',
+      );
     });
 
     it('propagates the error without showing a success toast', async () => {
-      mockBonusPeriodService.finalize.mockRejectedValue(new Error('Network error'));
-      await expect(store.finalize(makeBonusPeriod({ status: 'COMPUTING' }))).rejects.toThrow(
-        'Network error',
-      );
+      mockBonusPeriodService.finalizeStaffingCaps.mockRejectedValue(new Error('Network error'));
+      await expect(
+        store.finalizeStaffingCaps(makeBonusPeriod({ status: 'COMPUTING' })),
+      ).rejects.toThrow('Network error');
       expect(mockToast.success).not.toHaveBeenCalled();
     });
 
@@ -499,10 +501,10 @@ describe('BonusPeriodStore', () => {
       'rejects finalizing a bonus period with status %s',
       async (status) => {
         const bonusPeriod = makeBonusPeriod({ id: 'bp-4', code: 'BP-25.4', status });
-        await store.finalize(bonusPeriod);
-        expect(mockBonusPeriodService.finalize).not.toHaveBeenCalled();
+        await store.finalizeStaffingCaps(bonusPeriod);
+        expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
         expect(mockToast.error).toHaveBeenCalledWith(
-          'Only a utilization period in Computing status can be finalized.',
+          'Only a utilization period in Computing status can have caps finalized.',
         );
       },
     );

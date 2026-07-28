@@ -1,5 +1,5 @@
 <div class="border-b border-brandDarkBlue-50">
-  <nav class="-mb-px flex" [ngClass]="navClass()" role="tablist" aria-label="Tab navigation">
+  <div class="-mb-px flex" [ngClass]="navClass()" role="tablist" aria-label="Tab navigation">
     @for (tab of tabs(); track tab.route ?? tabValue(tab)) {
       @if (tab.visible !== false) {
         @if (tab.route) {
@@ -39,5 +39,5 @@
         }
       }
     }
-  </nav>
+  </div>
 </div>
