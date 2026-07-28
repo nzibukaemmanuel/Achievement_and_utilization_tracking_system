@@ -4,6 +4,7 @@ import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-ca
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { UserService } from '@core/services/user/user.service';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
 const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = {}) => ({
@@ -101,6 +102,7 @@ const mockBonusScoresService = {
 };
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
+const mockUserService = { fullName: vi.fn(() => 'Augustin'), role: vi.fn(() => 'FINANCE') };
 
 describe('BonusCalculatorStore', () => {
   let store: InstanceType<typeof BonusCalculatorStore>;
@@ -122,6 +124,7 @@ describe('BonusCalculatorStore', () => {
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: BonusScoresService, useValue: mockBonusScoresService },
         { provide: ToastService, useValue: mockToast },
+        { provide: UserService, useValue: mockUserService },
       ],
     });
     store = TestBed.inject(BonusCalculatorStore);
@@ -516,9 +519,14 @@ describe('BonusCalculatorStore', () => {
       expect(store.salaryEditErrors()['emp-1']).toBe('Required');
     });
 
-    it('sets a range error for values outside 0.01-100', () => {
-      store.onSalaryEdit('emp-1', '150');
-      expect(store.salaryEditErrors()['emp-1']).toBe('Must be between 0.01 and 100');
+    it('sets an error for a value that is not greater than 0', () => {
+      store.onSalaryEdit('emp-1', '0');
+      expect(store.salaryEditErrors()['emp-1']).toBe('Must be greater than 0');
+    });
+
+    it('sets an error for a value exceeding 99,999,999', () => {
+      store.onSalaryEdit('emp-1', '100000000');
+      expect(store.salaryEditErrors()['emp-1']).toBe('Amount cannot exceed 99,999,999');
     });
 
     it('clears the error for a valid value', () => {
@@ -536,7 +544,7 @@ describe('BonusCalculatorStore', () => {
 
     it('shows an error toast and does not save when there are validation errors', async () => {
       await store.initialize('bp-1');
-      store.onSalaryEdit('emp-1', '150');
+      store.onSalaryEdit('emp-1', '0');
       await store.saveSalaryEdits();
       expect(mockToast.error).toHaveBeenCalledWith(
         'Please fix the highlighted errors before saving.',
@@ -751,6 +759,22 @@ describe('BonusCalculatorStore', () => {
       resolveApproval();
       await pending;
       expect(store.finalizingBonusPeriod()).toBe(false);
+    });
+
+    it('records who finalized the period and when', async () => {
+      await store.selectBonusPeriod('bp-1');
+      expect(store.finalizedByName()).toBeNull();
+      expect(store.finalizedAt()).toBeNull();
+      await store.finalizeBonusPeriod();
+      expect(store.finalizedByName()).toBe('Augustin');
+      expect(store.finalizedAt()).not.toBeNull();
+    });
+
+    it('does not record finalizer info when finalizing is rejected', async () => {
+      await store.selectBonusPeriod('bp-2');
+      await store.finalizeBonusPeriod();
+      expect(store.finalizedByName()).toBeNull();
+      expect(store.finalizedAt()).toBeNull();
     });
   });
 
