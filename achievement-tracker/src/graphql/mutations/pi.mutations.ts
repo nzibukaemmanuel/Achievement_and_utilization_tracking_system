@@ -20,6 +20,8 @@ import {
   FinalizeProjectScoresVars,
   FinalizeAllProjectScoresResponse,
   FinalizeAllProjectScoresVars,
+  ComputeProjectFeedbackScoresResponse,
+  ComputeProjectFeedbackScoresVars,
   SubmitBatchProjectMetricScoresResponse,
   SubmitBatchProjectMetricScoresVars,
   SubmitBatchProjectPiObjectiveScoresResponse,
@@ -145,6 +147,25 @@ export const FINALIZE_ALL_PROJECT_SCORES = gql<
     computePiTargetAchievement(piPeriodId: $piPeriodId) {
       id
       taScore
+      computedAt
+      project {
+        id
+        name
+      }
+      createdAt
+      updatedAt
+    }
+  }
+`;
+
+export const COMPUTE_PROJECT_FEEDBACK_SCORES = gql<
+  ComputeProjectFeedbackScoresResponse,
+  ComputeProjectFeedbackScoresVars
+>`
+  mutation ComputeProjectFeedbackScores($piPeriodId: ID!) {
+    computeProjectFeedbackScores(piPeriodId: $piPeriodId) {
+      id
+      score
       computedAt
       project {
         id
