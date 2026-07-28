@@ -130,8 +130,8 @@ describe('DashboardStore', () => {
       const store = create();
       expect(store.statCards()).toEqual([
         { label: 'JUST ENDED PI', value: 'PI-25.1' },
-        { label: 'TOTAL PROJECTS', value: '10' },
         { label: 'JUST ENDED BONUS PERIOD', value: 'BP-26.1' },
+        { label: 'TOTAL PROJECTS', value: '10' },
         { label: 'TOTAL INACTIVE PIs', value: '3' },
       ]);
     });
@@ -145,7 +145,7 @@ describe('DashboardStore', () => {
     it('falls back to a dash when there is no just-ended Bonus Period', () => {
       mockService.bonusPeriod.update((s) => ({ ...s, active: null }));
       const store = create();
-      expect(store.statCards()[2].value).toBe('—');
+      expect(store.statCards()[1].value).toBe('—');
     });
 
     it('re-exposes activePiCode, activePiId and allPiPeriods', () => {

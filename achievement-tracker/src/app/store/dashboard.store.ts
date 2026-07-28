@@ -133,8 +133,8 @@ export const DashboardStore = signalStore(
 
       statCards: computed(() => [
         { label: 'JUST ENDED PI', value: service.pi().active?.code ?? '—' },
-        { label: 'TOTAL PROJECTS', value: String(service.pi().totalProjects) },
         { label: 'JUST ENDED BONUS PERIOD', value: service.bonusPeriod().active?.code ?? '—' },
+        { label: 'TOTAL PROJECTS', value: String(service.pi().totalProjects) },
         { label: 'TOTAL INACTIVE PIs', value: String(service.pi().totalInactivePis) },
       ]),
 
