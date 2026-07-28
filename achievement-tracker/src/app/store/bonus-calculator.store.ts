@@ -11,6 +11,7 @@ import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-ca
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { UserService } from '@core/services/user/user.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusCalculatorState } from '@core/types/store.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
@@ -19,10 +20,13 @@ import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 import { BonusStatus } from '@core/enums/bonus-status.enum';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
+const MAX_SALARY_AMOUNT = 99_999_999;
+
 function validateMaxPercentOfSalary(value: string): string {
   if (!value) return 'Required';
   const num = Number(value);
-  if (Number.isNaN(num) || num < 0.01 || num > 100) return 'Must be between 0.01 and 100';
+  if (Number.isNaN(num) || num <= 0) return 'Must be greater than 0';
+  if (num > MAX_SALARY_AMOUNT) return 'Amount cannot exceed 99,999,999';
   return '';
 }
 
@@ -52,6 +56,9 @@ export const BonusCalculatorStore = signalStore(
     savingCap: false,
     finalizingBonusPeriod: false,
     finalizingCaps: false,
+    isConfirmingFinalizeBonusPeriod: false,
+    finalizedByName: null,
+    finalizedAt: null,
   }),
   withComputed((store) => {
     const service = inject(BonusCalculatorService);
@@ -160,6 +167,7 @@ export const BonusCalculatorStore = signalStore(
     const bonusPeriodService = inject(BonusPeriodService);
     const bonusScoresService = inject(BonusScoresService);
     const toast = inject(ToastService);
+    const userService = inject(UserService);
 
     async function reloadScores(): Promise<void> {
       await service.load({
@@ -434,8 +442,17 @@ export const BonusCalculatorStore = signalStore(
 
       finalizeCaps,
 
+      openFinalizeBonusPeriodConfirm(): void {
+        patchState(store, { isConfirmingFinalizeBonusPeriod: true });
+      },
+
+      cancelFinalizeBonusPeriodConfirm(): void {
+        patchState(store, { isConfirmingFinalizeBonusPeriod: false });
+      },
+
       async finalizeBonusPeriod(): Promise<void> {
         const bonusPeriod = store.selectedBonusPeriod();
+        patchState(store, { isConfirmingFinalizeBonusPeriod: false });
         if (!bonusPeriod) return;
         if (bonusPeriod.status !== BonusStatus.FinanceReview) {
           toast.error(
@@ -446,6 +463,10 @@ export const BonusCalculatorStore = signalStore(
         patchState(store, { finalizingBonusPeriod: true });
         try {
           await bonusPeriodService.submitFinanceApproval(bonusPeriod.id);
+          patchState(store, {
+            finalizedByName: userService.fullName(),
+            finalizedAt: new Date().toISOString(),
+          });
           toast.success(`${bonusPeriod.code} approved. Period is now finalized.`);
         } finally {
           patchState(store, { finalizingBonusPeriod: false });

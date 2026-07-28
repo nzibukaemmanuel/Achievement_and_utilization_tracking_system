@@ -68,22 +68,18 @@ export function buildMonthlyScoreColumns(
     const maxPercentColumn: TableColumn<IndividualMonthlyScoreItem> = editState?.isEditingSalary
       ? {
           kind: 'score',
-          header: 'Max% of Salary',
-          cell: (item) => {
-            const raw = editState.salaryEdits[item.employee.id] ?? '';
-            return raw ? `${raw}%` : '';
-          },
-          onInput: (item, value) =>
-            editState.onSalaryEdit(item.employee.id, value.replace(/%/g, '')),
+          header: 'Max Salary',
+          cell: (item) => editState.salaryEdits[item.employee.id] ?? '',
+          onInput: (item, value) => editState.onSalaryEdit(item.employee.id, value),
           error: (item) => editState.salaryEditErrors[item.employee.id] || null,
           placeholder: 'e.g., 12.5',
           colWidth: 'w-40',
         }
       : {
-          header: 'Max% of Salary',
+          header: 'Max Salary',
           cell: (item) => {
             const value = maxPercentOfSalaryMap.get(item.employee.id);
-            return value == null ? '—' : `${value}%`;
+            return value == null ? '—' : String(value);
           },
           colWidth: 'w-40',
         };

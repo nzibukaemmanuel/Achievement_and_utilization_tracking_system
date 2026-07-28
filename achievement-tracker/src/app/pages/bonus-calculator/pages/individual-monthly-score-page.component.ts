@@ -24,6 +24,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import { ConfirmationModalComponent } from '@shared/components/confirmation-modal/confirmation-modal.component';
 import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
@@ -64,6 +65,7 @@ import { StaffingView } from '@core/enums/staffing-view.enum';
     PaginationComponent,
     AddModalComponent,
     TabNavComponent,
+    ConfirmationModalComponent,
   ],
   providers: [BonusCalculatorStore],
   templateUrl: './individual-monthly-score-page.component.html',
@@ -98,9 +100,15 @@ export class BonusCalculatorPageComponent implements OnInit {
     () => this._isFinanceRole() || (this.isAdmin() && this._viewMode() === 'finance'),
   );
 
+  protected readonly isBonusPeriodFinalized = computed(
+    () => this.store.selectedBonusPeriod()?.status === BonusStatus.Finalized,
+  );
+
   protected readonly canEditSalary = computed(
     () =>
-      this.isFinance() && this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview,
+      this.isFinance() &&
+      (this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
+        this.isBonusPeriodFinalized()),
   );
 
   protected readonly canEditCap = computed(
@@ -122,9 +130,9 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly StaffingView = StaffingView;
 
   protected readonly MAX_PERCENT_FILTER_OPTIONS = [
-    { value: 'all', label: 'All' },
-    { value: 'pending', label: 'Pending' },
-    { value: 'filled', label: 'Filled' },
+    { value: 'all', label: 'All statuses' },
+    { value: 'pending', label: 'Missing' },
+    { value: 'filled', label: 'Complete' },
   ] as const;
 
   public ngOnInit() {
@@ -227,6 +235,21 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly lastCalculatedLabel = computed(() => {
     const iso = this.store.lastComputedAt();
     return iso ? formatDateShort(iso) : '';
+  });
+
+  protected readonly finalizeBonusPeriodConfirmMessage = computed(() => {
+    const code = (this.store.selectedBonusPeriod()?.code ?? '').replace(/-/g, '‑');
+    return `This locks all bonus calculations for ${code}. Amounts can’t be edited after finalizing.`;
+  });
+
+  protected readonly finalizedBannerMessage = computed(() => {
+    const bp = this.store.selectedBonusPeriod();
+    if (!bp) return '';
+    const code = bp.code.replace(/-/g, '‑');
+    const name = this.store.finalizedByName() ?? this._userService.fullName();
+    const dateIso = this.store.finalizedAt() ?? bp.updatedAt ?? bp.createdAt ?? '';
+    const date = dateIso ? formatDateShort(dateIso) : '';
+    return `Bonus data finalized for ${code}. Finalized by ${name} on ${date}`;
   });
 
   protected readonly toInitials = toInitials;

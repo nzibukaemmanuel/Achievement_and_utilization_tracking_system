@@ -233,20 +233,20 @@ describe('bonus-calculator.data', () => {
       expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('6000');
     });
 
-    it('Max% of Salary column cell returns the mapped value with a % suffix when not editing', () => {
+    it('Max Salary column cell returns the mapped value as a plain amount when not editing', () => {
       const maxPercentOfSalaryMap = new Map([['emp-1', 12.5]]);
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, maxPercentOfSalaryMap);
       const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
-      expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('12.5%');
+      expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('12.5');
     });
 
-    it('Max% of Salary column cell returns "—" for an unmapped employee when not editing', () => {
+    it('Max Salary column cell returns "—" for an unmapped employee when not editing', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
       const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ employee: { id: 'missing' } } as IndividualMonthlyScoreItem)).toBe('—');
     });
 
-    it('Max% of Salary column becomes an editable score column when editing', () => {
+    it('Max Salary column becomes an editable score column when editing', () => {
       const onSalaryEdit = vi.fn();
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
         isEditingSalary: true,
@@ -254,29 +254,15 @@ describe('bonus-calculator.data', () => {
         salaryEditErrors: {},
         onSalaryEdit,
       });
-      expect(cols[3]).toMatchObject({ kind: 'score', header: 'Max% of Salary' });
+      expect(cols[3]).toMatchObject({ kind: 'score', header: 'Max Salary' });
       const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
       const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
-      expect(scoreColumn.cell(employee)).toBe('15%');
+      expect(scoreColumn.cell(employee)).toBe('15');
       scoreColumn.onInput?.(employee, '20');
       expect(onSalaryEdit).toHaveBeenCalledWith('emp-1', '20');
     });
 
-    it('Max% of Salary editable column strips a user-typed % before forwarding the value', () => {
-      const onSalaryEdit = vi.fn();
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
-        isEditingSalary: true,
-        salaryEdits: {},
-        salaryEditErrors: {},
-        onSalaryEdit,
-      });
-      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
-      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
-      scoreColumn.onInput?.(employee, '20%');
-      expect(onSalaryEdit).toHaveBeenCalledWith('emp-1', '20');
-    });
-
-    it('Max% of Salary editable column cell is blank for an empty edit', () => {
+    it('Max Salary editable column cell is blank for an empty edit', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
         isEditingSalary: true,
         salaryEdits: {},
@@ -288,7 +274,7 @@ describe('bonus-calculator.data', () => {
       expect(scoreColumn.cell(employee)).toBe('');
     });
 
-    it('Max% of Salary editable column surfaces the error for the row', () => {
+    it('Max Salary editable column surfaces the error for the row', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
         isEditingSalary: true,
         salaryEdits: {},
