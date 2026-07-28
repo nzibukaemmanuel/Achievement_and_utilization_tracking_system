@@ -57,6 +57,7 @@ export const GET_FORM_TEMPLATE = gql<GetFormTemplateResponse, GqlWithId>`
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
