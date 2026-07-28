@@ -9,7 +9,12 @@
 
   @if (isOpen()) {
     <div
-      class="absolute right-0 top-full z-50 mt-2 flex w-89 flex-col overflow-hidden rounded-lg bg-brandBase-50 py-1 shadow-xl"
+      class="absolute right-0 z-50 flex w-89 flex-col overflow-hidden rounded-lg bg-brandBase-50 py-1 shadow-xl"
+      [class.top-full]="!openUpward()"
+      [class.mt-2]="!openUpward()"
+      [class.bottom-full]="openUpward()"
+      [class.mb-2]="openUpward()"
+      [style.maxHeight.px]="panelMaxHeight()"
     >
       <!-- Select All -->
       <label
@@ -38,7 +43,7 @@
       </p>
 
       <!-- Item list -->
-      <div class="flex w-full flex-col max-h-96 overflow-y-auto">
+      <div class="flex w-full min-h-0 flex-1 flex-col overflow-y-auto">
         @for (item of items(); track item.id) {
           <label
             class="flex items-center gap-2 self-stretch px-4 py-2 font-inter text-sm text-brandDarkBlue transition-colors"
