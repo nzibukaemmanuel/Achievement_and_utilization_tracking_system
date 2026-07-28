@@ -1,0 +1,37 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="confirmation-modal-title"
+    class="relative flex w-96 flex-col items-center gap-5 rounded-xl bg-brandBase-50 p-8 shadow-xl"
+  >
+    <!-- Close button (matches auts-add-modal's close button) -->
+    <button
+      type="button"
+      aria-label="Close modal"
+      class="absolute right-5 top-5 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded text-brandDarkBlue transition-colors hover:text-brandDarkBlue-800 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brandDarkBlue"
+      (click)="cancel()"
+    >
+      <auts-icon name="x" [size]="20" />
+    </button>
+
+    <!-- Icon -->
+    <auts-icon [name]="icon()" [size]="40" class="text-brandDarkBlue-600" />
+
+    <!-- Title + message -->
+    <div class="flex flex-col gap-1 text-center">
+      <p id="confirmation-modal-title" class="font-inter text-base font-bold text-brandDarkBlue">
+        {{ title() }}
+      </p>
+      <p class="font-inter text-base text-brandDarkBlue">
+        {{ message() }}
+      </p>
+    </div>
+
+    <!-- Actions -->
+    <div class="flex w-full justify-center gap-3">
+      <auts-button [label]="confirmLabel()" [variant]="confirmVariant()" (clicked)="confirm()" />
+      <auts-button [label]="cancelLabel()" variant="secondary" (clicked)="cancel()" />
+    </div>
+  </dialog>
+</div>

@@ -15,7 +15,10 @@ import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { TableGroup } from '@core/types/table.types';
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockUserService = { role: vi.fn<() => string | null>(() => null) };
+const mockUserService = {
+  role: vi.fn<() => string | null>(() => null),
+  fullName: vi.fn<() => string>(() => 'Augustin'),
+};
 const mockExportService = { export: vi.fn().mockResolvedValue(undefined) };
 type MockBonusPeriod = {
   id: string;
@@ -72,6 +75,14 @@ const mockComputingBonusPeriod: MockBonusPeriod = {
   status: 'COMPUTING',
   startDate: '2026-04-01',
   endDate: '2026-06-30',
+};
+
+const mockFinalizedBonusPeriod: MockBonusPeriod = {
+  id: 'bp-3',
+  code: 'BP-3',
+  status: 'FINALIZED',
+  startDate: '2026-01-01',
+  endDate: '2026-03-31',
 };
 
 const mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
@@ -253,21 +264,25 @@ describe('BonusCalculatorPageComponent', () => {
   });
 
   describe('for a Staffing (non-Finance) user', () => {
-    it('does not show the "Finalize Cap" button when no bonus period is Computing', () => {
+    it('does not show the "Finalize Bonus Period" button when no bonus period is Computing', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Cap"]');
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Finalize Bonus Period"]',
+      );
       expect(button).toBeNull();
     });
 
-    it('shows the "Finalize Cap" button when the selected bonus period is Computing', async () => {
+    it('shows the "Finalize Bonus Period" button when the selected bonus period is Computing', async () => {
       mockUserService.role.mockReturnValue('STAFFING_TEAM');
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Cap"]');
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Finalize Bonus Period"]',
+      );
       expect(button).not.toBeNull();
     });
 
@@ -322,47 +337,73 @@ describe('BonusCalculatorPageComponent', () => {
       expect(button).not.toBeNull();
     });
 
-    it('does not show the "Finalize Bonus Period" button when no bonus period is in Finance Review', () => {
+    it('does not show the "Finalize Data" button when no bonus period is in Finance Review', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector(
-        'auts-button[label="Finalize Bonus Period"]',
-      );
+      const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Data"]');
       expect(button).toBeNull();
     });
 
-    it('shows the "Finalize Bonus Period" button when the selected bonus period is in Finance Review', async () => {
+    it('shows the "Finalize Data" button when the selected bonus period is in Finance Review', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Data"]');
+      expect(button).not.toBeNull();
+    });
+
+    it('opens the finalize confirmation modal instead of finalizing directly when "Finalize Data" is clicked', async () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
       const button = fixture.nativeElement.querySelector(
-        'auts-button[label="Finalize Bonus Period"]',
-      );
-      expect(button).not.toBeNull();
+        'auts-button[label="Finalize Data"] button',
+      ) as HTMLButtonElement;
+      button.click();
+      fixture.detectChanges();
+      expect(mockBonusPeriodService.submitFinanceApproval).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('auts-confirmation-modal')).not.toBeNull();
     });
 
-    it('submits finance approval when "Finalize Bonus Period" is clicked', async () => {
+    it('submits finance approval when the finalize confirmation modal is confirmed', async () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
+      asTestable(fixture.componentInstance).store.openFinalizeBonusPeriodConfirm();
+      fixture.detectChanges();
       await asTestable(fixture.componentInstance).store.finalizeBonusPeriod();
       expect(mockBonusPeriodService.submitFinanceApproval).toHaveBeenCalledWith('bp-1');
     });
 
-    it('shows the "Edit Salary" button when not editing', async () => {
+    it('closes the finalize confirmation modal without finalizing when cancelled', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      asTestable(fixture.componentInstance).store.openFinalizeBonusPeriodConfirm();
+      fixture.detectChanges();
+      asTestable(fixture.componentInstance).store.cancelFinalizeBonusPeriodConfirm();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('auts-confirmation-modal')).toBeNull();
+      expect(mockBonusPeriodService.submitFinanceApproval).not.toHaveBeenCalled();
+    });
+
+    it('shows the "Edit Max Salary" button when not editing', async () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector('auts-button[label="Edit Salary"]');
+      const button = fixture.nativeElement.querySelector('auts-button[label="Edit Max Salary"]');
       expect(button).not.toBeNull();
     });
 
-    it('shows the "Save" and "Cancel" buttons while editing, not "Edit Salary"', async () => {
+    it('shows the "Save" and "Cancel" buttons while editing, not "Edit Max Salary"', async () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
@@ -372,7 +413,55 @@ describe('BonusCalculatorPageComponent', () => {
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('auts-button[label="Save"]')).not.toBeNull();
       expect(fixture.nativeElement.querySelector('auts-button[label="Cancel"]')).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('auts-button[label="Edit Salary"]')).toBeNull();
+      expect(
+        fixture.nativeElement.querySelector('auts-button[label="Edit Max Salary"]'),
+      ).toBeNull();
+    });
+
+    it('does not show the finalized banner when the bonus period is not finalized', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('Bonus data finalized');
+    });
+
+    it('shows the finalized banner with the bonus period code, finalizer, and date', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const text = fixture.nativeElement.textContent as string;
+      expect(text).toContain('Bonus data finalized for BP‑3');
+      expect(text).toContain('Finalized by Augustin');
+    });
+
+    it('shows the "Edit Max Salary" button disabled once the bonus period is finalized', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Edit Max Salary"] button',
+      ) as HTMLButtonElement;
+      expect(button).not.toBeNull();
+      expect(button.disabled).toBe(true);
+    });
+
+    it('shows the "Finalize Data" button disabled once the bonus period is finalized', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Finalize Data"] button',
+      ) as HTMLButtonElement;
+      expect(button).not.toBeNull();
+      expect(button.disabled).toBe(true);
     });
   });
 
