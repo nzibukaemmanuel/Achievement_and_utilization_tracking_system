@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { StakeholderModalComponent } from './stakeholder-modal.component';
 import type { Stakeholder } from '@core/types/stakeholder.types';
 
@@ -23,7 +24,10 @@ describe('StakeholderModalComponent', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [StakeholderModalComponent] });
+    TestBed.configureTestingModule({
+      imports: [StakeholderModalComponent],
+      providers: [provideRouter([])],
+    });
   });
 
   describe('add mode', () => {
