@@ -19,6 +19,11 @@ import { ConfigurationsEditorState } from '@core/types/store.types';
 const PAGE_SIZE = 10;
 const DEFAULT_METRIC_WEIGHT = 0;
 const PI_OBJECTIVES_NAME = 'PI Objectives';
+const STAKEHOLDER_SATISFACTION_NAME = 'Stakeholders Satisfaction';
+const REQUIRED_METRIC_NAMES: readonly string[] = [
+  PI_OBJECTIVES_NAME,
+  STAKEHOLDER_SATISFACTION_NAME,
+];
 
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
@@ -44,10 +49,10 @@ export const ConfigurationsEditorStore = signalStore(
         globalMetricsService
           .metrics()
           .filter((m) => m.status === 'Active')
-          .map((m) => ({ ...m, disabled: m.name === PI_OBJECTIVES_NAME })),
+          .map((m) => ({ ...m, disabled: REQUIRED_METRIC_NAMES.includes(m.name) })),
       ),
-      piObjectivesMetric: computed(
-        () => globalMetricsService.metrics().find((m) => m.name === PI_OBJECTIVES_NAME) ?? null,
+      requiredMetrics: computed(() =>
+        globalMetricsService.metrics().filter((m) => REQUIRED_METRIC_NAMES.includes(m.name)),
       ),
       totalWeight,
       weightExceedsLimit: computed(() => totalWeight() > 1),
@@ -72,9 +77,8 @@ export const ConfigurationsEditorStore = signalStore(
 
     return {
       onMetricsApplied(ids: Set<string>): void {
-        const piMetric = store.piObjectivesMetric();
         const effectiveIds = new Set(ids);
-        if (piMetric) effectiveIds.add(piMetric.id);
+        for (const required of store.requiredMetrics()) effectiveIds.add(required.id);
 
         const existingById = new Map(store.metrics().map((m) => [m.id, m]));
         const next: PerformanceMetric[] = [];
@@ -183,12 +187,13 @@ export const ConfigurationsEditorStore = signalStore(
   withHooks((store) => ({
     onInit(): void {
       effect(() => {
-        const piMetric = store.piObjectivesMetric();
-        if (!piMetric) return;
-        const already = store.metrics().some((m) => m.id === piMetric.id);
-        if (already) return;
+        const required = store.requiredMetrics();
+        if (required.length === 0) return;
+        const existingIds = new Set(store.metrics().map((m) => m.id));
+        const missing = required.filter((m) => !existingIds.has(m.id));
+        if (missing.length === 0) return;
         patchState(store, (s) => ({
-          metrics: [{ ...piMetric, weight: DEFAULT_METRIC_WEIGHT }, ...s.metrics],
+          metrics: [...missing.map((m) => ({ ...m, weight: DEFAULT_METRIC_WEIGHT })), ...s.metrics],
         }));
       });
     },

@@ -6,7 +6,6 @@ export type Stakeholder = {
   id: string;
   name: string;
   email: string;
-  title: string | null;
   projectIds: string[];
 };
 
@@ -16,7 +15,6 @@ export type GqlStakeholder = {
   id: string;
   name: string;
   email: string;
-  title: string | null;
   projects: { id: string }[];
 };
 
@@ -34,7 +32,7 @@ export type GetStakeholdersResponse = {
 };
 
 export type CreateStakeholderVars = {
-  input: { name: string; email: string; title?: string };
+  input: { name: string; email: string };
 };
 
 export type CreateStakeholderResponse = {
@@ -43,7 +41,7 @@ export type CreateStakeholderResponse = {
 
 export type UpdateStakeholderVars = {
   id: string;
-  input: { name?: string; email?: string; title?: string };
+  input: { name?: string; email?: string };
 };
 
 export type UpdateStakeholderResponse = {

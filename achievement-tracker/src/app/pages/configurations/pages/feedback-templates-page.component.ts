@@ -78,6 +78,16 @@ export class FeedbackTemplatesPageComponent implements OnInit {
       show: (t) => t.status === 'PUBLISHED',
     },
     {
+      label: 'Activate',
+      handler: (t) => this.store.openActivateConfirm(t.id),
+      show: (t) => t.status === 'PUBLISHED' && !t.isActive,
+    },
+    {
+      label: 'Deactivate',
+      handler: (t) => void this.store.deactivateTemplate(t.id),
+      show: (t) => t.isActive,
+    },
+    {
       label: 'Delete',
       handler: (t) => this.store.openDeleteTemplateConfirm(t.id),
       show: (t) => t.status === 'DRAFT',

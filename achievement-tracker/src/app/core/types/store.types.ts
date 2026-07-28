@@ -240,6 +240,7 @@ export type FormTemplatesState = {
   pendingDeleteQuestionId: NullableString;
   previewingTemplateId: NullableString;
   pendingPublishTemplateId: NullableString;
+  pendingActivateTemplateId: NullableString;
 };
 
 export type ResourcesState = {
