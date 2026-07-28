@@ -1,17 +1,32 @@
 <div class="flex flex-col gap-6 px-6 py-6">
   <!-- Filter row -->
-  <div class="flex items-center gap-3">
-    <auts-dropdown-filter
-      [options]="piPeriodOptions()"
-      placeholder="Filter by PI"
-      width="w-44"
-      [(selectedValue)]="selectedOverviewPiPeriod"
-    />
-  </div>
+  @if (canViewBonusPeriodData()) {
+    <div class="flex items-center gap-3">
+      <auts-dropdown-filter
+        [options]="bonusPeriodOptions()"
+        placeholder="Filter by BP"
+        width="w-44"
+        [(selectedValue)]="selectedOverviewBonusPeriod"
+      />
+    </div>
+  } @else if (canFilterByPi()) {
+    <div class="flex items-center gap-3">
+      <auts-dropdown-filter
+        [options]="piOptions()"
+        placeholder="Filter by PI"
+        width="w-44"
+        [(selectedValue)]="selectedOverviewPi"
+      />
+    </div>
+  }
 
   <!-- Stat cards -->
-  <div class="grid grid-cols-4 gap-3">
-    @for (card of store.statCards(); track card.label) {
+  <div
+    class="grid gap-3"
+    [class.grid-cols-4]="visibleStatCards().length === 4"
+    [class.grid-cols-3]="visibleStatCards().length === 3"
+  >
+    @for (card of visibleStatCards(); track card.label) {
       <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
     }
   </div>
@@ -20,9 +35,15 @@
   <div class="grid grid-cols-5 gap-6">
     <!-- Bar chart -->
     <div
-      class="col-span-3 flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
+      class="flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
+      [class.col-span-3]="canViewBonusPeriodData()"
+      [class.col-span-5]="!canViewBonusPeriodData()"
     >
-      <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">Top 6 Performing Projects</h2>
+      <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
+        Top {{ topProjectsLimit() }} Performing Projects{{
+          barChartPiCode() ? ' (' + barChartPiCode() + ')' : ''
+        }}
+      </h2>
 
       @if (store.barSeries()[0].data.length) {
         <div class="relative h-78">
@@ -48,9 +69,9 @@
             </div>
           }
         </div>
-      } @else if (selectedOverviewPiPeriod()) {
+      } @else if (store.activePiCode()) {
         <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-          No project scores available for the selected PI period.
+          No project scores available for the current PI period.
         </div>
       } @else {
         <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
@@ -60,73 +81,103 @@
     </div>
 
     <!-- Pie chart -->
-    <div
-      class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
-    >
-      <div class="flex flex-col gap-0.5">
-        <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">PI Composition</h2>
-        <p class="font-poppins text-xs font-medium text-brandDarkBlue-700">
-          Share of total project type
-        </p>
-      </div>
+    @if (canViewBonusPeriodData()) {
+      <div
+        class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+      >
+        <div class="flex flex-col gap-0.5">
+          <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
+            BP Composition{{
+              selectedBonusPeriodCode() ? ' (' + selectedBonusPeriodCode() + ')' : ''
+            }}
+          </h2>
+          <p class="font-poppins text-xs font-medium text-brandDarkBlue-700">
+            Share of total Bonus Period
+          </p>
+        </div>
 
-      @if (store.pieSeries().length) {
-        <div class="relative h-70">
-          <canvas baseChart [data]="pieData()" [options]="pieOptions()" type="pie"></canvas>
-          @if (pieSingleCategory(); as single) {
-            <div
-              class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center"
-            >
-              @for (word of single.label.split(' '); track word) {
-                <span class="font-inter text-xs font-semibold text-white">{{ word }}</span>
-              }
-              <span class="font-inter text-xs font-semibold text-white">{{ single.value }}%</span>
-            </div>
-          }
-          <auts-tooltip
-            [position]="pieTooltipPosition()"
-            [text]="pieTooltipState().name"
-            [subtitle]="pieTooltipState().value + '%'"
-            [externalVisible]="pieTooltipState().visible"
-            [externalPosition]="{ top: pieTooltipState().top, left: pieTooltipState().left }"
-          />
-        </div>
-        <div class="flex flex-wrap justify-center gap-4">
-          @for (label of store.pieLabels(); track label; let i = $index) {
-            <div class="flex items-center gap-1.5">
-              <span
-                class="size-2 shrink-0 rounded-full"
-                [style.background-color]="store.pieColors()[i]"
-              ></span>
-              <span class="font-inter text-xs font-medium text-brandDarkBlue-900">
-                {{ label }}
-              </span>
-            </div>
-          }
-        </div>
-      } @else {
-        <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
-          No project data available.
-        </div>
-      }
-    </div>
+        @if (store.pieSeries().length) {
+          <div class="relative h-70">
+            <canvas baseChart [data]="pieData()" [options]="pieOptions()" type="pie"></canvas>
+            @if (pieSingleCategory(); as single) {
+              <div
+                class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-0.5 text-center"
+              >
+                @for (word of single.label.split(' '); track word) {
+                  <span class="font-inter text-xs font-semibold text-white">{{ word }}</span>
+                }
+                <span class="font-inter text-xs font-semibold text-white">{{ single.value }}%</span>
+              </div>
+            }
+            <auts-tooltip
+              [position]="pieTooltipPosition()"
+              [text]="pieTooltipState().name"
+              [subtitle]="pieTooltipState().value + '%'"
+              [externalVisible]="pieTooltipState().visible"
+              [externalPosition]="{ top: pieTooltipState().top, left: pieTooltipState().left }"
+            />
+          </div>
+          <div class="flex flex-wrap justify-center gap-4">
+            @for (label of store.pieLabels(); track label; let i = $index) {
+              <div class="flex items-center gap-1.5">
+                <span
+                  class="size-2 shrink-0 rounded-full"
+                  [style.background-color]="store.pieColors()[i]"
+                ></span>
+                <span class="font-inter text-xs font-medium text-brandDarkBlue-900">
+                  {{ label }}
+                </span>
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+            No project data available for the selected Bonus Period.
+          </div>
+        }
+      </div>
+    }
   </div>
 
-  <!-- Recent PIs table -->
+  <!-- Program Increment / Bonus Period toggle -->
+  @if (tableModes().length > 1) {
+    <div class="flex justify-end">
+      <div class="flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
+        @for (mode of tableModes(); track mode.value; let last = $last) {
+          <auts-button
+            [variant]="overviewTableMode() === mode.value ? 'toggle-active' : 'toggle-inactive'"
+            [label]="mode.label"
+            (clicked)="setTableMode(mode.value)"
+          >
+            @if (mode.iconSrc) {
+              <img [src]="mode.iconSrc" alt="" width="16" height="16" aria-hidden="true" />
+            } @else if (mode.iconName) {
+              <auts-icon [name]="mode.iconName" [size]="16" />
+            }
+          </auts-button>
+          @if (!last) {
+            <div class="w-px bg-brandDarkBlue-50"></div>
+          }
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Recent PIs / Bonus Periods table -->
   <auts-table
-    title="PIs"
-    [items]="store.recentPis()"
+    [title]="tableTitle()"
+    [items]="tableItems()"
     [columns]="columns"
-    [statusConfig]="statusConfig"
+    [statusConfig]="tableStatusConfig()"
     [clickable]="true"
     [showChevron]="true"
-    (rowClick)="navigateToPiDetail($event)"
+    (rowClick)="onTableRowClick($event)"
   >
     <button
       tableHeaderAction
       type="button"
       class="flex cursor-pointer items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue transition-opacity hover:opacity-70"
-      (click)="navigateToPi()"
+      (click)="onTableViewAllClick()"
     >
       View All
       <auts-icon name="arrow-right" [size]="18" />

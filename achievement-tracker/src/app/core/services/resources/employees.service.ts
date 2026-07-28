@@ -18,8 +18,8 @@ const LARGE_PAGE = { page: 0, pageSize: 1000 };
 export class EmployeesService {
   public readonly employees: Signal<readonly Employee[]>;
   public readonly loading: Signal<boolean>;
+  public readonly assignments: Signal<readonly Assignment[]>;
 
-  // UI state
   public readonly searchQuery = signal('');
   public readonly positionFilter = signal('');
   public readonly countryFilter = signal('');
@@ -43,11 +43,12 @@ export class EmployeesService {
   private readonly _loading = signal(false);
   private readonly _assignments = signal<Assignment[]>([]);
 
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   constructor() {
     this.employees = this._employees.asReadonly();
     this.loading = this._loading.asReadonly();
+    this.assignments = this._assignments.asReadonly();
   }
 
   public async load(seniorityLevel?: string): Promise<void> {
@@ -55,7 +56,7 @@ export class EmployeesService {
     try {
       const [empResult, assignResult] = await Promise.all([
         firstValueFrom(
-          this.apollo.query<GetEmployeesResponse>({
+          this._apollo.query<GetEmployeesResponse>({
             query: GET_EMPLOYEES,
             variables: {
               input: {
@@ -67,7 +68,7 @@ export class EmployeesService {
         ),
         this._assignments().length === 0
           ? firstValueFrom(
-              this.apollo.query<GetAssignmentsResponse>({
+              this._apollo.query<GetAssignmentsResponse>({
                 query: GET_ASSIGNMENTS,
                 variables: { input: { page: LARGE_PAGE } },
               }),
@@ -115,8 +116,6 @@ export class EmployeesService {
           };
         }),
       );
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }

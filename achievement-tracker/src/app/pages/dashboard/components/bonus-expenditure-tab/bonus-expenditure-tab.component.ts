@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  type OnInit,
+  signal,
+} from '@angular/core';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
@@ -6,6 +14,8 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { DashboardStore } from '@store/dashboard.store';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import type { BonusExpenditureDetail } from '@core/types/dashboard.types';
 import type { GroupedDynamicDetail } from '@core/types/table.types';
 import type { FilterOption } from '@core/types/filter-option.types';
@@ -29,33 +39,73 @@ import {
   templateUrl: './bonus-expenditure-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BonusExpenditureTabComponent {
+export class BonusExpenditureTabComponent implements OnInit {
   protected readonly store = inject(DashboardStore);
+  private readonly _userService = inject(UserService);
+
+  /** Delivery Coach gets a direct PI filter in place of the BP filter (which then resolves to a PI internally for everyone else). */
+  protected readonly canFilterByPi = computed(
+    () => this._userService.role() === UserRole.DeliveryCoach,
+  );
+
+  protected readonly selectedPi = signal('');
 
   constructor() {
-    const saved = localStorage.getItem('dashboard_bonus_pi');
-    if (saved) this.store.setBonusPiPeriod(saved);
+    effect(() => localStorage.setItem('dashboard_bonus_bp', this.store.selectedBonusPeriod()));
 
-    effect(() => localStorage.setItem('dashboard_bonus_pi', this.store.selectedBonusPiPeriod()));
+    const savedPi = localStorage.getItem('dashboard_bonus_pi');
+    if (savedPi) this.selectedPi.set(savedPi);
 
+    effect(() => localStorage.setItem('dashboard_bonus_pi', this.selectedPi()));
+
+    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
+    // unless the user already has a persisted selection.
     effect(() => {
-      const periods = this.store.allPiPeriods();
+      if (this.canFilterByPi()) return;
+      const periods = this.store.allBonusPeriods();
       if (periods.length) {
-        const activeCode = this.store.justEndedPiCode();
-        const active =
-          (activeCode ? periods.find((p) => p.code === activeCode) : null) ?? periods[0];
-        if (active && !this.store.selectedBonusPiPeriod()) this.store.setBonusPiPeriod(active.id);
+        const activeId = this.store.justEndedBonusPeriodId();
+        const active = (activeId ? periods.find((bp) => bp.id === activeId) : null) ?? periods[0];
+        if (active && !this.store.selectedBonusPeriod()) void this.store.setBonusPeriod(active.id);
       }
     });
 
     effect(() => {
-      const piPeriodId = this.store.selectedBonusPiPeriod();
+      if (!this.canFilterByPi()) return;
+      const activeId = this.store.activePiId();
+      if (activeId && !this.selectedPi()) this.selectedPi.set(activeId);
+    });
+
+    effect(() => {
+      if (!this.canFilterByPi()) return;
+      this.store.setBonusPiDirect(this.selectedPi() || null);
+    });
+
+    effect(() => {
+      const filterId = this.bonusExpenditureFilterId();
       const country = this.store.selectedBonusCountry();
-      if (piPeriodId) this.store.loadBonusExpenditure(piPeriodId, country || null);
+      if (filterId) this.store.loadBonusExpenditure(filterId, country || null);
     });
   }
 
-  protected readonly piPeriodOptions = computed((): FilterOption[] => [
+  public ngOnInit(): void {
+    const saved = localStorage.getItem('dashboard_bonus_bp');
+    if (saved) void this.store.setBonusPeriod(saved);
+  }
+
+  protected readonly bonusExpenditureFilterId = computed(() =>
+    this.canFilterByPi() ? this.store.selectedBonusPiPeriod() : this.store.selectedBonusPeriod(),
+  );
+
+  protected readonly bonusPeriodOptions = computed((): FilterOption[] => [
+    { value: '', label: 'Filter by BP' },
+    ...this.store.allBonusPeriods().map((bp) => ({
+      value: bp.id,
+      label: `${bp.code} (${formatPiMonthRange(bp.startDate, bp.endDate)})`,
+    })),
+  ]);
+
+  protected readonly piOptions = computed((): FilterOption[] => [
     { value: '', label: 'Filter by PI' },
     ...this.store.allPiPeriods().map((pi) => ({
       value: pi.id,
@@ -69,6 +119,10 @@ export class BonusExpenditureTabComponent {
   ]);
 
   protected readonly bonusViewModes = BONUS_VIEW_MODES;
+
+  protected readonly emptyFilterMessageSuffix = computed(() =>
+    this.canFilterByPi() ? 'a PI' : 'a Bonus Period',
+  );
 
   protected readonly activeBonusDetail = computed((): BonusExpenditureDetail => {
     const mode = this.store.bonusViewMode();
