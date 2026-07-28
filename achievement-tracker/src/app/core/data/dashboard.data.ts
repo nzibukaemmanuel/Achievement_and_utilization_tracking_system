@@ -3,22 +3,53 @@ import type { Context as DataLabelsContext } from 'chartjs-plugin-datalabels';
 import { cssVar } from '@helpers/css-var.utils';
 import {
   ADMIN_AND_DELIVERY_COACH,
-  ADMIN_DC_AND_STAFFING,
-  MANAGEMENT_ONLY,
+  ADMIN_AND_STAFFING,
+  ADMIN_STAFFING_AND_FINANCE,
 } from '@helpers/permissions';
 import type {
   AllocationDetail,
   BarTooltipState,
   BonusExpenditureDetail,
-  DashboardPiRow,
+  OverviewTableRow,
 } from '@core/types/dashboard.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import { SeniorityLevel } from '@core/types/seniority-level.types';
 import { PI_STATUS_LABELS } from '@core/data/pi.data';
+import { BONUS_PERIOD_STATUS_LABELS } from '@core/data/bonus-period.data';
 import { formatStartDate } from '@helpers/date.utils';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { BonusViewMode } from '@core/types/store.types';
+import type { BonusViewMode, OverviewTableMode } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import { UserRole } from '@core/enums/user-role.enum';
+import type { PageInput } from '@core/types/gql-page.types';
+
+export const RECENT_PI_PAGE_SIZE = 5;
+export const ALL_PERIODS_PAGE_SIZE = 100;
+export const JUST_ENDED_BONUS_PERIOD_PAGE_SIZE = 1;
+
+export const RECENT_PI_PAGE: PageInput = {
+  page: 0,
+  pageSize: RECENT_PI_PAGE_SIZE,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+export const ALL_PERIODS_PAGE: PageInput = {
+  page: 0,
+  pageSize: ALL_PERIODS_PAGE_SIZE,
+  sortBy: 'startDate',
+  sortDirection: 'DESC',
+};
+
+// Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
+// Period, not whichever one happens to be ACTIVE (which is often none, since
+// that status is only ever set via an explicit manual activation action).
+export const JUST_ENDED_BONUS_PERIOD_PAGE: PageInput = {
+  page: 0,
+  pageSize: JUST_ENDED_BONUS_PERIOD_PAGE_SIZE,
+  sortBy: 'endDate',
+  sortDirection: 'DESC',
+};
 
 export type { AllocationDetail, AllocationDetailRow } from '@core/types/dashboard.types';
 
@@ -31,11 +62,11 @@ export const INITIAL_BAR_TOOLTIP_STATE: BarTooltipState = {
 };
 
 export function getBarColorsDark(): readonly string[] {
-  return ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4'];
+  return ['#fdfdfd', '#a6a6a4', '#ff9054', '#656461', '#8c3200', '#a6a6a4', '#7DBFF8', '#336087'];
 }
 
 export function getBarColorsLight(): readonly string[] {
-  return ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4'];
+  return ['#08283b', '#5a6f7c', '#ff9054', '#b2bcc2', '#8c3200', '#a6a6a4', '#7DBFF8', '#336087'];
 }
 
 export function getPieColors(): readonly string[] {
@@ -54,6 +85,21 @@ function formatChartLabel(value: unknown): string {
   return '';
 }
 
+export const DASHBOARD_FIRST_PAGE = 0;
+export const RECENT_PERIODS_LIMIT = 5;
+export const SINGLE_ITEM_PAGE_SIZE = 1;
+export const ALL_ITEMS_PAGE_SIZE = 100;
+export const TOP_PROJECTS_LIMIT = 6;
+export const TOP_PROJECTS_LIMIT_DELIVERY_COACH = 8;
+
+// Delivery Coach sees a deeper Top Projects bar chart than other roles.
+export function getTopProjectsLimit(role: string | null): number {
+  return role === UserRole.DeliveryCoach ? TOP_PROJECTS_LIMIT_DELIVERY_COACH : TOP_PROJECTS_LIMIT;
+}
+
+// Shared by every chart options builder below.
+export const CHART_ANIMATION_DURATION_MS = 400;
+
 export const BONUS_ELIGIBILITY_LABELS: Record<string, string> = {
   CLIENT: 'Client Billable',
   CLIENT_NON_BILLABLE: 'Client Non-Billable',
@@ -69,7 +115,7 @@ export const PIE_CHART_LABEL_ORDER: readonly string[] = [
 export const PIE_OPTIONS: ChartOptions<'pie'> = {
   responsive: true,
   maintainAspectRatio: false,
-  animation: { duration: 400 },
+  animation: { duration: CHART_ANIMATION_DURATION_MS },
   plugins: {
     legend: { display: false },
     tooltip: {
@@ -103,7 +149,7 @@ export function getPieOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -131,12 +177,12 @@ export function getPieOptions(
   };
 }
 
-export const PI_TABLE_COLUMNS: readonly TableColumn<DashboardPiRow>[] = [
-  { header: 'Name', cell: (pi) => pi.code },
-  { header: 'Date Created', cell: (pi) => formatStartDate(pi.createdAt || pi.startDate) },
+export const OVERVIEW_TABLE_COLUMNS: readonly TableColumn<OverviewTableRow>[] = [
+  { header: 'Name', cell: (row) => row.code },
+  { header: 'Date Created', cell: (row) => formatStartDate(row.createdAt ?? row.startDate) },
 ];
 
-export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
+export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
   value: (pi) => PI_STATUS_LABELS[pi.status] ?? pi.status,
   activeValue: 'Ongoing',
   activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
@@ -149,10 +195,27 @@ export const PI_TABLE_STATUS_CONFIG: TableStatusConfig<DashboardPiRow> = {
   },
 };
 
+export const BP_TABLE_STATUS_CONFIG: TableStatusConfig<OverviewTableRow> = {
+  value: (bp) => BONUS_PERIOD_STATUS_LABELS[bp.status] ?? bp.status,
+  activeValue: 'Active',
+  activeClasses: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+  inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+  classesMap: {
+    Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+    Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+    Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+    Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+  },
+};
+
 export const DASHBOARD_TABS = [
   { label: 'Overview', value: 'overview', allowedRoles: ADMIN_AND_DELIVERY_COACH },
-  { label: 'Allocation Trends', value: 'allocation-trends', allowedRoles: ADMIN_DC_AND_STAFFING },
-  { label: 'Bonus Expenditure', value: 'bonus-expenditure', allowedRoles: MANAGEMENT_ONLY },
+  { label: 'Allocation Trends', value: 'allocation-trends', allowedRoles: ADMIN_AND_STAFFING },
+  {
+    label: 'Bonus Expenditure',
+    value: 'bonus-expenditure',
+    allowedRoles: ADMIN_STAFFING_AND_FINANCE,
+  },
 ] as const;
 
 export const MONTH_ABBR = [
@@ -223,7 +286,7 @@ export const EMPTY_ALLOCATION_DETAIL: AllocationDetail = {
 export const DOUGHNUT_OPTIONS: ChartOptions<'doughnut'> = {
   responsive: true,
   maintainAspectRatio: false,
-  animation: { duration: 400 },
+  animation: { duration: CHART_ANIMATION_DURATION_MS },
   cutout: '80%',
   plugins: {
     legend: { display: false },
@@ -242,7 +305,7 @@ export function getDoughnutOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     cutout: '80%',
     plugins: {
       legend: { display: false },
@@ -322,7 +385,7 @@ export function getAllocationProjectColors(): readonly string[] {
 export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
   responsive: true,
   maintainAspectRatio: false,
-  animation: { duration: 400 },
+  animation: { duration: CHART_ANIMATION_DURATION_MS },
   plugins: {
     legend: { display: false },
     tooltip: {
@@ -358,11 +421,12 @@ export const ALLOCATION_BAR_OPTIONS: ChartOptions<'bar'> = {
 
 export function getAllocationBarOptions(
   onTooltip: (chart: Chart, tooltip: TooltipModel<'bar'>) => void,
+  dark: boolean,
 ): ChartOptions<'bar'> {
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -394,8 +458,9 @@ export function getAllocationBarOptions(
           color: () => cssVar('--color-brandDarkBlue'),
           font: { family: 'Inter, sans-serif', size: 14, weight: 500 },
         },
+        // Same grid colour scheme as the overview bar chart (getBarOptions).
         grid: {
-          color: cssVar('--color-brandDarkBlue-50'),
+          color: dark ? '#383835' : '#e6eaeb',
           display: true,
         },
         border: { display: false },
@@ -411,7 +476,7 @@ export function getBarOptions(
   return {
     responsive: true,
     maintainAspectRatio: false,
-    animation: { duration: 400 },
+    animation: { duration: CHART_ANIMATION_DURATION_MS },
     plugins: {
       legend: { display: false },
       tooltip: {
@@ -482,4 +547,14 @@ export const BONUS_VIEW_MODES: readonly {
   { label: 'Headcount', value: 'headcount', icon: 'users' },
   { label: 'Bonus FTE', value: 'bonus-fte', icon: 'bar-chart-3' },
   { label: 'Max Amount', value: 'max-amount', icon: 'chart-no-axes-column-increasing' },
+];
+
+export const OVERVIEW_TABLE_MODES: readonly {
+  label: string;
+  value: OverviewTableMode;
+  iconName?: IconName;
+  iconSrc?: string;
+}[] = [
+  { label: 'Program Increment', value: 'pi', iconName: 'calendar' },
+  { label: 'Bonus Period', value: 'bonus-period', iconSrc: 'icons/bonus-period.svg' },
 ];

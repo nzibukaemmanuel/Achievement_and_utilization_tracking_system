@@ -11,6 +11,7 @@ export const ROLE_LABELS: Record<string, string> = {
   // Stakeholder is never manually assignable via Role Management (auto-onboarded only) —
   // this entry exists purely so its label renders nicely wherever a role is displayed.
   STAKEHOLDER: 'Stakeholder',
+  EMPLOYEE: 'Employee',
 };
 
 export const ROLE_OPTIONS: FilterOption[] = [

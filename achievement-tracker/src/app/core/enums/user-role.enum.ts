@@ -4,4 +4,5 @@ export enum UserRole {
   StaffingTeam = 'STAFFING_TEAM',
   Finance = 'FINANCE',
   Stakeholder = 'STAKEHOLDER',
+  Employee = 'EMPLOYEE',
 }
