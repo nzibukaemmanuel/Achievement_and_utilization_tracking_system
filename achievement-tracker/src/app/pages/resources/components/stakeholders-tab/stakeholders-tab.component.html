@@ -63,3 +63,10 @@
     (cancelled)="svc.cancelDelete()"
   />
 }
+
+@if (svc.managingProjectsStakeholder(); as stakeholder) {
+  <auts-stakeholder-projects-modal
+    [stakeholder]="stakeholder"
+    (closed)="svc.closeManageProjects()"
+  />
+}
