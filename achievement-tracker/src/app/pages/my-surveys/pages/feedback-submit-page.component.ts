@@ -51,13 +51,18 @@ export class FeedbackSubmitPageComponent implements OnInit {
     const renderer = this.formRenderer();
     const currentInvite = this.invite();
     if (!renderer || !currentInvite) return;
+
     if (!renderer.isValid()) {
       renderer.markAllTouched();
       return;
     }
+
     this.submitting.set(true);
-    const ok = await this.svc.submit(currentInvite.id, renderer.answers());
-    this.submitting.set(false);
-    if (ok) this.submitted.set(true);
+    try {
+      const ok = await this.svc.submit(currentInvite.id, renderer.answers());
+      if (ok) this.submitted.set(true);
+    } finally {
+      this.submitting.set(false);
+    }
   }
 }
