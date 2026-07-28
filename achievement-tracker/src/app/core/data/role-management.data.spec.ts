@@ -18,6 +18,7 @@ describe('role-management.data', () => {
       expect(ROLE_LABELS['DELIVERY_COACH']).toBe('Delivery Coach');
       expect(ROLE_LABELS['STAFFING_TEAM']).toBe('Staffing Team');
       expect(ROLE_LABELS['FINANCE']).toBe('Finance');
+      expect(ROLE_LABELS['EMPLOYEE']).toBe('Employee');
     });
   });
 
@@ -50,8 +51,11 @@ describe('role-management.data', () => {
       expect(formatRoleLabel('SUPER_USER')).toBe('SUPER_USER');
     });
 
+    it('returns Employee for EMPLOYEE', () => {
+      expect(formatRoleLabel('EMPLOYEE')).toBe('Employee');
+    });
+
     it('returns the raw key for removed roles', () => {
-      expect(formatRoleLabel('EMPLOYEE')).toBe('EMPLOYEE');
       expect(formatRoleLabel('HR')).toBe('HR');
     });
   });

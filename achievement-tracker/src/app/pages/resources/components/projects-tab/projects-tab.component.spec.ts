@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal, type Signal, type WritableSignal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -23,7 +23,6 @@ interface MockProjectsSvc {
   loading: WritableSignal<boolean>;
   searchQuery: WritableSignal<string>;
   typeFilter: WritableSignal<string>;
-  selectedProject: WritableSignal<Project | null>;
   openMenuProjectId: WritableSignal<string | null>;
   filteredProjects: Signal<readonly Project[]>;
   pagination: ReturnType<typeof usePagination>;
@@ -31,8 +30,6 @@ interface MockProjectsSvc {
   updateBonusEligibility: ReturnType<typeof vi.fn>;
   onSearch: ReturnType<typeof vi.fn>;
   onTypeFilter: ReturnType<typeof vi.fn>;
-  openProjectDetail: ReturnType<typeof vi.fn>;
-  closeProjectDetail: ReturnType<typeof vi.fn>;
   toggleBonusMenu: ReturnType<typeof vi.fn>;
   selectBonusEligibility: ReturnType<typeof vi.fn>;
   closeBonusMenu: ReturnType<typeof vi.fn>;
@@ -57,7 +54,6 @@ describe('ProjectsTabComponent', () => {
       loading: signal(false),
       searchQuery: signal(''),
       typeFilter: signal(''),
-      selectedProject: signal<Project | null>(null),
       openMenuProjectId: signal<string | null>(null),
       filteredProjects,
       pagination: usePagination(filteredProjects as unknown as Signal<Project[]>),
@@ -65,8 +61,6 @@ describe('ProjectsTabComponent', () => {
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onTypeFilter: vi.fn(),
-      openProjectDetail: vi.fn(),
-      closeProjectDetail: vi.fn(),
       toggleBonusMenu: vi.fn(),
       selectBonusEligibility: vi.fn(),
       closeBonusMenu: vi.fn(),
@@ -110,5 +104,13 @@ describe('ProjectsTabComponent', () => {
     const event = new MouseEvent('click');
     fixture.componentInstance['onDocumentClick'](event);
     expect(mockSvc.closeBonusMenu).toHaveBeenCalledWith(event);
+  });
+
+  it('navigates to the project detail route on viewProject', () => {
+    const fixture = create([makeProject()]);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate');
+    fixture.componentInstance['viewProject'](makeProject());
+    expect(navigateSpy).toHaveBeenCalledWith(['/resources/projects', 'p-1']);
   });
 });

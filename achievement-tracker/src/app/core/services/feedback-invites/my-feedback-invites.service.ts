@@ -39,22 +39,22 @@ export class MyFeedbackInvitesService {
     this.load();
   }
 
-  public load(): void {
+  public async load(): Promise<void> {
     this._loading.set(true);
-    firstValueFrom(
-      this.apollo.query<GetMyFeedbackInvitesResponse>({
-        query: GET_MY_FEEDBACK_INVITES,
-        fetchPolicy: 'network-only',
-      }),
-    )
-      .then(({ data }) => {
-        if (!data) return;
-        this._invites.set(data.myFeedbackInvites.map((invite) => this.mapInvite(invite)));
-      })
-      .catch(() => {
-        // Apollo errorLink handles the toast
-      })
-      .finally(() => this._loading.set(false));
+    try {
+      const { data } = await firstValueFrom(
+        this.apollo.query<GetMyFeedbackInvitesResponse>({
+          query: GET_MY_FEEDBACK_INVITES,
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (!data) return;
+      this._invites.set(data.myFeedbackInvites.map((invite) => this.mapInvite(invite)));
+    } catch {
+      // Apollo errorLink handles the toast
+    } finally {
+      this._loading.set(false);
+    }
   }
 
   public async loadDetail(id: string): Promise<void> {

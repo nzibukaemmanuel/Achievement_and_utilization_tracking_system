@@ -1,7 +1,14 @@
+import { AuditLogEntry } from './audit-log.types';
 import type { GqlPage, PageInput } from './gql-page.types';
 import type { Pi } from './pi.types';
 
-export type BonusStatus = 'UPCOMING' | 'ACTIVE' | 'COMPUTING' | 'FINALIZED';
+export type BonusStatus =
+  | 'UPCOMING'
+  | 'ACTIVE'
+  | 'COMPUTING'
+  | 'FINANCE_REVIEW'
+  | 'FINALIZED'
+  | 'CLOSED';
 
 export type BonusPeriodLoadParams = {
   code?: string;
@@ -13,6 +20,8 @@ export type BonusPeriodLoadParams = {
 export type BonusPeriodProjectRef = {
   id: string;
   name: string;
+  type: string | null;
+  bonusEligibility: string | null;
 };
 
 export type BonusPeriodListItem = {
@@ -67,8 +76,20 @@ export type UpdateBonusPeriodVars = {
 export type DeleteBonusPeriodResponse = { deleteBonusPeriod: { message: string } };
 export type DeleteBonusPeriodVars = { id: string };
 
-export type FinalizeBonusPeriodResponse = { finalizeBonusPeriod: BonusPeriodListItem };
-export type FinalizeBonusPeriodVars = { id: string };
+export type FinalizeStaffingCapsResponse = { finalizeStaffingCaps: BonusPeriodListItem };
+export type FinalizeStaffingCapsVars = { id: string };
+
+export type SubmitFinanceApprovalResponse = { submitFinanceApproval: BonusPeriodListItem };
+export type SubmitFinanceApprovalVars = { id: string };
+
+export type CloseBonusPeriodResponse = { closeBonusPeriod: BonusPeriodListItem };
+export type CloseBonusPeriodVars = { id: string };
+
+export type CapOverrideHistoryResponse = { capOverrideHistory: GqlPage<AuditLogEntry> };
+export type CapOverrideHistoryVars = { bonusPeriodId: string; input: PageInput };
+
+export type FinanceEntryHistoryResponse = { financeEntryHistory: GqlPage<AuditLogEntry> };
+export type FinanceEntryHistoryVars = { bonusPeriodId: string; input: PageInput };
 
 export type AssignPiPeriodResponse = { assignPiPeriodToBonusPeriod: BonusPeriod };
 export type AssignPiPeriodVars = { input: { bonusPeriodId: string; piPeriodId: string } };

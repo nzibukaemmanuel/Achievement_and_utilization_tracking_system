@@ -15,6 +15,7 @@ import { formatDate } from '@angular/common';
 import { formatDateLong, shortMonth } from '@helpers/date.utils';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 import { BONUS_ELIGIBILITY_OPTIONS } from '@core/data/resource.data';
+import { ProjectType } from '@core/enum/project-type.enum';
 
 const NOT_ASSIGNABLE_TO_PI_MESSAGE = 'Only internal projects can be assigned to a PI period.';
 
@@ -290,7 +291,7 @@ export const PiDetailStore = signalStore(
       filteredAvailableProjects: computed(() => {
         const assignable = store
           .allAvailableProjects()
-          .filter((p) => isAssignableToPi(p.bonusEligible));
+          .filter((p) => p.type === ProjectType.Internal && isAssignableToPi(p.bonusEligible));
         const query = store.projectSearchQuery().trim().toLowerCase();
         if (!query) return assignable;
         return assignable.filter((p) => p.name.toLowerCase().includes(query));
@@ -311,6 +312,7 @@ export const PiDetailStore = signalStore(
           .allAvailableProjects()
           .filter(
             (p) =>
+              p.type === ProjectType.Internal &&
               isAssignableToPi(p.bonusEligible) &&
               store.selectedProjectIds().includes(p.id) &&
               !assignedIds.has(p.id),
@@ -876,7 +878,7 @@ export const PiDetailStore = signalStore(
       },
 
       onScoreInput(metricId: string, raw: string): void {
-        const clean = raw.replace(/%/g, '').trim();
+        const clean = raw.replaceAll('%', '').trim();
         patchState(store, (s) => ({
           metricScoresMap: { ...s.metricScoresMap, [metricId]: clean },
           metricScoreErrors: { ...s.metricScoreErrors, [metricId]: validateScore(clean) },
@@ -951,10 +953,10 @@ export const PiDetailStore = signalStore(
       },
 
       onScoreEdit(projectId: string, metricName: string, value: string): void {
-        const clean = value.replace(/%/g, '').trim();
+        const clean = value.replaceAll('%', '').trim();
         const error = validateScore(clean) || null;
         patchState(store, (s) => {
-          const projectErrors = { ...(s.scoreEditErrors[projectId] ?? {}) };
+          const projectErrors = { ...s.scoreEditErrors[projectId] };
           if (error) {
             projectErrors[metricName] = error;
           } else {
@@ -963,7 +965,7 @@ export const PiDetailStore = signalStore(
           return {
             scoreEdits: {
               ...s.scoreEdits,
-              [projectId]: { ...(s.scoreEdits[projectId] ?? {}), [metricName]: clean },
+              [projectId]: { ...s.scoreEdits[projectId], [metricName]: clean },
             },
             scoreEditErrors: { ...s.scoreEditErrors, [projectId]: projectErrors },
           };

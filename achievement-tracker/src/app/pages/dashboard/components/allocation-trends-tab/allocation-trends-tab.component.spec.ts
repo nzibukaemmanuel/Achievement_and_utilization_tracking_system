@@ -10,7 +10,27 @@ import { AllocationTrendsTabComponent } from './allocation-trends-tab.component'
 import { DashboardStore } from '@store/dashboard.store';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
-import type { DashboardPiItem, WorkforceTrendData } from '@core/types/dashboard.types';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
+import type {
+  DashboardPiSummary,
+  DashboardBonusPeriodSummary,
+  WorkforceTrendData,
+} from '@core/types/dashboard.types';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
+
+const mockUserService = { role: vi.fn<() => string>(() => UserRole.Admin) };
+
+const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
+  id: 'bp-1',
+  code: 'BP-26.1',
+  startDate: '2026-01-01',
+  endDate: '2026-04-30',
+  status: 'ACTIVE',
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+  ...overrides,
+});
 
 const localStorageStore: Record<string, string> = {};
 const localStorageMock = {
@@ -79,14 +99,8 @@ describe('AllocationTrendsTabComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    justEndedPiCode: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    totalConfigurations: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<never[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<DashboardPiItem[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<WorkforceTrendData | null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -94,24 +108,29 @@ describe('AllocationTrendsTabComponent', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
-    fetchOverviewByPi: ReturnType<typeof vi.fn>;
+    fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
-    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
+    getBonusPeriodPiId: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      justEndedPiCode: signal<string | null>(null),
-      totalProjects: signal(0),
-      totalInactivePis: signal(0),
-      totalConfigurations: signal(0),
-      recentPis: signal([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal<DashboardPiItem[]>([]),
+      pi: signal<DashboardPiSummary>({
+        active: null,
+        totalProjects: 0,
+        totalInactivePis: 0,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: null,
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal<WorkforceTrendData | null>(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),
@@ -119,10 +138,10 @@ describe('AllocationTrendsTabComponent', () => {
       bonusCountryReports: signal([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
-      fetchOverviewByPi: vi.fn().mockResolvedValue(undefined),
+      fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
-      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
+      getBonusPeriodPiId: vi.fn().mockResolvedValue(null),
     };
 
     TestBed.configureTestingModule({
@@ -138,6 +157,7 @@ describe('AllocationTrendsTabComponent', () => {
         },
         { provide: DashboardService, useValue: mockService },
         { provide: ThemeService, useValue: { isDark: vi.fn(() => false) } },
+        { provide: UserService, useValue: mockUserService },
         DashboardStore,
       ],
     });
@@ -145,6 +165,7 @@ describe('AllocationTrendsTabComponent', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(UserRole.Admin);
     localStorage.clear();
   });
 
@@ -193,25 +214,97 @@ describe('AllocationTrendsTabComponent', () => {
     ],
   };
 
+  describe('bonusPeriodOptions', () => {
+    it('prepends a placeholder and formats the Bonus Period month range', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
+      const opts = create().componentInstance['bonusPeriodOptions']();
+      expect(opts[0]).toEqual({ value: '', label: 'Filter by BP' });
+      expect(opts[1].label).toBe('BP-26.1 (Jan-Mar)');
+    });
+  });
+
+  describe('BP filter default selection', () => {
+    it('defaults selection to the just-ended Bonus Period once the list resolves', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: { id: 'bp-9', code: 'BP-26.9' },
+        allBonusPeriods: [
+          makeBonusPeriod({ id: 'bp-1' }),
+          makeBonusPeriod({ id: 'bp-9', code: 'BP-26.9' }),
+        ],
+      }));
+      const instance = create().componentInstance;
+      expect(instance['selectedBonusPeriod']()).toBe('bp-9');
+    });
+
+    it('falls back to the first Bonus Period when there is no just-ended one', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        active: null,
+        allBonusPeriods: [makeBonusPeriod({ id: 'bp-1' })],
+      }));
+      const instance = create().componentInstance;
+      expect(instance['selectedBonusPeriod']()).toBe('bp-1');
+    });
+  });
+
+  describe('workforceTrendFilterId (Admin/Staffing/Finance)', () => {
+    it('queries workforceTrend with the selected Bonus Period id directly, with no PI resolution', () => {
+      const fixture = create();
+      fixture.componentInstance['selectedBonusPeriod'].set('bp-1');
+      fixture.detectChanges();
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('bp-1', null, null);
+      expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
+    });
+
+    it('shows the selected Bonus Period code in the chart subtitle, not a PI code', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
+      const instance = create().componentInstance;
+      instance['selectedBonusPeriod'].set('bp-1');
+      expect(instance['selectedPeriodCode']()).toBe('BP-26.1');
+    });
+  });
+
   describe('allocationChartSubtitle', () => {
     it('returns "Stacked by position" when no PI is selected', () => {
       expect(create().componentInstance['allocationChartSubtitle']()).toBe('Stacked by position');
     });
 
-    it('includes PI code and month range when a PI period is selected', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+    it('includes the Bonus Period code and month range when one is selected', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
-      expect(fixture.componentInstance['allocationChartSubtitle']()).toContain('PI-26.1');
+      fixture.componentInstance['selectedBonusPeriod'].set('bp-1');
+      expect(fixture.componentInstance['allocationChartSubtitle']()).toContain('BP-26.1');
     });
   });
 
@@ -233,35 +326,37 @@ describe('AllocationTrendsTabComponent', () => {
     });
 
     it('returns project subtitle in project mode', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
+      fixture.componentInstance['selectedBonusPeriod'].set('bp-1');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'project' });
       expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by project');
     });
 
     it('returns position subtitle in team mode', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-2',
-          code: 'PI-26.2',
-          startDate: '2026-04-01',
-          endDate: null,
-          status: 'UPCOMING',
-          createdAt: '2026-04-01',
-        },
-      ]);
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-2',
+            code: 'BP-26.2',
+            startDate: '2026-04-01',
+            endDate: '2026-04-30',
+          }),
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-2');
+      fixture.componentInstance['selectedBonusPeriod'].set('bp-2');
       patchState(unprotected(getStore(fixture)), { allocationViewMode: 'team' });
       expect(fixture.componentInstance['chartSubtitle']()).toContain('Stacked by position');
     });
@@ -373,6 +468,20 @@ describe('AllocationTrendsTabComponent', () => {
       expect(cols[0].header).toBe('Group');
       expect(cols[0].kind).toBe('badge');
       expect(cols[1].header).toBe('FEB');
+      expect(cols[cols.length - 1].header).toBe('BP TOTAL');
+    });
+
+    it('shows PI TOTAL for Delivery Coach', () => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      mockService.workforceTrend.set({
+        piPeriodId: 'pi-1',
+        piTotalHeadcount: 2,
+        avgPerMonth: 1,
+        largestGroup: 'Associate',
+        monthlyTotals: [{ periodMonth: 2, periodYear: 2026, total: 2 }],
+        rows: [],
+      });
+      const cols = create().componentInstance['allocationTableColumns']();
       expect(cols[cols.length - 1].header).toBe('PI TOTAL');
     });
   });
@@ -484,6 +593,46 @@ describe('AllocationTrendsTabComponent', () => {
     });
   });
 
+  describe('periodTotalLabel', () => {
+    it('is "BP Total" for Admin/Staffing/Finance', () => {
+      expect(create().componentInstance['periodTotalLabel']()).toBe('BP Total');
+    });
+
+    it('is "PI Total" for Delivery Coach', () => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      expect(create().componentInstance['periodTotalLabel']()).toBe('PI Total');
+    });
+  });
+
+  describe('allocationStatCards', () => {
+    it('relabels PI TOTAL HEADCOUNT to BP TOTAL HEADCOUNT for Admin/Staffing/Finance', () => {
+      mockService.workforceTrend.set({
+        piPeriodId: 'pi-1',
+        piTotalHeadcount: 42,
+        avgPerMonth: 14,
+        largestGroup: 'Associate',
+        monthlyTotals: [],
+        rows: [],
+      });
+      const cards = create().componentInstance['allocationStatCards']();
+      expect(cards[0]).toEqual({ label: 'BP TOTAL HEADCOUNT', value: '42' });
+    });
+
+    it('keeps PI TOTAL HEADCOUNT for Delivery Coach', () => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      mockService.workforceTrend.set({
+        piPeriodId: 'pi-1',
+        piTotalHeadcount: 42,
+        avgPerMonth: 14,
+        largestGroup: 'Associate',
+        monthlyTotals: [],
+        rows: [],
+      });
+      const cards = create().componentInstance['allocationStatCards']();
+      expect(cards[0]).toEqual({ label: 'PI TOTAL HEADCOUNT', value: '42' });
+    });
+  });
+
   describe('countryOptions', () => {
     it('starts with the All catch-all option', () => {
       const opts = create().componentInstance['countryOptions']();
@@ -491,47 +640,49 @@ describe('AllocationTrendsTabComponent', () => {
     });
   });
 
-  describe('selectedPiCode', () => {
+  describe('selectedPeriodCode', () => {
     it('returns empty string when no period is selected', () => {
-      expect(create().componentInstance['selectedPiCode']()).toBe('');
+      expect(create().componentInstance['selectedPeriodCode']()).toBe('');
     });
 
-    it('returns the code of the selected PI period', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: null,
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+    it('returns the code of the selected Bonus Period', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-04-30',
+          }),
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
-      expect(fixture.componentInstance['selectedPiCode']()).toBe('PI-26.1');
+      fixture.componentInstance['selectedBonusPeriod'].set('bp-1');
+      expect(fixture.componentInstance['selectedPeriodCode']()).toBe('BP-26.1');
     });
   });
 
   describe('monthlyTotalsSubtitle', () => {
-    it('returns empty string when no PI period is selected', () => {
+    it('returns empty string when no period is selected', () => {
       expect(create().componentInstance['monthlyTotalsSubtitle']()).toBe('');
     });
 
-    it('returns the PI code when a period is selected', () => {
-      mockService.allPiPeriods.set([
-        {
-          id: 'pi-1',
-          code: 'PI-26.1',
-          startDate: '2026-01-01',
-          endDate: '2026-03-31',
-          status: 'ACTIVE',
-          createdAt: '2026-01-01',
-        },
-      ]);
+    it('returns the Bonus Period code when one is selected', () => {
+      mockService.bonusPeriod.update((s) => ({
+        ...s,
+        allBonusPeriods: [
+          makeBonusPeriod({
+            id: 'bp-1',
+            code: 'BP-26.1',
+            startDate: '2026-01-01',
+            endDate: '2026-03-31',
+          }),
+        ],
+      }));
       const fixture = create();
-      fixture.componentInstance['selectedPiPeriod'].set('pi-1');
-      expect(fixture.componentInstance['monthlyTotalsSubtitle']()).toBe('PI-26.1');
+      fixture.componentInstance['selectedBonusPeriod'].set('bp-1');
+      expect(fixture.componentInstance['monthlyTotalsSubtitle']()).toBe('BP-26.1');
     });
   });
 
@@ -614,6 +765,25 @@ describe('AllocationTrendsTabComponent', () => {
 
       expect(instance['allocationBarTooltipState']()).toBe(bar);
       expect(instance['donutTooltipState']()).toBe(donut);
+    });
+  });
+
+  describe('canFilterByPi restrictions (Delivery Coach)', () => {
+    beforeEach(() => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      mockService.pi.update((s) => ({ ...s, active: { id: 'pi-1', code: 'PI-26.1' } }));
+    });
+
+    it('defaults the PI filter to the active PI and loads workforce trend directly', () => {
+      const instance = create().componentInstance;
+      expect(instance['selectedPi']()).toBe('pi-1');
+      expect(mockService.fetchWorkforceTrend).toHaveBeenCalledWith('pi-1', null, null);
+    });
+
+    it('does not resolve a PI id from a Bonus Period selection', () => {
+      const instance = create().componentInstance;
+      expect(mockService.getBonusPeriodPiId).not.toHaveBeenCalled();
+      expect(instance['selectedPi']()).toBe('pi-1');
     });
   });
 });

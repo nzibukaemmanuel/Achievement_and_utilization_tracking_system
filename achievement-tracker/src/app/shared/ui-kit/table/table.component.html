@@ -38,7 +38,7 @@
                       scope="col"
                       class="border-b border-brandDarkBlue-50 p-4 text-left font-poppins text-base font-medium text-brandDarkBlue-400"
                     >
-                      PI TOTAL
+                      {{ groupedTotalHeader() }}
                     </th>
                   </tr>
                 </thead>
@@ -244,9 +244,11 @@
               <!-- NOSONAR: (keydown.enter) is Angular's keyboard equivalent of (click); SonarLint's HTML parser does not parse Angular event-binding syntax -->
               <tr
                 [class]="getGroupRowClasses(group)"
-                [attr.tabindex]="group.extras.length > 0 ? 0 : null"
-                (click)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
-                (keydown.enter)="group.extras.length > 0 && toggleGroup(group.groupId, $event)"
+                [attr.tabindex]="
+                  clickable() || (!hideGroupExpandBadge() && group.extras.length > 0) ? 0 : null
+                "
+                (click)="onGroupRowClick(group)"
+                (keydown.enter)="onGroupRowClick(group)"
               >
                 @for (col of columns(); track col.header; let i = $index) {
                   <td [class]="getCellClass(group.primary, col)">
@@ -256,7 +258,7 @@
                           [ngTemplateOutlet]="groupCell"
                           [ngTemplateOutletContext]="{ col: col, item: group.primary }"
                         />
-                        @if (group.extras.length > 0) {
+                        @if (!hideGroupExpandBadge() && group.extras.length > 0) {
                           <button
                             type="button"
                             [attr.aria-label]="
@@ -386,10 +388,13 @@
                           <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
                           <input
                             type="text"
+                            autsNumericOnly
+                            [allowPercent]="true"
                             [attr.aria-label]="col.header + ' score'"
                             [title]="col.header + ' score'"
+                            [placeholder]="col.placeholder ?? ''"
                             [value]="getCell(col, item)"
-                            (input)="onInput(item, $any($event.target).value)"
+                            (input)="onInput(item, readInputValue($event))"
                             [class]="getScoreInputClass(col, item)"
                           />
                           @if (getScoreError(col, item); as err) {
@@ -441,7 +446,7 @@
                         title="Edit cell"
                         [placeholder]="editPlaceholder()"
                         [value]="getCell(col, item)"
-                        (input)="cellEdit.emit({ id: item.id, value: $any($event.target).value })"
+                        (input)="cellEdit.emit({ id: item.id, value: readInputValue($event) })"
                         (blur)="cellEditCommit.emit()"
                         (keydown.enter)="cellEditCommit.emit()"
                         class="w-full bg-transparent font-inter text-base text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
@@ -576,32 +581,35 @@
   }
 </div>
 
-<!-- Reusable cell content for grouped mode — $any() casts are intentional: ng-template context is untyped -->
-<ng-template #groupCell let-col="col" let-item="item">
-  @if ($any(col).kind === 'template') {
+<!-- Reusable cell content for grouped mode. autsTableGroupCell types the context so col/item need no casts. -->
+<ng-template #groupCell [autsTableGroupCell]="items()" let-col="col" let-item="item">
+  @if (col.kind === 'template') {
     <ng-container
-      [ngTemplateOutlet]="getTemplateRef($any(col))"
-      [ngTemplateOutletContext]="{ $implicit: $any(item) }"
+      [ngTemplateOutlet]="getTemplateRef(col)"
+      [ngTemplateOutletContext]="{ $implicit: item }"
     />
-  } @else if ($any(col).kind === 'boxed') {
+  } @else if (col.kind === 'boxed') {
     <div
       class="inline-flex rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
     >
-      {{ getCell($any(col), $any(item)) }}
+      {{ getCell(col, item) }}
     </div>
-  } @else if ($any(col).kind === 'score') {
-    @if (getScoreInput($any(col)); as onInput) {
+  } @else if (col.kind === 'score') {
+    @if (getScoreInput(col); as onInput) {
       <div class="flex flex-col gap-1">
         <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
         <input
           type="text"
-          [attr.aria-label]="$any(col).header + ' score'"
-          [title]="$any(col).header + ' score'"
-          [value]="getCell($any(col), $any(item))"
-          (input)="onInput($any(item), $any($event.target).value)"
-          [class]="getScoreInputClass($any(col), $any(item))"
+          autsNumericOnly
+          [allowPercent]="true"
+          [attr.aria-label]="col.header + ' score'"
+          [title]="col.header + ' score'"
+          [placeholder]="col.placeholder ?? ''"
+          [value]="getCell(col, item)"
+          (input)="onInput(item, readInputValue($event))"
+          [class]="getScoreInputClass(col, item)"
         />
-        @if (getScoreError($any(col), $any(item)); as err) {
+        @if (getScoreError(col, item); as err) {
           <p class="font-inter text-xs text-brandError-700">{{ err }}</p>
         }
       </div>
@@ -610,32 +618,28 @@
         type="text"
         readonly
         title="Score"
-        [value]="getCell($any(col), $any(item))"
+        [value]="getCell(col, item)"
         class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
       />
     }
-  } @else if ($any(col).kind === 'badge') {
-    @if ($any(col).cell($any(item)); as badge) {
+  } @else if (col.kind === 'badge') {
+    @if (getBadge(col, item); as badge) {
       <span [class]="badge.classes">{{ badge.label }}</span>
     }
-  } @else if ($any(col).kind === 'icon-text') {
+  } @else if (col.kind === 'icon-text') {
     <div class="flex items-center justify-between gap-1 min-w-0">
-      <span class="truncate" [title]="getCell($any(col), $any(item))">{{
-        getCell($any(col), $any(item))
-      }}</span>
+      <span class="truncate" [title]="getCell(col, item)">{{ getCell(col, item) }}</span>
       <button
         type="button"
-        [title]="$any(col).header + ' details'"
-        [attr.aria-label]="$any(col).header + ' details for ' + getCell($any(col), $any(item))"
+        [title]="col.header + ' details'"
+        [attr.aria-label]="col.header + ' details for ' + getCell(col, item)"
         class="flex items-center justify-center rounded p-0.5 text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-        (click)="callIconClick($any(col), $any(item), $event)"
+        (click)="callIconClick(col, item, $event)"
       >
-        <auts-icon [name]="getIcon($any(col))!" [size]="20" class="text-brandDarkBlue" />
+        <auts-icon [name]="getIcon(col)!" [size]="20" class="text-brandDarkBlue" />
       </button>
     </div>
   } @else {
-    <span class="block truncate" [title]="getCell($any(col), $any(item))">{{
-      getCell($any(col), $any(item))
-    }}</span>
+    <span class="block truncate" [title]="getCell(col, item)">{{ getCell(col, item) }}</span>
   }
 </ng-template>
