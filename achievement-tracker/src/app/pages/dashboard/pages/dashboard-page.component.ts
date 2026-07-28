@@ -30,6 +30,9 @@ export class DashboardPageComponent {
     ),
   );
 
+  /** Roles with a single accessible tab (e.g. Finance, Bonus Expenditure only) skip the redundant tab nav. */
+  protected readonly showTabNav = computed(() => this.tabs().length > 1);
+
   protected readonly isBonusTab = toSignal(
     this.router.events.pipe(
       filter((e) => e instanceof NavigationEnd),

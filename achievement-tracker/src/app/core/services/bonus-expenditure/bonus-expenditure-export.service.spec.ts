@@ -54,7 +54,8 @@ const makeDetail = (monthHeaders = ['Jan', 'Feb']): BonusExpenditureDetail => ({
 });
 
 const makePayload = (overrides: Partial<BonusExportPayload> = {}): BonusExportPayload => ({
-  piPeriodCode: 'PI 25.1',
+  periodKind: 'PI',
+  periodCode: 'PI 25.1',
   period: 'January - March',
   country: 'Ghana',
   headcountDetail: makeDetail(),
@@ -100,14 +101,14 @@ describe('BonusExpenditureExportService', () => {
   // ── exportAsExcel ────────────────────────────────────────────────────────────
 
   describe('exportAsExcel()', () => {
-    it('calls saveFile with an xlsx filename derived from piPeriodCode and country', async () => {
+    it('calls saveFile with an xlsx filename derived from periodCode and country', async () => {
       await svc.exportAsExcel(makePayload());
       expect(mockSaveFile).toHaveBeenCalledOnce();
       expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-25.1-Ghana.xlsx');
     });
 
     it('replaces spaces with dashes in the xlsx filename', async () => {
-      await svc.exportAsExcel(makePayload({ piPeriodCode: 'PI 2025 Q1', country: 'South Africa' }));
+      await svc.exportAsExcel(makePayload({ periodCode: 'PI 2025 Q1', country: 'South Africa' }));
       expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-2025-Q1-South-Africa.xlsx');
     });
 
@@ -141,18 +142,29 @@ describe('BonusExpenditureExportService', () => {
       await svc.exportAsExcel(makePayload());
       expect(svc.createWorkbook).toHaveBeenCalled();
     });
+
+    it('labels the period row "Bonus Period" and totals column "BP TOTAL" for a BP export', async () => {
+      await svc.exportAsExcel(makePayload({ periodKind: 'BP', periodCode: 'BP-26.1' }));
+      const ws = mockWb.addWorksheet.mock.results[0].value;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rows = ws.addRow.mock.calls.map((c: any) => c[0]);
+      expect(rows).toContainEqual([`Bonus Period: BP-26.1 (${'January - March'})`]);
+      expect(rows).toContainEqual(
+        expect.arrayContaining(['Project Type', 'Position', 'Jan', 'Feb', 'BP TOTAL']),
+      );
+    });
   });
 
   // ── exportAsPdf ──────────────────────────────────────────────────────────────
 
   describe('exportAsPdf()', () => {
-    it('saves with a pdf filename derived from piPeriodCode and country', () => {
+    it('saves with a pdf filename derived from periodCode and country', () => {
       svc.exportAsPdf(makePayload());
       expect(mockDoc.save).toHaveBeenCalledWith('bonus-expenditure-PI-25.1-Ghana.pdf');
     });
 
     it('replaces spaces with dashes in the pdf filename', () => {
-      svc.exportAsPdf(makePayload({ piPeriodCode: 'PI 2025 Q1', country: 'South Africa' }));
+      svc.exportAsPdf(makePayload({ periodCode: 'PI 2025 Q1', country: 'South Africa' }));
       expect(mockDoc.save).toHaveBeenCalledWith('bonus-expenditure-PI-2025-Q1-South-Africa.pdf');
     });
 
@@ -197,6 +209,19 @@ describe('BonusExpenditureExportService', () => {
       expect(metaLine).toBeDefined();
       expect(metaLine![0]).toContain('PI 25.1');
       expect(metaLine![0]).toContain('January - March');
+    });
+
+    it('labels the header metadata "Bonus Period" and column "BP TOTAL" for a BP export', () => {
+      svc.exportAsPdf(makePayload({ periodKind: 'BP', periodCode: 'BP-26.1' }));
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const metaLine = mockDoc.text.mock.calls.find((c: any) =>
+        String(c[0]).startsWith('Bonus Period:'),
+      );
+      expect(metaLine).toBeDefined();
+      expect(metaLine![0]).toContain('BP-26.1');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const [, opts] = (svc.runAutoTable as any).mock.calls[0];
+      expect(opts.head[0]).toContain('BP TOTAL');
     });
 
     it('didParseCell marks group header rows as bolditalic', () => {
@@ -264,7 +289,7 @@ describe('BonusExpenditureExportService', () => {
     });
 
     it('replaces spaces with dashes in the csv filename', () => {
-      svc.exportAsCsv(makePayload({ piPeriodCode: 'PI 2025 Q1', country: 'South Africa' }));
+      svc.exportAsCsv(makePayload({ periodCode: 'PI 2025 Q1', country: 'South Africa' }));
       expect(mockSaveFile.mock.calls[0][1]).toBe('bonus-expenditure-PI-2025-Q1-South-Africa.csv');
     });
 
@@ -285,11 +310,21 @@ describe('BonusExpenditureExportService', () => {
     });
 
     it('CSV includes the PI code and date range under the "PI Period" label', async () => {
-      svc.exportAsCsv(makePayload({ piPeriodCode: 'PI-TEST', period: 'April - June' }));
+      svc.exportAsCsv(makePayload({ periodCode: 'PI-TEST', period: 'April - June' }));
       const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
       expect(csv).toContain('"PI Period"');
       expect(csv).toContain('PI-TEST');
       expect(csv).toContain('April - June');
+    });
+
+    it('CSV includes the BP code and date range under the "Bonus Period" label for a BP export', async () => {
+      svc.exportAsCsv(
+        makePayload({ periodKind: 'BP', periodCode: 'BP-26.1', period: 'April - June' }),
+      );
+      const csv = await (mockSaveFile.mock.calls[0][0] as Blob).text();
+      expect(csv).toContain('"Bonus Period"');
+      expect(csv).toContain('BP-26.1');
+      expect(csv).toContain('BP TOTAL');
     });
 
     it('CSV includes Grand Total and Subtotal rows', async () => {

@@ -54,7 +54,7 @@ describe('PiStore', () => {
     frameworks: ReturnType<typeof signal<ScoringFramework[]>>;
   };
   let mockDashboardService: {
-    setActivePiCode: ReturnType<typeof vi.fn>;
+    setActivePi: ReturnType<typeof vi.fn>;
     refreshSummary: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
@@ -80,7 +80,7 @@ describe('PiStore', () => {
       frameworks: frameworksSignal,
     };
     mockDashboardService = {
-      setActivePiCode: vi.fn(),
+      setActivePi: vi.fn(),
       refreshSummary: vi.fn().mockResolvedValue(undefined),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
@@ -323,14 +323,14 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI created successfully');
     });
 
-    it('does not crash when piService.create throws', async () => {
+    it('propagates the error to the global error handler when piService.create throws', async () => {
       mockPiService.create.mockRejectedValue(new Error('GraphQL error'));
-      await expect(store.createPi(makeCreateInput())).resolves.not.toThrow();
+      await expect(store.createPi(makeCreateInput())).rejects.toThrow('GraphQL error');
     });
 
     it('does not show success toast when create throws', async () => {
       mockPiService.create.mockRejectedValue(new Error('GraphQL error'));
-      await store.createPi(makeCreateInput());
+      await store.createPi(makeCreateInput()).catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
@@ -350,21 +350,24 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 activated successfully.');
     });
 
-    it('does not crash when piService.activate throws', async () => {
+    it('propagates the error to the global error handler when piService.activate throws', async () => {
       mockPiService.activate.mockRejectedValue(new Error('Network error'));
-      await expect(store.activate(makePi())).resolves.not.toThrow();
+      await expect(store.activate(makePi())).rejects.toThrow('Network error');
     });
 
     it('does not show success toast when activate throws', async () => {
       mockPiService.activate.mockRejectedValue(new Error('Network error'));
-      await store.activate(makePi());
+      await store.activate(makePi()).catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
     });
 
-    it('sets active pi code to pi.code immediately on success', async () => {
+    it('sets active pi to pi.id/pi.code immediately on success', async () => {
       const pi = makePi({ id: 'pi-1', code: 'PI-25.1' });
       await store.activate(pi);
-      expect(mockDashboardService.setActivePiCode).toHaveBeenCalledWith('PI-25.1');
+      expect(mockDashboardService.setActivePi).toHaveBeenCalledWith({
+        id: 'pi-1',
+        code: 'PI-25.1',
+      });
     });
 
     it('refreshes dashboard summary on success', async () => {
@@ -374,8 +377,8 @@ describe('PiStore', () => {
 
     it('does not update dashboard when activate throws', async () => {
       mockPiService.activate.mockRejectedValue(new Error('Network error'));
-      await store.activate(makePi());
-      expect(mockDashboardService.setActivePiCode).not.toHaveBeenCalled();
+      await store.activate(makePi()).catch(() => undefined);
+      expect(mockDashboardService.setActivePi).not.toHaveBeenCalled();
       expect(mockDashboardService.refreshSummary).not.toHaveBeenCalled();
     });
   });
@@ -395,20 +398,20 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.2 deactivated successfully.');
     });
 
-    it('does not crash when piService.deactivate throws', async () => {
+    it('propagates the error to the global error handler when piService.deactivate throws', async () => {
       mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
-      await expect(store.deactivate(makePi())).resolves.not.toThrow();
+      await expect(store.deactivate(makePi())).rejects.toThrow('Network error');
     });
 
     it('does not show success toast when deactivate throws', async () => {
       mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
-      await store.deactivate(makePi());
+      await store.deactivate(makePi()).catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
     });
 
-    it('clears active pi code immediately on success', async () => {
+    it('clears active pi immediately on success', async () => {
       await store.deactivate(makePi());
-      expect(mockDashboardService.setActivePiCode).toHaveBeenCalledWith(null);
+      expect(mockDashboardService.setActivePi).toHaveBeenCalledWith(null);
     });
 
     it('refreshes dashboard summary on success', async () => {
@@ -418,8 +421,8 @@ describe('PiStore', () => {
 
     it('does not update dashboard when deactivate throws', async () => {
       mockPiService.deactivate.mockRejectedValue(new Error('Network error'));
-      await store.deactivate(makePi());
-      expect(mockDashboardService.setActivePiCode).not.toHaveBeenCalled();
+      await store.deactivate(makePi()).catch(() => undefined);
+      expect(mockDashboardService.setActivePi).not.toHaveBeenCalled();
       expect(mockDashboardService.refreshSummary).not.toHaveBeenCalled();
     });
   });
@@ -439,14 +442,14 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.3 finalized successfully.');
     });
 
-    it('does not crash when piService.finalize throws', async () => {
+    it('propagates the error to the global error handler when piService.finalize throws', async () => {
       mockPiService.finalize.mockRejectedValue(new Error('Network error'));
-      await expect(store.finalize(makePi())).resolves.not.toThrow();
+      await expect(store.finalize(makePi())).rejects.toThrow('Network error');
     });
 
     it('does not show success toast when finalize throws', async () => {
       mockPiService.finalize.mockRejectedValue(new Error('Network error'));
-      await store.finalize(makePi());
+      await store.finalize(makePi()).catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
@@ -494,16 +497,16 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deleted successfully.');
     });
 
-    it('does not crash when piService.delete throws', async () => {
+    it('propagates the error to the global error handler when piService.delete throws', async () => {
       mockPiService.delete.mockRejectedValue(new Error('Network error'));
       store.openDeleteConfirm(makePi());
-      await expect(store.confirmDelete()).resolves.not.toThrow();
+      await expect(store.confirmDelete()).rejects.toThrow('Network error');
     });
 
     it('does not show success toast when delete throws', async () => {
       mockPiService.delete.mockRejectedValue(new Error('Network error'));
       store.openDeleteConfirm(makePi());
-      await store.confirmDelete();
+      await store.confirmDelete().catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });

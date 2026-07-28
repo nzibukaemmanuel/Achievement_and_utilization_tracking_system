@@ -11,6 +11,7 @@ export const ACTION_LABELS: Record<AuditAction, string> = {
   COMPUTE: 'Compute',
   INGEST: 'Ingest',
   REVERT: 'Revert',
+  ACCESS: 'Access',
 };
 
 export const ACTION_BADGE_STYLES: Record<AuditAction, string> = {
@@ -21,6 +22,7 @@ export const ACTION_BADGE_STYLES: Record<AuditAction, string> = {
   COMPUTE: 'rounded-md text-sm bg-indigo-50 border-indigo-100 text-indigo-800',
   INGEST: 'rounded-md text-sm bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
   REVERT: 'rounded-md text-sm bg-brandGray-50 border-brandGray-100 text-brandGray-800',
+  ACCESS: 'rounded-md text-sm bg-teal-50 border-teal-100 text-teal-800',
 };
 
 export const ENTITY_TYPE_LABELS: Record<AuditEntityType, string> = {
@@ -46,6 +48,7 @@ export const ACTION_OPTIONS: FilterOption[] = [
   { value: 'COMPUTE', label: 'Compute' },
   { value: 'INGEST', label: 'Ingest' },
   { value: 'REVERT', label: 'Revert' },
+  { value: 'ACCESS', label: 'Access' },
 ];
 
 export const ENTITY_TYPE_OPTIONS: FilterOption[] = [

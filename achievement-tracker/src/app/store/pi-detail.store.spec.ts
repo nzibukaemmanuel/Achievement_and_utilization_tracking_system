@@ -612,8 +612,18 @@ describe('PiDetailStore', () => {
 
     it('setProjectSearchQuery updates the query and filters available projects', async () => {
       mockProjectsService.getAllProjects.mockResolvedValue([
-        makeProject({ id: 'p-1', name: 'Alpha', bonusEligibility: 'Internal Approved' }),
-        makeProject({ id: 'p-2', name: 'Beta', bonusEligibility: 'Internal Approved' }),
+        makeProject({
+          id: 'p-1',
+          name: 'Alpha',
+          type: 'Internal',
+          bonusEligibility: 'Internal Approved',
+        }),
+        makeProject({
+          id: 'p-2',
+          name: 'Beta',
+          type: 'Internal',
+          bonusEligibility: 'Internal Approved',
+        }),
       ]);
       await store.load('pi-1');
       store.setProjectSearchQuery('alp');
@@ -622,9 +632,18 @@ describe('PiDetailStore', () => {
 
     it('excludes Client and Client Non-Billable projects from filteredAvailableProjects', async () => {
       mockProjectsService.getAllProjects.mockResolvedValue([
-        makeProject({ id: 'p-1', bonusEligibility: 'Internal Approved' }),
-        makeProject({ id: 'p-2', bonusEligibility: 'Client' }),
-        makeProject({ id: 'p-3', bonusEligibility: 'Client Non-Billable' }),
+        makeProject({ id: 'p-1', type: 'Internal', bonusEligibility: 'Internal Approved' }),
+        makeProject({ id: 'p-2', type: 'Internal', bonusEligibility: 'Client' }),
+        makeProject({ id: 'p-3', type: 'Internal', bonusEligibility: 'Client Non-Billable' }),
+      ]);
+      await store.load('pi-1');
+      expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
+    });
+
+    it('excludes External (client) projects from filteredAvailableProjects', async () => {
+      mockProjectsService.getAllProjects.mockResolvedValue([
+        makeProject({ id: 'p-1', type: 'Internal', bonusEligibility: 'Internal Approved' }),
+        makeProject({ id: 'p-2', type: 'External', bonusEligibility: 'Internal Approved' }),
       ]);
       await store.load('pi-1');
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
@@ -1173,8 +1192,18 @@ describe('PiDetailStore', () => {
     it('selectedProjects excludes already-assigned projects', async () => {
       mockProjectsService.projects.set([makeProject({ id: 'p-1' })]);
       mockProjectsService.getAllProjects.mockResolvedValue([
-        makeProject({ id: 'p-1', name: 'Alpha', bonusEligibility: 'Internal Approved' }),
-        makeProject({ id: 'p-2', name: 'Beta', bonusEligibility: 'Internal Approved' }),
+        makeProject({
+          id: 'p-1',
+          name: 'Alpha',
+          type: 'Internal',
+          bonusEligibility: 'Internal Approved',
+        }),
+        makeProject({
+          id: 'p-2',
+          name: 'Beta',
+          type: 'Internal',
+          bonusEligibility: 'Internal Approved',
+        }),
       ]);
       await store.load('pi-1');
       store.toggleProjectSelection('p-1');

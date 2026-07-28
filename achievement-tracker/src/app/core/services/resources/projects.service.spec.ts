@@ -42,8 +42,6 @@ describe('ProjectsService', () => {
     TestBed.resetTestingModule();
   });
 
-  // ── initial state ───────────────────────────────────────────────────────────
-
   it('starts with no projects', () => {
     expect(svc.projects()).toHaveLength(0);
   });
@@ -60,15 +58,9 @@ describe('ProjectsService', () => {
     expect(svc.typeFilter()).toBe('');
   });
 
-  it('starts with no selectedProject', () => {
-    expect(svc.selectedProject()).toBeNull();
-  });
-
   it('starts with no open bonus menu', () => {
     expect(svc.openMenuProjectId()).toBeNull();
   });
-
-  // ── load() ──────────────────────────────────────────────────────────────────
 
   describe('load()', () => {
     it('populates projects from the query result', async () => {
@@ -87,7 +79,7 @@ describe('ProjectsService', () => {
       mockApollo.query.mockImplementation(() => {
         throw new Error('err');
       });
-      await svc.load();
+      await expect(svc.load()).rejects.toThrow('err');
       expect(svc.loading()).toBe(false);
     });
 
@@ -109,8 +101,6 @@ describe('ProjectsService', () => {
       expect(calledVars.input.type).toBeUndefined();
     });
   });
-
-  // ── mapProject() (tested via load) ─────────────────────────────────────────
 
   describe('mapProject()', () => {
     it('maps EXTERNAL type to External', async () => {
@@ -170,8 +160,6 @@ describe('ProjectsService', () => {
     });
   });
 
-  // ── loadByPiPeriod() ────────────────────────────────────────────────────────
-
   describe('loadByPiPeriod()', () => {
     it('loads projects for a given PI period', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
@@ -203,8 +191,6 @@ describe('ProjectsService', () => {
     });
   });
 
-  // ── getAllProjects() ────────────────────────────────────────────────────────
-
   describe('getAllProjects()', () => {
     it('returns mapped projects', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
@@ -219,8 +205,6 @@ describe('ProjectsService', () => {
       expect(result).toEqual([]);
     });
   });
-
-  // ── updateBonusEligibility() ────────────────────────────────────────────────
 
   describe('updateBonusEligibility()', () => {
     it('updates the matching project in the list', async () => {
@@ -249,8 +233,6 @@ describe('ProjectsService', () => {
     });
   });
 
-  // ── syncResources() ─────────────────────────────────────────────────────────
-
   describe('syncResources()', () => {
     it('calls load after a successful sync', async () => {
       await svc.syncResources();
@@ -267,8 +249,6 @@ describe('ProjectsService', () => {
       expect(svc.loading()).toBe(false);
     });
   });
-
-  // ── onSearch() ──────────────────────────────────────────────────────────────
 
   describe('onSearch()', () => {
     it('updates searchQuery', () => {
@@ -298,8 +278,6 @@ describe('ProjectsService', () => {
     });
   });
 
-  // ── onTypeFilter() ──────────────────────────────────────────────────────────
-
   describe('onTypeFilter()', () => {
     it('updates typeFilter', () => {
       svc.onTypeFilter('External');
@@ -312,23 +290,69 @@ describe('ProjectsService', () => {
     });
   });
 
-  // ── openProjectDetail() / closeProjectDetail() ──────────────────────────────
-
-  describe('openProjectDetail() / closeProjectDetail()', () => {
-    it('sets selectedProject', () => {
-      const project = makeRaw() as never;
-      svc.openProjectDetail(project);
-      expect(svc.selectedProject()).toBe(project);
+  describe('ensureProjectsLoaded()', () => {
+    it('loads projects when none are loaded yet', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
+      await svc.ensureProjectsLoaded();
+      expect(svc.projects()).toHaveLength(1);
     });
 
-    it('closeProjectDetail sets selectedProject to null', () => {
-      svc.openProjectDetail(makeRaw() as never);
-      svc.closeProjectDetail();
-      expect(svc.selectedProject()).toBeNull();
+    it('does not reload when projects are already present', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
+      await svc.load();
+      mockApollo.query.mockClear();
+      await svc.ensureProjectsLoaded();
+      expect(mockApollo.query).not.toHaveBeenCalled();
     });
   });
 
-  // ── toggleBonusMenu() ───────────────────────────────────────────────────────
+  describe('loadPiHistory()', () => {
+    const makePeriod = (overrides: Record<string, unknown> = {}) => ({
+      id: 'pi-1',
+      code: 'PI-2024-Q1',
+      status: 'ONGOING',
+      ...overrides,
+    });
+
+    it('includes a PI period whose projects contain the given project id', async () => {
+      mockApollo.query
+        .mockReturnValueOnce(of({ data: { piPeriods: { content: [makePeriod()] } } }))
+        .mockReturnValueOnce(makeQueryResult([makeRaw({ id: 'p-1' })]));
+
+      await svc.loadPiHistory('p-1');
+
+      expect(svc.piHistory()).toEqual([{ id: 'pi-1', code: 'PI-2024-Q1', status: 'ONGOING' }]);
+    });
+
+    it('excludes a PI period whose projects do not contain the given project id', async () => {
+      mockApollo.query
+        .mockReturnValueOnce(of({ data: { piPeriods: { content: [makePeriod()] } } }))
+        .mockReturnValueOnce(makeQueryResult([makeRaw({ id: 'other-project' })]));
+
+      await svc.loadPiHistory('p-1');
+
+      expect(svc.piHistory()).toEqual([]);
+    });
+
+    it('sets piHistoryLoading to false after completing', async () => {
+      mockApollo.query.mockReturnValueOnce(of({ data: { piPeriods: { content: [] } } }));
+
+      await svc.loadPiHistory('p-1');
+
+      expect(svc.piHistoryLoading()).toBe(false);
+    });
+
+    it('sets piHistoryLoading to false when the query fails', async () => {
+      mockApollo.query.mockImplementation(() => {
+        throw new Error('err');
+      });
+
+      await expect(svc.loadPiHistory('p-1')).rejects.toThrow('err');
+
+      expect(svc.piHistoryLoading()).toBe(false);
+      expect(svc.piHistory()).toEqual([]);
+    });
+  });
 
   describe('toggleBonusMenu()', () => {
     it('opens the menu for a project', () => {
@@ -349,8 +373,6 @@ describe('ProjectsService', () => {
     });
   });
 
-  // ── selectBonusEligibility() ────────────────────────────────────────────────
-
   describe('selectBonusEligibility()', () => {
     it('closes the bonus menu after selection', () => {
       svc.toggleBonusMenu('p-1');
@@ -363,8 +385,6 @@ describe('ProjectsService', () => {
       expect(mockApollo.mutate).toHaveBeenCalled();
     });
   });
-
-  // ── closeBonusMenu() ────────────────────────────────────────────────────────
 
   describe('closeBonusMenu()', () => {
     it('closes the menu when click target is outside data-bonus-menu', () => {
@@ -386,8 +406,6 @@ describe('ProjectsService', () => {
       document.body.removeChild(container);
     });
   });
-
-  // ── filteredProjects computed ───────────────────────────────────────────────
 
   describe('filteredProjects', () => {
     it('returns all projects when search is empty', async () => {

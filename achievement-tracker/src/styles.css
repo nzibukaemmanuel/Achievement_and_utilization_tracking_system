@@ -186,10 +186,26 @@
   color: var(--color-purple-50);
 }
 
+.dark .bg-purple-50 {
+  background-color: var(--color-purple-800);
+}
+.dark .border-purple-100 {
+  border-color: var(--color-purple);
+}
+.dark .text-purple-800 {
+  color: var(--color-purple-50);
+}
+
 .dark .border-brandGray-100 {
   border-color: var(--color-brandGray-400);
 }
 .dark .text-brandGray-800 {
+  color: #ececeb;
+}
+.dark .border-brandGray-200 {
+  border-color: var(--color-brandGray-400);
+}
+.dark .text-brandGray-600 {
   color: #ececeb;
 }
 
@@ -280,6 +296,15 @@
   body {
     height: 100%;
     overflow: hidden;
+  }
+
+  /* The app shell's <main> is the actual scrollable region (html/body never
+     scroll, see above). Reserving a stable gutter here stops a scrollbar
+     appearing/disappearing from shrinking its width — which would otherwise
+     resize every `responsive: true` chart.js chart inside it (e.g. when a
+     fixed-position tooltip briefly overflows the viewport on hover). */
+  #main-content {
+    scrollbar-gutter: stable;
   }
 
   /* ── Transition pre-declarations ──────────────────────────────
