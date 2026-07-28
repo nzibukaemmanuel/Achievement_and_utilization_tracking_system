@@ -3,7 +3,7 @@ import type { AnswerInput } from '@core/types/form-response.types';
 
 // ── Display-layer type ────────────────────────────────────────────────────────
 
-export type FeedbackInviteStatus = 'PENDING' | 'SUBMITTED';
+export type FeedbackInviteStatus = 'PENDING' | 'SUBMITTED' | 'EXPIRED';
 
 export type FeedbackInvite = {
   id: string;

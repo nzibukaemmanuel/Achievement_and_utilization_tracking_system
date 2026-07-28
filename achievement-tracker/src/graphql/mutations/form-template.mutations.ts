@@ -41,6 +41,7 @@ export const CREATE_FORM_TEMPLATE = gql<CreateFormTemplateResponse, CreateFormTe
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
@@ -69,6 +70,7 @@ export const UPDATE_FORM_TEMPLATE = gql<UpdateFormTemplateResponse, UpdateFormTe
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
@@ -97,6 +99,7 @@ export const PUBLISH_FORM_TEMPLATE = gql<PublishFormTemplateResponse, GqlWithId>
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
@@ -128,6 +131,7 @@ export const CREATE_FORM_TEMPLATE_VERSION = gql<CreateFormTemplateVersionRespons
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
@@ -156,6 +160,7 @@ export const ACTIVATE_FORM_TEMPLATE = gql<ActivateFormTemplateResponse, GqlWithI
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
@@ -184,6 +189,7 @@ export const DEACTIVATE_FORM_TEMPLATE = gql<DeactivateFormTemplateResponse, GqlW
         required
         position
         config
+        isSatisfactionQuestion
       }
       createdAt
     }
@@ -208,6 +214,7 @@ export const ADD_QUESTION = gql<AddQuestionResponse, AddQuestionVars>`
       required
       position
       config
+      isSatisfactionQuestion
     }
   }
 `;
@@ -222,6 +229,7 @@ export const UPDATE_QUESTION = gql<UpdateQuestionResponse, UpdateQuestionVars>`
       required
       position
       config
+      isSatisfactionQuestion
     }
   }
 `;
@@ -244,6 +252,7 @@ export const REORDER_QUESTIONS = gql<ReorderQuestionsResponse, ReorderQuestionsV
       required
       position
       config
+      isSatisfactionQuestion
     }
   }
 `;

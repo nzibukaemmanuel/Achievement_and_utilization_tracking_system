@@ -14,6 +14,7 @@ const makeQuestion = (overrides: Partial<Question> = {}): Question => ({
   required: true,
   position: 1,
   config: null,
+  isSatisfactionQuestion: false,
   ...overrides,
 });
 
