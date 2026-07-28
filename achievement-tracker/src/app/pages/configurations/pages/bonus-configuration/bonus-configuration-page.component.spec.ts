@@ -286,7 +286,7 @@ describe('BonusConfigurationPageComponent', () => {
     });
 
     it('handleSave does not call store.saveAll when there are no dirty changes', async () => {
-      expect.assertions(1);
+      expect.assertions(2);
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       fixture.detectChanges();
@@ -294,10 +294,13 @@ describe('BonusConfigurationPageComponent', () => {
       fixture.detectChanges();
       await Promise.resolve();
       expect(mockStore.saveAll).not.toHaveBeenCalled();
+      expect(fixture.componentInstance['getFormValue']('lvl-1', AmountField.ClientBillable)).toBe(
+        '100',
+      );
     });
 
     it('handleSave does not call store.saveAll when dirty values fail validation', async () => {
-      expect.assertions(1);
+      expect.assertions(2);
       mockStore.entries.set([ENTRY_A]);
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       fixture.detectChanges();
@@ -309,6 +312,9 @@ describe('BonusConfigurationPageComponent', () => {
       fixture.detectChanges();
       await Promise.resolve();
       expect(mockStore.saveAll).not.toHaveBeenCalled();
+      expect(comp['getFieldError']('lvl-1', AmountField.ClientBillable)).toBe(
+        'This field is required',
+      );
     });
   });
 });
@@ -433,20 +439,18 @@ describe('BonusConfigurationPageComponent - real template', () => {
     fixture.detectChanges();
 
     const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
-    // billable + non-billable + internal-approved cells all editable for a non-locked entry.
+
     expect(inputs.length).toBe(3);
     expect(fixture.nativeElement.textContent).toContain('GHS');
   });
 
-  it('locks the non-billable cell for Expert/Principal seniority levels', () => {
+  it('keeps the non-billable cell editable for Expert/Principal seniority levels', () => {
     mockStore.entries.set([RWANDA_ENTRY]);
     const fixture = setup('ADMIN');
     fixture.detectChanges();
 
-    // Only billable + internal-approved should be editable; non-billable is locked ("—").
     const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
-    expect(inputs.length).toBe(2);
-    expect(fixture.nativeElement.textContent).toContain('—');
+    expect(inputs.length).toBe(3);
   });
 
   it('updates the billable amount via user input and reflects the new value', () => {

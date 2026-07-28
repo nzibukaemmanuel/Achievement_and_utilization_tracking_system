@@ -214,27 +214,29 @@ describe('BonusPeriodService', () => {
     });
   });
 
-  describe('finalize()', () => {
+  describe('finalizeStaffingCaps()', () => {
     it('replaces the matching bonus period with the finalized result', async () => {
       const gqlBonusPeriod = makeGqlBonusPeriod({ id: '1', status: 'COMPUTING' });
       setup({ bonusPeriods: { content: [gqlBonusPeriod], meta: defaultMeta } });
       await service.load();
 
-      const finalizedBonusPeriod = makeGqlBonusPeriod({ id: '1', status: 'FINALIZED' });
+      const finalizedBonusPeriod = makeGqlBonusPeriod({ id: '1', status: 'FINANCE_REVIEW' });
       mockApollo.mutate.mockReturnValue(
-        of({ data: { finalizeBonusPeriod: finalizedBonusPeriod } }),
+        of({ data: { finalizeStaffingCaps: finalizedBonusPeriod } }),
       );
 
-      await service.finalize('1');
+      await service.finalizeStaffingCaps('1');
 
-      expect(service.bonusPeriods()[0]?.status).toBe('FINALIZED');
+      expect(service.bonusPeriods()[0]?.status).toBe('FINANCE_REVIEW');
     });
 
     it('throws when mutation returns no data', async () => {
       setup();
       mockApollo.mutate.mockReturnValue(of({ data: null }));
 
-      await expect(service.finalize('1')).rejects.toThrow('Failed to finalize utilization period.');
+      await expect(service.finalizeStaffingCaps('1')).rejects.toThrow(
+        'Failed to finalize staffing caps.',
+      );
     });
   });
 

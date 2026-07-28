@@ -1,13 +1,22 @@
 <div class="flex flex-col gap-6 px-6 py-6">
   <!-- Filter row -->
   <div class="flex items-center gap-3">
-    <auts-dropdown-filter
-      [options]="piPeriodOptions()"
-      placeholder="Filter by PI"
-      width="w-44"
-      [selectedValue]="store.selectedBonusPiPeriod()"
-      (selectedValueChange)="store.setBonusPiPeriod($event)"
-    />
+    @if (canFilterByPi()) {
+      <auts-dropdown-filter
+        [options]="piOptions()"
+        placeholder="Filter by PI"
+        width="w-44"
+        [(selectedValue)]="selectedPi"
+      />
+    } @else {
+      <auts-dropdown-filter
+        [options]="bonusPeriodOptions()"
+        placeholder="Filter by BP"
+        width="w-44"
+        [selectedValue]="store.selectedBonusPeriod()"
+        (selectedValueChange)="store.setBonusPeriod($event)"
+      />
+    }
     <auts-dropdown-filter
       [options]="countryOptions()"
       placeholder="Filter by country"
@@ -34,7 +43,11 @@
 
   <!-- Stat cards -->
   @if (store.bonusStatCards().length) {
-    <div class="grid grid-cols-3 gap-3">
+    <div
+      class="grid gap-3"
+      [class.grid-cols-2]="store.bonusStatCards().length === 2"
+      [class.grid-cols-3]="store.bonusStatCards().length === 3"
+    >
       @for (card of store.bonusStatCards(); track card.label) {
         <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
       }
@@ -42,7 +55,7 @@
   }
 
   <!-- Bonus expenditure combined table -->
-  @if (store.bonusExpenditureLoading()) {
+  @if (store.bonusExpenditureLoading() && !activeBonusTableDetail().groups.length) {
     <div
       class="flex h-48 items-center justify-center rounded-lg border border-brandDarkBlue-50 bg-brandBase-50"
     >
@@ -53,7 +66,8 @@
       [title]="bonusTableTitle()"
       [groupedDetail]="activeBonusTableDetail()"
       [groupedFormatValue]="bonusValueFormatter()"
-      emptyMessage="Select a PI period to view bonus expenditure detail."
+      [groupedTotalHeader]="canFilterByPi() ? 'PI TOTAL' : 'BP TOTAL'"
+      [emptyMessage]="'Select ' + emptyFilterMessageSuffix() + ' to view bonus expenditure detail.'"
     />
   }
 </div>
