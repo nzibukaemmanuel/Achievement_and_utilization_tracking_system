@@ -16,6 +16,7 @@ import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
 import type { UploadedByUser } from './user.types';
 import { AuditLogEntry } from './audit-log.types';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 
 type NullableString = string | null;
 
@@ -170,7 +171,7 @@ export type BonusCalculatorState = {
   salaryEditErrors: Record<string, string>;
   savingSalary: boolean;
   maxPercentFilter: 'all' | 'pending' | 'filled';
-  staffingView: 'scores' | 'bonuses' | 'bonusScores';
+  staffingView: StaffingView;
   isEditingCap: boolean;
   capEdits: Record<string, string>;
   capEditErrors: Record<string, string>;

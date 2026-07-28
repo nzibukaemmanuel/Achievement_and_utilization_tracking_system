@@ -47,6 +47,8 @@ import {
   DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
 } from '@core/data/bonus-period.data';
 import type { EarnedBonusItem, MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
+import { BonusStatus } from '@core/enums/bonus-status.enum';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 
 @Component({
   selector: 'auts-bonus-calculator-page',
@@ -97,23 +99,27 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   protected readonly canEditSalary = computed(
-    () => this.isFinance() && this.store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW',
+    () =>
+      this.isFinance() && this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview,
   );
 
   protected readonly canEditCap = computed(
     () =>
       hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
       this._viewMode() === 'staffing' &&
-      this.store.selectedBonusPeriod()?.status === 'COMPUTING' &&
-      this.store.staffingView() === 'bonuses',
+      this.store.selectedBonusPeriod()?.status === BonusStatus.Computing &&
+      this.store.staffingView() === StaffingView.Bonuses,
   );
 
   protected readonly canFinalizeCaps = computed(
     () =>
       hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
       this._viewMode() === 'staffing' &&
-      this.store.selectedBonusPeriod()?.status === 'COMPUTING',
+      this.store.selectedBonusPeriod()?.status === BonusStatus.Computing,
   );
+
+  protected readonly BonusStatus = BonusStatus;
+  protected readonly StaffingView = StaffingView;
 
   protected readonly MAX_PERCENT_FILTER_OPTIONS = [
     { value: 'all', label: 'All' },

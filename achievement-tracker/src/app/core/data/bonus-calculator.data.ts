@@ -10,6 +10,7 @@ import type {
 import type { TableColumn, TableGroup } from '@core/types/table.types';
 import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 import { MONTH_NAMES } from './date.data';
 
 export const MONTH_FILTER_OPTIONS: FilterOption[] = [
@@ -19,11 +20,11 @@ export const MONTH_FILTER_OPTIONS: FilterOption[] = [
 
 export const STAFFING_VIEW_MODES: readonly {
   label: string;
-  value: 'bonuses' | 'scores' | 'bonusScores';
+  value: StaffingView;
 }[] = [
-  { label: 'Monthly Earned Bonus', value: 'bonuses' },
-  { label: 'Monthly Project Scores', value: 'scores' },
-  { label: 'Bonus Scores', value: 'bonusScores' },
+  { label: 'Monthly Earned Bonus', value: StaffingView.Bonuses },
+  { label: 'Monthly Project Scores', value: StaffingView.Scores },
+  { label: 'Bonus Scores', value: StaffingView.BonusScores },
 ];
 
 export const SENIORITY_LABELS: Record<string, string> = {

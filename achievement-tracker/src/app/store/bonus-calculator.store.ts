@@ -16,6 +16,8 @@ import type { BonusCalculatorState } from '@core/types/store.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
+import { BonusStatus } from '@core/enums/bonus-status.enum';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 
 function validateMaxPercentOfSalary(value: string): string {
   if (!value) return 'Required';
@@ -43,7 +45,7 @@ export const BonusCalculatorStore = signalStore(
     salaryEditErrors: {},
     savingSalary: false,
     maxPercentFilter: 'all',
-    staffingView: 'bonuses',
+    staffingView: StaffingView.Bonuses,
     isEditingCap: false,
     capEdits: {},
     capEditErrors: {},
@@ -114,7 +116,7 @@ export const BonusCalculatorStore = signalStore(
 
     const meta = computed(() => service.meta());
     const activeMeta = computed(() =>
-      store.staffingView() === 'bonusScores' ? bonusScoresService.bonusesMeta() : meta(),
+      store.staffingView() === StaffingView.BonusScores ? bonusScoresService.bonusesMeta() : meta(),
     );
 
     return {
@@ -177,14 +179,14 @@ export const BonusCalculatorStore = signalStore(
     }
 
     async function reloadActive(): Promise<void> {
-      if (store.staffingView() === 'bonusScores') await reloadBonusScores();
+      if (store.staffingView() === StaffingView.BonusScores) await reloadBonusScores();
       else await reloadScores();
     }
 
     const finalizeCaps = async (): Promise<void> => {
       const bonusPeriod = store.selectedBonusPeriod();
       if (!bonusPeriod) return;
-      if (bonusPeriod.status !== 'COMPUTING') {
+      if (bonusPeriod.status !== BonusStatus.Computing) {
         toast.error('Only a utilization period in Computing status can have caps finalized.');
         return;
       }
@@ -376,13 +378,13 @@ export const BonusCalculatorStore = signalStore(
         patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
       },
 
-      async setStaffingView(view: 'scores' | 'bonuses' | 'bonusScores'): Promise<void> {
-        if (view !== 'bonuses' && store.isEditingCap()) {
+      async setStaffingView(view: StaffingView): Promise<void> {
+        if (view !== StaffingView.Bonuses && store.isEditingCap()) {
           patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
         }
         patchState(store, { staffingView: view, currentPage: 1 });
-        if (view === 'bonusScores') await reloadBonusScores();
-        else if (view === 'scores') await reloadScores();
+        if (view === StaffingView.BonusScores) await reloadBonusScores();
+        else if (view === StaffingView.Scores) await reloadScores();
       },
 
       onCapEdit(mebId: string, value: string): void {
@@ -435,7 +437,7 @@ export const BonusCalculatorStore = signalStore(
       async finalizeBonusPeriod(): Promise<void> {
         const bonusPeriod = store.selectedBonusPeriod();
         if (!bonusPeriod) return;
-        if (bonusPeriod.status !== 'FINANCE_REVIEW') {
+        if (bonusPeriod.status !== BonusStatus.FinanceReview) {
           toast.error(
             'Finance approval can only be submitted for periods in Finance Review status.',
           );

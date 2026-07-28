@@ -71,7 +71,7 @@
         }
       }
       @if (isFinance()) {
-        @if (store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW') {
+        @if (store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview) {
           <auts-button
             variant="secondary"
             label="Finalize Bonus Period"
@@ -116,7 +116,7 @@
       <ng-container *ngTemplateOutlet="searchBarTpl" />
       <ng-container *ngTemplateOutlet="bpFilterTpl" />
       <ng-container *ngTemplateOutlet="monthFilterTpl" />
-      @if (isFinance() && store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW') {
+      @if (isFinance() && store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview) {
         <auts-dropdown-filter
           [options]="MAX_PERCENT_FILTER_OPTIONS"
           placeholder="Max % Status"
@@ -225,7 +225,7 @@
     </div>
   </ng-template>
 
-  @if (!isFinance() && store.staffingView() === 'bonuses') {
+  @if (!isFinance() && store.staffingView() === StaffingView.Bonuses) {
     <!-- Monthly earned bonus table (maxBonus column becomes editable when overriding cap) -->
     @if (store.modalLoading()) {
       <div class="flex min-h-96 items-center justify-center">
@@ -251,7 +251,7 @@
         }
       </auts-table>
     }
-  } @else if (!isFinance() && store.staffingView() === 'bonusScores') {
+  } @else if (!isFinance() && store.staffingView() === StaffingView.BonusScores) {
     <!-- Bonus scores table -->
     @if (store.bonusScoresLoading()) {
       <div class="flex min-h-96 items-center justify-center">

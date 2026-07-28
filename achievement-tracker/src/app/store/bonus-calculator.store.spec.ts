@@ -4,6 +4,7 @@ import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-ca
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 
 const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = {}) => ({
   id: overrides.id ?? 'eb-1',
@@ -569,8 +570,8 @@ describe('BonusCalculatorStore', () => {
 
   describe('setStaffingView()', () => {
     it('updates staffingView', () => {
-      store.setStaffingView('scores');
-      expect(store.staffingView()).toBe('scores');
+      store.setStaffingView(StaffingView.Scores);
+      expect(store.staffingView()).toBe(StaffingView.Scores);
     });
 
     it('exits cap-edit mode when switching away from the bonuses view', async () => {
@@ -578,7 +579,7 @@ describe('BonusCalculatorStore', () => {
       mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
       store.enterEditCap();
       expect(store.isEditingCap()).toBe(true);
-      store.setStaffingView('scores');
+      store.setStaffingView(StaffingView.Scores);
       expect(store.isEditingCap()).toBe(false);
       expect(store.capEdits()).toEqual({});
     });
@@ -587,7 +588,7 @@ describe('BonusCalculatorStore', () => {
       await store.initialize('bp-1');
       mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
       store.enterEditCap();
-      store.setStaffingView('bonuses');
+      store.setStaffingView(StaffingView.Bonuses);
       expect(store.isEditingCap()).toBe(true);
     });
   });
@@ -820,13 +821,13 @@ describe('BonusCalculatorStore', () => {
     });
 
     it('totalPages/totalElements delegate to the bonus scores meta when staffingView is bonusScores', async () => {
-      await store.setStaffingView('bonusScores');
+      await store.setStaffingView(StaffingView.BonusScores);
       expect(store.totalPages()).toBe(2);
       expect(store.totalElements()).toBe(15);
     });
 
     it('goToPage reloads bonus scores when staffingView is bonusScores', async () => {
-      await store.setStaffingView('bonusScores');
+      await store.setStaffingView(StaffingView.BonusScores);
       mockBonusScoresService.loadEarnedBonuses.mockClear();
       await store.goToPage(2);
       expect(store.currentPage()).toBe(2);
