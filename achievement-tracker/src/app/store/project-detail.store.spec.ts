@@ -3,8 +3,8 @@ import { signal } from '@angular/core';
 import { ProjectDetailStore } from './project-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
-import { MOCK_STAKEHOLDER_POOL } from '@core/data/resource.data';
-import type { Project, ProjectPiHistoryItem } from '@core/types/project.types';
+import { StakeholdersService } from '@core/services/resources/stakeholders.service';
+import type { Project, ProjectPiHistoryItem, Stakeholder } from '@core/types/project.types';
 import type { Assignment } from '@core/types/resource.types';
 import { MIN_ITEMS_TO_PAGINATE, PAGE_SIZE } from '@helpers/pagination.utils';
 
@@ -22,6 +22,14 @@ const makeProject = (overrides: Partial<Project> = {}): Project => ({
   type: 'External',
   bonusEligibility: 'Client',
   status: 'Active',
+  ...overrides,
+});
+
+const makeStakeholder = (overrides: Partial<Stakeholder> = {}): Stakeholder => ({
+  id: 's-1',
+  name: 'Jane Client',
+  email: 'jane@client.com',
+  projectIds: [],
   ...overrides,
 });
 
@@ -55,11 +63,19 @@ describe('ProjectDetailStore', () => {
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
   };
+  let stakeholdersSignal: ReturnType<typeof signal<Stakeholder[]>>;
+  let mockStakeholdersService: {
+    stakeholders: ReturnType<typeof signal<Stakeholder[]>>;
+    load: ReturnType<typeof vi.fn>;
+    attachToProjects: ReturnType<typeof vi.fn>;
+    detachFromProjects: ReturnType<typeof vi.fn>;
+  };
 
   beforeEach(() => {
     projectsSignal = signal<Project[]>([makeProject()]);
     piHistorySignal = signal<ProjectPiHistoryItem[]>([]);
     assignmentsSignal = signal<Assignment[]>([]);
+    stakeholdersSignal = signal<Stakeholder[]>([]);
 
     mockProjectsService = {
       projects: projectsSignal,
@@ -74,12 +90,19 @@ describe('ProjectDetailStore', () => {
       loading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
     };
+    mockStakeholdersService = {
+      stakeholders: stakeholdersSignal,
+      load: vi.fn().mockResolvedValue(undefined),
+      attachToProjects: vi.fn().mockResolvedValue(true),
+      detachFromProjects: vi.fn().mockResolvedValue(true),
+    };
 
     TestBed.configureTestingModule({
       providers: [
         ProjectDetailStore,
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: EmployeesService, useValue: mockEmployeesService },
+        { provide: StakeholdersService, useValue: mockStakeholdersService },
       ],
     });
     store = TestBed.inject(ProjectDetailStore);
@@ -95,19 +118,22 @@ describe('ProjectDetailStore', () => {
     it('defaults stakeholdersModalOpen to false', () => {
       expect(store.stakeholdersModalOpen()).toBe(false);
     });
-
-    it('defaults selectedStakeholderIds to an empty set', () => {
-      expect(store.selectedStakeholderIds().size).toBe(0);
-    });
   });
 
   describe('load()', () => {
-    it('sets projectId and triggers all three loads', async () => {
+    it('sets projectId and triggers all loads', async () => {
       await store.load('p-1');
       expect(store.projectId()).toBe('p-1');
       expect(mockProjectsService.ensureProjectsLoaded).toHaveBeenCalled();
       expect(mockProjectsService.loadPiHistory).toHaveBeenCalledWith('p-1');
       expect(mockEmployeesService.load).toHaveBeenCalled();
+      expect(mockStakeholdersService.load).toHaveBeenCalled();
+    });
+
+    it('does not reload stakeholders when they are already present', async () => {
+      stakeholdersSignal.set([makeStakeholder()]);
+      await store.load('p-1');
+      expect(mockStakeholdersService.load).not.toHaveBeenCalled();
     });
   });
 
@@ -166,25 +192,63 @@ describe('ProjectDetailStore', () => {
       expect(store.stakeholdersModalOpen()).toBe(false);
     });
 
-    it('applyStakeholders updates selectedStakeholderIds and closes the modal', () => {
-      store.openStakeholdersModal();
-      const newSelection = new Set([MOCK_STAKEHOLDER_POOL[9].id]);
-      store.applyStakeholders(newSelection);
-      expect(store.selectedStakeholderIds()).toEqual(newSelection);
-      expect(store.stakeholdersModalOpen()).toBe(false);
-    });
-
-    it('stakeholders computed reflects selectedStakeholderIds', () => {
-      store.applyStakeholders(new Set([MOCK_STAKEHOLDER_POOL[0].id]));
+    it('stakeholders computed reflects those attached to the current project', async () => {
+      stakeholdersSignal.set([
+        makeStakeholder({ id: 's-1', projectIds: ['p-1'] }),
+        makeStakeholder({ id: 's-2', projectIds: ['other-project'] }),
+      ]);
+      await store.load('p-1');
       expect(store.stakeholders()).toHaveLength(1);
-      expect(store.stakeholders()[0].id).toBe(MOCK_STAKEHOLDER_POOL[0].id);
+      expect(store.stakeholders()[0].id).toBe('s-1');
     });
 
-    it('resets currentPage to 1 when stakeholders are re-applied', () => {
-      piHistorySignal.set(makePiHistoryItems(PAGE_SIZE + 5));
-      store.goToPage(2);
-      store.applyStakeholders(new Set([MOCK_STAKEHOLDER_POOL[0].id]));
-      expect(store.currentPage()).toBe(1);
+    it('allStakeholders exposes the full stakeholder pool regardless of attachment', () => {
+      stakeholdersSignal.set([
+        makeStakeholder({ id: 's-1', projectIds: ['p-1'] }),
+        makeStakeholder({ id: 's-2', projectIds: [] }),
+      ]);
+      expect(store.allStakeholders()).toHaveLength(2);
+    });
+
+    describe('applyStakeholders()', () => {
+      it('attaches newly selected stakeholders', async () => {
+        stakeholdersSignal.set([makeStakeholder({ id: 's-1', projectIds: [] })]);
+        await store.load('p-1');
+        await store.applyStakeholders(new Set(['s-1']));
+        expect(mockStakeholdersService.attachToProjects).toHaveBeenCalledWith('s-1', ['p-1']);
+        expect(mockStakeholdersService.detachFromProjects).not.toHaveBeenCalled();
+      });
+
+      it('detaches deselected stakeholders', async () => {
+        stakeholdersSignal.set([makeStakeholder({ id: 's-1', projectIds: ['p-1'] })]);
+        await store.load('p-1');
+        await store.applyStakeholders(new Set());
+        expect(mockStakeholdersService.detachFromProjects).toHaveBeenCalledWith('s-1', ['p-1']);
+        expect(mockStakeholdersService.attachToProjects).not.toHaveBeenCalled();
+      });
+
+      it('does nothing for stakeholders whose membership is unchanged', async () => {
+        stakeholdersSignal.set([makeStakeholder({ id: 's-1', projectIds: ['p-1'] })]);
+        await store.load('p-1');
+        await store.applyStakeholders(new Set(['s-1']));
+        expect(mockStakeholdersService.attachToProjects).not.toHaveBeenCalled();
+        expect(mockStakeholdersService.detachFromProjects).not.toHaveBeenCalled();
+      });
+
+      it('closes the modal', async () => {
+        await store.load('p-1');
+        store.openStakeholdersModal();
+        await store.applyStakeholders(new Set());
+        expect(store.stakeholdersModalOpen()).toBe(false);
+      });
+
+      it('resets currentPage to 1 when stakeholders are re-applied', async () => {
+        piHistorySignal.set(makePiHistoryItems(PAGE_SIZE + 5));
+        await store.load('p-1');
+        store.goToPage(2);
+        await store.applyStakeholders(new Set());
+        expect(store.currentPage()).toBe(1);
+      });
     });
   });
 

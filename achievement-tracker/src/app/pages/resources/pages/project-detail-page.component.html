@@ -51,14 +51,16 @@
       </auts-card>
 
       <auts-card variant="detail" title="STAKEHOLDERS ON BOARD">
-        <auts-button
-          cardHeaderAction
-          label="Manage"
-          variant="outline"
-          icon="pencil"
-          iconPosition="right"
-          (clicked)="store.openStakeholdersModal()"
-        />
+        @if (canManageStakeholders()) {
+          <auts-button
+            cardHeaderAction
+            label="Manage"
+            variant="outline"
+            icon="pencil"
+            iconPosition="right"
+            (clicked)="store.openStakeholdersModal()"
+          />
+        }
         <div class="flex items-center gap-2.5 px-2.5 py-2">
           <auts-icon name="users" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
           <p class="font-inter text-lg font-bold text-brandDarkBlue-800">
@@ -114,8 +116,8 @@
 
 @if (store.stakeholdersModalOpen()) {
   <auts-select-stakeholders-modal
-    [items]="mockStakeholderPool"
-    [selected]="store.selectedStakeholderIds()"
+    [items]="store.allStakeholders()"
+    [selected]="store.attachedStakeholderIds()"
     (applied)="store.applyStakeholders($event)"
     (cancelled)="store.closeStakeholdersModal()"
   />

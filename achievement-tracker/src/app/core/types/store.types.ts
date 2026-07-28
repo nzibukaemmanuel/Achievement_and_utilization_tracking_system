@@ -240,6 +240,7 @@ export type FormTemplatesState = {
   pendingDeleteQuestionId: NullableString;
   previewingTemplateId: NullableString;
   pendingPublishTemplateId: NullableString;
+  pendingActivateTemplateId: NullableString;
 };
 
 export type ResourcesState = {
@@ -255,6 +256,5 @@ export type ProjectDetailState = {
   projectId: NullableString;
   activeTab: ProjectDetailTab;
   stakeholdersModalOpen: boolean;
-  selectedStakeholderIds: Set<string>;
   currentPage: number;
 };

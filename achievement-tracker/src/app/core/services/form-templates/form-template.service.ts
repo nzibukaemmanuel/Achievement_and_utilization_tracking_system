@@ -9,6 +9,8 @@ import {
   UPDATE_FORM_TEMPLATE,
   PUBLISH_FORM_TEMPLATE,
   CREATE_FORM_TEMPLATE_VERSION,
+  ACTIVATE_FORM_TEMPLATE,
+  DEACTIVATE_FORM_TEMPLATE,
   DELETE_FORM_TEMPLATE,
 } from '@graphql/mutations/form-template.mutations';
 import type {
@@ -21,6 +23,8 @@ import type {
   UpdateFormTemplateVars,
   PublishFormTemplateResponse,
   CreateFormTemplateVersionResponse,
+  ActivateFormTemplateResponse,
+  DeactivateFormTemplateResponse,
   DeleteFormTemplateResponse,
 } from '@core/types/form-template.types';
 import { GqlWithId } from '@core/types/gql-page.types';
@@ -140,6 +144,38 @@ export class FormTemplateService {
     return version;
   }
 
+  public async activate(id: string): Promise<FormTemplate> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<ActivateFormTemplateResponse, GqlWithId>({
+        mutation: ACTIVATE_FORM_TEMPLATE,
+        variables: { id },
+      }),
+    );
+    if (!result.data?.activateFormTemplate) {
+      throw new Error('Failed to activate form template.');
+    }
+    const activated = this.mapTemplate(result.data.activateFormTemplate);
+    this._templates.update((list) =>
+      list.map((t) => (t.id === id ? activated : { ...t, isActive: false })),
+    );
+    return activated;
+  }
+
+  public async deactivate(id: string): Promise<FormTemplate> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<DeactivateFormTemplateResponse, GqlWithId>({
+        mutation: DEACTIVATE_FORM_TEMPLATE,
+        variables: { id },
+      }),
+    );
+    if (!result.data?.deactivateFormTemplate) {
+      throw new Error('Failed to deactivate form template.');
+    }
+    const deactivated = this.mapTemplate(result.data.deactivateFormTemplate);
+    this._templates.update((list) => list.map((t) => (t.id === id ? deactivated : t)));
+    return deactivated;
+  }
+
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
       this.apollo.mutate<DeleteFormTemplateResponse, GqlWithId>({
@@ -159,6 +195,7 @@ export class FormTemplateService {
       description: gql.description,
       status: gql.status,
       version: gql.version,
+      isActive: gql.isActive,
       createdBy: gql.createdBy?.fullName ?? '',
       questions: (gql.questions ?? []).map(mapGqlQuestion),
       createdAt: gql.createdAt ?? '',

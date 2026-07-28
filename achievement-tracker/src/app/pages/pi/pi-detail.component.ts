@@ -21,6 +21,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
+import { SendSurveyModalComponent } from '@pages/pi/send-survey-modal/send-survey-modal.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
@@ -28,6 +29,7 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
@@ -54,6 +56,7 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     TableComponent,
     PaginationComponent,
     UploadScoresPreviewModalComponent,
+    SendSurveyModalComponent,
     ModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
@@ -70,6 +73,7 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
+  protected readonly templateService = inject(FormTemplateService);
   protected readonly tabs = TABS;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
@@ -100,6 +104,19 @@ export class PiDetailComponent implements OnInit {
     },
   ];
 
+  protected readonly surveyMenuItems: PiMenuItemConfig[] = [
+    {
+      label: 'Send Survey',
+      icon: 'upload',
+      handler: () => this.showSendSurveyModal.set(true),
+    },
+    {
+      label: 'Compute Survey Score',
+      icon: 'check',
+      handler: () => void this.store.computeAllFeedbackScores(),
+    },
+  ];
+
   protected readonly openBonusProject = computed(() => {
     const id = this.store.openBonusDropdownId();
     return id ? (this.store.projects().find((p) => p.id === id) ?? null) : null;
@@ -116,6 +133,10 @@ export class PiDetailComponent implements OnInit {
     if (!id) return null;
     return `/pi/${id}?tab=${this.store.activeTab()}`;
   });
+
+  protected readonly activeFeedbackTemplateId = computed(
+    () => this.templateService.templates().find((t) => t.isActive)?.id ?? null,
+  );
 
   protected readonly displayScoreColumns = computed((): readonly TableColumn<ProjectScore>[] => {
     const cols = this.store.projectScoreColumns();
@@ -154,15 +175,20 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
 
+  protected readonly isComputingPi = computed(() => this.piStatus() === PiStatus.Computing);
+
   protected readonly computeAllTooltipText = computed(() =>
     this.isCompletedPi()
       ? 'Not available for a completed PI'
       : 'All project scores must be filled before computing',
   );
 
+  protected readonly showSendSurveyModal = signal(false);
+
   protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
     const isEditing = this.store.isEditingScores();
     const isCompleted = this.isCompletedPi();
+    const isComputing = this.isComputingPi();
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
@@ -178,6 +204,21 @@ export class PiDetailComponent implements OnInit {
         tooltip: completedTooltip,
         showTooltip: isCompleted,
         click: () => this.store.openAddProjectModal(),
+      });
+    }
+
+    if (this.canManagePi()) {
+      buttons.push({
+        label: 'Survey Actions',
+        icon: 'chevron-down',
+        iconPosition: 'right',
+        iconSize: 14,
+        variant: 'outline',
+        disabled: !isComputing,
+        tooltip: 'Surveys can only be sent or scored while the PI is Computing',
+        showTooltip: !isComputing,
+        isSurveyDropdownTrigger: true,
+        click: () => {},
       });
     }
 
@@ -314,7 +355,9 @@ export class PiDetailComponent implements OnInit {
       const target = event.target as HTMLElement | null;
       if (target?.closest?.('[data-add-project-dropdown]')) return;
       if (target?.closest?.('[data-upload-dropdown]')) return;
+      if (target?.closest?.('[data-survey-dropdown]')) return;
       this.store.closeAllDropdowns();
+      this.surveyDropdownOpen.set(false);
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
     destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
@@ -325,13 +368,16 @@ export class PiDetailComponent implements OnInit {
     if (target?.closest?.('[data-manage-columns]')) return;
     if (target?.closest?.('[data-add-project-dropdown]')) return;
     if (target?.closest?.('[data-upload-dropdown]')) return;
+    if (target?.closest?.('[data-survey-dropdown]')) return;
     if (target?.closest?.('[data-bonus-menu]')) return;
     this.store.closeAllDropdowns();
+    this.surveyDropdownOpen.set(false);
   }
 
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     void this.store.load(id);
+    this.templateService.load();
     const params = this.route.snapshot.queryParamMap;
     const openUpload = params.get('openUpload') as 'project-scores' | 'pi-objectives' | null;
     if (openUpload) this.store.openUploadScores(openUpload);
@@ -367,6 +413,13 @@ export class PiDetailComponent implements OnInit {
     left: 0,
   });
 
+  protected readonly surveyDropdownOpen = signal(false);
+
+  protected readonly surveyMenuPosition = signal<{ top: number; left: number }>({
+    top: 0,
+    left: 0,
+  });
+
   protected readonly manageColumnsPosition = signal<{ top: number; left: number }>({
     top: 0,
     left: 0,
@@ -387,5 +440,18 @@ export class PiDetailComponent implements OnInit {
       });
     }
     this.store.toggleUploadDropdown();
+  }
+
+  protected toggleSurveyDropdown(event: Event): void {
+    event.stopPropagation();
+    if (!this.surveyDropdownOpen()) {
+      const btn = event.currentTarget as HTMLElement;
+      const rect = btn.getBoundingClientRect();
+      this.surveyMenuPosition.set({
+        top: rect.bottom + 4,
+        left: rect.right - 288,
+      });
+    }
+    this.surveyDropdownOpen.update((open) => !open);
   }
 }

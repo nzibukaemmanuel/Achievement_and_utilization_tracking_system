@@ -18,12 +18,13 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { SelectStakeholdersModalComponent } from '@pages/resources/components/select-stakeholders-modal/select-stakeholders-modal.component';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
+import { StakeholdersService } from '@core/services/resources/stakeholders.service';
+import { UserService } from '@core/services/user/user.service';
 import { ProjectDetailStore } from '@store/project-detail.store';
 import type { Stakeholder, ProjectDetailRow } from '@core/types/project.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import {
-  MOCK_STAKEHOLDER_POOL,
   PROJECT_DETAIL_TABS,
   PROJECT_STATUS_BADGE_CLASSES,
   PROJECT_TYPE_LABELS,
@@ -31,6 +32,7 @@ import {
 import { PI_STATUS_TABLE_CONFIG } from '@core/data/pi.data';
 import { toInitials } from '@helpers/string.utils';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
+import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 
 @Component({
@@ -45,16 +47,20 @@ import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.co
     PaginationComponent,
     SelectStakeholdersModalComponent,
   ],
-  providers: [ProjectDetailStore, ProjectsService, EmployeesService],
+  providers: [ProjectDetailStore, ProjectsService, EmployeesService, StakeholdersService],
   templateUrl: './project-detail-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProjectDetailPageComponent implements OnInit {
   private readonly _route = inject(ActivatedRoute);
+  private readonly _userSvc = inject(UserService);
   protected readonly store = inject(ProjectDetailStore);
   protected readonly tabs = PROJECT_DETAIL_TABS;
-  protected readonly mockStakeholderPool = MOCK_STAKEHOLDER_POOL;
   protected readonly pageSize = PAGE_SIZE;
+
+  protected readonly canManageStakeholders = computed(() =>
+    hasRole(this._userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+  );
 
   protected readonly breadcrumbItems = computed<BreadcrumbItem[]>(() => [
     { label: 'Resources', routerLink: '/resources/projects' },

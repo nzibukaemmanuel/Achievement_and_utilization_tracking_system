@@ -2,7 +2,7 @@ import { computed, inject } from '@angular/core';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
-import { MOCK_STAKEHOLDER_POOL } from '@core/data/resource.data';
+import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import { ProjectDetailState, ProjectDetailTab } from '@core/types/store.types';
 import { ProjectDetailRow } from '@core/types/project.types';
 import { buildPageNumbers, MIN_ITEMS_TO_PAGINATE, PAGE_SIZE } from '@helpers/pagination.utils';
@@ -12,12 +12,12 @@ export const ProjectDetailStore = signalStore(
     projectId: null,
     activeTab: 'programIncrement',
     stakeholdersModalOpen: false,
-    selectedStakeholderIds: new Set<string>(),
     currentPage: 1,
   }),
   withComputed((store) => {
     const projectsService = inject(ProjectsService);
     const employeesService = inject(EmployeesService);
+    const stakeholdersService = inject(StakeholdersService);
 
     return {
       project: computed(() => projectsService.projects().find((p) => p.id === store.projectId())),
@@ -38,11 +38,17 @@ export const ProjectDetailStore = signalStore(
               .map((a) => a.employee.id),
           ).size,
       ),
+      allStakeholders: computed(() => stakeholdersService.stakeholders()),
       stakeholders: computed(() =>
-        MOCK_STAKEHOLDER_POOL.filter((s) => store.selectedStakeholderIds().has(s.id)),
+        stakeholdersService
+          .stakeholders()
+          .filter((s) => s.projectIds.includes(store.projectId() ?? '')),
       ),
     };
   }),
+  withComputed((store) => ({
+    attachedStakeholderIds: computed(() => new Set(store.stakeholders().map((s) => s.id))),
+  })),
   withComputed((store) => {
     const activeTableItems = computed<readonly ProjectDetailRow[]>(() =>
       store.activeTab() === 'programIncrement' ? store.piHistory() : store.stakeholders(),
@@ -75,6 +81,7 @@ export const ProjectDetailStore = signalStore(
   withMethods((store) => {
     const projectsService = inject(ProjectsService);
     const employeesService = inject(EmployeesService);
+    const stakeholdersService = inject(StakeholdersService);
 
     return {
       async load(projectId: string): Promise<void> {
@@ -83,6 +90,9 @@ export const ProjectDetailStore = signalStore(
           projectsService.ensureProjectsLoaded(),
           projectsService.loadPiHistory(projectId),
           employeesService.load(),
+          stakeholdersService.stakeholders().length === 0
+            ? stakeholdersService.load()
+            : Promise.resolve(),
         ]);
       },
       setActiveTab(tab: ProjectDetailTab): void {
@@ -94,12 +104,17 @@ export const ProjectDetailStore = signalStore(
       closeStakeholdersModal(): void {
         patchState(store, { stakeholdersModalOpen: false });
       },
-      applyStakeholders(ids: Set<string>): void {
-        patchState(store, {
-          selectedStakeholderIds: ids,
-          stakeholdersModalOpen: false,
-          currentPage: 1,
-        });
+      async applyStakeholders(ids: Set<string>): Promise<void> {
+        const projectId = store.projectId();
+        if (!projectId) return;
+        const currentIds = store.attachedStakeholderIds();
+        const toAttach = [...ids].filter((id) => !currentIds.has(id));
+        const toDetach = [...currentIds].filter((id) => !ids.has(id));
+        await Promise.all([
+          ...toAttach.map((id) => stakeholdersService.attachToProjects(id, [projectId])),
+          ...toDetach.map((id) => stakeholdersService.detachFromProjects(id, [projectId])),
+        ]);
+        patchState(store, { stakeholdersModalOpen: false, currentPage: 1 });
       },
       goToPage(page: number): void {
         patchState(store, { currentPage: page });

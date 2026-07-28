@@ -8,6 +8,9 @@ export const ROLE_LABELS: Record<string, string> = {
   DELIVERY_COACH: 'Delivery Coach',
   STAFFING_TEAM: 'Staffing Team',
   FINANCE: 'Finance',
+  // Stakeholder is never manually assignable via Role Management (auto-onboarded only) —
+  // this entry exists purely so its label renders nicely wherever a role is displayed.
+  STAKEHOLDER: 'Stakeholder',
   EMPLOYEE: 'Employee',
 };
 
