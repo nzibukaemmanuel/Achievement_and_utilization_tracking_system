@@ -85,6 +85,7 @@ export class FormResponseService {
     stakeholderName: gql.stakeholder.name,
     stakeholderEmail: gql.stakeholder.email,
     answers: gql.answers ? gql.answers.map(this.mapAnswer) : [],
+    overallScore: gql.overallScore,
     createdAt: gql.createdAt,
   });
 

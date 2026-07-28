@@ -3,7 +3,7 @@
 
   <main class="flex-1 overflow-y-auto bg-brandBase-200 p-4 sm:p-6">
     <div class="mx-auto flex max-w-3xl flex-col gap-6">
-      @if (svc.loading()) {
+      @if (svc.detailLoading()) {
         <div class="flex min-h-96 items-center justify-center">
           <auts-spinner size="md" />
         </div>
@@ -17,7 +17,7 @@
           </p>
           <auts-button label="Back to My Surveys" variant="primary" link="/my-surveys" />
         </div>
-      } @else if (invite(); as currentInvite) {
+      } @else if (svc.detail(); as currentInvite) {
         <div class="flex flex-col gap-1">
           <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">
             {{ currentInvite.formTemplateTitle }}
