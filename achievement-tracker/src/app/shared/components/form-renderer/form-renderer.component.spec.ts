@@ -10,6 +10,7 @@ const shortTextQuestion: Question = {
   required: true,
   position: 0,
   config: null,
+  isSatisfactionQuestion: false,
 };
 
 const npsQuestion: Question = {
@@ -20,6 +21,7 @@ const npsQuestion: Question = {
   required: true,
   position: 1,
   config: '{"min":0,"max":10}',
+  isSatisfactionQuestion: false,
 };
 
 const matrixQuestion: Question = {
@@ -30,6 +32,7 @@ const matrixQuestion: Question = {
   required: true,
   position: 2,
   config: '{"rows":["Communication","Delivery"],"columns":["Poor","Good","Great"]}',
+  isSatisfactionQuestion: false,
 };
 
 describe('FormRendererComponent', () => {

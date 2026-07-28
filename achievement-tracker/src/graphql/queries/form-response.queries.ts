@@ -28,6 +28,7 @@ export const GET_FORM_RESPONSES = gql<GetFormResponsesResponse, GetFormResponses
           name
           email
         }
+        overallScore
         createdAt
       }
       meta {
@@ -70,10 +71,12 @@ export const GET_FORM_RESPONSE = gql<GetFormResponseResponse, GetFormResponseVar
           required
           position
           config
+          isSatisfactionQuestion
         }
         rowKey
         value
       }
+      overallScore
       createdAt
     }
   }

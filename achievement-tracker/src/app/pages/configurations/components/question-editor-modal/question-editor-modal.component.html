@@ -32,8 +32,9 @@
         type="text"
         placeholder="Enter the question text"
         [value]="label()"
+        [disabled]="isSatisfactionQuestion()"
         (input)="label.set($any($event.target).value)"
-        class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+        class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
         [class.border-brandDarkBlue-100]="!(touched() && error())"
         [class.border-brandError-700]="touched() && error()"
       />
@@ -48,8 +49,9 @@
         type="text"
         placeholder="Extra context shown below the label"
         [value]="helpText()"
+        [disabled]="isSatisfactionQuestion()"
         (input)="helpText.set($any($event.target).value)"
-        class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+        class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
       />
     </div>
 
@@ -58,19 +60,28 @@
         type="checkbox"
         class="h-4 w-4 cursor-pointer accent-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-40"
         [checked]="required()"
-        [disabled]="structuralLocked()"
+        [disabled]="structuralLocked() || isSatisfactionQuestion()"
         (change)="required.set($any($event.target).checked)"
       />
       <span class="font-inter text-sm text-brandDarkBlue">Required</span>
     </label>
 
-    @if (structuralLocked()) {
+    @if (isSatisfactionQuestion()) {
+      <p class="font-inter text-xs text-brandDarkBlue-400">
+        This is the standard satisfaction question, automatically added to every template — it
+        cannot be edited, deleted, or moved.
+      </p>
+    } @else if (structuralLocked()) {
       <p class="font-inter text-xs text-brandDarkBlue-400">
         This template has been published — only the label and help text can be edited.
       </p>
     }
 
-    @if (!structuralLocked() && (type() === 'DROPDOWN' || type() === 'SINGLE_CHOICE')) {
+    @if (
+      !structuralLocked() &&
+      !isSatisfactionQuestion() &&
+      (type() === 'DROPDOWN' || type() === 'SINGLE_CHOICE')
+    ) {
       <div class="flex flex-col gap-2">
         <span class="font-inter text-sm font-medium text-brandDarkBlue">Options</span>
         @for (option of choiceOptions(); track $index) {
@@ -102,7 +113,7 @@
       </div>
     }
 
-    @if (!structuralLocked() && type() === 'MATRIX') {
+    @if (!structuralLocked() && !isSatisfactionQuestion() && type() === 'MATRIX') {
       <div class="flex flex-col gap-2">
         <span class="font-inter text-sm font-medium text-brandDarkBlue">Rows</span>
         @for (row of matrixRows(); track $index) {
@@ -164,7 +175,7 @@
       </div>
     }
 
-    @if (!structuralLocked() && type() === 'NPS') {
+    @if (!structuralLocked() && !isSatisfactionQuestion() && type() === 'NPS') {
       <div class="grid grid-cols-2 gap-4">
         <div class="flex flex-col gap-2">
           <label for="nps-min" class="font-inter text-sm font-medium text-brandDarkBlue">
