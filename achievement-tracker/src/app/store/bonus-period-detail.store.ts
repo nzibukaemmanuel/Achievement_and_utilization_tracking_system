@@ -204,7 +204,7 @@ export const BonusPeriodDetailStore = signalStore(
         });
         try {
           const projects = await projectsService.getAllProjects({
-            status: 'IN_PROGRESS',
+            status: 'ACTIVE',
             type: 'EXTERNAL',
             page: LARGE_PAGE,
           });
