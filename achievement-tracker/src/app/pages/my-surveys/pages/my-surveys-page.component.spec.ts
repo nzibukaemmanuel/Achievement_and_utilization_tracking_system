@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { MySurveysPageComponent } from './my-surveys-page.component';
 import { MyFeedbackInvitesService } from '@core/services/feedback-invites/my-feedback-invites.service';
@@ -70,6 +70,21 @@ describe('MySurveysPageComponent', () => {
   it('shows a Start Survey button for a PENDING invite', async () => {
     const fixture = await setup([makeInvite({ id: 'invite-42' })]);
     expect(fixture.nativeElement.textContent).toContain('Start Survey');
+  });
+
+  it('navigates to the invite-specific route when Start Survey is clicked', async () => {
+    const fixture = await setup([makeInvite({ id: 'invite-42' })]);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    );
+    const startButton = buttons.find((button) => button.textContent?.includes('Start Survey'));
+    startButton?.click();
+    expect(navigateSpy).toHaveBeenCalledOnce();
+    expect(router.serializeUrl(navigateSpy.mock.calls[0][0] as UrlTree)).toBe(
+      '/my-surveys/invite-42',
+    );
   });
 
   describe('status filter', () => {

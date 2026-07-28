@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from '@core/services/user/user.service';
-import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_FINANCE, ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -58,7 +58,7 @@ export class BonusPeriodListComponent {
   protected readonly hasAssignedPi = signal(false);
   protected readonly piError = signal<string | null>(null);
   protected readonly editingBonusPeriod = signal<BonusPeriodListItem | null>(null);
-  protected readonly adminOnly = ADMIN_ONLY;
+  protected readonly canManageBonusPeriod = ADMIN_AND_STAFFING;
 
   private readonly _originalStartDate = signal<NullableDate>(null);
   private readonly _originalEndDate = signal<NullableDate>(null);
@@ -68,8 +68,12 @@ export class BonusPeriodListComponent {
     this.editingBonusPeriod() ? 'Edit Utilization Period' : 'Create new Utilization Period',
   );
 
-  private readonly _canManageBonusPeriod = computed(() =>
-    hasRole(this._userService.role(), ADMIN_ONLY),
+  private readonly _canFinalizeStaffingCaps = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_STAFFING),
+  );
+
+  private readonly _canManageFinance = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_FINANCE),
   );
 
   // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
@@ -125,28 +129,38 @@ export class BonusPeriodListComponent {
   protected readonly rowActions = computed((): readonly TableRowAction<BonusPeriodListItem>[] => [
     {
       label: 'View',
-      handler: (bp) => void this._router.navigate(['/bonus-period', bp.id]),
+      handler: (bp) => void this._router.navigate(['/utilization-period', bp.id]),
     },
     {
       label: 'Edit',
       handler: (bp) => this.onEditBonusPeriod(bp),
       show: (bp) =>
-        (bp.status === 'UPCOMING' || bp.status === 'ACTIVE') && this._canManageBonusPeriod(),
+        (bp.status === 'UPCOMING' || bp.status === 'ACTIVE') && this._canFinalizeStaffingCaps(),
     },
     {
       label: 'Activate',
       handler: (bp) => void this.store.activate(bp),
-      show: (bp) => bp.status === 'UPCOMING' && this._canManageBonusPeriod(),
+      show: (bp) => bp.status === 'UPCOMING' && this._canFinalizeStaffingCaps(),
     },
     {
-      label: 'Finalize',
-      handler: (bp) => void this.store.finalize(bp),
-      show: (bp) => bp.status === 'COMPUTING' && this._canManageBonusPeriod(),
+      label: 'Finalize Caps',
+      handler: (bp) => void this.store.finalizeStaffingCaps(bp),
+      show: (bp) => bp.status === 'COMPUTING' && this._canFinalizeStaffingCaps(),
+    },
+    {
+      label: 'Submit Finance Approval',
+      handler: (bp) => void this.store.submitFinanceApproval(bp),
+      show: (bp) => bp.status === 'FINANCE_REVIEW' && this._canManageFinance(),
+    },
+    {
+      label: 'Close Period',
+      handler: (bp) => void this.store.closeBonusPeriod(bp),
+      show: (bp) => bp.status === 'FINALIZED' && this._canManageFinance(),
     },
     {
       label: 'Delete',
       handler: (bp) => this.store.openDeleteConfirm(bp),
-      show: (bp) => bp.status === 'UPCOMING' && this._canManageBonusPeriod(),
+      show: (bp) => bp.status === 'UPCOMING' && this._canFinalizeStaffingCaps(),
     },
   ]);
 
@@ -159,7 +173,9 @@ export class BonusPeriodListComponent {
       Active: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
       Upcoming: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
       Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+      'Finance Review': 'bg-purple-50 border-purple-100 text-purple-800',
       Finalized: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+      Closed: 'bg-brandGray-100 border-brandGray-200 text-brandGray-600',
     },
   };
 

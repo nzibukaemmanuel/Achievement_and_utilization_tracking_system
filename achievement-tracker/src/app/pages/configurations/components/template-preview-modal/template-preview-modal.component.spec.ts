@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { TemplatePreviewModalComponent } from './template-preview-modal.component';
 import type { Question } from '@core/types/form-template.types';
 
@@ -26,7 +27,10 @@ describe('TemplatePreviewModalComponent', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [TemplatePreviewModalComponent] });
+    TestBed.configureTestingModule({
+      imports: [TemplatePreviewModalComponent],
+      providers: [provideRouter([])],
+    });
   });
 
   it('emits closed when onClose is called', () => {

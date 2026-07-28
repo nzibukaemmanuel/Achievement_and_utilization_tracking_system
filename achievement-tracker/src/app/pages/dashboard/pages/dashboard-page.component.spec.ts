@@ -9,9 +9,12 @@ import { vi } from 'vitest';
 import { DashboardPageComponent } from './dashboard-page.component';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
-import type { DashboardPiRow } from '@core/types/dashboard.types';
+import type { DashboardPiSummary, DashboardBonusPeriodSummary } from '@core/types/dashboard.types';
 
+const mockUserService = { role: vi.fn<() => string>(() => UserRole.Admin) };
 const mockThemeService = { isDark: vi.fn(() => false) };
 const mockExportService = {
   exportAsExcel: vi.fn().mockResolvedValue(undefined),
@@ -45,14 +48,8 @@ describe('DashboardPageComponent', () => {
   let mockService: {
     loading: ReturnType<typeof signal<boolean>>;
     overviewLoading: ReturnType<typeof signal<boolean>>;
-    justEndedPiCode: ReturnType<typeof signal<string | null>>;
-    totalProjects: ReturnType<typeof signal<number>>;
-    totalInactivePis: ReturnType<typeof signal<number>>;
-    totalConfigurations: ReturnType<typeof signal<number>>;
-    recentPis: ReturnType<typeof signal<DashboardPiRow[]>>;
-    topProjects: ReturnType<typeof signal<never[]>>;
-    projectTypeSlices: ReturnType<typeof signal<never[]>>;
-    allPiPeriods: ReturnType<typeof signal<never[]>>;
+    pi: ReturnType<typeof signal<DashboardPiSummary>>;
+    bonusPeriod: ReturnType<typeof signal<DashboardBonusPeriodSummary>>;
     workforceTrend: ReturnType<typeof signal<null>>;
     allocationLoading: ReturnType<typeof signal<boolean>>;
     bonusWorkforceTrend: ReturnType<typeof signal<null>>;
@@ -60,24 +57,28 @@ describe('DashboardPageComponent', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
-    fetchOverviewByPi: ReturnType<typeof vi.fn>;
+    fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
-    fetchTopProjectsForPi: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     mockService = {
       loading: signal(false),
       overviewLoading: signal(false),
-      justEndedPiCode: signal<string | null>('PI-25.1'),
-      totalProjects: signal(10),
-      totalInactivePis: signal(3),
-      totalConfigurations: signal(5),
-      recentPis: signal<DashboardPiRow[]>([]),
-      topProjects: signal([]),
-      projectTypeSlices: signal([]),
-      allPiPeriods: signal([]),
+      pi: signal<DashboardPiSummary>({
+        active: { id: 'pi-1', code: 'PI-25.1' },
+        totalProjects: 10,
+        totalInactivePis: 3,
+        recentPis: [],
+        allPiPeriods: [],
+        topProjects: [],
+      }),
+      bonusPeriod: signal<DashboardBonusPeriodSummary>({
+        active: { id: 'bp-1', code: 'BP-26.1' },
+        allBonusPeriods: [],
+        projectTypeSlices: [],
+      }),
       workforceTrend: signal(null),
       allocationLoading: signal(false),
       bonusWorkforceTrend: signal(null),
@@ -85,10 +86,9 @@ describe('DashboardPageComponent', () => {
       bonusCountryReports: signal([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
-      fetchOverviewByPi: vi.fn().mockResolvedValue(undefined),
+      fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
-      fetchTopProjectsForPi: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({
@@ -104,6 +104,7 @@ describe('DashboardPageComponent', () => {
         },
         { provide: DashboardService, useValue: mockService },
         { provide: ThemeService, useValue: mockThemeService },
+        { provide: UserService, useValue: mockUserService },
         { provide: BonusExpenditureExportService, useValue: mockExportService },
       ],
     });
@@ -111,6 +112,7 @@ describe('DashboardPageComponent', () => {
 
   afterEach(() => {
     vi.clearAllMocks();
+    mockUserService.role.mockReturnValue(UserRole.Admin);
     localStorage.clear();
   });
 
@@ -235,6 +237,31 @@ describe('DashboardPageComponent', () => {
       Object.defineProperty(event, 'currentTarget', { value: btn, writable: false });
       fixture.componentInstance['toggleExportDropdown'](event);
       expect(s.exportDropdownOpen()).toBe(false);
+    });
+  });
+
+  describe('showTabNav', () => {
+    it('shows the tab nav for Admin (multiple accessible tabs)', () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      const fixture = create();
+      expect(fixture.componentInstance['tabs']().length).toBeGreaterThan(1);
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeTruthy();
+    });
+
+    it('hides the tab nav for Finance (single accessible tab)', () => {
+      mockUserService.role.mockReturnValue(UserRole.Finance);
+      const fixture = create();
+      expect(fixture.componentInstance['tabs']()).toHaveLength(1);
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
+    });
+
+    it('hides the tab nav for Delivery Coach (Overview only)', () => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      const fixture = create();
+      expect(fixture.componentInstance['tabs']()).toEqual([
+        expect.objectContaining({ route: 'overview' }),
+      ]);
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
     });
   });
 
