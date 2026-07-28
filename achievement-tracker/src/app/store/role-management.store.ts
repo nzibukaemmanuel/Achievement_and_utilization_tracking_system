@@ -26,7 +26,7 @@ function mapUser(u: GqlUser): RoleAssignment {
           year: 'numeric',
         })
       : '—',
-    assignedBy: u.roleAssignedBy?.fullName ?? '—',
+    assignedBy: u.roleAssignedBy?.fullName ?? 'System',
   };
 }
 

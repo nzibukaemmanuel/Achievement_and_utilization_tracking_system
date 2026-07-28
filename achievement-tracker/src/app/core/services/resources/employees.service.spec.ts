@@ -92,6 +92,13 @@ describe('EmployeesService', () => {
       expect(service.employees()[0].country).toBe('Rwanda');
     });
 
+    it('exposes loaded assignments via the assignments signal', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')], [makeAssignment('e-1')]);
+      await service.load();
+      expect(service.assignments()).toHaveLength(1);
+      expect(service.assignments()[0].employee.id).toBe('e-1');
+    });
+
     it('does not reload assignments when already loaded', async () => {
       setup([makeEmployee('e-1', 'Alice Smith')], [makeAssignment('e-1')]);
       await service.load();
@@ -101,7 +108,7 @@ describe('EmployeesService', () => {
       expect(mockApollo.query.mock.calls.length).toBe(queryCount + 1);
     });
 
-    it('shows error toast on failure', async () => {
+    it('propagates the error on failure', async () => {
       TestBed.resetTestingModule();
       mockApollo = {
         query: vi.fn().mockReturnValue({
@@ -120,12 +127,7 @@ describe('EmployeesService', () => {
         ],
       });
       service = TestBed.inject(EmployeesService);
-      try {
-        await service.load();
-      } catch {
-        // expected
-      }
-      // error toast would be shown by the catch block
+      await expect(service.load()).rejects.toThrow('fail');
     });
   });
 

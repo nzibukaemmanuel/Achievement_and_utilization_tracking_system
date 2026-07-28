@@ -1,0 +1,124 @@
+<ng-template #stakeholderNameCell let-stakeholder>
+  <div class="flex items-center gap-2">
+    <div
+      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandGray-100 bg-brandGray-50"
+    >
+      <span class="font-inter text-base font-medium text-brandDarkBlue">
+        {{ toInitials(stakeholder.name) }}
+      </span>
+    </div>
+    <span class="font-inter text-base font-medium text-brandDarkBlue">
+      {{ stakeholder.name }}
+    </span>
+  </div>
+</ng-template>
+
+<div class="flex flex-col gap-3 p-6">
+  <auts-breadcrumb [items]="breadcrumbItems()" />
+
+  <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Project Details</h1>
+
+  @if (store.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <div class="flex items-stretch gap-3">
+      <auts-card variant="detail" [title]="store.project()?.name ?? ''">
+        @if (store.project()?.status) {
+          <span
+            cardHeaderAction
+            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+            [class]="statusBadgeClass()"
+          >
+            {{ store.project()?.status }}
+          </span>
+        }
+        <div class="flex flex-col gap-0.5">
+          @for (stat of projectStats(); track stat.label) {
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              @if (stat.icon) {
+                <auts-icon [name]="stat.icon" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              } @else {
+                <img [src]="stat.iconSrc" alt="" aria-hidden="true" class="h-6 w-6 shrink-0" />
+              }
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                {{ stat.label }}: <span class="font-semibold">{{ stat.value }}</span>
+              </p>
+            </div>
+          }
+        </div>
+      </auts-card>
+
+      <auts-card variant="detail" title="STAKEHOLDERS ON BOARD">
+        @if (canManageStakeholders()) {
+          <auts-button
+            cardHeaderAction
+            label="Manage"
+            variant="outline"
+            icon="pencil"
+            iconPosition="right"
+            (clicked)="store.openStakeholdersModal()"
+          />
+        }
+        <div class="flex items-center gap-2.5 px-2.5 py-2">
+          <auts-icon name="users" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+          <p class="font-inter text-lg font-bold text-brandDarkBlue-800">
+            {{ stakeholdersSubtitle() }}
+          </p>
+        </div>
+      </auts-card>
+    </div>
+
+    <div
+      role="tablist"
+      aria-label="Project details navigation"
+      class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50"
+    >
+      @for (tab of tabs; track tab.value; let last = $last) {
+        <auts-button
+          role="tab"
+          [attr.aria-selected]="store.activeTab() === tab.value"
+          [variant]="store.activeTab() === tab.value ? 'toggle-active' : 'toggle-inactive'"
+          [label]="tab.label"
+          [icon]="tab.icon"
+          (clicked)="store.setActiveTab(tab.value)"
+        />
+        @if (!last) {
+          <div class="w-px bg-brandDarkBlue-50"></div>
+        }
+      }
+    </div>
+
+    <auts-table
+      [title]="activeTableTitle()"
+      [items]="store.activeTablePaginatedItems()"
+      [columns]="activeTableColumns()"
+      [statusConfig]="activeTableStatusConfig()"
+      [emptyMessage]="activeTableEmptyMessage()"
+    >
+      @if (store.showPagination()) {
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.activeTableTotalPages()"
+          [pageRangeEnd]="store.activeTablePageRangeEnd()"
+          [totalItems]="store.activeTableTotalItems()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.activeTablePageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      }
+    </auts-table>
+  }
+</div>
+
+@if (store.stakeholdersModalOpen()) {
+  <auts-select-stakeholders-modal
+    [items]="store.allStakeholders()"
+    [selected]="store.attachedStakeholderIds()"
+    (applied)="store.applyStakeholders($event)"
+    (cancelled)="store.closeStakeholdersModal()"
+  />
+}
