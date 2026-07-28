@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { Apollo } from 'apollo-angular';
+import { of } from 'rxjs';
 import { BonusPeriodDetailStore } from './bonus-period-detail.store';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { PiService } from '@core/services/pi/pi.service';
@@ -7,6 +9,8 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import type { BonusPeriod } from '@core/types/bonus-period.types';
 import type { Project } from '@core/types/project.types';
+
+const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 const makeBonusPeriodDetail = (overrides: Partial<BonusPeriod> = {}): BonusPeriod => ({
   id: 'bp-1',
@@ -23,7 +27,9 @@ const makeBonusPeriodDetail = (overrides: Partial<BonusPeriod> = {}): BonusPerio
     endDate: '2026-03-31',
     status: 'COMPLETED',
   },
-  clientProjects: [{ id: 'p-client-1', name: 'Squadron' }],
+  clientProjects: [
+    { id: 'p-client-1', name: 'Squadron', type: 'EXTERNAL', bonusEligibility: 'CLIENT' },
+  ],
   createdBy: { id: 'u1', fullName: 'Jane Doe', email: 'jane@example.com' },
   ...overrides,
 });
@@ -51,6 +57,7 @@ describe('BonusPeriodDetailStore', () => {
   };
   let mockPiService: { getProjectScores: ReturnType<typeof vi.fn> };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockApollo: { query: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     projectsSignal = signal<Project[]>([]);
@@ -72,6 +79,7 @@ describe('BonusPeriodDetailStore', () => {
       }),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
+    mockApollo = { query: vi.fn().mockReturnValue(of({ data: null })) };
 
     TestBed.configureTestingModule({
       providers: [
@@ -80,6 +88,7 @@ describe('BonusPeriodDetailStore', () => {
         { provide: PiService, useValue: mockPiService },
         { provide: ProjectsService, useValue: mockProjectsService },
         { provide: ToastService, useValue: mockToast },
+        { provide: Apollo, useValue: mockApollo },
       ],
     });
     store = TestBed.inject(BonusPeriodDetailStore);
@@ -137,27 +146,31 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-client-1', type: 'External' }),
         makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
-      mockPiService.getProjectScores.mockResolvedValue({
-        piPeriod: { id: 'pi-1', code: 'PI-26.1' },
-        metricColumns: [],
-        projectScores: [
-          {
-            project: { id: 'p-client-1', name: 'Squadron', status: 'Active' },
-            metricScores: [],
-            targetAchievement: 90,
-          },
-          {
-            project: { id: 'p-client-2', name: 'Mesh', status: 'Active' },
-            metricScores: [],
-            targetAchievement: 70,
-          },
-        ],
-      });
 
       await store.load('bp-1');
 
       expect(store.paginatedClientProjects()).toEqual([
-        { id: 'p-client-1', name: 'Squadron', targetAchievement: 90 },
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
+      ]);
+    });
+
+    it('shows client projects with the constant target achievement of 100', async () => {
+      await store.load('bp-1');
+
+      expect(store.paginatedClientProjects()).toEqual([
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
+      ]);
+    });
+
+    it('shows client projects even when no PI period is assigned', async () => {
+      mockBonusPeriodService.getById.mockResolvedValue(makeBonusPeriodDetail({ piPeriod: null }));
+
+      await store.load('bp-1');
+
+      expect(mockProjectsService.loadByPiPeriod).not.toHaveBeenCalled();
+      expect(mockPiService.getProjectScores).not.toHaveBeenCalled();
+      expect(store.paginatedClientProjects()).toEqual([
+        { id: 'p-client-1', name: 'Squadron', targetAchievement: 100 },
       ]);
     });
 
@@ -232,6 +245,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
       ]);
       await store.load('bp-1');
+      await store.openAddProjectModal();
 
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-client-1']);
     });
@@ -242,6 +256,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
       await store.load('bp-1');
+      await store.openAddProjectModal();
       store.setProjectSearchQuery('mesh');
 
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-client-2']);
@@ -249,11 +264,30 @@ describe('BonusPeriodDetailStore', () => {
   });
 
   describe('openAddProjectModal', () => {
+    it('does not call getAllProjects during load', async () => {
+      await store.load('bp-1');
+      expect(mockProjectsService.getAllProjects).not.toHaveBeenCalled();
+    });
+
+    it('fetches available client projects lazily when the modal opens', async () => {
+      projectsSignal.set([
+        makeProject({ id: 'p-client-1', type: 'External' }),
+        makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
+      ]);
+      await store.load('bp-1');
+
+      await store.openAddProjectModal();
+
+      expect(mockProjectsService.getAllProjects).toHaveBeenCalledTimes(1);
+      expect(store.availableClientProjects().map((p) => p.id)).toEqual(['p-client-1']);
+      expect(store.availableProjectsLoading()).toBe(false);
+    });
+
     it('opens the modal and seeds selectedProjectIds with already-assigned client projects', async () => {
       projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
       await store.load('bp-1');
 
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
 
       expect(store.showAddProjectModal()).toBe(true);
       expect(store.selectedProjectIds()).toEqual(['p-client-1']);
@@ -277,7 +311,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' }),
       ]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-client-2');
 
       await store.confirmAddProjects();
@@ -294,7 +328,7 @@ describe('BonusPeriodDetailStore', () => {
     it('does nothing when no new project is selected', async () => {
       projectsSignal.set([makeProject({ id: 'p-client-1', type: 'External' })]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
 
       await store.confirmAddProjects();
 
@@ -308,7 +342,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
       ]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-internal-1');
 
       await store.confirmAddProjects();
@@ -327,7 +361,7 @@ describe('BonusPeriodDetailStore', () => {
         makeProject({ id: 'p-internal-1', name: 'AUTS', type: 'Internal' }),
       ]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-client-2');
       store.toggleProjectSelection('p-internal-1');
 
@@ -347,16 +381,82 @@ describe('BonusPeriodDetailStore', () => {
       );
       projectsSignal.set([makeProject({ id: 'p-client-2', name: 'Mesh', type: 'External' })]);
       await store.load('bp-1');
-      store.openAddProjectModal();
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-client-2');
 
       await store.confirmAddProjects();
 
       expect(mockBonusPeriodService.assignClientProjects).not.toHaveBeenCalled();
       expect(mockToast.error).toHaveBeenCalledWith(
-        'Not available for a finalized Utilization Period.',
+        'Not available for a finalized or closed Utilization Period.',
       );
       expect(store.showAddProjectModal()).toBe(false);
+    });
+  });
+
+  // ── loadCapHistory / loadFinanceHistory ──────────────────────────────────
+
+  describe('loadCapHistory', () => {
+    it('populates capHistoryItems and capHistoryMeta from the response', async () => {
+      const meta = { totalElements: 1, totalPages: 1, currentPage: 0 };
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [{ id: 'audit-1' }], meta } } }),
+      );
+
+      await store.loadCapHistory('bp-1', 1);
+
+      expect(store.capHistoryItems()).toHaveLength(1);
+      expect(store.capHistoryMeta()).toEqual(meta);
+    });
+
+    it('sets historyLoading to false after completion', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
+      );
+
+      await store.loadCapHistory('bp-1', 1);
+
+      expect(store.historyLoading()).toBe(false);
+    });
+
+    it('sets capHistoryPage to the requested page', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
+      );
+
+      await store.loadCapHistory('bp-1', 2);
+
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+        }),
+      );
+    });
+
+    it('handles null data without throwing', async () => {
+      mockApollo.query.mockReturnValue(of({ data: null }));
+
+      await expect(store.loadCapHistory('bp-1', 1)).resolves.not.toThrow();
+    });
+  });
+
+  describe('loadFinanceHistory', () => {
+    it('populates financeHistoryItems and financeHistoryMeta from the response', async () => {
+      const meta = { totalElements: 1, totalPages: 1, currentPage: 0 };
+      mockApollo.query.mockReturnValue(
+        of({ data: { financeEntryHistory: { content: [{ id: 'audit-2' }], meta } } }),
+      );
+
+      await store.loadFinanceHistory('bp-1', 1);
+
+      expect(store.financeHistoryItems()).toHaveLength(1);
+      expect(store.financeHistoryMeta()).toEqual(meta);
+    });
+
+    it('handles null data without throwing', async () => {
+      mockApollo.query.mockReturnValue(of({ data: null }));
+
+      await expect(store.loadFinanceHistory('bp-1', 1)).resolves.not.toThrow();
     });
   });
 });

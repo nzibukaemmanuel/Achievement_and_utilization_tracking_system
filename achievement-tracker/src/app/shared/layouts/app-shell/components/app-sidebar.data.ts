@@ -19,10 +19,15 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     iconSrc: 'icons/projects.svg',
     allowedRoles: ADMIN_DC_AND_STAFFING,
   },
-  { label: 'PI', route: '/pi', iconSrc: 'icons/pi.svg', allowedRoles: ADMIN_AND_DELIVERY_COACH },
+  {
+    label: 'Program Increment',
+    route: '/pi',
+    iconSrc: 'icons/pi.svg',
+    allowedRoles: ADMIN_AND_DELIVERY_COACH,
+  },
   {
     label: 'Utilization Period',
-    route: '/bonus-period',
+    route: '/utilization-period',
     iconSrc: 'icons/bonus-period.svg',
     allowedRoles: ADMIN_STAFFING_AND_FINANCE,
   },

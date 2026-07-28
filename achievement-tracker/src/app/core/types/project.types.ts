@@ -1,4 +1,7 @@
+import type { Stakeholder } from '@core/types/stakeholder.types';
+
 export type { ProjectType } from '@core/enum/project-type.enum';
+export type { Stakeholder } from '@core/types/stakeholder.types';
 
 export type BonusEligibility = 'Client' | 'Internal Approved' | 'Client Non-Billable';
 
@@ -22,6 +25,14 @@ export type PiProject = {
   type: string | null;
   bonusEligible: string;
 };
+
+export type ProjectPiHistoryItem = {
+  id: string;
+  code: string;
+  status: string;
+};
+
+export type ProjectDetailRow = ProjectPiHistoryItem | Stakeholder;
 
 export type ObjectiveScoreRow = {
   id: string;
