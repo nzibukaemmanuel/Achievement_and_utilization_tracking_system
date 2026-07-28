@@ -29,6 +29,7 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import type { PiDetailTab } from '@core/types/store.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
@@ -72,6 +73,7 @@ export class PiDetailComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
+  protected readonly templateService = inject(FormTemplateService);
   protected readonly tabs = TABS;
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
@@ -131,6 +133,10 @@ export class PiDetailComponent implements OnInit {
     if (!id) return null;
     return `/pi/${id}?tab=${this.store.activeTab()}`;
   });
+
+  protected readonly activeFeedbackTemplateId = computed(
+    () => this.templateService.templates().find((t) => t.isActive)?.id ?? null,
+  );
 
   protected readonly displayScoreColumns = computed((): readonly TableColumn<ProjectScore>[] => {
     const cols = this.store.projectScoreColumns();
@@ -336,11 +342,6 @@ export class PiDetailComponent implements OnInit {
         show: () => !this.isCompleted() && this.isDeliveryCoach(),
       },
       {
-        label: 'Compute Survey Score',
-        handler: (p) => void this.store.computeFeedbackScore(p.id),
-        show: () => this.isComputingPi() && this.canManagePi(),
-      },
-      {
         label: 'Remove Project',
         handler: (p) => this.store.openDeleteConfirm(p.id),
         show: () => !this.isCompleted() && this.canManagePi(),
@@ -376,6 +377,7 @@ export class PiDetailComponent implements OnInit {
   public ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id') ?? '';
     void this.store.load(id);
+    this.templateService.load();
     const params = this.route.snapshot.queryParamMap;
     const openUpload = params.get('openUpload') as 'project-scores' | 'pi-objectives' | null;
     if (openUpload) this.store.openUploadScores(openUpload);
