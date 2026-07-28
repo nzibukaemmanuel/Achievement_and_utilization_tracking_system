@@ -29,7 +29,6 @@ const makeStakeholder = (overrides: Partial<Stakeholder> = {}): Stakeholder => (
   id: 's-1',
   name: 'Jane Client',
   email: 'jane@client.com',
-  title: null,
   projectIds: [],
   ...overrides,
 });

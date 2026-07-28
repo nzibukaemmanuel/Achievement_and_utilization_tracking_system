@@ -51,6 +51,16 @@ export const CONFIGURATIONS_ROUTES: Routes = [
       ),
   },
   {
+    path: 'feedback-templates/:id/responses',
+    title: 'Feedback Responses – AUTS',
+    canActivate: [roleGuard],
+    data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+    loadComponent: () =>
+      import('@pages/configurations/pages/feedback-template-responses-page.component').then(
+        (m) => m.FeedbackTemplateResponsesPageComponent,
+      ),
+  },
+  {
     path: '',
     title: 'Configurations – AUTS',
     loadComponent: () =>

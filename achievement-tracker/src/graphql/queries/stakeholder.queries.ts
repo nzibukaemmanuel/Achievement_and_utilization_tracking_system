@@ -8,7 +8,6 @@ export const GET_STAKEHOLDERS = gql<GetStakeholdersResponse, StakeholderPageInpu
         id
         name
         email
-        title
         projects {
           id
         }

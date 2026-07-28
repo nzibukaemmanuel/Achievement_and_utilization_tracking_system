@@ -1,10 +1,12 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
   AssignProjectsToPiPeriodResponse,
   AssignProjectsToPiPeriodVars,
   BatchMetricScoreImportResult,
   BatchPiObjectiveImportResult,
+  ComputeProjectFeedbackScoresResponse,
+  ComputeProjectFeedbackScoresVars,
   CreatePiInput,
   CreatePiPeriodResponse,
   CreatePiPeriodVars,
@@ -35,6 +37,7 @@ import type {
   PiObjectiveInput,
   PiStatus,
   PiTargetAchievementExportData,
+  ProjectFeedbackScore,
   ProjectMetricScoreInput,
   ProjectPiObjective,
   SubmitBatchProjectMetricScoresResponse,
@@ -52,6 +55,7 @@ import type {
 } from '@core/types/pi.types';
 import {
   ASSIGN_PROJECTS_TO_PI_PERIOD,
+  COMPUTE_PROJECT_FEEDBACK_SCORES,
   CREATE_PI_PERIOD,
   DELETE_PI_OBJECTIVE_SCORE,
   DELETE_PI_PERIOD,
@@ -83,6 +87,12 @@ export class PiService {
   public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   public readonly justEndedPi = signal<Pi | null>(null);
   private readonly apollo = inject(Apollo);
+
+  /** The one PI period currently in COMPUTING status, or null if none is (the backend enforces at most one). */
+  public readonly computingPeriod = computed(() => {
+    const computing = this.piPeriods().filter((p) => p.status === 'COMPUTING');
+    return computing.length === 1 ? computing[0] : null;
+  });
 
   public async loadJustEndedPi(): Promise<Pi | null> {
     try {
@@ -305,6 +315,16 @@ export class PiService {
         variables: { piPeriodId },
       }),
     );
+  }
+
+  public async computeProjectFeedbackScores(piPeriodId: string): Promise<ProjectFeedbackScore[]> {
+    const result = await firstValueFrom(
+      this.apollo.mutate<ComputeProjectFeedbackScoresResponse, ComputeProjectFeedbackScoresVars>({
+        mutation: COMPUTE_PROJECT_FEEDBACK_SCORES,
+        variables: { piPeriodId },
+      }),
+    );
+    return result.data?.computeProjectFeedbackScores ?? [];
   }
 
   public async getPiTargetAchievementExportData(

@@ -92,27 +92,59 @@ describe('MyFeedbackInvitesService', () => {
     expect(service.invites()).toHaveLength(0);
   });
 
-  describe('findById()', () => {
-    it('returns the matching invite', async () => {
-      await setup({ myFeedbackInvites: [makeGqlInvite()] });
-      expect(service.findById('invite-1')?.projectName).toBe('Zebrabox');
+  describe('loadDetail()', () => {
+    it('populates detail from the query result', async () => {
+      await setup({ myFeedbackInvites: [] });
+      mockApollo.query.mockReturnValue(of({ data: { myFeedbackInvite: makeGqlInvite() } }));
+      await service.loadDetail('invite-1');
+      expect(service.detail()?.projectName).toBe('Zebrabox');
     });
 
-    it('returns undefined when no invite matches', async () => {
-      await setup({ myFeedbackInvites: [makeGqlInvite()] });
-      expect(service.findById('nonexistent')).toBeUndefined();
+    it('sets detailLoading to false after success', async () => {
+      await setup({ myFeedbackInvites: [] });
+      mockApollo.query.mockReturnValue(of({ data: { myFeedbackInvite: makeGqlInvite() } }));
+      await service.loadDetail('invite-1');
+      expect(service.detailLoading()).toBe(false);
+    });
+
+    it('sets detailLoading to false after failure', async () => {
+      await setup({ myFeedbackInvites: [] });
+      mockApollo.query.mockImplementation(() => {
+        throw new Error('boom');
+      });
+      await service.loadDetail('invite-1');
+      expect(service.detailLoading()).toBe(false);
+    });
+
+    it('does nothing when data is null', async () => {
+      await setup({ myFeedbackInvites: [] });
+      mockApollo.query.mockReturnValue(of({ data: null }));
+      await service.loadDetail('invite-1');
+      expect(service.detail()).toBeNull();
+    });
+  });
+
+  describe('clearDetail()', () => {
+    it('clears the detail signal', async () => {
+      await setup({ myFeedbackInvites: [] });
+      mockApollo.query.mockReturnValue(of({ data: { myFeedbackInvite: makeGqlInvite() } }));
+      await service.loadDetail('invite-1');
+      expect(service.detail()).not.toBeNull();
+      service.clearDetail();
+      expect(service.detail()).toBeNull();
     });
   });
 
   describe('submit()', () => {
-    it('removes the invite from the list and returns true on success', async () => {
+    it('updates the invite status to SUBMITTED in place and returns true on success', async () => {
       await setup({ myFeedbackInvites: [makeGqlInvite()] });
       mockApollo.mutate.mockReturnValue(of({ data: { submitFeedbackResponse: { id: 'r-1' } } }));
       const result = await service.submit('invite-1', [
         { questionId: 'q-1', rowKey: null, value: 'Great' },
       ]);
       expect(result).toBe(true);
-      expect(service.invites()).toHaveLength(0);
+      expect(service.invites()).toHaveLength(1);
+      expect(service.invites()[0].status).toBe('SUBMITTED');
     });
 
     it('returns false and keeps the invite when the mutation returns null data', async () => {
