@@ -20,7 +20,7 @@
           {{ store.frameworkName() }}
         </h2>
       }
-      <p class="font-inter text-sm text-brandDarkBlue-400">Scoring Framework Details</p>
+      <p class="font-inter text-sm text-brandDarkBlue-800">Scoring Framework Details</p>
     </div>
 
     @if (store.loading()) {
@@ -32,7 +32,7 @@
 
       <div class="flex flex-col">
         <!-- Header -->
-        <div class="flex items-center border-b border-brandDarkBlue-50 pb-3">
+        <div class="flex items-center pb-3">
           <span class="flex-1 font-inter text-sm font-medium text-brandDarkBlue-400">Metric</span>
           <span class="w-24 text-right font-inter text-sm font-medium text-brandDarkBlue-400"
             >Weight</span
@@ -101,7 +101,13 @@
         @if (!store.loading() && store.canEdit()) {
           <auts-button label="Edit" variant="outline" (clicked)="store.startEdit()" />
         }
-        <auts-button label="Close" variant="secondary" (clicked)="closed.emit()" />
+        <auts-button
+          label="Close"
+          variant="secondary"
+          class="w-1/2"
+          [fullWidth]="true"
+          (clicked)="closed.emit()"
+        />
       }
     </div>
   </dialog>

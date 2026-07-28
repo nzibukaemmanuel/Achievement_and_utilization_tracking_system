@@ -9,7 +9,7 @@
     <span class="font-inter text-xl font-bold text-brandDarkBlue">{{ subtitle() }}</span>
   } @else if (isDetail()) {
     @if (title()) {
-      <div class="px-2.5 py-2">
+      <div class="flex items-start justify-between gap-2 px-2.5 py-2">
         <p class="font-inter text-brandDarkBlue-400">
           <span class="text-lg font-normal uppercase">{{ title() }}</span>
           @if (subtitle()) {
@@ -17,6 +17,7 @@
             <span class="text-lg font-bold">{{ subtitle() }}</span>
           }
         </p>
+        <ng-content select="[cardHeaderAction]" />
       </div>
     }
   } @else {
