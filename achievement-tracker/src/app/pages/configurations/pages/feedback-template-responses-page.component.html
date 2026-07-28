@@ -65,6 +65,7 @@
     [projectName]="svc.detail()?.projectName ?? ''"
     [piPeriodCode]="svc.detail()?.piPeriodCode ?? ''"
     [submittedAt]="svc.detail()?.createdAt ?? null"
+    [overallScore]="svc.detail()?.overallScore ?? null"
     [questions]="detailQuestions()"
     [answers]="detailAnswers()"
     [loading]="svc.detailLoading()"
