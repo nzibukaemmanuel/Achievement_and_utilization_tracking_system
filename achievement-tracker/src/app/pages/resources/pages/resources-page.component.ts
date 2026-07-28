@@ -10,6 +10,7 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
 import type { TabItem } from '@core/types/tab-nav.types';
@@ -24,6 +25,7 @@ import type { ResourcePageTab } from '@core/types/resource.types';
     EmployeesService,
     ClockItService,
     SonarProjectsService,
+    StakeholdersService,
   ],
   templateUrl: './resources-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +33,7 @@ import type { ResourcePageTab } from '@core/types/resource.types';
 export class ResourcesPageComponent {
   protected readonly store = inject(ResourcesStore);
   protected readonly sonarSvc = inject(SonarProjectsService);
+  protected readonly stakeholdersSvc = inject(StakeholdersService);
 
   private readonly router = inject(Router);
   private readonly userSvc = inject(UserService);
@@ -47,6 +50,9 @@ export class ResourcesPageComponent {
   protected readonly canSeeSonarTab = computed(() =>
     hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
   );
+  protected readonly canSeeStakeholdersTab = computed(() =>
+    hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+  );
   protected readonly canSeeClockItTab = computed(() =>
     hasRole(this.userSvc.role(), ADMIN_AND_STAFFING),
   );
@@ -60,11 +66,15 @@ export class ResourcesPageComponent {
   protected readonly isSonarProjects = computed(() =>
     this.activeUrl().includes('/resources/sonar-projects'),
   );
+  protected readonly isStakeholders = computed(() =>
+    this.activeUrl().includes('/resources/stakeholders'),
+  );
 
   private readonly activeTab = computed((): ResourcePageTab => {
     if (this.isEmployees()) return 'employees';
     if (this.isClockIt()) return 'clock-it';
     if (this.isSonarProjects()) return 'sonar-projects';
+    if (this.isStakeholders()) return 'stakeholders';
     return 'projects';
   });
 
@@ -79,5 +89,6 @@ export class ResourcesPageComponent {
     { label: 'Clock-IT Data', route: 'clock-it', visible: this.canSeeClockItTab() },
     { label: 'Employees', route: 'employees' },
     { label: 'Sonar Projects', route: 'sonar-projects', visible: this.canSeeSonarTab() },
+    { label: 'Stakeholders', route: 'stakeholders', visible: this.canSeeStakeholdersTab() },
   ]);
 }

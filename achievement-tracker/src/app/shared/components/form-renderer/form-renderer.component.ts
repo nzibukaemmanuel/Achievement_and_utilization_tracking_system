@@ -9,7 +9,7 @@ import {
   parseNpsConfig,
 } from '@helpers/question-config.utils';
 
-export type FormRendererMode = 'fill' | 'preview';
+export type FormRendererMode = 'fill' | 'preview' | 'review';
 
 const EMPTY_ROW_KEY = '';
 
@@ -26,12 +26,23 @@ function answerKey(questionId: string, rowKey: string): string {
 export class FormRendererComponent {
   public readonly questions = input.required<readonly Question[]>();
   public readonly mode = input<FormRendererMode>('fill');
+  /** Pre-populates answers for read-only `review` mode (e.g. displaying a submitted response). */
+  public readonly initialAnswers = input<readonly AnswerInput[]>([]);
 
   protected readonly sortedQuestions = computed(() =>
     [...this.questions()].sort((a, b) => a.position - b.position),
   );
 
-  protected readonly disabled = computed(() => this.mode() === 'preview');
+  protected readonly disabled = computed(() => this.mode() !== 'fill');
+
+  private readonly seedValues = computed<Record<string, string>>(() =>
+    Object.fromEntries(
+      this.initialAnswers().map((a) => [
+        answerKey(a.questionId, a.rowKey ?? EMPTY_ROW_KEY),
+        a.value,
+      ]),
+    ),
+  );
 
   public readonly answers = computed<AnswerInput[]>(() =>
     Object.entries(this.values())
@@ -50,7 +61,8 @@ export class FormRendererComponent {
   private readonly touchedIds = signal<ReadonlySet<string>>(new Set());
 
   protected valueFor(question: Question, rowKey: string = EMPTY_ROW_KEY): string {
-    return this.values()[answerKey(question.id, rowKey)] ?? '';
+    const key = answerKey(question.id, rowKey);
+    return this.values()[key] ?? this.seedValues()[key] ?? '';
   }
 
   protected setValue(question: Question, value: string, rowKey: string = EMPTY_ROW_KEY): void {

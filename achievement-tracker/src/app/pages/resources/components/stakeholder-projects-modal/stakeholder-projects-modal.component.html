@@ -1,0 +1,58 @@
+<div class="fixed inset-0 z-40 flex items-center justify-center bg-brandGray-900/50">
+  <div data-modal-content class="w-104 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+    <div class="flex items-center p-6">
+      <span class="flex-1 font-inter text-lg font-semibold text-brandDarkBlue-800">
+        {{ stakeholder().name }}
+      </span>
+      <auts-button
+        variant="icon-sm"
+        icon="x"
+        [attr.aria-label]="'Close modal'"
+        (clicked)="closed.emit()"
+      />
+    </div>
+
+    <hr class="border-brandDarkBlue-50" />
+
+    <div class="p-6">
+      <div class="flex flex-col gap-3.5">
+        <p class="font-inter text-base leading-normal text-brandDarkBlue">
+          Email: {{ stakeholder().email }}
+        </p>
+
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center justify-between">
+            <span class="font-inter text-base text-brandDarkBlue">Projects</span>
+            <auts-checkbox-dropdown
+              triggerLabel="Manage"
+              triggerIcon="pencil"
+              triggerVariant="outline"
+              [items]="projectItems()"
+              [selected]="attachedProjectIds()"
+              (applied)="onProjectsApplied($event)"
+            />
+          </div>
+          @if (loading()) {
+            <div class="flex min-h-20 items-center justify-center">
+              <auts-spinner size="sm" />
+            </div>
+          } @else if (attachedProjects().length === 0) {
+            <p class="font-inter text-sm text-brandDarkBlue-400">No projects assigned yet.</p>
+          } @else {
+            <div class="flex flex-wrap gap-2">
+              @for (project of attachedProjects(); track project.id) {
+                <span
+                  class="inline-flex items-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 px-2.5 py-1 font-inter text-xs font-medium text-brandDarkBlue-800"
+                >
+                  {{ project.name }}
+                </span>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <hr class="border-brandDarkBlue-50" />
+  </div>
+</div>

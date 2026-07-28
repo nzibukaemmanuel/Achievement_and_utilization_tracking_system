@@ -1,4 +1,4 @@
-import { BonusEligibility, Stakeholder } from '@core/types/project.types';
+import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
 import { FilterOption } from '@core/types/filter-option.types';
 import type { TableColumn } from '@core/types/table.types';
@@ -39,19 +39,6 @@ export const PROJECT_STATUS_BADGE_CLASSES: Record<string, string> = {
 export const PROJECT_DETAIL_TABS: { label: string; value: ProjectDetailTab; icon: IconName }[] = [
   { label: 'Program Increment', value: 'programIncrement', icon: 'calendar' },
   { label: 'Stakeholders', value: 'stakeholders', icon: 'users' },
-];
-
-export const MOCK_STAKEHOLDER_POOL: Stakeholder[] = [
-  { id: 'sh-1', name: 'Ama Boateng', email: 'ama.boateng@amalitech.com' },
-  { id: 'sh-2', name: 'Kwame Owusu', email: 'kwame.owusu@amalitech.com' },
-  { id: 'sh-3', name: 'Efua Mensah', email: 'efua.mensah@amalitech.com' },
-  { id: 'sh-4', name: 'Kojo Antwi', email: 'kojo.antwi@amalitech.com' },
-  { id: 'sh-5', name: 'Abena Asante', email: 'abena.asante@amalitech.com' },
-  { id: 'sh-6', name: 'Yaw Darko', email: 'yaw.darko@amalitech.com' },
-  { id: 'sh-7', name: 'Adjoa Frimpong', email: 'adjoa.frimpong@amalitech.com' },
-  { id: 'sh-8', name: 'Kofi Agyeman', email: 'kofi.agyeman@amalitech.com' },
-  { id: 'sh-9', name: 'Akosua Sarpong', email: 'akosua.sarpong@amalitech.com' },
-  { id: 'sh-10', name: 'Nana Yeboah', email: 'nana.yeboah@amalitech.com' },
 ];
 
 export const COUNTRY_FILTER_OPTIONS: FilterOption[] = [
