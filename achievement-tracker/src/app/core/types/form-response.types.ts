@@ -28,6 +28,7 @@ export type FormResponse = {
   stakeholderName: string;
   stakeholderEmail: string;
   answers: Answer[];
+  overallScore: number | null;
   createdAt: string | null;
 };
 
@@ -47,6 +48,7 @@ export type GqlFormResponse = {
   piPeriod: { id: string; code: string };
   stakeholder: { id: string; name: string; email: string };
   answers?: GqlAnswer[];
+  overallScore: number | null;
   createdAt: string | null;
 };
 

@@ -136,14 +136,15 @@ describe('MyFeedbackInvitesService', () => {
   });
 
   describe('submit()', () => {
-    it('removes the invite from the list and returns true on success', async () => {
+    it('updates the invite status to SUBMITTED in place and returns true on success', async () => {
       await setup({ myFeedbackInvites: [makeGqlInvite()] });
       mockApollo.mutate.mockReturnValue(of({ data: { submitFeedbackResponse: { id: 'r-1' } } }));
       const result = await service.submit('invite-1', [
         { questionId: 'q-1', rowKey: null, value: 'Great' },
       ]);
       expect(result).toBe(true);
-      expect(service.invites()).toHaveLength(0);
+      expect(service.invites()).toHaveLength(1);
+      expect(service.invites()[0].status).toBe('SUBMITTED');
     });
 
     it('returns false and keeps the invite when the mutation returns null data', async () => {
