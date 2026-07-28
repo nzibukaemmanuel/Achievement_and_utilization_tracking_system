@@ -2,7 +2,18 @@ import { TestBed } from '@angular/core/testing';
 import { BonusCalculatorStore } from './bonus-calculator.store';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { StaffingView } from '@core/enums/staffing-view.enum';
+
+const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = {}) => ({
+  id: overrides.id ?? 'eb-1',
+  employee: { id: 'emp-1', fullName: overrides.fullName ?? 'John Doe' },
+  score: 80,
+  amount: 1000,
+  maxBonus: 2000,
+  maxPercentOfSalary: null,
+});
 
 const makeScoreGroup = () => ({
   employeeId: 'emp-1',
@@ -59,10 +70,34 @@ const mockBonusService = {
 
 const mockBonusPeriodService = {
   bonusPeriods: vi.fn(() => [
-    { id: 'bp-1', code: 'BP-2026-Q1', startDate: '2026-01-01', endDate: '2026-03-31' },
-    { id: 'bp-2', code: 'BP-2026-Q2', startDate: '2026-04-01', endDate: '2026-06-30' },
+    {
+      id: 'bp-1',
+      code: 'BP-2026-Q1',
+      startDate: '2026-01-01',
+      endDate: '2026-03-31',
+      status: 'FINANCE_REVIEW',
+    },
+    {
+      id: 'bp-2',
+      code: 'BP-2026-Q2',
+      startDate: '2026-04-01',
+      endDate: '2026-06-30',
+      status: 'COMPUTING',
+    },
   ]),
   load: vi.fn().mockResolvedValue(undefined),
+  submitFinanceApproval: vi.fn().mockResolvedValue(undefined),
+  finalizeStaffingCaps: vi.fn().mockResolvedValue(undefined),
+};
+
+const mockBonusScoresService = {
+  bonuses: vi.fn<() => ReturnType<typeof makeEarnedBonus>[]>(() => []),
+  bonusesLoading: vi.fn(() => false),
+  bonusesMeta: vi.fn(() => ({ totalPages: 2, totalElements: 15 })),
+  projectMap: vi.fn(() => new Map<string, string>()),
+  seniorityMap: vi.fn(() => new Map<string, string>()),
+  loadEarnedBonuses: vi.fn().mockResolvedValue(undefined),
+  loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
 };
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
@@ -77,11 +112,15 @@ describe('BonusCalculatorStore', () => {
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map());
     mockBonusService.monthlyEarnedBonuses.mockReturnValue([]);
+    mockBonusScoresService.bonuses.mockReturnValue([]);
+    mockBonusScoresService.projectMap.mockReturnValue(new Map());
+    mockBonusScoresService.seniorityMap.mockReturnValue(new Map());
     TestBed.configureTestingModule({
       providers: [
         BonusCalculatorStore,
         { provide: BonusCalculatorService, useValue: mockBonusService },
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
+        { provide: BonusScoresService, useValue: mockBonusScoresService },
         { provide: ToastService, useValue: mockToast },
       ],
     });
@@ -531,8 +570,8 @@ describe('BonusCalculatorStore', () => {
 
   describe('setStaffingView()', () => {
     it('updates staffingView', () => {
-      store.setStaffingView('scores');
-      expect(store.staffingView()).toBe('scores');
+      store.setStaffingView(StaffingView.Scores);
+      expect(store.staffingView()).toBe(StaffingView.Scores);
     });
 
     it('exits cap-edit mode when switching away from the bonuses view', async () => {
@@ -540,7 +579,7 @@ describe('BonusCalculatorStore', () => {
       mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
       store.enterEditCap();
       expect(store.isEditingCap()).toBe(true);
-      store.setStaffingView('scores');
+      store.setStaffingView(StaffingView.Scores);
       expect(store.isEditingCap()).toBe(false);
       expect(store.capEdits()).toEqual({});
     });
@@ -549,7 +588,7 @@ describe('BonusCalculatorStore', () => {
       await store.initialize('bp-1');
       mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
       store.enterEditCap();
-      store.setStaffingView('bonuses');
+      store.setStaffingView(StaffingView.Bonuses);
       expect(store.isEditingCap()).toBe(true);
     });
   });
@@ -672,6 +711,152 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
         expect.objectContaining({ bonusPeriodId: 'bp-1' }),
       );
+    });
+  });
+
+  describe('finalizeBonusPeriod()', () => {
+    it('does nothing when no bonus period is selected', async () => {
+      await store.finalizeBonusPeriod();
+      expect(mockBonusPeriodService.submitFinanceApproval).not.toHaveBeenCalled();
+    });
+
+    it('rejects finalizing a bonus period that is not in Finance Review status', async () => {
+      await store.selectBonusPeriod('bp-2');
+      await store.finalizeBonusPeriod();
+      expect(mockBonusPeriodService.submitFinanceApproval).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Finance approval can only be submitted for periods in Finance Review status.',
+      );
+    });
+
+    it('submits finance approval and shows a success toast when status is Finance Review', async () => {
+      await store.selectBonusPeriod('bp-1');
+      await store.finalizeBonusPeriod();
+      expect(mockBonusPeriodService.submitFinanceApproval).toHaveBeenCalledWith('bp-1');
+      expect(mockToast.success).toHaveBeenCalledWith(
+        'BP-2026-Q1 approved. Period is now finalized.',
+      );
+    });
+
+    it('toggles finalizingBonusPeriod while the request is in flight', async () => {
+      await store.selectBonusPeriod('bp-1');
+      let resolveApproval!: () => void;
+      mockBonusPeriodService.submitFinanceApproval.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          resolveApproval = resolve;
+        }),
+      );
+      const pending = store.finalizeBonusPeriod();
+      expect(store.finalizingBonusPeriod()).toBe(true);
+      resolveApproval();
+      await pending;
+      expect(store.finalizingBonusPeriod()).toBe(false);
+    });
+  });
+
+  describe('finalizeCaps()', () => {
+    it('does nothing when no bonus period is selected', async () => {
+      await store.finalizeCaps();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
+    });
+
+    it('rejects finalizing a bonus period that is not in Computing status', async () => {
+      await store.selectBonusPeriod('bp-1');
+      await store.finalizeCaps();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
+      expect(mockToast.error).toHaveBeenCalledWith(
+        'Only a utilization period in Computing status can have caps finalized.',
+      );
+    });
+
+    it('finalizes caps and shows a success toast when status is Computing', async () => {
+      await store.selectBonusPeriod('bp-2');
+      await store.finalizeCaps();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-2');
+      expect(mockToast.success).toHaveBeenCalledWith(
+        'BP-2026-Q2 caps finalized. Pending finance review.',
+      );
+    });
+
+    it('toggles finalizingCaps while the request is in flight', async () => {
+      await store.selectBonusPeriod('bp-2');
+      let resolveFinalize!: () => void;
+      mockBonusPeriodService.finalizeStaffingCaps.mockReturnValueOnce(
+        new Promise<void>((resolve) => {
+          resolveFinalize = resolve;
+        }),
+      );
+      const pending = store.finalizeCaps();
+      expect(store.finalizingCaps()).toBe(true);
+      resolveFinalize();
+      await pending;
+      expect(store.finalizingCaps()).toBe(false);
+    });
+  });
+
+  describe('bonus scores view', () => {
+    it('filteredBonusScores returns all bonuses when there is no search query', () => {
+      mockBonusScoresService.bonuses.mockReturnValue([
+        makeEarnedBonus({ id: 'eb-1', fullName: 'John Doe' }),
+        makeEarnedBonus({ id: 'eb-2', fullName: 'Jane Smith' }),
+      ]);
+      expect(store.filteredBonusScores()).toHaveLength(2);
+    });
+
+    it('filteredBonusScores filters by employee name', () => {
+      mockBonusScoresService.bonuses.mockReturnValue([
+        makeEarnedBonus({ id: 'eb-1', fullName: 'John Doe' }),
+        makeEarnedBonus({ id: 'eb-2', fullName: 'Jane Smith' }),
+      ]);
+      store.setEmployeeSearch('jane');
+      expect(store.filteredBonusScores().map((b) => b.id)).toEqual(['eb-2']);
+    });
+
+    it('loads earned bonuses and enrichment data on initialize', async () => {
+      await store.initialize('bp-1');
+      expect(mockBonusScoresService.loadEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+      );
+      expect(mockBonusScoresService.loadEnrichmentData).toHaveBeenCalledWith('bp-1');
+    });
+
+    it('totalPages/totalElements delegate to the bonus scores meta when staffingView is bonusScores', async () => {
+      await store.setStaffingView(StaffingView.BonusScores);
+      expect(store.totalPages()).toBe(2);
+      expect(store.totalElements()).toBe(15);
+    });
+
+    it('goToPage reloads bonus scores when staffingView is bonusScores', async () => {
+      await store.setStaffingView(StaffingView.BonusScores);
+      mockBonusScoresService.loadEarnedBonuses.mockClear();
+      await store.goToPage(2);
+      expect(store.currentPage()).toBe(2);
+      expect(mockBonusScoresService.loadEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2 }),
+      );
+    });
+
+    describe('selectBonusScoreEmployee()', () => {
+      it('sets selectedEmployee from the bonus score item and seniority map', async () => {
+        mockBonusScoresService.seniorityMap.mockReturnValue(new Map([['emp-1', 'SA']]));
+        await store.selectBonusScoreEmployee(makeEarnedBonus({ fullName: 'John Doe' }));
+        expect(store.selectedEmployee()).toEqual({
+          id: 'emp-1',
+          fullName: 'John Doe',
+          seniorityLevel: 'SA',
+          score: 80,
+        });
+      });
+
+      it('loads monthly earned bonuses for the selected employee', async () => {
+        await store.initialize('bp-1');
+        mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+        await store.selectBonusScoreEmployee(makeEarnedBonus());
+        expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith({
+          employeeId: 'emp-1',
+          bonusPeriodId: 'bp-1',
+        });
+      });
     });
   });
 });

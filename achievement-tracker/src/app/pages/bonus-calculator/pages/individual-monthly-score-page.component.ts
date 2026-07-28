@@ -35,12 +35,20 @@ import {
   SENIORITY_LABELS,
   STAFFING_VIEW_MODES,
   buildBonusDetailRows,
+  buildBonusScoresColumns,
   buildCapOverrideColumns,
   buildCapOverrideTableGroups,
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
-import type { MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
+import {
+  BONUS_PERIOD_STATUS_BADGE_CLASSES,
+  BONUS_PERIOD_STATUS_LABELS,
+  DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
+} from '@core/data/bonus-period.data';
+import type { EarnedBonusItem, MonthlyEarnedBonusItem } from '@core/types/bonus-scores.types';
+import { BonusStatus } from '@core/enums/bonus-status.enum';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 
 @Component({
   selector: 'auts-bonus-calculator-page',
@@ -74,6 +82,10 @@ export class BonusCalculatorPageComponent implements OnInit {
     viewChild.required<TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>>('employeeNameTpl');
   private readonly _capEmployeeNameTpl =
     viewChild.required<TemplateRef<{ $implicit: MonthlyEarnedBonusItem }>>('capEmployeeNameTpl');
+  private readonly _bonusScoreNameTpl =
+    viewChild.required<TemplateRef<{ $implicit: EarnedBonusItem }>>('bonusScoreNameTpl');
+  private readonly _bonusScoreChevronTpl =
+    viewChild.required<TemplateRef<{ $implicit: EarnedBonusItem }>>('bonusScoreChevronTpl');
 
   protected readonly isAdmin = computed(() => hasRole(this._userService.role(), ADMIN_ONLY));
   protected readonly tabs = BONUS_CALCULATOR_TABS;
@@ -87,16 +99,27 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   protected readonly canEditSalary = computed(
-    () => this.isFinance() && this.store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW',
+    () =>
+      this.isFinance() && this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview,
   );
 
   protected readonly canEditCap = computed(
     () =>
       hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
       this._viewMode() === 'staffing' &&
-      this.store.selectedBonusPeriod()?.status === 'COMPUTING' &&
-      this.store.staffingView() === 'bonuses',
+      this.store.selectedBonusPeriod()?.status === BonusStatus.Computing &&
+      this.store.staffingView() === StaffingView.Bonuses,
   );
+
+  protected readonly canFinalizeCaps = computed(
+    () =>
+      hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
+      this._viewMode() === 'staffing' &&
+      this.store.selectedBonusPeriod()?.status === BonusStatus.Computing,
+  );
+
+  protected readonly BonusStatus = BonusStatus;
+  protected readonly StaffingView = StaffingView;
 
   protected readonly MAX_PERCENT_FILTER_OPTIONS = [
     { value: 'all', label: 'All' },
@@ -171,10 +194,35 @@ export class BonusCalculatorPageComponent implements OnInit {
     buildCapOverrideTableGroups(this.store.monthlyEarnedBonuses()),
   );
 
+  protected readonly bonusScoresColumns = computed(() =>
+    buildBonusScoresColumns(
+      this._bonusScoreNameTpl(),
+      this._bonusScoreChevronTpl(),
+      this.store.bonusScoresProjectMap(),
+      this.store.bonusScoresSeniorityMap(),
+    ),
+  );
+
   protected readonly tableTitle = computed(() => {
     const label = this.store.bonusPeriodLabel();
-    return label ? `${label} Monthly Scores` : '';
+    if (!label) return '';
+    if (this.isFinance()) return `${label} Monthly Scores`;
+    const modeLabel =
+      STAFFING_VIEW_MODES.find((mode) => mode.value === this.store.staffingView())?.label ??
+      'Monthly Scores';
+    return `${label} ${modeLabel}`;
   });
+
+  protected readonly bpStatusLabel = computed(() => {
+    const status = this.store.selectedBonusPeriod()?.status;
+    return status ? (BONUS_PERIOD_STATUS_LABELS[status] ?? status) : '';
+  });
+
+  protected readonly bpStatusBadgeClass = computed(
+    () =>
+      BONUS_PERIOD_STATUS_BADGE_CLASSES[this.store.selectedBonusPeriod()?.status ?? ''] ??
+      DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
+  );
 
   protected readonly lastCalculatedLabel = computed(() => {
     const iso = this.store.lastComputedAt();
@@ -204,6 +252,10 @@ export class BonusCalculatorPageComponent implements OnInit {
     void this.store.selectEmployee(item);
   }
 
+  protected openBonusScoreModal(item: EarnedBonusItem): void {
+    void this.store.selectBonusScoreEmployee(item);
+  }
+
   protected async onExportClicked(): Promise<void> {
     const bonusPeriodId = this.store.bonusPeriodId();
     if (!bonusPeriodId || this.exporting()) return;
@@ -213,12 +265,5 @@ export class BonusCalculatorPageComponent implements OnInit {
     } finally {
       this.exporting.set(false);
     }
-  }
-
-  protected viewBonusScores(): void {
-    const bonusPeriodId = this.store.bonusPeriodId();
-    const queryParams: Record<string, string> = {};
-    if (bonusPeriodId) queryParams['bonusPeriodId'] = bonusPeriodId;
-    void this._router.navigate(['/bonus-calculator/bonus-scores/staffing'], { queryParams });
   }
 }

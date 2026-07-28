@@ -1,7 +1,10 @@
 <div [class]="outerClass()">
   @if (title() && !groupedDetail()) {
     <div class="flex items-center justify-between px-6 py-4">
-      <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
+      <div class="flex items-center gap-3">
+        <h2 class="font-poppins text-xl font-medium text-brandDarkBlue-800">{{ title() }}</h2>
+        <ng-content select="[tableTitleBadge]" />
+      </div>
       <ng-content select="[tableHeaderAction]" />
     </div>
   }
