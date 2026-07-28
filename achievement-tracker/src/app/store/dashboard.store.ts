@@ -9,6 +9,8 @@ import {
 } from '@ngrx/signals';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ThemeService } from '@core/services/theme/theme.service';
+import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { BonusExpenditureExportService } from '@core/services/bonus-expenditure/bonus-expenditure-export.service';
 import type {
   DashboardState,
@@ -34,6 +36,7 @@ import {
   BONUS_ELIGIBILITY_LABELS,
   BONUS_CATEGORY_ORDER,
   EMPTY_BONUS_EXPENDITURE_DETAIL,
+  RECENT_PERIODS_LIMIT,
   formatPiMonthRange,
 } from '@core/data/dashboard.data';
 import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
@@ -113,13 +116,14 @@ export const DashboardStore = signalStore(
     activeTab: 'overview',
     allocationViewMode: 'project',
     bonusViewMode: 'headcount',
-    selectedBonusPiPeriod: '',
+    selectedBonusPeriod: '',
+    resolvedBonusPeriodPiId: null,
     selectedBonusCountry: '',
     exporting: false,
     exportDropdownOpen: false,
     exportMenuPosition: { top: 0, left: 0 },
   }),
-  withComputed(() => {
+  withComputed((store) => {
     const service = inject(DashboardService);
     const themeService = inject(ThemeService);
 
@@ -128,42 +132,42 @@ export const DashboardStore = signalStore(
       overviewLoading: computed(() => service.overviewLoading()),
 
       statCards: computed(() => [
-        { label: 'JUST ENDED PI', value: service.justEndedPiCode() ?? '—' },
-        { label: 'TOTAL PROJECTS', value: String(service.totalProjects()) },
-        { label: 'TOTAL CONFIGURATIONS', value: String(service.totalConfigurations()) },
-        { label: 'TOTAL INACTIVE PIs', value: String(service.totalInactivePis()) },
+        { label: 'JUST ENDED PI', value: service.pi().active?.code ?? '—' },
+        { label: 'TOTAL PROJECTS', value: String(service.pi().totalProjects) },
+        { label: 'JUST ENDED BONUS PERIOD', value: service.bonusPeriod().active?.code ?? '—' },
+        { label: 'TOTAL INACTIVE PIs', value: String(service.pi().totalInactivePis) },
       ]),
 
       barSeries: computed(() => [
-        { name: 'Score', data: service.topProjects().map((p) => p.score) },
+        { name: 'Score', data: service.pi().topProjects.map((p) => p.score) },
       ]),
 
-      barCategories: computed(() => service.topProjects().map((p) => p.name)),
+      barCategories: computed(() => service.pi().topProjects.map((p) => p.name)),
 
       barColors: computed(() => {
         const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
-        const count = service.topProjects().length;
+        const count = service.pi().topProjects.length;
         return count > 0 ? colors.slice(0, count) : [...colors];
       }),
 
       barLegendItems: computed(() => {
         const colors = themeService.isDark() ? getBarColorsDark() : getBarColorsLight();
-        return service.topProjects().map((p, i) => ({
+        return service.pi().topProjects.map((p, i) => ({
           name: p.name,
           color: colors[i % colors.length],
         }));
       }),
 
-      pieSeries: computed(() => service.projectTypeSlices().map((s) => s.percentage)),
+      pieSeries: computed(() => service.bonusPeriod().projectTypeSlices.map((s) => s.percentage)),
 
-      pieLabels: computed(() => service.projectTypeSlices().map((s) => s.label)),
+      pieLabels: computed(() => service.bonusPeriod().projectTypeSlices.map((s) => s.label)),
 
       pieColors: computed(() => {
         const colors = getPieColors();
-        return service.projectTypeSlices().map((_, i) => colors[i % colors.length]);
+        return service.bonusPeriod().projectTypeSlices.map((_, i) => colors[i % colors.length]);
       }),
 
-      recentPis: computed(() => service.recentPis()),
+      recentPis: computed(() => service.pi().recentPis),
 
       piStatusLabels: computed(() => PI_STATUS_LABELS),
 
@@ -186,9 +190,29 @@ export const DashboardStore = signalStore(
         ];
       }),
 
-      allPiPeriods: computed(() => service.allPiPeriods()),
+      allPiPeriods: computed(() => service.pi().allPiPeriods),
 
-      justEndedPiCode: computed(() => service.justEndedPiCode()),
+      activePiCode: computed(() => service.pi().active?.code ?? null),
+      activePiId: computed(() => service.pi().active?.id ?? null),
+
+      allBonusPeriods: computed(() => service.bonusPeriod().allBonusPeriods),
+
+      recentBonusPeriods: computed(() =>
+        service.bonusPeriod().allBonusPeriods.slice(0, RECENT_PERIODS_LIMIT),
+      ),
+
+      justEndedBonusPeriodId: computed(() => service.bonusPeriod().active?.id ?? null),
+
+      justEndedBonusPeriodCode: computed(() => service.bonusPeriod().active?.code ?? null),
+
+      // The linked PI period for the selected Bonus Period — used for PI-facing
+      // display (e.g. export payload period/code), NOT for the
+      // workforceTrend/bonusExpenditureReport queries themselves, which are
+      // actually keyed by the Bonus Period's own id despite the `piPeriodId`
+      // field name (see bonus-expenditure-tab's bonusExpenditureFilterId).
+      // Resolved asynchronously by setBonusPeriod() into resolvedBonusPeriodPiId,
+      // since the linked PI period isn't available on the bonus period list query.
+      selectedBonusPiPeriod: computed(() => store.resolvedBonusPeriodPiId() ?? ''),
 
       bonusExpenditureLoading: computed(() => service.bonusExpenditureLoading()),
       bonusWorkforceTrend: computed(() => service.bonusWorkforceTrend()),
@@ -256,6 +280,7 @@ export const DashboardStore = signalStore(
   withMethods((store) => {
     const service = inject(DashboardService);
     const exportService = inject(BonusExpenditureExportService);
+    const userService = inject(UserService);
     return {
       toggleMenu(id: string): void {
         patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
@@ -269,8 +294,11 @@ export const DashboardStore = signalStore(
       setAllocationViewMode(mode: AllocationViewMode): void {
         patchState(store, { allocationViewMode: mode });
       },
-      loadOverview(piPeriodId: string | null): void {
-        void service.fetchOverviewByPi(piPeriodId);
+      loadBonusComposition(bonusPeriodId: string | null): void {
+        void service.fetchOverviewByBonusPeriod(bonusPeriodId);
+      },
+      loadTopProjectsForPi(piPeriodId: string | null): void {
+        void service.fetchTopProjectsForPi(piPeriodId);
       },
       loadWorkforceTrend(
         piPeriodId: string,
@@ -285,11 +313,17 @@ export const DashboardStore = signalStore(
       loadBonusExpenditure(piPeriodId: string, country?: string | null): void {
         void service.fetchBonusExpenditure(piPeriodId, country);
       },
-      loadTopProjects(piPeriodId: string): void {
-        void service.fetchOverviewByPi(piPeriodId);
+      async setBonusPeriod(id: string): Promise<void> {
+        if (id === store.selectedBonusPeriod() && store.resolvedBonusPeriodPiId() !== null) return;
+        patchState(store, { selectedBonusPeriod: id, resolvedBonusPeriodPiId: null });
+        const piId = id ? await service.getBonusPeriodPiId(id) : null;
+        patchState(store, { resolvedBonusPeriodPiId: piId });
       },
-      setBonusPiPeriod(id: string): void {
-        patchState(store, { selectedBonusPiPeriod: id });
+      // Delivery Coach selects a PI period directly (no BP-to-PI resolution
+      // needed), so this bypasses setBonusPeriod's lookup and feeds
+      // selectedBonusPiPeriod straight from the chosen PI id.
+      setBonusPiDirect(piPeriodId: string | null): void {
+        patchState(store, { selectedBonusPeriod: '', resolvedBonusPeriodPiId: piPeriodId });
       },
       setBonusCountry(country: string): void {
         patchState(store, { selectedBonusCountry: country });
@@ -338,14 +372,33 @@ export const DashboardStore = signalStore(
         if (!piPeriodId || store.exporting()) return;
         patchState(store, { exporting: true });
         try {
-          const pi = store.allPiPeriods().find((p) => p.id === piPeriodId);
           const country = store.selectedBonusCountry();
           const countryLabel = country
             ? country.charAt(0).toUpperCase() + country.slice(1).toLowerCase()
             : 'All Countries';
+          // Delivery Coach reports against a PI directly; every other role
+          // reports against a Bonus Period (see canFilterByPi in
+          // bonus-expenditure-tab), so the export should reflect the same
+          // period type instead of always labeling it as PI.
+          const isDeliveryCoach = userService.role() === UserRole.DeliveryCoach;
+          let periodKind: 'PI' | 'BP';
+          let periodCode: string;
+          let period: string;
+          if (isDeliveryCoach) {
+            const pi = store.allPiPeriods().find((p) => p.id === piPeriodId);
+            periodKind = 'PI';
+            periodCode = pi?.code ?? piPeriodId;
+            period = pi ? formatPiMonthRange(pi.startDate, pi.endDate) : '';
+          } else {
+            const bp = store.allBonusPeriods().find((b) => b.id === store.selectedBonusPeriod());
+            periodKind = 'BP';
+            periodCode = bp?.code ?? store.selectedBonusPeriod();
+            period = bp ? formatPiMonthRange(bp.startDate, bp.endDate) : '';
+          }
           const payload: BonusExportPayload = {
-            piPeriodCode: pi?.code ?? piPeriodId,
-            period: pi ? formatPiMonthRange(pi.startDate, pi.endDate) : '',
+            periodKind,
+            periodCode,
+            period,
             country: countryLabel,
             headcountDetail: store.bonusExpenditureDetail(),
             fteDetail: store.bonusFteDetail(),

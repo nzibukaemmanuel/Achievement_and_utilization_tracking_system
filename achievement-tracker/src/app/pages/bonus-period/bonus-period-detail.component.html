@@ -1,8 +1,66 @@
+<ng-template #historyActionCell let-entry>
+  <span
+    class="inline-flex items-center border px-3 py-0.5 font-inter font-medium"
+    [class]="entry.badgeClass"
+  >
+    {{ entry.actionLabel }}
+  </span>
+</ng-template>
+
+<ng-template #historyTimestampCell let-entry>
+  <div class="flex w-full items-center justify-between">
+    <span>{{ entry.formattedDate }}</span>
+    <auts-icon
+      name="chevron-down"
+      [size]="20"
+      class="shrink-0 text-brandDarkBlue-400 transition-transform duration-200"
+      [class.rotate-180]="expandedHistoryId() === entry.id"
+    />
+  </div>
+</ng-template>
+
+<ng-template #paginationBar let-vm>
+  <auts-pagination
+    [currentPage]="vm.currentPage"
+    [totalPages]="vm.totalPages"
+    [pageRangeEnd]="vm.pageRangeEnd"
+    [totalItems]="vm.totalItems"
+    [pageSize]="pageSize"
+    [pageNumbers]="vm.pageNumbers"
+    (prevClicked)="vm.onPrev()"
+    (nextClicked)="vm.onNext()"
+    (pageClicked)="vm.onPage($event)"
+  />
+</ng-template>
+
+<ng-template #historyDiffPanel let-entry>
+  <div class="bg-brandGray-50 px-6 pb-5 pt-3">
+    <div class="rounded-r-lg border-l-4 border-brandDarkBlue bg-brandBase-50 px-5 py-4">
+      @if (entry.isCompute) {
+        <p class="font-inter text-sm text-brandDarkBlue">
+          Records computed:
+          <span class="font-semibold">{{ entry.recordsComputed ?? '—' }}</span>
+        </p>
+      } @else if (entry.rows.length > 0) {
+        <p class="mb-3 font-inter text-sm font-medium uppercase text-brandDarkBlue">
+          {{ entry.rows.length }} employee{{ entry.rows.length === 1 ? '' : 's' }}
+          {{ entry.rowsLabel }}
+        </p>
+        <auts-table [items]="entry.rows" [columns]="historyDiffColumns(entry)" [compact]="true" />
+      } @else {
+        <p class="font-inter text-sm italic text-brandDarkBlue-400">
+          No details available for this entry.
+        </p>
+      }
+    </div>
+  </div>
+</ng-template>
+
 <div class="flex flex-col gap-3 p-6">
   <!-- Breadcrumb -->
   <auts-breadcrumb
     [items]="[
-      { label: 'Utilization Periods', routerLink: '/bonus-period' },
+      { label: 'Utilization Periods', routerLink: '/utilization-period' },
       { label: store.bonusPeriod()?.code ?? '' },
     ]"
   />
@@ -65,31 +123,17 @@
     <div class="flex items-stretch gap-3">
       <auts-card variant="detail">
         <div class="flex flex-col gap-0.5">
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              Utilization Period: <span class="font-semibold">{{ bonusPeriodRange() }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              Created: <span class="font-bold">{{ createdAtLabel() }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              Author:
-              <span class="font-bold">{{ store.bonusPeriod()?.createdBy?.fullName ?? '—' }}</span>
-            </p>
-          </div>
-          <div class="flex items-center gap-2.5 px-2.5 py-2">
-            <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-            <p class="font-inter text-base text-brandDarkBlue-400">
-              PI Period: <span class="font-bold">{{ piPeriodLabel() }}</span>
-            </p>
-          </div>
+          @for (item of summaryInfoItems(); track item.label) {
+            <div class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon [name]="item.icon" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+              <p class="font-inter text-base text-brandDarkBlue-400">
+                {{ item.label }}:
+                <span [class.font-semibold]="!item.bold" [class.font-bold]="item.bold">{{
+                  item.value
+                }}</span>
+              </p>
+            </div>
+          }
         </div>
       </auts-card>
 
@@ -104,43 +148,37 @@
       </auts-card>
     </div>
 
-    <!-- Projects table -->
-    @if (store.activeTab() === 'client') {
+    <!-- Projects / History table -->
+    @if (store.activeTab() === 'client' || store.activeTab() === 'internal') {
       <auts-table
-        [items]="store.paginatedClientProjects()"
+        [items]="projectItems()"
         [columns]="projectColumns"
-        [emptyMessage]="'No client projects found for this utilization period.'"
+        [emptyMessage]="projectEmptyMessage()"
       >
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalProjects()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
+        <ng-container
+          *ngTemplateOutlet="paginationBar; context: { $implicit: projectsPaginationVm() }"
         />
       </auts-table>
-    } @else {
-      <auts-table
-        [items]="store.paginatedInternalProjectScores()"
-        [columns]="projectColumns"
-        [emptyMessage]="'No internal project scores found for this utilization period.'"
-      >
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalProjects()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
-        />
-      </auts-table>
+    } @else if (store.activeTab() === 'cap-history' || store.activeTab() === 'finance-history') {
+      @if (store.historyLoading()) {
+        <div class="flex min-h-48 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else {
+        <auts-table
+          [items]="historyItems()"
+          [columns]="historyColumns()"
+          [rowHighlightId]="expandedHistoryId()"
+          [expandRowTemplate]="historyDiffPanelTpl()"
+          [expandedRowId]="expandedHistoryId()"
+          [emptyMessage]="historyEmptyMessage()"
+          (rowClick)="toggleHistoryRow($event)"
+        >
+          <ng-container
+            *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"
+          />
+        </auts-table>
+      }
     }
   }
 </div>
@@ -149,8 +187,7 @@
   <auts-add-modal
     custom
     title="Add project to Utilization Period"
-    confirmLabel="Next"
-    confirmIcon="arrow-right"
+    confirmLabel="Assign"
     [isValid]="store.newlySelectedProjectCount() > 0"
     (confirmed)="store.confirmAddProjects()"
     (cancelled)="store.closeAddProjectModal()"
@@ -172,43 +209,47 @@
 
         @if (store.addProjectDropdownOpen()) {
           <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
-            <div class="border-b border-brandDarkBlue-100 px-3 py-2">
-              <input
-                type="text"
+            <div class="p-2">
+              <auts-search-bar
                 placeholder="Search projects..."
-                class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
                 [value]="store.projectSearchQuery()"
-                (input)="store.setProjectSearchQuery($any($event.target).value)"
+                (searchChange)="store.setProjectSearchQuery($event)"
               />
             </div>
             <div class="scrollbar-visible max-h-52 overflow-y-auto">
-              @for (project of store.filteredAvailableProjects(); track project.id) {
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
-                  [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
-                  [class.opacity-60]="store.assignedProjectIds().has(project.id)"
-                  [disabled]="store.assignedProjectIds().has(project.id)"
-                  (click)="store.toggleProjectSelection(project.id)"
-                >
-                  <span
-                    class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                    [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                    [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                    [class.border-brandDarkBlue-100]="
-                      !store.selectedProjectIds().includes(project.id)
-                    "
+              @if (store.availableProjectsLoading()) {
+                <div class="flex items-center justify-center px-4 py-6">
+                  <auts-spinner />
+                </div>
+              } @else {
+                @for (project of store.filteredAvailableProjects(); track project.id) {
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                    [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                    [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                    [disabled]="store.assignedProjectIds().has(project.id)"
+                    (click)="store.toggleProjectSelection(project.id)"
                   >
-                    @if (store.selectedProjectIds().includes(project.id)) {
-                      <auts-icon name="check" [size]="10" class="text-white" />
-                    }
-                  </span>
-                  <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
-                </button>
-              } @empty {
-                <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
-                  No projects match your search.
-                </p>
+                    <span
+                      class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                      [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                      [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                      [class.border-brandDarkBlue-100]="
+                        !store.selectedProjectIds().includes(project.id)
+                      "
+                    >
+                      @if (store.selectedProjectIds().includes(project.id)) {
+                        <auts-icon name="check" [size]="10" class="text-white" />
+                      }
+                    </span>
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+                  </button>
+                } @empty {
+                  <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                    No projects match your search.
+                  </p>
+                }
               }
             </div>
           </div>
