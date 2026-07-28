@@ -40,7 +40,8 @@ export type IconName =
   | 'link'
   | 'bar-chart-3'
   | 'folders'
-  | 'users';
+  | 'users'
+  | 'lock';
 
 @Component({
   selector: 'auts-icon',

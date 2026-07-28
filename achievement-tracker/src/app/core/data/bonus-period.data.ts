@@ -26,3 +26,15 @@ export const BONUS_PERIOD_DETAIL_TABS: { value: BonusPeriodDetailTab; label: str
   { value: 'cap-history', label: 'Cap Override History' },
   { value: 'finance-history', label: 'Finance Entry History' },
 ];
+
+export const BONUS_PERIOD_STATUS_BADGE_CLASSES: Record<string, string> = {
+  ACTIVE: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
+  UPCOMING: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
+  COMPUTING: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
+  FINANCE_REVIEW: 'bg-purple-50 border-purple-100 text-purple-800',
+  FINALIZED: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
+  CLOSED: 'bg-brandGray-100 border-brandGray-200 text-brandGray-600',
+};
+
+export const DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES =
+  'bg-brandGray-50 border-brandGray-100 text-brandGray-800';

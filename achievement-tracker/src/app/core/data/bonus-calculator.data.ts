@@ -10,6 +10,7 @@ import type {
 import type { TableColumn, TableGroup } from '@core/types/table.types';
 import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
+import { StaffingView } from '@core/enums/staffing-view.enum';
 import { MONTH_NAMES } from './date.data';
 
 export const MONTH_FILTER_OPTIONS: FilterOption[] = [
@@ -17,9 +18,13 @@ export const MONTH_FILTER_OPTIONS: FilterOption[] = [
   ...MONTH_NAMES.map((name, index) => ({ value: String(index + 1), label: name })),
 ];
 
-export const STAFFING_VIEW_MODES: readonly { label: string; value: 'bonuses' | 'scores' }[] = [
-  { label: 'Monthly Earned Bonus', value: 'bonuses' },
-  { label: 'Individual Monthly Scores', value: 'scores' },
+export const STAFFING_VIEW_MODES: readonly {
+  label: string;
+  value: StaffingView;
+}[] = [
+  { label: 'Monthly Earned Bonus', value: StaffingView.Bonuses },
+  { label: 'Monthly Project Scores', value: StaffingView.Scores },
+  { label: 'Bonus Scores', value: StaffingView.BonusScores },
 ];
 
 export const SENIORITY_LABELS: Record<string, string> = {
@@ -63,22 +68,18 @@ export function buildMonthlyScoreColumns(
     const maxPercentColumn: TableColumn<IndividualMonthlyScoreItem> = editState?.isEditingSalary
       ? {
           kind: 'score',
-          header: 'Max% of Salary',
-          cell: (item) => {
-            const raw = editState.salaryEdits[item.employee.id] ?? '';
-            return raw ? `${raw}%` : '';
-          },
-          onInput: (item, value) =>
-            editState.onSalaryEdit(item.employee.id, value.replace(/%/g, '')),
+          header: 'Max Salary',
+          cell: (item) => editState.salaryEdits[item.employee.id] ?? '',
+          onInput: (item, value) => editState.onSalaryEdit(item.employee.id, value),
           error: (item) => editState.salaryEditErrors[item.employee.id] || null,
           placeholder: 'e.g., 12.5',
           colWidth: 'w-40',
         }
       : {
-          header: 'Max% of Salary',
+          header: 'Max Salary',
           cell: (item) => {
             const value = maxPercentOfSalaryMap.get(item.employee.id);
-            return value == null ? '—' : `${value}%`;
+            return value == null ? '—' : String(value);
           },
           colWidth: 'w-40',
         };
