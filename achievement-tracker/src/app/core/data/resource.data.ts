@@ -9,6 +9,8 @@ import { Country } from '@core/types/employee.types';
 import type { ProjectDetailTab } from '@core/types/store.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
+export const LARGE_PAGE = { page: 0, pageSize: 1000 };
+
 export const RESOURCE_PAGE_TABS: { id: ResourcePageTab; label: string }[] = [
   { id: 'projects', label: 'Projects' },
   { id: 'clock-it', label: 'Clock-IT Data' },

@@ -217,33 +217,39 @@
               />
             </div>
             <div class="scrollbar-visible max-h-52 overflow-y-auto">
-              @for (project of store.filteredAvailableProjects(); track project.id) {
-                <button
-                  type="button"
-                  class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
-                  [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
-                  [class.opacity-60]="store.assignedProjectIds().has(project.id)"
-                  [disabled]="store.assignedProjectIds().has(project.id)"
-                  (click)="store.toggleProjectSelection(project.id)"
-                >
-                  <span
-                    class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                    [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                    [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                    [class.border-brandDarkBlue-100]="
-                      !store.selectedProjectIds().includes(project.id)
-                    "
+              @if (store.availableProjectsLoading()) {
+                <div class="flex items-center justify-center px-4 py-6">
+                  <auts-spinner />
+                </div>
+              } @else {
+                @for (project of store.filteredAvailableProjects(); track project.id) {
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                    [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                    [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                    [disabled]="store.assignedProjectIds().has(project.id)"
+                    (click)="store.toggleProjectSelection(project.id)"
                   >
-                    @if (store.selectedProjectIds().includes(project.id)) {
-                      <auts-icon name="check" [size]="10" class="text-white" />
-                    }
-                  </span>
-                  <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
-                </button>
-              } @empty {
-                <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
-                  No projects match your search.
-                </p>
+                    <span
+                      class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                      [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                      [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                      [class.border-brandDarkBlue-100]="
+                        !store.selectedProjectIds().includes(project.id)
+                      "
+                    >
+                      @if (store.selectedProjectIds().includes(project.id)) {
+                        <auts-icon name="check" [size]="10" class="text-white" />
+                      }
+                    </span>
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+                  </button>
+                } @empty {
+                  <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                    No projects match your search.
+                  </p>
+                }
               }
             </div>
           </div>
