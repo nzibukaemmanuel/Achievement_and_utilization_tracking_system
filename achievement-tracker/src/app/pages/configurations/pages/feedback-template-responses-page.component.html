@@ -21,7 +21,7 @@
 
   <div class="flex flex-col gap-2 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4">
     <div class="flex items-center justify-between">
-      <label class="font-inter text-sm font-medium text-brandDarkBlue">Project Scores</label>
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Project Scores</span>
       <auts-button
         label="Compute Score"
         variant="secondary"
@@ -45,7 +45,7 @@
           <div class="flex items-center justify-between font-inter text-sm text-brandDarkBlue">
             <span>{{ row.projectName }}</span>
             <span class="text-brandDarkBlue-400">{{
-              row.score != null ? row.score.toFixed(2) : '—'
+              row.score !== null ? row.score.toFixed(2) : '—'
             }}</span>
           </div>
         }
