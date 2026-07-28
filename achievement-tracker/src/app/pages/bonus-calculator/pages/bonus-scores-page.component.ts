@@ -21,20 +21,16 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
-import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { BonusScoresStore } from '@store/bonus-scores.store';
-import { PiService } from '@core/services/pi/pi.service';
-import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
-import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { ViewMode } from '@core/types/bonus-calculator.types';
 import {
-  BONUS_SCORES_TABS,
+  buildBonusDetailRows,
   buildBonusScoresColumns,
   SENIORITY_LABELS,
 } from '@core/data/bonus-calculator.data';
-import { MONTH_NAMES } from '@core/data/date.data';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
-import { ADMIN_ONLY, hasRole } from '@helpers/permissions';
-import { UserService } from '@core/services/user/user.service';
 
 @Component({
   selector: 'auts-bonus-scores-page',
@@ -48,7 +44,6 @@ import { UserService } from '@core/services/user/user.service';
     PaginationComponent,
     IconComponent,
     AddModalComponent,
-    TabNavComponent,
   ],
   providers: [BonusScoresStore],
   templateUrl: './bonus-scores-page.component.html',
@@ -56,31 +51,27 @@ import { UserService } from '@core/services/user/user.service';
 })
 export class BonusScoresPageComponent implements OnInit {
   protected readonly store = inject(BonusScoresStore);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
-  private readonly piService = inject(PiService);
-  private readonly userService = inject(UserService);
+  private readonly _route = inject(ActivatedRoute);
+  private readonly _router = inject(Router);
+  private readonly _bonusPeriodService = inject(BonusPeriodService);
 
   protected readonly toInitials = toInitials;
-  protected readonly isAdmin = computed(() => hasRole(this.userService.role(), ADMIN_ONLY));
-  private viewSegment: ViewMode = 'staffing';
-
-  protected readonly tabs = BONUS_SCORES_TABS;
+  private _viewSegment: ViewMode = 'staffing';
 
   protected readonly breadcrumbs = signal<BreadcrumbItem[]>([
     { label: 'Monthly Scores', routerLink: '/bonus-calculator/staffing' },
     { label: 'Bonus Scores' },
   ]);
 
-  private readonly nameCellTpl =
-    viewChild.required<TemplateRef<{ $implicit: PiEarnedBonusItem }>>('nameCellTpl');
-  private readonly chevronCellTpl =
-    viewChild.required<TemplateRef<{ $implicit: PiEarnedBonusItem }>>('chevronCellTpl');
+  private readonly _nameCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: EarnedBonusItem }>>('nameCellTpl');
+  private readonly _chevronCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: EarnedBonusItem }>>('chevronCellTpl');
 
   protected readonly columns = computed(() =>
     buildBonusScoresColumns(
-      this.nameCellTpl(),
-      this.chevronCellTpl(),
+      this._nameCellTpl(),
+      this._chevronCellTpl(),
       this.store.projectMap(),
       this.store.seniorityMap(),
     ),
@@ -98,62 +89,51 @@ export class BonusScoresPageComponent implements OnInit {
     return `${emp.score.toFixed(2)}%`;
   });
 
-  protected readonly bonusRows = computed<BonusDetailRow[]>(() => {
-    const allItems = this.store.monthlyGroups().flatMap((g) => [g.primary, ...g.extras]);
-
-    const byProject = new Map<string, IndividualMonthlyScoreItem[]>();
-    for (const item of allItems) {
-      const group = byProject.get(item.project.id) ?? [];
-      byProject.set(item.project.id, [...group, item]);
-    }
-
-    return [...byProject.values()]
-      .flatMap((items) =>
-        [...items].sort((a, b) => a.periodYear - b.periodYear || a.periodMonth - b.periodMonth),
-      )
-      .map((item) => ({
-        month: MONTH_NAMES[item.periodMonth - 1] ?? '',
-        maxBonus: item.maxBonus != null ? String(item.maxBonus) : '—',
-        bonus: `${item.score.toFixed(2)}%`,
-      }));
-  });
+  protected readonly bonusRows = computed<BonusDetailRow[]>(() =>
+    buildBonusDetailRows(this.store.monthlyEarnedBonuses()),
+  );
 
   public ngOnInit() {
-    this.route.params.subscribe((routeParams) => {
-      this.viewSegment = routeParams['view'] === 'finance' ? 'finance' : 'staffing';
+    this._route.params.subscribe((routeParams) => {
+      this._viewSegment = routeParams['view'] === 'finance' ? 'finance' : 'staffing';
 
-      const piPeriodId: string | null = this.route.snapshot.queryParams['piPeriodId'] ?? null;
+      const bonusPeriodId: string | null =
+        this._route.snapshot.queryParams['bonusPeriodId'] ?? null;
 
-      if (piPeriodId) {
+      if (bonusPeriodId) {
         this.breadcrumbs.set([
           {
             label: 'Monthly Scores',
-            routerLink: `/bonus-calculator/${this.viewSegment}`,
-            queryParams: { piPeriodId },
+            routerLink: `/bonus-calculator/${this._viewSegment}`,
+            queryParams: { bonusPeriodId },
           },
           { label: 'Bonus Scores' },
         ]);
-        void this.store.initialize(piPeriodId);
+        void this.store.initialize(bonusPeriodId);
         return;
       }
-      this.piService.loadJustEndedPi().then((pi) => {
-        void this.store.initialize(pi?.id ?? null);
+      this._bonusPeriodService.load().then(async () => {
+        const latest = this._bonusPeriodService.bonusPeriods()[0] ?? null;
+        await this.store.initialize(latest?.id ?? null);
+        if (latest && this.store.totalElements() === 0) {
+          void this.store.selectBonusPeriod('');
+        }
       });
     });
   }
 
-  protected onPiPeriodSelect(id: string): void {
-    void this.store.selectPiPeriod(id);
-    void this.router.navigate([], {
-      queryParams: id ? { piPeriodId: id } : {},
+  protected onBonusPeriodSelect(id: string): void {
+    void this.store.selectBonusPeriod(id);
+    void this._router.navigate([], {
+      queryParams: id ? { bonusPeriodId: id } : {},
       queryParamsHandling: 'merge',
     });
     const backParams: Record<string, string> = {};
-    if (id) backParams['piPeriodId'] = id;
+    if (id) backParams['bonusPeriodId'] = id;
     this.breadcrumbs.set([
       {
         label: 'Monthly Scores',
-        routerLink: `/bonus-calculator/${this.viewSegment}`,
+        routerLink: `/bonus-calculator/${this._viewSegment}`,
         queryParams: Object.keys(backParams).length ? backParams : undefined,
       },
       { label: 'Bonus Scores' },
@@ -165,7 +145,12 @@ export class BonusScoresPageComponent implements OnInit {
     return iso ? formatDateShort(iso) : '';
   });
 
-  protected openModal(bonus: PiEarnedBonusItem): void {
+  protected readonly tableTitle = computed(() => {
+    const label = this.store.bonusPeriodLabel();
+    return label ? `${label} Bonus Scores` : '';
+  });
+
+  protected openModal(bonus: EarnedBonusItem): void {
     void this.store.selectEmployee(bonus);
   }
 }

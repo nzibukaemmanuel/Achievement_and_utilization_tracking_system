@@ -2,6 +2,19 @@ import { GqlPage, PageInput } from './gql-page.types';
 
 export type ViewMode = 'staffing' | 'finance';
 
+export type CapEditState = {
+  readonly capEdits: Record<string, string>;
+  readonly capEditErrors: Record<string, string>;
+  readonly onCapEdit: (mebId: string, value: string) => void;
+};
+
+export type SalaryEditState = {
+  readonly isEditingSalary: boolean;
+  readonly salaryEdits: Record<string, string>;
+  readonly salaryEditErrors: Record<string, string>;
+  readonly onSalaryEdit: (employeeId: string, value: string) => void;
+};
+
 export type IndividualMonthlyScoreItem = {
   id: string;
   employee: { id: string; fullName: string };
@@ -21,7 +34,7 @@ export type IndividualMonthlyScoreItem = {
 };
 
 type IndividualMonthlyScoreFilters = {
-  piPeriodId?: string | null;
+  bonusPeriodId?: string | null;
   employeeId?: string | null;
   search?: string | null;
   projectId?: string | null;
@@ -53,7 +66,7 @@ export type EmployeeScoreGroup = {
 };
 
 export type ComputeIndividualMonthlyScoresVars = {
-  piPeriodId: string;
+  bonusPeriodId: string;
 };
 
 export type ComputeIndividualMonthlyScoresResponse = {
