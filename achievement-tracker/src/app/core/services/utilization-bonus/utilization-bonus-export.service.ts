@@ -23,7 +23,7 @@ export class UtilizationBonusExportService {
     saveAs(blob, filename);
   }
 
-  public async export(piPeriodId: string): Promise<void> {
+  public async export(bonusPeriodId: string): Promise<void> {
     const pageSize = 250;
     const all: UtilizationBonusExportItem[] = [];
     let page = 0;
@@ -32,7 +32,7 @@ export class UtilizationBonusExportService {
     while (!isLast) {
       const vars: UtilizationBonusExportVars = {
         input: {
-          piPeriodId,
+          bonusPeriodId,
           page: { page, pageSize },
         },
       };
@@ -51,10 +51,10 @@ export class UtilizationBonusExportService {
       page += 1;
     }
 
-    await this.buildAndSaveWorkbook(all, piPeriodId);
+    await this.buildAndSaveWorkbook(all, bonusPeriodId);
   }
 
-  private async buildAndSaveWorkbook(items: UtilizationBonusExportItem[], piPeriodId: string) {
+  private async buildAndSaveWorkbook(items: UtilizationBonusExportItem[], bonusPeriodId: string) {
     const wb = this.createWorkbook();
     wb.creator = 'Achievement Tracker';
 
@@ -84,6 +84,6 @@ export class UtilizationBonusExportService {
     const blob = new Blob([buf], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    this.saveFile(blob, `utilization-bonus-${piPeriodId}.xlsx`);
+    this.saveFile(blob, `utilization-bonus-${bonusPeriodId}.xlsx`);
   }
 }

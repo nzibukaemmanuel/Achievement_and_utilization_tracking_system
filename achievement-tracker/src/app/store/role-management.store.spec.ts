@@ -128,10 +128,10 @@ describe('RoleManagementStore', () => {
       expect(store.users()[0].assignedBy).toBe('Bob Jones');
     });
 
-    it('sets assignedBy to em-dash when roleAssignedBy is null', async () => {
+    it('sets assignedBy to System when roleAssignedBy is null', async () => {
       mockService.getUsers.mockResolvedValue([makeGqlUser({ roleAssignedBy: null })]);
       await store.load();
-      expect(store.users()[0].assignedBy).toBe('—');
+      expect(store.users()[0].assignedBy).toBe('System');
     });
 
     it('shows error toast on failure', async () => {

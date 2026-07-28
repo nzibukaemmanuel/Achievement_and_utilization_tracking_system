@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { QuestionEditorModalComponent } from './question-editor-modal.component';
 import type { Question } from '@core/types/form-template.types';
 
@@ -22,7 +23,10 @@ describe('QuestionEditorModalComponent', () => {
   };
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ imports: [QuestionEditorModalComponent] });
+    TestBed.configureTestingModule({
+      imports: [QuestionEditorModalComponent],
+      providers: [provideRouter([])],
+    });
   });
 
   describe('add mode', () => {

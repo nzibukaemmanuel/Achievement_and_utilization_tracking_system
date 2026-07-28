@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router, UrlTree } from '@angular/router';
 import { Apollo } from 'apollo-angular';
 import { MySurveysPageComponent } from './my-surveys-page.component';
 import { MyFeedbackInvitesService } from '@core/services/feedback-invites/my-feedback-invites.service';
@@ -15,6 +15,7 @@ const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => 
   formTemplateTitle: 'End of PI Survey',
   status: 'PENDING',
   sentAt: '2026-07-01T00:00:00Z',
+  questions: [],
   ...overrides,
 });
 
@@ -66,9 +67,18 @@ describe('MySurveysPageComponent', () => {
     expect(content).toContain('PI-2026-1');
   });
 
-  it('links the Start Survey button to the invite-specific route', async () => {
+  it('navigates to the invite-specific route when Start Survey is clicked', async () => {
     const fixture = await setup([makeInvite({ id: 'invite-42' })]);
-    const link = fixture.nativeElement.querySelector('a[href="/my-surveys/invite-42"]');
-    expect(link).toBeTruthy();
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigateByUrl').mockResolvedValue(true);
+    const buttons: HTMLButtonElement[] = Array.from(
+      fixture.nativeElement.querySelectorAll('button'),
+    );
+    const startButton = buttons.find((button) => button.textContent?.includes('Start Survey'));
+    startButton?.click();
+    expect(navigateSpy).toHaveBeenCalledOnce();
+    expect(router.serializeUrl(navigateSpy.mock.calls[0][0] as UrlTree)).toBe(
+      '/my-surveys/invite-42',
+    );
   });
 });

@@ -13,6 +13,7 @@ export const ADMIN_DC_AND_STAFFING: readonly UserRole[] = [
   UserRole.StaffingTeam,
 ];
 export const FINANCE_ONLY: readonly UserRole[] = [UserRole.Finance];
+export const ADMIN_AND_FINANCE: readonly UserRole[] = [UserRole.Admin, UserRole.Finance];
 export const ADMIN_STAFFING_AND_FINANCE: readonly UserRole[] = [
   UserRole.Admin,
   UserRole.StaffingTeam,

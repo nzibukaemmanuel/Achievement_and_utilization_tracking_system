@@ -50,6 +50,8 @@ export type ScoreColumn<T> = {
   readonly onInput?: (item: T, value: string) => void;
   /** When provided, returns a validation error message for the given row (null = no error). */
   readonly error?: (item: T) => string | null;
+  /** Placeholder shown in the editable input, e.g. "e.g., 85". */
+  readonly placeholder?: string;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
   readonly cellClass?: (item: T) => string;
