@@ -32,6 +32,15 @@ export const routes: Routes = [
         loadChildren: () => import('@routes/dashboard.routes').then((m) => m.DASHBOARD_ROUTES),
       },
       {
+        path: 'resources/projects/:id',
+        canActivate: [roleGuard],
+        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        loadComponent: () =>
+          import('@pages/resources/pages/project-detail-page.component').then(
+            (m) => m.ProjectDetailPageComponent,
+          ),
+      },
+      {
         path: 'resources',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_DC_AND_STAFFING },
@@ -48,7 +57,7 @@ export const routes: Routes = [
         loadChildren: () => import('@routes/pi.routes').then((m) => m.PI_ROUTES),
       },
       {
-        path: 'bonus-period',
+        path: 'utilization-period',
         canActivate: [roleGuard],
         data: { allowedRoles: ADMIN_STAFFING_AND_FINANCE },
         loadChildren: () =>
@@ -69,6 +78,13 @@ export const routes: Routes = [
           import('@routes/configurations.routes').then((m) => m.CONFIGURATIONS_ROUTES),
       },
     ],
+  },
+  {
+    path: 'welcome',
+    title: 'Welcome – AUTS',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('@pages/welcome/pages/welcome-page.component').then((m) => m.WelcomePageComponent),
   },
   ...AUTH_ROUTES,
   {
