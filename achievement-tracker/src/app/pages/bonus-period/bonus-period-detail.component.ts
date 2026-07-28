@@ -274,8 +274,7 @@ export class BonusPeriodDetailComponent implements OnInit {
     {
       kind: 'text',
       header: 'Affected Month',
-      cell: (e) =>
-        formatMonthYear(`${e.periodYear}-${String(e.periodMonth).padStart(2, '0')}-01`),
+      cell: (e) => formatMonthYear(`${e.periodYear}-${String(e.periodMonth).padStart(2, '0')}-01`),
       colWidth: 'w-1/6',
     },
     {
