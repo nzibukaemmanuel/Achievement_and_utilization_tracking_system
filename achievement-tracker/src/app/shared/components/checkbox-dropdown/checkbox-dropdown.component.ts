@@ -19,6 +19,10 @@ export interface CheckboxDropdownItem {
   disabled?: boolean;
 }
 
+/** Viewport margin kept clear around the panel, and its height when space allows. */
+const PANEL_VIEWPORT_MARGIN = 16;
+const PREFERRED_PANEL_HEIGHT = 480;
+
 @Component({
   selector: 'auts-checkbox-dropdown',
   imports: [ButtonComponent, IconComponent],
@@ -39,6 +43,8 @@ export class CheckboxDropdownComponent {
 
   protected readonly isOpen = signal(false);
   protected readonly draft = signal<Set<string>>(new Set());
+  protected readonly openUpward = signal(false);
+  protected readonly panelMaxHeight = signal(PREFERRED_PANEL_HEIGHT);
 
   protected readonly allSelected = computed(() => {
     const selectable = this.items().filter((item) => !item.disabled);
@@ -61,8 +67,21 @@ export class CheckboxDropdownComponent {
   protected toggle(): void {
     if (!this.isOpen()) {
       this.draft.set(new Set(this.selected()));
+      this.positionPanel();
     }
     this.isOpen.update((open) => !open);
+  }
+
+  /** Flips the panel above the trigger and/or clamps its height so it never opens off-screen. */
+  private positionPanel(): void {
+    const rect = (this.elementRef.nativeElement as HTMLElement).getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom - PANEL_VIEWPORT_MARGIN;
+    const spaceAbove = rect.top - PANEL_VIEWPORT_MARGIN;
+    const openUpward = spaceBelow < PREFERRED_PANEL_HEIGHT && spaceAbove > spaceBelow;
+    this.openUpward.set(openUpward);
+    this.panelMaxHeight.set(
+      Math.max(160, Math.min(PREFERRED_PANEL_HEIGHT, openUpward ? spaceAbove : spaceBelow)),
+    );
   }
 
   protected toggleAll(): void {

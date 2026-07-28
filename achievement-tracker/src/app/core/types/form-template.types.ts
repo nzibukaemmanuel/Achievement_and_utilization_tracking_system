@@ -20,6 +20,7 @@ export interface Question {
   required: boolean;
   position: number;
   config: string | null;
+  isSatisfactionQuestion: boolean;
 }
 
 export interface FormTemplate {
@@ -46,6 +47,7 @@ export type GqlQuestion = {
   required: boolean;
   position: number;
   config: string | null;
+  isSatisfactionQuestion: boolean;
 };
 
 export type GqlFormTemplate = {

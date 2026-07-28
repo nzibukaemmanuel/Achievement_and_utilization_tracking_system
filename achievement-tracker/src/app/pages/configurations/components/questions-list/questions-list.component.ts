@@ -61,7 +61,15 @@ export class QuestionsListComponent {
     return this.questions()[0]?.id === question.id;
   }
 
+  /**
+   * The locked satisfaction question (if any) always sits last and is never itself movable
+   * (its own move buttons are hidden entirely), so the last *reorderable* question is the
+   * effective boundary for disabling "move down" -- moving past the satisfaction question is
+   * never actually possible, and treating it as a normal neighbor made that button a silent
+   * no-op instead of a disabled one.
+   */
   protected isLast(question: Question): boolean {
-    return this.questions().at(-1)?.id === question.id;
+    const reorderable = this.questions().filter((q) => !q.isSatisfactionQuestion);
+    return reorderable.at(-1)?.id === question.id;
   }
 }
