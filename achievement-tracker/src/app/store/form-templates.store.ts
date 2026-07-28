@@ -24,6 +24,7 @@ export const FormTemplatesStore = signalStore(
     pendingDeleteQuestionId: null,
     previewingTemplateId: null,
     pendingPublishTemplateId: null,
+    pendingActivateTemplateId: null,
   }),
   withComputed((store) => {
     const service = inject(FormTemplateService);
@@ -46,6 +47,7 @@ export const FormTemplatesStore = signalStore(
       templates: computed(() => service.templates()),
       loading: computed(() => service.loading()),
       hasTemplates: computed(() => service.templates().length > 0),
+      activeTemplate: computed(() => service.templates().find((t) => t.isActive) ?? null),
       filteredTemplates,
       totalPages,
       paginatedTemplates: computed(() => {
@@ -163,6 +165,30 @@ export const FormTemplatesStore = signalStore(
       }
     }
 
+    async function activateTemplateById(id: string): Promise<void> {
+      try {
+        const activated = await templateService.activate(id);
+        if (store.currentTemplateId() === id) {
+          patchState(store, { currentTemplate: activated });
+        }
+        toast.success('Form template activated');
+      } catch {
+        toast.error('Failed to activate form template.');
+      }
+    }
+
+    async function deactivateTemplateById(id: string): Promise<void> {
+      try {
+        const deactivated = await templateService.deactivate(id);
+        if (store.currentTemplateId() === id) {
+          patchState(store, { currentTemplate: deactivated });
+        }
+        toast.success('Form template deactivated');
+      } catch {
+        toast.error('Failed to deactivate form template.');
+      }
+    }
+
     return {
       search(value: string): void {
         patchState(store, { searchQuery: value, currentPage: 1 });
@@ -225,6 +251,20 @@ export const FormTemplatesStore = signalStore(
         if (!id) return;
         await publishTemplateById(id);
       },
+      activateTemplate: activateTemplateById,
+      openActivateConfirm(id: string): void {
+        patchState(store, { pendingActivateTemplateId: id });
+      },
+      cancelActivateConfirm(): void {
+        patchState(store, { pendingActivateTemplateId: null });
+      },
+      async confirmActivate(): Promise<void> {
+        const id = store.pendingActivateTemplateId();
+        patchState(store, { pendingActivateTemplateId: null });
+        if (!id) return;
+        await activateTemplateById(id);
+      },
+      deactivateTemplate: deactivateTemplateById,
       async createVersion(id: string): Promise<FormTemplate | null> {
         try {
           const created = await templateService.createVersion(id);

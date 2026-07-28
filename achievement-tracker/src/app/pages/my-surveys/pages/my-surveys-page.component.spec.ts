@@ -56,7 +56,7 @@ describe('MySurveysPageComponent', () => {
   it('shows an empty state when there are no invites', async () => {
     const fixture = await setup([]);
     const content = fixture.nativeElement.textContent;
-    expect(content).toContain('No pending surveys');
+    expect(content).toContain('No Pending Surveys');
   });
 
   it('lists each invite with its template title and project/PI context', async () => {
@@ -65,6 +65,11 @@ describe('MySurveysPageComponent', () => {
     expect(content).toContain('End of PI Survey');
     expect(content).toContain('Zebrabox');
     expect(content).toContain('PI-2026-1');
+  });
+
+  it('shows a Start Survey button for a PENDING invite', async () => {
+    const fixture = await setup([makeInvite({ id: 'invite-42' })]);
+    expect(fixture.nativeElement.textContent).toContain('Start Survey');
   });
 
   it('navigates to the invite-specific route when Start Survey is clicked', async () => {
@@ -80,5 +85,44 @@ describe('MySurveysPageComponent', () => {
     expect(router.serializeUrl(navigateSpy.mock.calls[0][0] as UrlTree)).toBe(
       '/my-surveys/invite-42',
     );
+  });
+
+  describe('status filter', () => {
+    it('defaults to showing only PENDING invites', async () => {
+      const fixture = await setup([
+        makeInvite({ id: 'p-1', status: 'PENDING' }),
+        makeInvite({ id: 's-1', status: 'SUBMITTED' }),
+        makeInvite({ id: 'e-1', status: 'EXPIRED' }),
+      ]);
+      expect(fixture.componentInstance['filteredInvites']()).toHaveLength(1);
+      expect(fixture.componentInstance['filteredInvites']()[0].id).toBe('p-1');
+    });
+
+    it('shows only invites matching the selected status', async () => {
+      const fixture = await setup([
+        makeInvite({ id: 'p-1', status: 'PENDING' }),
+        makeInvite({ id: 's-1', status: 'SUBMITTED' }),
+        makeInvite({ id: 'e-1', status: 'EXPIRED' }),
+      ]);
+      fixture.componentInstance['onStatusFilter']('EXPIRED');
+      expect(fixture.componentInstance['filteredInvites']().map((i) => i.id)).toEqual(['e-1']);
+    });
+
+    it('shows every invite when filter is set to All', async () => {
+      const fixture = await setup([
+        makeInvite({ id: 'p-1', status: 'PENDING' }),
+        makeInvite({ id: 's-1', status: 'SUBMITTED' }),
+        makeInvite({ id: 'e-1', status: 'EXPIRED' }),
+      ]);
+      fixture.componentInstance['onStatusFilter']('');
+      expect(fixture.componentInstance['filteredInvites']()).toHaveLength(3);
+    });
+
+    it('does not show a Start Survey button for a non-PENDING invite', async () => {
+      const fixture = await setup([makeInvite({ id: 's-1', status: 'SUBMITTED' })]);
+      fixture.componentInstance['onStatusFilter']('');
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('Start Survey');
+    });
   });
 });

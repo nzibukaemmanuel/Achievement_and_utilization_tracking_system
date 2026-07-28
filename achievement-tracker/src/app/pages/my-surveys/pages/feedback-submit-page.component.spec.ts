@@ -17,6 +17,7 @@ const requiredQuestion: Question = {
   required: true,
   position: 0,
   config: null,
+  isSatisfactionQuestion: false,
 };
 
 const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => ({
@@ -33,17 +34,19 @@ const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => 
 
 describe('FeedbackSubmitPageComponent', () => {
   let mockInvitesSvc: {
-    invites: ReturnType<typeof signal<FeedbackInvite[]>>;
-    loading: ReturnType<typeof signal<boolean>>;
-    findById: ReturnType<typeof vi.fn>;
+    detail: ReturnType<typeof signal<FeedbackInvite | null>>;
+    detailLoading: ReturnType<typeof signal<boolean>>;
+    loadDetail: ReturnType<typeof vi.fn>;
+    clearDetail: ReturnType<typeof vi.fn>;
     submit: ReturnType<typeof vi.fn>;
   };
 
   const setup = async (invite: FeedbackInvite | undefined, loading = false) => {
     mockInvitesSvc = {
-      invites: signal(invite ? [invite] : []),
-      loading: signal(loading),
-      findById: vi.fn().mockReturnValue(invite),
+      detail: signal(invite ?? null),
+      detailLoading: signal(loading),
+      loadDetail: vi.fn(),
+      clearDetail: vi.fn(),
       submit: vi.fn().mockResolvedValue(true),
     };
 
@@ -79,6 +82,12 @@ describe('FeedbackSubmitPageComponent', () => {
   it('shows an empty state when the invite is not found', async () => {
     const fixture = await setup(undefined);
     expect(fixture.nativeElement.textContent).toContain('Survey not found');
+  });
+
+  it('fetches the invite detail by route id on init', async () => {
+    await setup(makeInvite());
+    expect(mockInvitesSvc.clearDetail).toHaveBeenCalledOnce();
+    expect(mockInvitesSvc.loadDetail).toHaveBeenCalledWith('invite-1');
   });
 
   it('renders the form renderer with the template title and context', async () => {

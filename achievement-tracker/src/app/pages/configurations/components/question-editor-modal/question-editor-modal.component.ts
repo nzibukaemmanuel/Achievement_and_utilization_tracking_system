@@ -40,6 +40,9 @@ export class QuestionEditorModalComponent implements OnInit {
 
   protected readonly typeOptions = QUESTION_TYPE_OPTIONS;
   protected readonly isEditMode = computed(() => this.question() !== null);
+  protected readonly isSatisfactionQuestion = computed(
+    () => this.question()?.isSatisfactionQuestion ?? false,
+  );
   protected readonly touched = signal(false);
 
   protected readonly type = signal<QuestionType>('SHORT_TEXT');
@@ -55,6 +58,9 @@ export class QuestionEditorModalComponent implements OnInit {
   protected readonly npsMaxLabel = signal('');
 
   protected readonly error = computed((): string | null => {
+    if (this.isSatisfactionQuestion()) {
+      return 'This is the standard satisfaction question and cannot be edited.';
+    }
     if (!this.label().trim()) return 'Question label is required.';
     if (this.structuralLocked()) return null;
     const type = this.type();
