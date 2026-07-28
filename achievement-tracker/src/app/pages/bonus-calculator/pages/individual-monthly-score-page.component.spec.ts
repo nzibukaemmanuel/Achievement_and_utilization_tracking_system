@@ -4,6 +4,7 @@ import { of } from 'rxjs';
 import { BonusCalculatorPageComponent } from './individual-monthly-score-page.component';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
@@ -22,6 +23,8 @@ type MockBonusPeriod = {
 const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
   bonusPeriods: vi.fn<() => MockBonusPeriod[]>(() => []),
+  submitFinanceApproval: vi.fn().mockResolvedValue(undefined),
+  finalizeStaffingCaps: vi.fn().mockResolvedValue(undefined),
 };
 const mockBonusService = {
   load: vi.fn().mockResolvedValue(undefined),
@@ -40,12 +43,30 @@ const mockBonusService = {
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
 };
+const mockBonusScoresService = {
+  bonuses: vi.fn(() => []),
+  bonusesLoading: vi.fn(() => false),
+  bonusesMeta: vi.fn(() => ({ totalPages: 0, totalElements: 0 })),
+  projectMap: vi.fn(() => new Map<string, string>()),
+  seniorityMap: vi.fn(() => new Map<string, string>()),
+  loadEarnedBonuses: vi.fn().mockResolvedValue(undefined),
+  loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
+};
+
 const mockFinanceReviewBonusPeriod: MockBonusPeriod = {
   id: 'bp-1',
   code: 'BP-1',
   status: 'FINANCE_REVIEW',
   startDate: '2026-01-01',
   endDate: '2026-03-31',
+};
+
+const mockComputingBonusPeriod: MockBonusPeriod = {
+  id: 'bp-2',
+  code: 'BP-2',
+  status: 'COMPUTING',
+  startDate: '2026-04-01',
+  endDate: '2026-06-30',
 };
 
 const mockRouter = { navigate: vi.fn().mockResolvedValue(true) };
@@ -65,6 +86,7 @@ function configureModule() {
       { provide: ToastService, useValue: mockToast },
       { provide: BonusPeriodService, useValue: mockBonusPeriodService },
       { provide: BonusCalculatorService, useValue: mockBonusService },
+      { provide: BonusScoresService, useValue: mockBonusScoresService },
       { provide: UserService, useValue: mockUserService },
       { provide: UtilizationBonusExportService, useValue: mockExportService },
       { provide: Router, useValue: mockRouter },
@@ -83,6 +105,7 @@ function configureModuleWithRealRouter(routeOverride: typeof mockRoute = mockRou
       { provide: ToastService, useValue: mockToast },
       { provide: BonusPeriodService, useValue: mockBonusPeriodService },
       { provide: BonusCalculatorService, useValue: mockBonusService },
+      { provide: BonusScoresService, useValue: mockBonusScoresService },
       { provide: UserService, useValue: mockUserService },
       { provide: UtilizationBonusExportService, useValue: mockExportService },
       provideRouter([]),
@@ -101,6 +124,9 @@ describe('BonusCalculatorPageComponent', () => {
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map());
     mockBonusService.monthlyEarnedBonuses.mockReturnValue([]);
+    mockBonusScoresService.bonuses.mockReturnValue([]);
+    mockBonusScoresService.projectMap.mockReturnValue(new Map());
+    mockBonusScoresService.seniorityMap.mockReturnValue(new Map());
     configureModule();
   });
 
@@ -122,6 +148,28 @@ describe('BonusCalculatorPageComponent', () => {
       'auts-button[label="Calculate Monthly Scores"]',
     );
     expect(button).not.toBeNull();
+  });
+
+  describe('bonus period status badge', () => {
+    it('does not show a status badge when no bonus period is selected', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const badge = fixture.nativeElement.querySelector('[tableTitleBadge]');
+      expect(badge).toBeNull();
+    });
+
+    it('shows the bonus period status badge beside the table title', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const badge = fixture.nativeElement.querySelector('[tableTitleBadge]');
+      expect(badge?.textContent?.trim()).toBe('Finance Review');
+
+      const titleRow = fixture.nativeElement.querySelector('h2')?.parentElement;
+      expect(titleRow?.contains(badge)).toBe(true);
+    });
   });
 
   describe('isFinance', () => {
@@ -184,11 +232,33 @@ describe('BonusCalculatorPageComponent', () => {
   });
 
   describe('for a Staffing (non-Finance) user', () => {
-    it('shows the "View Bonus Scores" button', () => {
+    it('does not show the "Finalize Cap" button when no bonus period is Computing', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
+      const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Cap"]');
+      expect(button).toBeNull();
+    });
+
+    it('shows the "Finalize Cap" button when the selected bonus period is Computing', async () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Cap"]');
       expect(button).not.toBeNull();
+    });
+
+    it('finalizes caps for the selected bonus period in Computing status', async () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
+      mockBonusService.meta.mockReturnValue({ totalPages: 1, totalElements: 1 });
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await asAny(fixture.componentInstance).store.finalizeCaps();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-2');
     });
 
     it('does not show the "Edit Salary" button', () => {
@@ -213,13 +283,6 @@ describe('BonusCalculatorPageComponent', () => {
       mockUserService.role.mockReturnValue('FINANCE');
     });
 
-    it('does not show the "View Bonus Scores" button', () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector('auts-button[label="View Bonus Scores"]');
-      expect(button).toBeNull();
-    });
-
     it('does not show the "Calculate Monthly Scores" button', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
@@ -236,6 +299,36 @@ describe('BonusCalculatorPageComponent', () => {
         'auts-button[label="Export Monthly Bonus"]',
       );
       expect(button).not.toBeNull();
+    });
+
+    it('does not show the "Finalize Bonus Period" button when no bonus period is in Finance Review', () => {
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Finalize Bonus Period"]',
+      );
+      expect(button).toBeNull();
+    });
+
+    it('shows the "Finalize Bonus Period" button when the selected bonus period is in Finance Review', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Finalize Bonus Period"]',
+      );
+      expect(button).not.toBeNull();
+    });
+
+    it('submits finance approval when "Finalize Bonus Period" is clicked', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      await asAny(fixture.componentInstance).store.finalizeBonusPeriod();
+      expect(mockBonusPeriodService.submitFinanceApproval).toHaveBeenCalledWith('bp-1');
     });
 
     it('shows the "Edit Salary" button when not editing', async () => {
@@ -427,27 +520,16 @@ describe('BonusCalculatorPageComponent', () => {
     });
   });
 
-  describe('viewBonusScores()', () => {
-    it('navigates to the staffing bonus-scores route', () => {
+  describe('openBonusScoreModal()', () => {
+    it('calls store.selectBonusScoreEmployee with the given item', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      asAny(fixture.componentInstance).viewBonusScores();
-      expect(mockRouter.navigate).toHaveBeenCalledWith(
-        ['/bonus-calculator/bonus-scores/staffing'],
-        expect.any(Object),
-      );
-    });
-
-    it('includes bonusPeriodId in queryParams when a period is selected', async () => {
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      await fixture.whenStable(); // drain ngOnInit's bonus-period-load callback first
-      await asAny(fixture.componentInstance).store.initialize('bp-1');
-      asAny(fixture.componentInstance).viewBonusScores();
-      expect(mockRouter.navigate).toHaveBeenCalledWith(
-        expect.anything(),
-        expect.objectContaining({ queryParams: { bonusPeriodId: 'bp-1' } }),
-      );
+      const c = asAny(fixture.componentInstance);
+      vi.spyOn(c.store, 'selectBonusScoreEmployee').mockResolvedValue(undefined);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const item = { employee: { id: 'emp-1', fullName: 'Alice' }, score: 80 } as any;
+      c.openBonusScoreModal(item);
+      expect(c.store.selectBonusScoreEmployee).toHaveBeenCalledWith(item);
     });
   });
 });

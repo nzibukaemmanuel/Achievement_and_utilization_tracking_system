@@ -143,16 +143,6 @@ export class BonusPeriodListComponent {
       show: (bp) => bp.status === 'UPCOMING' && this._canFinalizeStaffingCaps(),
     },
     {
-      label: 'Finalize Caps',
-      handler: (bp) => void this.store.finalizeStaffingCaps(bp),
-      show: (bp) => bp.status === 'COMPUTING' && this._canFinalizeStaffingCaps(),
-    },
-    {
-      label: 'Submit Finance Approval',
-      handler: (bp) => void this.store.submitFinanceApproval(bp),
-      show: (bp) => bp.status === 'FINANCE_REVIEW' && this._canManageFinance(),
-    },
-    {
       label: 'Close Period',
       handler: (bp) => void this.store.closeBonusPeriod(bp),
       show: (bp) => bp.status === 'FINALIZED' && this._canManageFinance(),

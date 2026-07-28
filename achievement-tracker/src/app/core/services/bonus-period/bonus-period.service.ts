@@ -73,6 +73,7 @@ export class BonusPeriodService {
               },
             },
           },
+          fetchPolicy: 'network-only',
         }),
       );
       if (data) {
@@ -89,6 +90,7 @@ export class BonusPeriodService {
       this._apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
         query: GET_BONUS_PERIOD,
         variables: { id },
+        fetchPolicy: 'network-only',
       }),
     );
     if (!data?.bonusPeriod) throw new Error('Utilization period not found.');

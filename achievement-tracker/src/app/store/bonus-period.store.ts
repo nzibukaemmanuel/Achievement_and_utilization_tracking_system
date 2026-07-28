@@ -150,24 +150,6 @@ export const BonusPeriodStore = signalStore(
         await bonusPeriodService.activate(bonusPeriod.id);
         toast.success(`${bonusPeriod.code} activated successfully.`);
       },
-      async finalizeStaffingCaps(bonusPeriod: BonusPeriodListItem): Promise<void> {
-        if (bonusPeriod.status !== 'COMPUTING') {
-          toast.error('Only a utilization period in Computing status can have caps finalized.');
-          return;
-        }
-        await bonusPeriodService.finalizeStaffingCaps(bonusPeriod.id);
-        toast.success(`${bonusPeriod.code} caps finalized. Pending finance review.`);
-      },
-      async submitFinanceApproval(bonusPeriod: BonusPeriodListItem): Promise<void> {
-        if (bonusPeriod.status !== 'FINANCE_REVIEW') {
-          toast.error(
-            'Finance approval can only be submitted for periods in Finance Review status.',
-          );
-          return;
-        }
-        await bonusPeriodService.submitFinanceApproval(bonusPeriod.id);
-        toast.success(`${bonusPeriod.code} approved. Period is now finalized.`);
-      },
       async closeBonusPeriod(bonusPeriod: BonusPeriodListItem): Promise<void> {
         if (bonusPeriod.status !== 'FINALIZED') {
           toast.error('Only a finalized utilization period can be closed.');

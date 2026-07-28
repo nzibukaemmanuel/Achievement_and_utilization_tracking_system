@@ -17,9 +17,13 @@ export const MONTH_FILTER_OPTIONS: FilterOption[] = [
   ...MONTH_NAMES.map((name, index) => ({ value: String(index + 1), label: name })),
 ];
 
-export const STAFFING_VIEW_MODES: readonly { label: string; value: 'bonuses' | 'scores' }[] = [
+export const STAFFING_VIEW_MODES: readonly {
+  label: string;
+  value: 'bonuses' | 'scores' | 'bonusScores';
+}[] = [
   { label: 'Monthly Earned Bonus', value: 'bonuses' },
-  { label: 'Individual Monthly Scores', value: 'scores' },
+  { label: 'Monthly Project Scores', value: 'scores' },
+  { label: 'Bonus Scores', value: 'bonusScores' },
 ];
 
 export const SENIORITY_LABELS: Record<string, string> = {

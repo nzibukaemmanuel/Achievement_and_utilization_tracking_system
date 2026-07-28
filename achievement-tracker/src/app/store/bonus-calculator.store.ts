@@ -9,10 +9,12 @@ import {
 } from '@ngrx/signals';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
+import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusCalculatorState } from '@core/types/store.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 
 function validateMaxPercentOfSalary(value: string): string {
@@ -46,10 +48,13 @@ export const BonusCalculatorStore = signalStore(
     capEdits: {},
     capEditErrors: {},
     savingCap: false,
+    finalizingBonusPeriod: false,
+    finalizingCaps: false,
   }),
   withComputed((store) => {
     const service = inject(BonusCalculatorService);
     const bonusPeriodService = inject(BonusPeriodService);
+    const bonusScoresService = inject(BonusScoresService);
 
     const filteredScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
@@ -75,6 +80,19 @@ export const BonusCalculatorStore = signalStore(
       return scores;
     });
 
+    const filteredBonusScores = computed(() => {
+      const q = store.employeeSearch().toLowerCase().trim();
+      if (!q) return bonusScoresService.bonuses();
+      const projectMap = bonusScoresService.projectMap();
+      return bonusScoresService
+        .bonuses()
+        .filter(
+          (b) =>
+            b.employee.fullName.toLowerCase().includes(q) ||
+            (projectMap.get(b.employee.id) ?? '').toLowerCase().includes(q),
+        );
+    });
+
     const selectedBonusPeriod = computed(
       () => bonusPeriodService.bonusPeriods().find((p) => p.id === store.bonusPeriodId()) ?? null,
     );
@@ -95,16 +113,21 @@ export const BonusCalculatorStore = signalStore(
     });
 
     const meta = computed(() => service.meta());
+    const activeMeta = computed(() =>
+      store.staffingView() === 'bonusScores' ? bonusScoresService.bonusesMeta() : meta(),
+    );
 
     return {
       loading: computed(() => service.loading()),
       computing: computed(() => service.computing()),
       lastComputedAt: computed(() => service.lastComputedAt()),
       filteredScores,
-      totalPages: computed(() => meta().totalPages),
-      totalElements: computed(() => meta().totalElements),
-      pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, meta().totalElements)),
-      pageNumbers: computed(() => buildPageNumbers(meta().totalPages, store.currentPage())),
+      totalPages: computed(() => activeMeta().totalPages),
+      totalElements: computed(() => activeMeta().totalElements),
+      pageRangeEnd: computed(() =>
+        Math.min(store.currentPage() * PAGE_SIZE, activeMeta().totalElements),
+      ),
+      pageNumbers: computed(() => buildPageNumbers(activeMeta().totalPages, store.currentPage())),
       bonusPeriodOptions: computed(() => [
         { value: '', label: 'All Bonus Periods' },
         ...bonusPeriodService.bonusPeriods().map((p) => ({ value: p.id, label: p.code })),
@@ -115,6 +138,10 @@ export const BonusCalculatorStore = signalStore(
       maxBonusMap: computed(() => service.earnedBonusMaxBonusMap()),
       modalLoading: computed(() => service.monthlyLoading()),
       monthlyEarnedBonuses: computed(() => service.monthlyEarnedBonuses()),
+      bonusScoresLoading: computed(() => bonusScoresService.bonusesLoading()),
+      filteredBonusScores,
+      bonusScoresProjectMap: computed(() => bonusScoresService.projectMap()),
+      bonusScoresSeniorityMap: computed(() => bonusScoresService.seniorityMap()),
       bonusPeriodLabel: computed(() => {
         const bp = selectedBonusPeriod();
         if (!bp) return null;
@@ -128,6 +155,8 @@ export const BonusCalculatorStore = signalStore(
   }),
   withMethods((store) => {
     const service = inject(BonusCalculatorService);
+    const bonusPeriodService = inject(BonusPeriodService);
+    const bonusScoresService = inject(BonusScoresService);
     const toast = inject(ToastService);
 
     async function reloadScores(): Promise<void> {
@@ -138,6 +167,35 @@ export const BonusCalculatorStore = signalStore(
         page: store.currentPage(),
       });
     }
+
+    async function reloadBonusScores(): Promise<void> {
+      await bonusScoresService.loadEarnedBonuses({
+        bonusPeriodId: store.bonusPeriodId(),
+        search: store.employeeSearch() || null,
+        page: store.currentPage(),
+      });
+    }
+
+    async function reloadActive(): Promise<void> {
+      if (store.staffingView() === 'bonusScores') await reloadBonusScores();
+      else await reloadScores();
+    }
+
+    const finalizeCaps = async (): Promise<void> => {
+      const bonusPeriod = store.selectedBonusPeriod();
+      if (!bonusPeriod) return;
+      if (bonusPeriod.status !== 'COMPUTING') {
+        toast.error('Only a utilization period in Computing status can have caps finalized.');
+        return;
+      }
+      patchState(store, { finalizingCaps: true });
+      try {
+        await bonusPeriodService.finalizeStaffingCaps(bonusPeriod.id);
+        toast.success(`${bonusPeriod.code} caps finalized. Pending finance review.`);
+      } finally {
+        patchState(store, { finalizingCaps: false });
+      }
+    };
 
     return {
       setEmployeeSearch(query: string): void {
@@ -162,6 +220,8 @@ export const BonusCalculatorStore = signalStore(
         const loads: Promise<void>[] = [
           reloadScores(),
           service.loadMaxPercentOfSalaryMap(bonusPeriodId),
+          bonusScoresService.loadEarnedBonuses({ bonusPeriodId, page: 1 }),
+          bonusScoresService.loadEnrichmentData(bonusPeriodId),
         ];
         if (bonusPeriodId) {
           loads.push(service.loadMonthlyEarnedBonuses({ bonusPeriodId, pageSize: 500 }));
@@ -181,6 +241,8 @@ export const BonusCalculatorStore = signalStore(
         const loads: Promise<void>[] = [
           reloadScores(),
           service.loadMaxPercentOfSalaryMap(resolvedId),
+          bonusScoresService.loadEarnedBonuses({ bonusPeriodId: resolvedId, page: 1 }),
+          bonusScoresService.loadEnrichmentData(resolvedId),
         ];
         if (resolvedId) {
           loads.push(
@@ -195,17 +257,17 @@ export const BonusCalculatorStore = signalStore(
       },
       async goToPage(n: number): Promise<void> {
         patchState(store, { currentPage: n });
-        await reloadScores();
+        await reloadActive();
       },
       async nextPage(): Promise<void> {
         patchState(store, (s) => ({
-          currentPage: Math.min(s.currentPage + 1, service.meta().totalPages),
+          currentPage: Math.min(s.currentPage + 1, store.totalPages()),
         }));
-        await reloadScores();
+        await reloadActive();
       },
       async prevPage(): Promise<void> {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
-        await reloadScores();
+        await reloadActive();
       },
       async computeScores(): Promise<void> {
         const bonusPeriodId = store.bonusPeriodId();
@@ -225,6 +287,21 @@ export const BonusCalculatorStore = signalStore(
             fullName: item.employee.fullName,
             seniorityLevel: item.seniorityLevel,
             score,
+          },
+        });
+        await service.loadMonthlyEarnedBonuses({
+          employeeId: item.employee.id,
+          bonusPeriodId: store.bonusPeriodId(),
+        });
+      },
+      async selectBonusScoreEmployee(item: EarnedBonusItem): Promise<void> {
+        const seniorityLevel = bonusScoresService.seniorityMap().get(item.employee.id) ?? '—';
+        patchState(store, {
+          selectedEmployee: {
+            id: item.employee.id,
+            fullName: item.employee.fullName,
+            seniorityLevel,
+            score: item.score,
           },
         });
         await service.loadMonthlyEarnedBonuses({
@@ -299,11 +376,13 @@ export const BonusCalculatorStore = signalStore(
         patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
       },
 
-      setStaffingView(view: 'scores' | 'bonuses'): void {
+      async setStaffingView(view: 'scores' | 'bonuses' | 'bonusScores'): Promise<void> {
         if (view !== 'bonuses' && store.isEditingCap()) {
           patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
         }
-        patchState(store, { staffingView: view });
+        patchState(store, { staffingView: view, currentPage: 1 });
+        if (view === 'bonusScores') await reloadBonusScores();
+        else if (view === 'scores') await reloadScores();
       },
 
       onCapEdit(mebId: string, value: string): void {
@@ -348,6 +427,26 @@ export const BonusCalculatorStore = signalStore(
           ]);
         } finally {
           patchState(store, { savingCap: false });
+        }
+      },
+
+      finalizeCaps,
+
+      async finalizeBonusPeriod(): Promise<void> {
+        const bonusPeriod = store.selectedBonusPeriod();
+        if (!bonusPeriod) return;
+        if (bonusPeriod.status !== 'FINANCE_REVIEW') {
+          toast.error(
+            'Finance approval can only be submitted for periods in Finance Review status.',
+          );
+          return;
+        }
+        patchState(store, { finalizingBonusPeriod: true });
+        try {
+          await bonusPeriodService.submitFinanceApproval(bonusPeriod.id);
+          toast.success(`${bonusPeriod.code} approved. Period is now finalized.`);
+        } finally {
+          patchState(store, { finalizingBonusPeriod: false });
         }
       },
     };
