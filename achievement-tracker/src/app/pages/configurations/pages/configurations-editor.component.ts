@@ -52,5 +52,6 @@ export class ConfigurationsEditorComponent implements OnInit {
     }
   }
 
-  protected readonly canRemove = (m: PerformanceMetric): boolean => m.name !== 'PI Objectives';
+  protected readonly canRemove = (m: PerformanceMetric): boolean =>
+    m.name !== 'PI Objectives' && m.name !== 'Stakeholders Satisfaction';
 }

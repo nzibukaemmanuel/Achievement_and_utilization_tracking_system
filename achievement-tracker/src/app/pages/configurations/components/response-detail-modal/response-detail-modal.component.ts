@@ -31,6 +31,7 @@ export class ResponseDetailModalComponent {
   public readonly projectName = input.required<string>();
   public readonly piPeriodCode = input.required<string>();
   public readonly submittedAt = input<string | null>(null);
+  public readonly overallScore = input<number | null>(null);
   public readonly questions = input.required<readonly Question[]>();
   public readonly answers = input.required<readonly AnswerInput[]>();
   public readonly loading = input<boolean>(false);
@@ -40,6 +41,11 @@ export class ResponseDetailModalComponent {
   protected readonly formattedSubmittedAt = computed(() => {
     const iso = this.submittedAt();
     return iso ? formatDateLong(iso) : '—';
+  });
+
+  protected readonly formattedScore = computed(() => {
+    const score = this.overallScore();
+    return score != null ? score.toFixed(2) : '—';
   });
 
   protected onClose(): void {

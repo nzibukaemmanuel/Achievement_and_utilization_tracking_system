@@ -18,6 +18,9 @@ export const CREATE_STAKEHOLDER = gql<CreateStakeholderResponse, CreateStakehold
       id
       name
       email
+      projects {
+        id
+      }
     }
   }
 `;
@@ -28,6 +31,9 @@ export const UPDATE_STAKEHOLDER = gql<UpdateStakeholderResponse, UpdateStakehold
       id
       name
       email
+      projects {
+        id
+      }
     }
   }
 `;

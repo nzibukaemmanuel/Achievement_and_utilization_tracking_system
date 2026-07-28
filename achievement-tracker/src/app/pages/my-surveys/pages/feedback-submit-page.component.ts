@@ -37,19 +37,21 @@ export class FeedbackSubmitPageComponent implements OnInit {
   protected readonly formattedRole = computed(() => formatRoleLabel(this.userSvc.role()));
 
   protected readonly inviteId = signal('');
-  protected readonly invite = computed(() => this.svc.findById(this.inviteId()));
   protected readonly submitted = signal(false);
   protected readonly submitting = signal(false);
 
   private readonly formRenderer = viewChild(FormRendererComponent);
 
   public ngOnInit(): void {
-    this.inviteId.set(this.route.snapshot.paramMap.get('inviteId') ?? '');
+    const id = this.route.snapshot.paramMap.get('inviteId') ?? '';
+    this.inviteId.set(id);
+    this.svc.clearDetail();
+    void this.svc.loadDetail(id);
   }
 
   protected async onSubmit(): Promise<void> {
     const renderer = this.formRenderer();
-    const currentInvite = this.invite();
+    const currentInvite = this.svc.detail();
     if (!renderer || !currentInvite) return;
     if (!renderer.isValid()) {
       renderer.markAllTouched();

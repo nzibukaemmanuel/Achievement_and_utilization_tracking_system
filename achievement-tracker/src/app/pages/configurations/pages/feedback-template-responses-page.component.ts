@@ -9,6 +9,7 @@ import {
 import { ActivatedRoute } from '@angular/router';
 import { FormResponseService } from '@core/services/form-responses/form-response.service';
 import { FormTemplateService } from '@core/services/form-templates/form-template.service';
+import { PiService } from '@core/services/pi/pi.service';
 import { FORM_RESPONSE_COLUMNS } from '@core/data/form-response.data';
 import type { FilterOption } from '@core/types/filter-option.types';
 import type { TableRowAction } from '@core/types/table.types';
@@ -48,6 +49,7 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   protected readonly svc = inject(FormResponseService);
   private readonly templateService = inject(FormTemplateService);
+  protected readonly piService = inject(PiService);
 
   protected readonly templateId = this.route.snapshot.paramMap.get('id') ?? '';
   protected readonly columns = FORM_RESPONSE_COLUMNS;
@@ -70,6 +72,8 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected readonly piOptions = computed((): FilterOption[] => {
     const seen = new Map<string, string>();
     for (const r of this.svc.responses()) seen.set(r.piPeriodId, r.piPeriodCode);
+    const computing = this.piService.computingPeriod();
+    if (computing) seen.set(computing.id, computing.code);
     return [
       { value: '', label: 'All PI Periods' },
       ...Array.from(seen, ([value, label]) => ({ value, label })),
@@ -113,6 +117,12 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
 
   public ngOnInit(): void {
     void this.svc.loadForTemplate(this.templateId, 0, RESPONSE_LOAD_PAGE_SIZE);
+    const params = this.route.snapshot.queryParamMap;
+    const piPeriodId = params.get('piPeriodId');
+    const projectName = params.get('projectName');
+    if (piPeriodId) this.piFilter.set(piPeriodId);
+    if (projectName) this.searchQuery.set(projectName);
+    void this.initComputingPeriod(!!piPeriodId);
   }
 
   protected onSearch(value: string): void {
@@ -141,5 +151,13 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
 
   protected closeMenu(): void {
     this.openMenuId.set(null);
+  }
+
+  private async initComputingPeriod(hasExplicitPiFilter: boolean): Promise<void> {
+    await this.piService.load();
+    if (hasExplicitPiFilter) return;
+    const computing = this.piService.computingPeriod();
+    if (!computing) return;
+    this.piFilter.set(computing.id);
   }
 }
