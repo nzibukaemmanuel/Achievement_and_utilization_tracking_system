@@ -12,6 +12,7 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -24,7 +25,7 @@ import type { PiProject } from '@core/types/project.types';
 
 @Component({
   selector: 'auts-send-survey-modal',
-  imports: [ModalComponent, SpinnerComponent],
+  imports: [ModalComponent, SpinnerComponent, IconComponent],
   providers: [StakeholdersService],
   templateUrl: './send-survey-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
