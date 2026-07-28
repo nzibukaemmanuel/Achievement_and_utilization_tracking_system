@@ -487,39 +487,42 @@ describe('BonusPeriodListComponent', () => {
 
   describe('role-based row actions', () => {
     const upcoming = makeBonusPeriod({ status: 'UPCOMING' });
-    const computing = makeBonusPeriod({ status: 'COMPUTING' });
 
-    it('shows Edit, Activate, Finalize Caps, and Delete for Admin', () => {
+    it('shows Edit, Activate, and Delete for Admin', () => {
       mockUserService.role.set('ADMIN');
       const fixture = create();
       const actions = fixture.componentInstance['rowActions']();
 
       expect(actions.find((a) => a.label === 'Edit')?.show?.(upcoming)).toBe(true);
       expect(actions.find((a) => a.label === 'Activate')?.show?.(upcoming)).toBe(true);
-      expect(actions.find((a) => a.label === 'Finalize Caps')?.show?.(computing)).toBe(true);
       expect(actions.find((a) => a.label === 'Delete')?.show?.(upcoming)).toBe(true);
     });
 
-    it('shows Edit, Activate, Finalize Caps, and Delete for Staffing', () => {
+    it('shows Edit, Activate, and Delete for Staffing', () => {
       mockUserService.role.set('STAFFING_TEAM');
       const fixture = create();
       const actions = fixture.componentInstance['rowActions']();
 
       expect(actions.find((a) => a.label === 'Edit')?.show?.(upcoming)).toBe(true);
       expect(actions.find((a) => a.label === 'Activate')?.show?.(upcoming)).toBe(true);
-      expect(actions.find((a) => a.label === 'Finalize Caps')?.show?.(computing)).toBe(true);
       expect(actions.find((a) => a.label === 'Delete')?.show?.(upcoming)).toBe(true);
     });
 
-    it('hides Edit, Activate, Finalize Caps, and Delete for Finance (read-only)', () => {
+    it('hides Edit, Activate, and Delete for Finance (read-only)', () => {
       mockUserService.role.set('FINANCE');
       const fixture = create();
       const actions = fixture.componentInstance['rowActions']();
 
       expect(actions.find((a) => a.label === 'Edit')?.show?.(upcoming)).toBe(false);
       expect(actions.find((a) => a.label === 'Activate')?.show?.(upcoming)).toBe(false);
-      expect(actions.find((a) => a.label === 'Finalize Caps')?.show?.(computing)).toBe(false);
       expect(actions.find((a) => a.label === 'Delete')?.show?.(upcoming)).toBe(false);
+    });
+
+    it('does not include a Finalize Caps action (moved to the Bonus Calculator staffing view)', () => {
+      mockUserService.role.set('ADMIN');
+      const fixture = create();
+      const actions = fixture.componentInstance['rowActions']();
+      expect(actions.find((a) => a.label === 'Finalize Caps')).toBeUndefined();
     });
 
     it.each(['UPCOMING', 'ACTIVE'] as const)('shows Edit for Admin when status is %s', (status) => {

@@ -87,6 +87,14 @@ describe('BonusPeriodService', () => {
 
       await expect(service.load()).rejects.toThrow('Network error');
     });
+
+    it('bypasses the Apollo cache so status changes from other pages are picked up', async () => {
+      setup();
+      await service.load();
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({ fetchPolicy: 'network-only' }),
+      );
+    });
   });
 
   describe('getById()', () => {
@@ -118,6 +126,19 @@ describe('BonusPeriodService', () => {
       });
 
       await expect(service.getById('7')).rejects.toThrow('Network error');
+    });
+
+    it('bypasses the Apollo cache so status changes from other pages are picked up', async () => {
+      setup();
+      mockApollo.query.mockReturnValue(
+        of({
+          data: { bonusPeriod: { ...makeGqlBonusPeriod(), piPeriod: null, clientProjects: [] } },
+        }),
+      );
+      await service.getById('7');
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({ fetchPolicy: 'network-only' }),
+      );
     });
   });
 

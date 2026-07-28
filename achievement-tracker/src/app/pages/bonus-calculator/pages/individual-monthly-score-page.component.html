@@ -12,7 +12,7 @@
             (clicked)="store.cancelEditCap()"
           />
           <auts-button
-            variant="primary"
+            variant="secondary"
             label="Save"
             icon="save"
             iconPosition="left"
@@ -31,6 +31,17 @@
           />
         }
       }
+      @if (!isFinance() && canFinalizeCaps()) {
+        <auts-button
+          variant="secondary"
+          label="Finalize Cap"
+          icon="lock"
+          iconPosition="left"
+          [iconSize]="16"
+          [disabled]="store.finalizingCaps()"
+          (clicked)="store.finalizeCaps()"
+        />
+      }
       @if (canEditSalary()) {
         @if (store.isEditingSalary()) {
           <auts-button
@@ -40,7 +51,7 @@
             (clicked)="store.cancelEditSalary()"
           />
           <auts-button
-            variant="primary"
+            variant="secondary"
             label="Save"
             icon="save"
             iconPosition="left"
@@ -58,17 +69,19 @@
             (clicked)="store.enterEditSalary()"
           />
         }
-      } @else if (!isFinance()) {
-        <auts-button
-          variant="secondary"
-          label="View Bonus Scores"
-          icon="bar-chart-3"
-          iconPosition="left"
-          [iconSize]="12"
-          (clicked)="viewBonusScores()"
-        />
       }
       @if (isFinance()) {
+        @if (store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview) {
+          <auts-button
+            variant="secondary"
+            label="Finalize Bonus Period"
+            icon="lock"
+            iconPosition="left"
+            [iconSize]="16"
+            [disabled]="store.finalizingBonusPeriod()"
+            (clicked)="store.finalizeBonusPeriod()"
+          />
+        }
         <auts-button
           variant="primary"
           label="Export Monthly Bonus"
@@ -97,26 +110,31 @@
     <auts-tab-nav [tabs]="tabs" />
   }
 
-  <!-- Toolbar -->
+  <!-- Toolbar: search, BP filter, and month filter are constant across all views -->
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-wrap items-center gap-4">
-      @if (isFinance()) {
-        <ng-container *ngTemplateOutlet="searchBarTpl" />
-        <ng-container *ngTemplateOutlet="bpFilterTpl" />
-        <ng-container *ngTemplateOutlet="monthFilterTpl" />
-      } @else if (store.staffingView() === 'scores') {
-        <ng-container *ngTemplateOutlet="searchBarTpl" />
-        <ng-container *ngTemplateOutlet="bpFilterTpl" />
-        <ng-container *ngTemplateOutlet="monthFilterTpl" />
-      } @else {
-        <ng-container *ngTemplateOutlet="bpFilterTpl" />
-      }
-      @if (isFinance() && store.selectedBonusPeriod()?.status === 'FINANCE_REVIEW') {
+      <ng-container *ngTemplateOutlet="searchBarTpl" />
+      <ng-container *ngTemplateOutlet="bpFilterTpl" />
+      <ng-container *ngTemplateOutlet="monthFilterTpl" />
+      @if (isFinance() && store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview) {
         <auts-dropdown-filter
           [options]="MAX_PERCENT_FILTER_OPTIONS"
           placeholder="Max % Status"
           [selectedValue]="store.maxPercentFilter()"
           (selectedValueChange)="store.setMaxPercentFilter($any($event))"
+        />
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      @if (isFinance()) {
+        <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
+      } @else {
+        <auts-dropdown-filter
+          [options]="staffingViewModes"
+          placeholder="Three Tier Bonus"
+          [selectedValue]="store.staffingView()"
+          (selectedValueChange)="store.setStaffingView($any($event))"
         />
       }
     </div>
@@ -148,30 +166,6 @@
         (selectedValueChange)="store.filterByMonth($event)"
       />
     </ng-template>
-    <div class="flex items-center gap-4">
-      @if (!isFinance()) {
-        <div class="flex flex-col items-end gap-1">
-          <!-- View toggle -->
-          <div class="flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
-            @for (mode of staffingViewModes; track mode.value; let last = $last) {
-              <auts-button
-                [variant]="
-                  store.staffingView() === mode.value ? 'toggle-active' : 'toggle-inactive'
-                "
-                [label]="mode.label"
-                (clicked)="store.setStaffingView(mode.value)"
-              />
-              @if (!last) {
-                <div class="w-px bg-brandDarkBlue-50"></div>
-              }
-            }
-          </div>
-          <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
-        </div>
-      } @else {
-        <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
-      }
-    </div>
 
     <ng-template #lastCalculatedTpl>
       @if (store.lastComputedAt()) {
@@ -211,8 +205,28 @@
     </div>
   </ng-template>
 
-  @if (!isFinance() && store.staffingView() === 'bonuses') {
-    <!-- Monthly earned bonus table (default staffing view; maxBonus column becomes editable when overriding cap) -->
+  <!-- Employee name / chevron cell templates (bonus scores table) -->
+  <ng-template #bonusScoreNameTpl let-item>
+    <div class="flex items-center gap-3">
+      <div
+        class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+      >
+        {{ toInitials(item.employee.fullName) }}
+      </div>
+      <span class="font-inter text-base font-medium text-brandDarkBlue">{{
+        item.employee.fullName
+      }}</span>
+    </div>
+  </ng-template>
+
+  <ng-template #bonusScoreChevronTpl>
+    <div class="flex justify-end">
+      <auts-icon name="chevron-right" [size]="16" class="text-brandDarkBlue-300" />
+    </div>
+  </ng-template>
+
+  @if (!isFinance() && store.staffingView() === StaffingView.Bonuses) {
+    <!-- Monthly earned bonus table (maxBonus column becomes editable when overriding cap) -->
     @if (store.modalLoading()) {
       <div class="flex min-h-96 items-center justify-center">
         <auts-spinner size="md" />
@@ -225,7 +239,63 @@
         [title]="tableTitle()"
         [scrollable]="true"
         [emptyMessage]="'No monthly earned bonuses found for this period.'"
-      />
+      >
+        @if (bpStatusLabel()) {
+          <span
+            tableTitleBadge
+            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+            [class]="bpStatusBadgeClass()"
+          >
+            {{ bpStatusLabel() }}
+          </span>
+        }
+      </auts-table>
+    }
+  } @else if (!isFinance() && store.staffingView() === StaffingView.BonusScores) {
+    <!-- Bonus scores table -->
+    @if (store.bonusScoresLoading()) {
+      <div class="flex min-h-96 items-center justify-center">
+        <auts-spinner size="md" />
+      </div>
+    } @else if (store.filteredBonusScores().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        <auts-empty-state
+          title="No Bonus Scores Found"
+          description="Select a Bonus Period and calculate monthly scores to see bonus data here."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <auts-table
+        [items]="store.filteredBonusScores()"
+        [columns]="bonusScoresColumns()"
+        [title]="tableTitle()"
+        [clickable]="true"
+        (rowClick)="openBonusScoreModal($event)"
+      >
+        @if (bpStatusLabel()) {
+          <span
+            tableTitleBadge
+            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+            [class]="bpStatusBadgeClass()"
+          >
+            {{ bpStatusLabel() }}
+          </span>
+        }
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalElements()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
     }
   } @else if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">
@@ -252,6 +322,15 @@
         [title]="tableTitle()"
         (rowClick)="openModal($event)"
       >
+        @if (bpStatusLabel()) {
+          <span
+            tableTitleBadge
+            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+            [class]="bpStatusBadgeClass()"
+          >
+            {{ bpStatusLabel() }}
+          </span>
+        }
         <auts-pagination
           [currentPage]="store.currentPage()"
           [totalPages]="store.totalPages()"

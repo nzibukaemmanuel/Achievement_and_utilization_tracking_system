@@ -25,7 +25,12 @@ import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { BonusPeriodDetailStore } from '@store/bonus-period-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ADMIN_ONLY } from '@helpers/permissions';
-import { BONUS_PERIOD_DETAIL_TABS, BONUS_PERIOD_STATUS_LABELS } from '@core/data/bonus-period.data';
+import {
+  BONUS_PERIOD_DETAIL_TABS,
+  BONUS_PERIOD_STATUS_BADGE_CLASSES,
+  BONUS_PERIOD_STATUS_LABELS,
+  DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
+} from '@core/data/bonus-period.data';
 import { ACTION_BADGE_STYLES, ACTION_LABELS } from '@core/data/audit-log.data';
 import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusPeriodDetailTab } from '@core/types/store.types';
@@ -103,20 +108,11 @@ export class BonusPeriodDetailComponent implements OnInit {
     return status ? (BONUS_PERIOD_STATUS_LABELS[status] ?? status) : '';
   });
 
-  protected readonly statusBadgeClass = computed(() => {
-    const classes: Record<string, string> = {
-      ACTIVE: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-      UPCOMING: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
-      COMPUTING: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
-      FINANCE_REVIEW: 'bg-purple-50 border-purple-100 text-purple-800',
-      FINALIZED: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
-      CLOSED: 'bg-brandGray-100 border-brandGray-200 text-brandGray-600',
-    };
-    return (
-      classes[this.store.bonusPeriod()?.status ?? ''] ??
-      'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
-    );
-  });
+  protected readonly statusBadgeClass = computed(
+    () =>
+      BONUS_PERIOD_STATUS_BADGE_CLASSES[this.store.bonusPeriod()?.status ?? ''] ??
+      DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
+  );
 
   protected readonly isFinalized = computed(() => {
     const status = this.store.bonusPeriod()?.status;

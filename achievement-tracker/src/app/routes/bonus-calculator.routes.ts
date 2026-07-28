@@ -17,10 +17,10 @@ export const BONUS_CALCULATOR_ROUTES: Routes = [
   {
     path: 'bonus-scores',
     pathMatch: 'full',
-    redirectTo: 'bonus-scores/staffing',
+    redirectTo: 'bonus-scores/finance',
   },
   {
-    path: 'bonus-scores/:view',
+    path: 'bonus-scores/finance',
     title: 'Bonus Scores – AUTS',
     loadComponent: () =>
       import('@pages/bonus-calculator/pages/bonus-scores-page.component').then(
