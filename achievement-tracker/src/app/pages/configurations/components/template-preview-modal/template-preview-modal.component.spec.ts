@@ -12,6 +12,7 @@ const questions: Question[] = [
     required: true,
     position: 0,
     config: null,
+    isSatisfactionQuestion: false,
   },
 ];
 

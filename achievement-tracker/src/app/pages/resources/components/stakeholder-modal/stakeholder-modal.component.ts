@@ -11,7 +11,7 @@ import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { validateEmailFormat } from '@helpers/email.validators';
 import type { Stakeholder } from '@core/types/stakeholder.types';
 
-export type StakeholderFormResult = { name: string; email: string; title?: string };
+export type StakeholderFormResult = { name: string; email: string };
 
 @Component({
   selector: 'auts-stakeholder-modal',
@@ -31,7 +31,6 @@ export class StakeholderModalComponent implements OnInit {
 
   protected readonly name = signal('');
   protected readonly email = signal('');
-  protected readonly title = signal('');
 
   protected readonly nameError = computed(() => (this.name().trim() ? null : 'Name is required.'));
 
@@ -50,7 +49,6 @@ export class StakeholderModalComponent implements OnInit {
     if (!stakeholder) return;
     this.name.set(stakeholder.name);
     this.email.set(stakeholder.email);
-    this.title.set(stakeholder.title ?? '');
   }
 
   protected onConfirm(): void {
@@ -59,7 +57,6 @@ export class StakeholderModalComponent implements OnInit {
     this.saved.emit({
       name: this.name().trim(),
       email: this.email().trim(),
-      title: this.title().trim() || undefined,
     });
   }
 
