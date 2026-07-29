@@ -376,18 +376,18 @@
                 }
                 @for (col of columns(); track col.header) {
                   <td [class]="getCellClass(item, col)">
-                    @if (col.kind === 'template') {
+                    @if (col.kind === ColumnKind.Template) {
                       <ng-container
                         [ngTemplateOutlet]="getTemplateRef(col)"
                         [ngTemplateOutletContext]="{ $implicit: item }"
                       />
-                    } @else if (col.kind === 'boxed') {
+                    } @else if (col.kind === ColumnKind.Boxed) {
                       <div
                         class="inline-flex rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
                       >
                         {{ getCell(col, item) }}
                       </div>
-                    } @else if (col.kind === 'score') {
+                    } @else if (col.kind === ColumnKind.Score) {
                       @if (getScoreInput(col); as onInput) {
                         <div class="flex flex-col gap-1">
                           <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
@@ -415,11 +415,11 @@
                           class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
                         />
                       }
-                    } @else if (col.kind === 'badge') {
+                    } @else if (col.kind === ColumnKind.Badge) {
                       @if (getBadge(col, item); as badge) {
                         <span [class]="badge.classes">{{ badge.label }}</span>
                       }
-                    } @else if (col.kind === 'icon-text') {
+                    } @else if (col.kind === ColumnKind.IconText) {
                       @if (col.showIcon === undefined || col.showIcon(item)) {
                         <div class="flex items-center justify-between gap-1 min-w-0">
                           <span class="truncate" [title]="getCell(col, item)">{{
@@ -588,18 +588,18 @@
 
 <!-- Reusable cell content for grouped mode. autsTableGroupCell types the context so col/item need no casts. -->
 <ng-template #groupCell [autsTableGroupCell]="items()" let-col="col" let-item="item">
-  @if (col.kind === 'template') {
+  @if (col.kind === ColumnKind.Template) {
     <ng-container
       [ngTemplateOutlet]="getTemplateRef(col)"
       [ngTemplateOutletContext]="{ $implicit: item }"
     />
-  } @else if (col.kind === 'boxed') {
+  } @else if (col.kind === ColumnKind.Boxed) {
     <div
       class="inline-flex rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400"
     >
       {{ getCell(col, item) }}
     </div>
-  } @else if (col.kind === 'score') {
+  } @else if (col.kind === ColumnKind.Score) {
     @if (getScoreInput(col); as onInput) {
       <div class="flex flex-col gap-1">
         <!-- NOSONAR: [attr.aria-label] is Angular's binding syntax for aria-label; SonarLint's HTML parser reads it as a literal attribute name -->
@@ -627,11 +627,11 @@
         class="w-full cursor-default rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2 font-inter text-sm text-brandDarkBlue-400 focus:outline-none"
       />
     }
-  } @else if (col.kind === 'badge') {
+  } @else if (col.kind === ColumnKind.Badge) {
     @if (getBadge(col, item); as badge) {
       <span [class]="badge.classes">{{ badge.label }}</span>
     }
-  } @else if (col.kind === 'icon-text') {
+  } @else if (col.kind === ColumnKind.IconText) {
     <div class="flex items-center justify-between gap-1 min-w-0">
       <span class="truncate" [title]="getCell(col, item)">{{ getCell(col, item) }}</span>
       <button

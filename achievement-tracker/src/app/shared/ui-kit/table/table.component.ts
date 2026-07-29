@@ -15,6 +15,7 @@ import { FormsModule } from '@angular/forms';
 import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
 import { TableGroupCellDirective } from '@core/directives/table-group-cell.directive';
+import { TableColumnKind } from '@core/enums/table-column-kind.enum';
 import {
   GroupedDynamicDetail,
   TableColumn,
@@ -38,6 +39,8 @@ export type { GroupedDynamicDetail, TableColumn, TableGroup, TableRowAction, Tab
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class TableComponent<T extends { id: string }> {
+  protected readonly ColumnKind = TableColumnKind;
+
   public readonly items = input<readonly T[]>([]);
   public readonly groups = input<readonly TableGroup<T>[] | null>(null);
   public readonly groupBadgeColumnIndex = input<number>(0);
@@ -302,34 +305,34 @@ export class TableComponent<T extends { id: string }> {
   }
 
   protected getCell(col: TableColumn<T>, item: T): string {
-    if (col.kind === 'template' || col.kind === 'badge') return '';
+    if (col.kind === TableColumnKind.Template || col.kind === TableColumnKind.Badge) return '';
     return col.cell(item);
   }
 
   protected getBadge(col: TableColumn<T>, item: T): { label: string; classes: string } | null {
-    return col.kind === 'badge' ? col.cell(item) : null;
+    return col.kind === TableColumnKind.Badge ? col.cell(item) : null;
   }
 
   protected getTemplateRef(col: TableColumn<T>): TemplateRef<{ $implicit: T }> | null {
-    return col.kind === 'template' ? col.templateRef : null;
+    return col.kind === TableColumnKind.Template ? col.templateRef : null;
   }
 
   protected getIcon(col: TableColumn<T>): IconName | null {
-    return col.kind === 'icon-text' ? col.icon : null;
+    return col.kind === TableColumnKind.IconText ? col.icon : null;
   }
 
   protected callIconClick(col: TableColumn<T>, item: T, event: MouseEvent): void {
-    if (col.kind === 'icon-text' && col.onIconClick) {
+    if (col.kind === TableColumnKind.IconText && col.onIconClick) {
       col.onIconClick(item, event);
     }
   }
 
   protected getScoreInput(col: TableColumn<T>): ((item: T, value: string) => void) | null {
-    return col.kind === 'score' && col.onInput ? col.onInput : null;
+    return col.kind === TableColumnKind.Score && col.onInput ? col.onInput : null;
   }
 
   protected getScoreError(col: TableColumn<T>, item: T): string | null {
-    return col.kind === 'score' && col.error ? col.error(item) : null;
+    return col.kind === TableColumnKind.Score && col.error ? col.error(item) : null;
   }
 
   protected getScoreInputClass(col: TableColumn<T>, item: T): string {
