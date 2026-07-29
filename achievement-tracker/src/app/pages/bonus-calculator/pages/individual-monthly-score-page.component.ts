@@ -147,9 +147,9 @@ export class BonusCalculatorPageComponent implements OnInit {
       }
 
       this._bonusPeriodService.load().then(async () => {
-        const latest = this._bonusPeriodService.bonusPeriods()[0] ?? null;
-        await this.store.initialize(latest?.id ?? null);
-        if (latest && this.store.totalElements() === 0) {
+        const justEnded = await this._bonusPeriodService.getJustEndedBonusPeriod();
+        await this.store.initialize(justEnded?.id ?? null);
+        if (justEnded && this.store.totalElements() === 0) {
           void this.store.selectBonusPeriod('');
         }
       });
@@ -246,9 +246,10 @@ export class BonusCalculatorPageComponent implements OnInit {
     const bp = this.store.selectedBonusPeriod();
     if (!bp) return '';
     const code = bp.code.replace(/-/g, '‑');
-    const name = this.store.finalizedByName() ?? this._userService.fullName();
-    const dateIso = this.store.finalizedAt() ?? bp.updatedAt ?? bp.createdAt ?? '';
-    const date = dateIso ? formatDateShort(dateIso) : '';
+    const name = this.store.finalizedByName();
+    const dateIso = this.store.finalizedAt();
+    if (!name || !dateIso) return `Bonus data finalized for ${code}.`;
+    const date = formatDateShort(dateIso);
     return `Bonus data finalized for ${code}. Finalized by ${name} on ${date}`;
   });
 
