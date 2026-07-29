@@ -12,6 +12,9 @@
 // Required Jenkins credentials:
 //   snyk-token              — Secret text : Snyk API token
 //   caleb-github            — Username/Password : GitHub account for git fetch
+//   npm-amalitechnpm-token  — Secret text : npm auth token for the @amalitechnpm
+//                              scope (registry.npmjs.org), read by .yarnrc.yml
+//                              via ${NPM_AMALITECHNPM_TOKEN}
 //   aws-dev-creds           — AWS credentials : dev  account
 //   aws-staging-creds       — AWS credentials : staging account
 //   aws-prod-creds          — AWS credentials : prod account
@@ -88,10 +91,15 @@ pipeline {
             when { expression { fileExists('achievement-tracker/angular.json') } }
             steps {
                 dir('achievement-tracker') {
-                    sh '''
-                        corepack enable
-                        yarn install --immutable
-                    '''
+                    withCredentials([string(
+                        credentialsId: 'npm-amalitechnpm-token',
+                        variable: 'NPM_AMALITECHNPM_TOKEN'
+                    )]) {
+                        sh '''
+                            corepack enable
+                            yarn install --immutable
+                        '''
+                    }
                 }
             }
         }
