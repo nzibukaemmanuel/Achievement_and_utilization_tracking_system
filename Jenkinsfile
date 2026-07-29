@@ -390,6 +390,10 @@ pipeline {
                     branch 'develop'
                     branch 'staging'
                     branch 'main'
+                    // TEMP: testing the AWS IAM AssumeRole migration on this
+                    // branch before merging to develop. Remove this line
+                    // before merging ci/aws-iam-role-migration.
+                    branch 'ci/aws-iam-role-migration'
                 }
             }
             steps {
@@ -448,6 +452,10 @@ pipeline {
                     branch 'develop'
                     branch 'staging'
                     branch 'main'
+                    // TEMP: testing the AWS IAM AssumeRole migration on this
+                    // branch before merging to develop. Remove this line
+                    // before merging ci/aws-iam-role-migration.
+                    branch 'ci/aws-iam-role-migration'
                 }
             }
             steps {
@@ -501,6 +509,10 @@ pipeline {
                     branch 'develop'
                     branch 'staging'
                     branch 'main'
+                    // TEMP: testing the AWS IAM AssumeRole migration on this
+                    // branch before merging to develop. Remove this line
+                    // before merging ci/aws-iam-role-migration.
+                    branch 'ci/aws-iam-role-migration'
                 }
             }
             steps {
@@ -619,6 +631,10 @@ export CERTBOT_EMAIL='${certbotEmail}'
                     branch 'develop'
                     branch 'staging'
                     branch 'main'
+                    // TEMP: testing the AWS IAM AssumeRole migration on this
+                    // branch before merging to develop. Remove this line
+                    // before merging ci/aws-iam-role-migration.
+                    branch 'ci/aws-iam-role-migration'
                 }
             }
             steps {
