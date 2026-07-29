@@ -746,6 +746,21 @@ describe('TableComponent', () => {
       expect(selectAll.checked).toBe(false);
     });
 
+    it('hides the select-all checkbox when showSelectAll is false, keeping row checkboxes usable', () => {
+      const fixture = create([makeRow({ id: 'r-1' }), makeRow({ id: 'r-2' })], columns);
+      fixture.componentRef.setInput('selectable', true);
+      fixture.componentRef.setInput('showSelectAll', false);
+      fixture.detectChanges();
+      const headCheckbox = fixture.nativeElement.querySelector('thead input[type="checkbox"]');
+      expect(headCheckbox).toBeNull();
+      const rowCheckboxes = fixture.nativeElement.querySelectorAll('tbody input[type="checkbox"]');
+      expect(rowCheckboxes.length).toBe(2);
+      const emitted: string[][] = [];
+      fixture.componentInstance.selectionChange.subscribe((ids) => emitted.push(ids));
+      rowCheckboxes[0].dispatchEvent(new Event('change'));
+      expect(emitted[0]).toEqual(['r-1']);
+    });
+
     it('stops row click propagation when clicking the selection cell', () => {
       const fixture = create([makeRow({ id: 'r-1' })], columns);
       fixture.componentRef.setInput('selectable', true);
