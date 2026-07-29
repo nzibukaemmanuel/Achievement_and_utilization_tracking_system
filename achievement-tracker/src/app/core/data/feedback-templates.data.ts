@@ -9,7 +9,7 @@ export const QUESTION_TYPE_OPTIONS: FilterOption[] = [
   { value: 'DROPDOWN', label: 'Dropdown' },
   { value: 'SINGLE_CHOICE', label: 'Single Choice' },
   { value: 'MATRIX', label: 'Matrix' },
-  { value: 'NPS', label: 'NPS (0-10 score)' },
+  { value: 'NPS', label: 'NPS' },
 ];
 
 export function questionTypeLabel(type: QuestionType): string {
