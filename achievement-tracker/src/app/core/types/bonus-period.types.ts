@@ -85,7 +85,21 @@ export type SubmitFinanceApprovalVars = { id: string };
 export type CloseBonusPeriodResponse = { closeBonusPeriod: BonusPeriodListItem };
 export type CloseBonusPeriodVars = { id: string };
 
-export type CapOverrideHistoryResponse = { capOverrideHistory: GqlPage<AuditLogEntry> };
+export type BonusCapOverrideEntry = {
+  id: string;
+  bonusPeriod?: { id: string };
+  employee: { id: string; fullName?: string | null; email?: string | null };
+  periodMonth: number;
+  periodYear: number;
+  oldMaxBonus: number;
+  newMaxBonus: number;
+  appliedBy: { id: string; fullName?: string | null; email?: string | null } | null;
+  appliedAt: string;
+};
+
+export type CapOverrideHistoryResponse = {
+  capOverrideHistory: GqlPage<BonusCapOverrideEntry>;
+};
 export type CapOverrideHistoryVars = { bonusPeriodId: string; input: PageInput };
 
 export type FinanceEntryHistoryResponse = { financeEntryHistory: GqlPage<AuditLogEntry> };

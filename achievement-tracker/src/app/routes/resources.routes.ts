@@ -40,4 +40,14 @@ export const RESOURCES_ROUTES: Routes = [
         (m) => m.SonarProjectsTabComponent,
       ),
   },
+  {
+    path: 'stakeholders',
+    title: 'Resources – AUTS',
+    canActivate: [roleGuard],
+    data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+    loadComponent: () =>
+      import('@pages/resources/components/stakeholders-tab/stakeholders-tab.component').then(
+        (m) => m.StakeholdersTabComponent,
+      ),
+  },
 ];

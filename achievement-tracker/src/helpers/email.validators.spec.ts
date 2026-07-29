@@ -1,4 +1,4 @@
-import { createDuplicateEmailValidator } from './email.validators';
+import { createDuplicateEmailValidator, validateEmailFormat } from './email.validators';
 
 describe('createDuplicateEmailValidator', () => {
   it('returns null for an email not in the existing list', () => {
@@ -19,5 +19,23 @@ describe('createDuplicateEmailValidator', () => {
   it('returns null when existing list is empty', () => {
     const validate = createDuplicateEmailValidator([]);
     expect(validate('anyone@example.com')).toBeNull();
+  });
+});
+
+describe('validateEmailFormat', () => {
+  it('returns an error for an empty value', () => {
+    expect(validateEmailFormat('')).toBe('Email is required.');
+  });
+
+  it('returns an error for whitespace only', () => {
+    expect(validateEmailFormat('   ')).toBe('Email is required.');
+  });
+
+  it('returns an error for a malformed email', () => {
+    expect(validateEmailFormat('not-an-email')).toBe('Enter a valid email address.');
+  });
+
+  it('returns null for a valid email', () => {
+    expect(validateEmailFormat('stakeholder@client.com')).toBeNull();
   });
 });

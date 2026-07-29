@@ -7,6 +7,7 @@ import type {
   ProjectScore,
 } from '@core/types/project.types';
 import type {
+  BonusCapOverrideEntry,
   BonusPeriod,
   BonusPeriodListItem,
   BonusPeriodProjectScore,
@@ -70,7 +71,7 @@ export type BonusPeriodDetailState = {
   addProjectDropdownOpen: boolean;
   availableClientProjects: Project[];
   availableProjectsLoading: boolean;
-  capHistoryItems: AuditLogEntry[];
+  capHistoryItems: BonusCapOverrideEntry[];
   capHistoryPage: number;
   capHistoryMeta: PageMeta;
   financeHistoryItems: AuditLogEntry[];
@@ -239,6 +240,14 @@ export type FormTemplatesState = {
   currentTemplateId: NullableString;
   currentTemplate: FormTemplate | null;
   detailLoading: boolean;
+  openMenuId: NullableString;
+  pendingDeleteTemplateId: NullableString;
+  questionModalOpen: boolean;
+  editingQuestionId: NullableString;
+  pendingDeleteQuestionId: NullableString;
+  previewingTemplateId: NullableString;
+  pendingPublishTemplateId: NullableString;
+  pendingActivateTemplateId: NullableString;
 };
 
 export type ResourcesState = {
@@ -254,6 +263,5 @@ export type ProjectDetailState = {
   projectId: NullableString;
   activeTab: ProjectDetailTab;
   stakeholdersModalOpen: boolean;
-  selectedStakeholderIds: Set<string>;
   currentPage: number;
 };

@@ -159,15 +159,31 @@
           *ngTemplateOutlet="paginationBar; context: { $implicit: projectsPaginationVm() }"
         />
       </auts-table>
-    } @else if (store.activeTab() === 'cap-history' || store.activeTab() === 'finance-history') {
+    } @else if (store.activeTab() === 'cap-history') {
       @if (store.historyLoading()) {
         <div class="flex min-h-48 items-center justify-center">
           <auts-spinner size="md" />
         </div>
       } @else {
         <auts-table
-          [items]="historyItems()"
-          [columns]="historyColumns()"
+          [items]="capHistoryItems()"
+          [columns]="capHistoryColumns()"
+          [emptyMessage]="historyEmptyMessage()"
+        >
+          <ng-container
+            *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"
+          />
+        </auts-table>
+      }
+    } @else if (store.activeTab() === 'finance-history') {
+      @if (store.historyLoading()) {
+        <div class="flex min-h-48 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else {
+        <auts-table
+          [items]="enrichedFinanceHistoryItems()"
+          [columns]="financeHistoryColumns()"
           [rowHighlightId]="expandedHistoryId()"
           [expandRowTemplate]="historyDiffPanelTpl()"
           [expandedRowId]="expandedHistoryId()"

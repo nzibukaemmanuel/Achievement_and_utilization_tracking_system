@@ -4,6 +4,7 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
+import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { BonusEligibility } from '@core/types/project.types';
@@ -15,13 +16,20 @@ export const ResourcesStore = signalStore(
     clockItMonth: null,
     clockItYear: null,
     clockItProjectId: '',
-    tabsLoaded: { projects: false, 'clock-it': false, employees: false, 'sonar-projects': false },
+    tabsLoaded: {
+      projects: false,
+      'clock-it': false,
+      employees: false,
+      'sonar-projects': false,
+      stakeholders: false,
+    },
   }),
   withComputed(() => {
     const projectsSvc = inject(ProjectsService);
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
     const sonarProjectsSvc = inject(SonarProjectsService);
+    const stakeholdersSvc = inject(StakeholdersService);
 
     return {
       allProjects: computed(() => projectsSvc.projects()),
@@ -32,7 +40,8 @@ export const ResourcesStore = signalStore(
           projectsSvc.loading() ||
           employeesSvc.loading() ||
           clockItSvc.loading() ||
-          sonarProjectsSvc.loadingInitial(),
+          sonarProjectsSvc.loadingInitial() ||
+          stakeholdersSvc.loading(),
       ),
       clockItProjectOptions: computed((): FilterOption[] => [
         { value: '', label: 'All projects' },
@@ -46,6 +55,7 @@ export const ResourcesStore = signalStore(
     const employeesSvc = inject(EmployeesService);
     const clockItSvc = inject(ClockItService);
     const sonarProjectsSvc = inject(SonarProjectsService);
+    const stakeholdersSvc = inject(StakeholdersService);
     const auditLogSvc = inject(AuditLogService);
 
     return {
@@ -71,6 +81,9 @@ export const ResourcesStore = signalStore(
               break;
             case 'sonar-projects':
               await sonarProjectsSvc.load();
+              break;
+            case 'stakeholders':
+              await stakeholdersSvc.load();
               break;
           }
         } catch {

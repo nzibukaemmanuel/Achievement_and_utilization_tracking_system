@@ -36,6 +36,7 @@ export const ENTITY_TYPE_LABELS: Record<AuditEntityType, string> = {
   PERFORMANCE_METRIC: 'Performance Metric',
   METRIC_CONFIGURATION: 'Metric Configuration',
   SCORING_FRAMEWORK: 'Scoring Framework',
+  CAP_OVERRIDE: 'Cap Override',
   USER: 'User',
 };
 

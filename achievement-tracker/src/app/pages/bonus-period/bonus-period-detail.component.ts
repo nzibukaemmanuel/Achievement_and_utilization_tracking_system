@@ -34,7 +34,10 @@ import {
 import { ACTION_BADGE_STYLES, ACTION_LABELS } from '@core/data/audit-log.data';
 import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusPeriodDetailTab } from '@core/types/store.types';
-import type { BonusPeriodProjectScore } from '@core/types/bonus-period.types';
+import type {
+  BonusCapOverrideEntry,
+  BonusPeriodProjectScore,
+} from '@core/types/bonus-period.types';
 import type { TableColumn } from '@core/types/table.types';
 import type { AuditLogEntry } from '@core/types/audit-log.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
@@ -190,19 +193,12 @@ export class BonusPeriodDetailComponent implements OnInit {
     onPage: (page: number) => this.store.goToPage(page),
   }));
 
-  protected readonly enrichedCapHistoryItems = computed((): EnrichedHistoryEntry[] =>
-    this.store.capHistoryItems().map(this.enrichCapEntry),
-  );
-
   protected readonly enrichedFinanceHistoryItems = computed((): EnrichedHistoryEntry[] =>
     this.store.financeHistoryItems().map(this.enrichFinanceEntry),
   );
 
-  /** Cap Override and Finance Entry history tabs render the same table shape, differing only in data source. */
-  protected readonly historyItems = computed(() =>
-    this.store.activeTab() === 'cap-history'
-      ? this.enrichedCapHistoryItems()
-      : this.enrichedFinanceHistoryItems(),
+  protected readonly capHistoryItems = computed((): BonusCapOverrideEntry[] =>
+    this.store.capHistoryItems(),
   );
 
   protected readonly historyEmptyMessage = computed(() =>
@@ -235,7 +231,7 @@ export class BonusPeriodDetailComponent implements OnInit {
     onPage: (page: number) => this.onHistoryPageChange(page),
   }));
 
-  protected readonly historyColumns = computed((): TableColumn<EnrichedHistoryEntry>[] => [
+  protected readonly financeHistoryColumns = computed((): TableColumn<EnrichedHistoryEntry>[] => [
     {
       kind: 'template',
       header: 'Action',
@@ -253,6 +249,45 @@ export class BonusPeriodDetailComponent implements OnInit {
       header: 'Date',
       templateRef: this._historyTimestampCellTpl(),
       colWidth: 'w-1/2',
+    },
+  ]);
+
+  protected readonly capHistoryColumns = computed((): TableColumn<BonusCapOverrideEntry>[] => [
+    {
+      kind: 'text',
+      header: 'Employee',
+      cell: (e) => e.employee.fullName ?? e.employee.email ?? '—',
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'text',
+      header: 'Actor',
+      cell: (e) => e.appliedBy?.fullName ?? e.appliedBy?.email ?? '—',
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'text',
+      header: 'Applied At',
+      cell: (e) => formatDateLong(e.appliedAt),
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'text',
+      header: 'Affected Month',
+      cell: (e) => formatMonthYear(`${e.periodYear}-${String(e.periodMonth).padStart(2, '0')}-01`),
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'badge',
+      header: 'Old Cap',
+      cell: (e) => ({ label: String(e.oldMaxBonus), classes: diffBadgeClasses('error') }),
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'badge',
+      header: 'New Cap',
+      cell: (e) => ({ label: String(e.newMaxBonus), classes: diffBadgeClasses('success') }),
+      colWidth: 'w-1/6',
     },
   ]);
 
@@ -345,32 +380,6 @@ export class BonusPeriodDetailComponent implements OnInit {
       newValueLabel: options.newValueLabel,
     };
   }
-
-  private readonly enrichCapEntry = (entry: AuditLogEntry): EnrichedHistoryEntry => {
-    const before = entry.beforeState
-      ? (JSON.parse(entry.beforeState) as {
-          overrides?: Array<{ fullName?: string; oldCap?: number }>;
-        })
-      : null;
-    const after = entry.afterState
-      ? (JSON.parse(entry.afterState) as {
-          overrides?: Array<{ fullName?: string; newCap?: number }>;
-        })
-      : null;
-    const afterOverrides = after?.overrides ?? [];
-    const beforeOverrides = before?.overrides ?? [];
-    const rows: HistoryDiffRow[] = afterOverrides.map((o, i) => ({
-      id: `${entry.id}-${i}`,
-      fullName: o.fullName ?? beforeOverrides[i]?.fullName ?? '—',
-      oldValue: beforeOverrides[i]?.oldCap == null ? '—' : String(beforeOverrides[i].oldCap),
-      newValue: o.newCap == null ? '—' : String(o.newCap),
-    }));
-    return this.buildEnrichedHistoryEntry(entry, rows, {
-      rowsLabel: 'affected',
-      oldValueLabel: 'Old Cap',
-      newValueLabel: 'New Cap',
-    });
-  };
 
   private readonly enrichFinanceEntry = (entry: AuditLogEntry): EnrichedHistoryEntry => {
     let rows: HistoryDiffRow[] = [];

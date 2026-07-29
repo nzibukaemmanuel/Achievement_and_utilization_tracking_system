@@ -10,6 +10,7 @@ const shortTextQuestion: Question = {
   required: true,
   position: 0,
   config: null,
+  isSatisfactionQuestion: false,
 };
 
 const npsQuestion: Question = {
@@ -20,6 +21,7 @@ const npsQuestion: Question = {
   required: true,
   position: 1,
   config: '{"min":0,"max":10}',
+  isSatisfactionQuestion: false,
 };
 
 const matrixQuestion: Question = {
@@ -30,6 +32,7 @@ const matrixQuestion: Question = {
   required: true,
   position: 2,
   config: '{"rows":["Communication","Delivery"],"columns":["Poor","Good","Great"]}',
+  isSatisfactionQuestion: false,
 };
 
 describe('FormRendererComponent', () => {
@@ -112,6 +115,42 @@ describe('FormRendererComponent', () => {
       fixture.componentRef.setInput('mode', 'preview');
       fixture.detectChanges();
       expect(fixture.componentInstance['disabled']()).toBe(true);
+    });
+  });
+
+  describe('review mode', () => {
+    it('disables interaction', () => {
+      const fixture = TestBed.createComponent(FormRendererComponent);
+      fixture.componentRef.setInput('questions', [shortTextQuestion]);
+      fixture.componentRef.setInput('mode', 'review');
+      fixture.detectChanges();
+      expect(fixture.componentInstance['disabled']()).toBe(true);
+    });
+
+    it('pre-populates values from initialAnswers', () => {
+      const fixture = TestBed.createComponent(FormRendererComponent);
+      fixture.componentRef.setInput('questions', [shortTextQuestion, npsQuestion]);
+      fixture.componentRef.setInput('mode', 'review');
+      fixture.componentRef.setInput('initialAnswers', [
+        { questionId: 'q1', rowKey: null, value: 'Great teamwork' },
+        { questionId: 'q2', rowKey: null, value: '9' },
+      ]);
+      fixture.detectChanges();
+      expect(fixture.componentInstance['valueFor'](shortTextQuestion)).toBe('Great teamwork');
+      expect(fixture.componentInstance['valueFor'](npsQuestion)).toBe('9');
+    });
+
+    it('pre-populates matrix rows keyed by rowKey', () => {
+      const fixture = TestBed.createComponent(FormRendererComponent);
+      fixture.componentRef.setInput('questions', [matrixQuestion]);
+      fixture.componentRef.setInput('mode', 'review');
+      fixture.componentRef.setInput('initialAnswers', [
+        { questionId: 'q3', rowKey: 'Communication', value: 'Good' },
+        { questionId: 'q3', rowKey: 'Delivery', value: 'Great' },
+      ]);
+      fixture.detectChanges();
+      expect(fixture.componentInstance['valueFor'](matrixQuestion, 'Communication')).toBe('Good');
+      expect(fixture.componentInstance['valueFor'](matrixQuestion, 'Delivery')).toBe('Great');
     });
   });
 });

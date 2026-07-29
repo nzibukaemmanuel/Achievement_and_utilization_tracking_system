@@ -18,6 +18,7 @@ export type HeaderButtonConfig = {
   tooltip: string;
   showTooltip: boolean;
   isDropdownTrigger?: boolean;
+  isSurveyDropdownTrigger?: boolean;
   click: () => void;
 };
 
@@ -221,6 +222,23 @@ export type FinalizeAllProjectScoresResponse = {
 };
 
 export type FinalizeAllProjectScoresVars = {
+  piPeriodId: string;
+};
+
+export type ProjectFeedbackScore = {
+  id: string;
+  score: number | null;
+  computedAt: string;
+  project: { id: string; name: string };
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ComputeProjectFeedbackScoresResponse = {
+  computeProjectFeedbackScores: ProjectFeedbackScore[];
+};
+
+export type ComputeProjectFeedbackScoresVars = {
   piPeriodId: string;
 };
 

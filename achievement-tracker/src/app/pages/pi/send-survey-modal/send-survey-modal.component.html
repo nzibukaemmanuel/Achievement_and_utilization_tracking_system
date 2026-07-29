@@ -1,0 +1,58 @@
+<auts-modal
+  title="Send Feedback Survey"
+  [confirmLabel]="sending() ? 'Sending…' : 'Send'"
+  [confirmDisabled]="sending() || !activeTemplate() || (touched() && !canSend())"
+  (confirmed)="onSend()"
+  (cancelled)="onCancel()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Template</span>
+      @if (activeTemplate(); as template) {
+        <p class="font-inter text-sm text-brandDarkBlue">{{ template.title }}</p>
+      } @else {
+        <div
+          class="flex items-center rounded-md border border-brandWarning-300 bg-brandWarning-100 px-4 py-3 text-sm font-medium text-brandWarning-800"
+        >
+          <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
+          <span>
+            No active template yet — activate a published template under Configuration → Feedback
+            Templates first.
+          </span>
+        </div>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Recipients</span>
+      @if (stakeholdersSvc.loading()) {
+        <div class="flex items-center justify-center py-4">
+          <auts-spinner size="sm" />
+        </div>
+      } @else if (projects().length === 0) {
+        <p class="font-inter text-sm text-brandDarkBlue-400">This PI has no projects yet.</p>
+      } @else {
+        <div class="flex flex-col gap-1 rounded-lg border border-brandDarkBlue-50 p-3">
+          @for (row of recipientBreakdown(); track row.project.id) {
+            <div class="flex items-center justify-between font-inter text-sm text-brandDarkBlue">
+              <span>{{ row.project.name }}</span>
+              <span class="text-brandDarkBlue-400">
+                {{ row.count }} stakeholder{{ row.count === 1 ? '' : 's' }}
+              </span>
+            </div>
+          }
+          <div
+            class="mt-1 flex items-center justify-between border-t border-brandDarkBlue-50 pt-1 font-inter text-sm font-medium text-brandDarkBlue"
+          >
+            <span>Total</span>
+            <span>{{ totalRecipients() }}</span>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (touched() && error()) {
+      <p class="font-inter text-xs text-brandError">{{ error() }}</p>
+    }
+  </div>
+</auts-modal>
