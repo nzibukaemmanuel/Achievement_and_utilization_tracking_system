@@ -1,0 +1,67 @@
+<ng-template #questionCell let-question>
+  <div class="flex flex-col gap-0.5">
+    <span class="font-inter text-sm font-medium text-brandDarkBlue">
+      {{ question.label }}
+      @if (question.required) {
+        <span class="text-brandError" aria-hidden="true">*</span>
+      }
+    </span>
+    @if (question.helpText) {
+      <span class="font-inter text-xs text-brandDarkBlue-400">{{ question.helpText }}</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #typeCell let-question>
+  <span
+    class="inline-flex items-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 px-2.5 py-1 font-inter text-xs font-medium text-brandDarkBlue-800"
+  >
+    {{ questionTypeLabel(question.type) }}
+  </span>
+</ng-template>
+
+<ng-template #actionCell let-question>
+  <div class="flex items-center gap-1">
+    @if (!question.isSatisfactionQuestion) {
+      <auts-button
+        variant="icon"
+        icon="chevron-down"
+        [iconSize]="16"
+        class="rotate-180"
+        [disabled]="isFirst(question)"
+        [attr.aria-label]="'Move ' + question.label + ' up'"
+        (clicked)="moveUp.emit(question.id)"
+      />
+      <auts-button
+        variant="icon"
+        icon="chevron-down"
+        [iconSize]="16"
+        [disabled]="isLast(question)"
+        [attr.aria-label]="'Move ' + question.label + ' down'"
+        (clicked)="moveDown.emit(question.id)"
+      />
+      <auts-button
+        variant="icon"
+        icon="pencil"
+        [iconSize]="16"
+        [attr.aria-label]="'Edit ' + question.label"
+        (clicked)="editRequest.emit(question.id)"
+      />
+    }
+    @if (!locked() && !question.isSatisfactionQuestion) {
+      <auts-button
+        variant="icon"
+        icon="trash-2"
+        [iconSize]="16"
+        [attr.aria-label]="'Delete ' + question.label"
+        (clicked)="deleteRequest.emit(question.id)"
+      />
+    }
+  </div>
+</ng-template>
+
+<auts-table
+  [items]="questions()"
+  [columns]="columns()"
+  emptyMessage="No questions yet — use 'Add Question' to add one."
+/>

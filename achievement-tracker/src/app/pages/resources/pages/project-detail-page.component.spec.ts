@@ -3,7 +3,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { signal } from '@angular/core';
 import { ProjectDetailPageComponent } from './project-detail-page.component';
 import { ProjectDetailStore } from '@store/project-detail.store';
-import { MOCK_STAKEHOLDER_POOL } from '@core/data/resource.data';
+import { UserService } from '@core/services/user/user.service';
 import type { Project, ProjectPiHistoryItem, Stakeholder } from '@core/types/project.types';
 
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
@@ -16,6 +16,16 @@ const makeProject = (overrides: Partial<Project> = {}): Project => ({
   ...overrides,
 });
 
+const makeStakeholder = (overrides: Partial<Stakeholder> = {}): Stakeholder => ({
+  id: 's-1',
+  name: 'Jane Client',
+  email: 'jane@client.com',
+  projectIds: [],
+  ...overrides,
+});
+
+const STAKEHOLDERS = Array.from({ length: 5 }, (_, i) => makeStakeholder({ id: `s-${i}` }));
+
 describe('ProjectDetailPageComponent', () => {
   let mockStore: {
     project: ReturnType<typeof signal<Project | undefined>>;
@@ -24,9 +34,10 @@ describe('ProjectDetailPageComponent', () => {
     piHistoryLoading: ReturnType<typeof signal<boolean>>;
     employeesOnboardCount: ReturnType<typeof signal<number>>;
     stakeholders: ReturnType<typeof signal<Stakeholder[]>>;
+    allStakeholders: ReturnType<typeof signal<Stakeholder[]>>;
     activeTab: ReturnType<typeof signal<'programIncrement' | 'stakeholders'>>;
     stakeholdersModalOpen: ReturnType<typeof signal<boolean>>;
-    selectedStakeholderIds: ReturnType<typeof signal<Set<string>>>;
+    attachedStakeholderIds: ReturnType<typeof signal<Set<string>>>;
     currentPage: ReturnType<typeof signal<number>>;
     activeTablePaginatedItems: ReturnType<typeof signal<(ProjectPiHistoryItem | Stakeholder)[]>>;
     activeTableTotalItems: ReturnType<typeof signal<number>>;
@@ -47,6 +58,7 @@ describe('ProjectDetailPageComponent', () => {
   const mockRoute = {
     snapshot: { paramMap: convertToParamMap({ id: 'p-1' }) },
   };
+  let mockUserSvc: { role: ReturnType<typeof signal<string>> };
 
   beforeEach(() => {
     mockStore = {
@@ -55,10 +67,11 @@ describe('ProjectDetailPageComponent', () => {
       piHistory: signal([]),
       piHistoryLoading: signal(false),
       employeesOnboardCount: signal(3),
-      stakeholders: signal(MOCK_STAKEHOLDER_POOL.slice(0, 5)),
+      stakeholders: signal(STAKEHOLDERS),
+      allStakeholders: signal(STAKEHOLDERS),
       activeTab: signal('programIncrement'),
       stakeholdersModalOpen: signal(false),
-      selectedStakeholderIds: signal(new Set(MOCK_STAKEHOLDER_POOL.slice(0, 5).map((s) => s.id))),
+      attachedStakeholderIds: signal(new Set(STAKEHOLDERS.map((s) => s.id))),
       currentPage: signal(1),
       activeTablePaginatedItems: signal([]),
       activeTableTotalItems: signal(0),
@@ -75,10 +88,15 @@ describe('ProjectDetailPageComponent', () => {
       nextPage: vi.fn(),
       prevPage: vi.fn(),
     };
+    mockUserSvc = { role: signal('ADMIN') };
 
     TestBed.configureTestingModule({
       imports: [ProjectDetailPageComponent],
-      providers: [provideRouter([]), { provide: ActivatedRoute, useValue: mockRoute }],
+      providers: [
+        provideRouter([]),
+        { provide: ActivatedRoute, useValue: mockRoute },
+        { provide: UserService, useValue: mockUserSvc },
+      ],
     });
 
     TestBed.overrideComponent(ProjectDetailPageComponent, {
@@ -133,6 +151,16 @@ describe('ProjectDetailPageComponent', () => {
     ).find((b) => b.textContent?.includes('Manage')) as HTMLButtonElement;
     button.click();
     expect(mockStore.openStakeholdersModal).toHaveBeenCalled();
+  });
+
+  it('hides the manage button for roles without permission', () => {
+    mockUserSvc.role.set('STAFFING_TEAM');
+    const fixture = TestBed.createComponent(ProjectDetailPageComponent);
+    fixture.detectChanges();
+    const button = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Manage'));
+    expect(button).toBeUndefined();
   });
 
   it('shows the select-stakeholders modal when stakeholdersModalOpen is true', () => {

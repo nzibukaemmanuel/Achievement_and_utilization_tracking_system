@@ -46,6 +46,9 @@ export class ConfigurationsShellComponent {
   protected readonly canAccessScoringFrameworks = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+  protected readonly canAccessFeedbackTemplates = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
   protected readonly canAccessAuditLog = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
@@ -59,6 +62,10 @@ export class ConfigurationsShellComponent {
 
   protected readonly isScoringFrameworks = computed(() =>
     this.activeUrl().includes('/scoring-frameworks'),
+  );
+
+  protected readonly isFeedbackTemplates = computed(() =>
+    this.activeUrl().includes('/feedback-templates'),
   );
 
   protected readonly isRoleManagement = computed(() =>
@@ -81,6 +88,9 @@ export class ConfigurationsShellComponent {
     CONFIGURATION_TABS.map((tab) => {
       if (tab.route === 'scoring-frameworks') {
         return { ...tab, visible: this.canAccessScoringFrameworks() };
+      }
+      if (tab.route === 'feedback-templates') {
+        return { ...tab, visible: this.canAccessFeedbackTemplates() };
       }
       if (tab.route === 'role-management') {
         return { ...tab, visible: this.canAccessStaffingTabs() };

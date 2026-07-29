@@ -80,6 +80,22 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'my-surveys',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('@pages/my-surveys/pages/my-surveys-page.component').then(
+        (m) => m.MySurveysPageComponent,
+      ),
+  },
+  {
+    path: 'my-surveys/:inviteId',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('@pages/my-surveys/pages/feedback-submit-page.component').then(
+        (m) => m.FeedbackSubmitPageComponent,
+      ),
+  },
+  {
     path: 'welcome',
     title: 'Welcome – AUTS',
     canActivate: [authGuard],

@@ -8,6 +8,7 @@ import {
   ADMIN_STAFFING_AND_FINANCE,
   MANAGEMENT_ONLY,
   FINANCE_ONLY,
+  STAKEHOLDER_ONLY,
 } from './permissions';
 
 describe('hasRole', () => {
@@ -140,5 +141,14 @@ describe('role constants', () => {
 
   it('MANAGEMENT_ONLY has 4 members', () => {
     expect(MANAGEMENT_ONLY).toHaveLength(4);
+  });
+
+  it('STAKEHOLDER_ONLY contains only STAKEHOLDER', () => {
+    expect(STAKEHOLDER_ONLY).toEqual(['STAKEHOLDER']);
+  });
+
+  it('STAKEHOLDER_ONLY blocks management roles', () => {
+    expect(hasRole('ADMIN', STAKEHOLDER_ONLY)).toBe(false);
+    expect(hasRole('DELIVERY_COACH', STAKEHOLDER_ONLY)).toBe(false);
   });
 });
