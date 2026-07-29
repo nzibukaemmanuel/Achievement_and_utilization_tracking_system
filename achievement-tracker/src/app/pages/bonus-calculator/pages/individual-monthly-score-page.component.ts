@@ -150,7 +150,7 @@ export class BonusCalculatorPageComponent implements OnInit {
         const justEnded = await this._bonusPeriodService.getJustEndedBonusPeriod();
         await this.store.initialize(justEnded?.id ?? null);
         if (justEnded && this.store.totalElements() === 0) {
-          void this.store.selectBonusPeriod('');
+          await this.store.selectBonusPeriod('');
         }
       });
     });
