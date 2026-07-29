@@ -9,6 +9,8 @@ import type {
   AssignPiPeriodResponse,
   AssignPiPeriodVars,
   BonusPeriod,
+  BonusPeriodFinanceApprovalLogResponse,
+  BonusPeriodFinanceApprovalLogVars,
   BonusPeriodListItem,
   BonusPeriodLoadParams,
   CloseBonusPeriodResponse,
@@ -45,7 +47,12 @@ import {
   UNASSIGN_PI_PERIOD_FROM_BONUS_PERIOD,
   UPDATE_BONUS_PERIOD,
 } from '@graphql/mutations/bonus-period.mutations';
-import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
+import {
+  BONUS_PERIOD_FINANCE_APPROVAL_LOG,
+  GET_BONUS_PERIOD,
+  LIST_BONUS_PERIODS,
+} from '@graphql/queries/bonus-period.queries';
+import type { AuditLogEntry } from '@core/types/audit-log.types';
 
 @Injectable({ providedIn: 'root' })
 export class BonusPeriodService {
@@ -83,6 +90,34 @@ export class BonusPeriodService {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  public async getJustEndedBonusPeriod(): Promise<BonusPeriodListItem | null> {
+    const { data } = await firstValueFrom(
+      this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
+        query: LIST_BONUS_PERIODS,
+        variables: {
+          input: {
+            code: null,
+            status: 'FINALIZED',
+            page: { page: 0, pageSize: 1, sortBy: 'startDate', sortDirection: 'DESC' },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.bonusPeriods.content[0] ?? null;
+  }
+
+  public async getFinanceApprovalLog(bonusPeriodId: string): Promise<AuditLogEntry | null> {
+    const { data } = await firstValueFrom(
+      this._apollo.query<BonusPeriodFinanceApprovalLogResponse, BonusPeriodFinanceApprovalLogVars>({
+        query: BONUS_PERIOD_FINANCE_APPROVAL_LOG,
+        variables: { bonusPeriodId },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.bonusPeriodFinanceApprovalLog ?? null;
   }
 
   public async getById(id: string): Promise<BonusPeriod> {

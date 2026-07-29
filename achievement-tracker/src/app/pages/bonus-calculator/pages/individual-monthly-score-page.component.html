@@ -31,17 +31,6 @@
           />
         }
       }
-      @if (!isFinance() && canFinalizeCaps()) {
-        <auts-button
-          variant="secondary"
-          label="Finalize Bonus Period"
-          icon="lock"
-          iconPosition="left"
-          [iconSize]="16"
-          [disabled]="store.finalizingCaps()"
-          (clicked)="store.finalizeCaps()"
-        />
-      }
       @if (canEditSalary()) {
         @if (store.isEditingSalary()) {
           <auts-button
@@ -124,17 +113,28 @@
           (selectedValueChange)="store.setMaxPercentFilter($any($event))"
         />
       }
-    </div>
-
-    <div class="flex flex-wrap items-center gap-4">
-      @if (isFinance()) {
-        <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
-      } @else {
+      @if (!isFinance()) {
         <auts-dropdown-filter
           [options]="staffingViewModes"
           placeholder="Three Tier Bonus"
           [selectedValue]="store.staffingView()"
           (selectedValueChange)="store.setStaffingView($any($event))"
+        />
+      }
+    </div>
+
+    <div class="flex flex-wrap items-center gap-4">
+      @if (isFinance()) {
+        <ng-container *ngTemplateOutlet="lastCalculatedTpl" />
+      } @else if (canFinalizeCaps()) {
+        <auts-button
+          variant="secondary"
+          label="Finalize Bonus Period"
+          icon="lock"
+          iconPosition="left"
+          [iconSize]="16"
+          [disabled]="store.finalizingCaps()"
+          (clicked)="store.finalizeCaps()"
         />
       }
     </div>

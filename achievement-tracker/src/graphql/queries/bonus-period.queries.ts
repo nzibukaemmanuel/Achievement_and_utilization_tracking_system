@@ -1,5 +1,7 @@
 import { gql } from 'apollo-angular';
 import type {
+  BonusPeriodFinanceApprovalLogResponse,
+  BonusPeriodFinanceApprovalLogVars,
   CapOverrideHistoryResponse,
   CapOverrideHistoryVars,
   FinanceEntryHistoryResponse,
@@ -88,6 +90,17 @@ export const FINANCE_ENTRY_HISTORY = gql<FinanceEntryHistoryResponse, FinanceEnt
         totalElements
         totalPages
       }
+    }
+  }
+`;
+
+export const BONUS_PERIOD_FINANCE_APPROVAL_LOG = gql<
+  BonusPeriodFinanceApprovalLogResponse,
+  BonusPeriodFinanceApprovalLogVars
+>`
+  query BonusPeriodFinanceApprovalLog($bonusPeriodId: ID!) {
+    bonusPeriodFinanceApprovalLog(bonusPeriodId: $bonusPeriodId) {
+      ${AUDIT_LOG_FIELDS}
     }
   }
 `;

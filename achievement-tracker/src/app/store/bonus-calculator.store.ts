@@ -1,4 +1,4 @@
-import { computed, inject } from '@angular/core';
+import { computed, effect, inject } from '@angular/core';
 import {
   patchState,
   signalStore,
@@ -11,7 +11,6 @@ import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-ca
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { UserService } from '@core/services/user/user.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusCalculatorState } from '@core/types/store.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
@@ -167,7 +166,6 @@ export const BonusCalculatorStore = signalStore(
     const bonusPeriodService = inject(BonusPeriodService);
     const bonusScoresService = inject(BonusScoresService);
     const toast = inject(ToastService);
-    const userService = inject(UserService);
 
     async function reloadScores(): Promise<void> {
       await service.load({
@@ -463,10 +461,6 @@ export const BonusCalculatorStore = signalStore(
         patchState(store, { finalizingBonusPeriod: true });
         try {
           await bonusPeriodService.submitFinanceApproval(bonusPeriod.id);
-          patchState(store, {
-            finalizedByName: userService.fullName(),
-            finalizedAt: new Date().toISOString(),
-          });
           toast.success(`${bonusPeriod.code} approved. Period is now finalized.`);
         } finally {
           patchState(store, { finalizingBonusPeriod: false });
@@ -474,10 +468,24 @@ export const BonusCalculatorStore = signalStore(
       },
     };
   }),
-  withHooks({
+  withHooks((store) => ({
     onInit() {
       const bonusPeriodService = inject(BonusPeriodService);
       bonusPeriodService.load();
+
+      effect(() => {
+        const bonusPeriod = store.selectedBonusPeriod();
+        if (bonusPeriod?.status !== BonusStatus.Finalized) {
+          patchState(store, { finalizedByName: null, finalizedAt: null });
+          return;
+        }
+        void bonusPeriodService.getFinanceApprovalLog(bonusPeriod.id).then((entry) => {
+          patchState(store, {
+            finalizedByName: entry?.actor?.fullName ?? null,
+            finalizedAt: entry?.performedAt ?? null,
+          });
+        });
+      });
     },
-  }),
+  })),
 );

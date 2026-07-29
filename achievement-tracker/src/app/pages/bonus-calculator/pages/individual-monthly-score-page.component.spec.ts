@@ -1,3 +1,4 @@
+import type { ComponentFixture } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
@@ -28,11 +29,29 @@ type MockBonusPeriod = {
   endDate: string;
 };
 
+const mockBonusPeriodsFn = vi.fn<() => MockBonusPeriod[]>(() => []);
+
 const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
-  bonusPeriods: vi.fn<() => MockBonusPeriod[]>(() => []),
+  bonusPeriods: mockBonusPeriodsFn,
+  // Mirrors whichever single period a test has mocked into `bonusPeriods()` — the real
+  // service's status-filtering behavior is covered by bonus-period.service.spec.ts.
+  getJustEndedBonusPeriod: vi.fn<() => Promise<MockBonusPeriod | null>>(() =>
+    Promise.resolve(mockBonusPeriodsFn()[0] ?? null),
+  ),
   submitFinanceApproval: vi.fn().mockResolvedValue(undefined),
   finalizeStaffingCaps: vi.fn().mockResolvedValue(undefined),
+  getFinanceApprovalLog: vi.fn().mockResolvedValue({
+    id: 'audit-1',
+    actor: { id: 'user-1', fullName: 'Augustin', email: 'augustin@example.com' },
+    entityType: 'BONUS_PERIOD',
+    entityId: 'bp-3',
+    action: 'APPROVE',
+    beforeState: null,
+    afterState: null,
+    stateDiff: null,
+    performedAt: '2026-07-29T10:00:00Z',
+  }),
 };
 const mockBonusService = {
   load: vi.fn().mockResolvedValue(undefined),
@@ -51,6 +70,7 @@ const mockBonusService = {
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
 };
+
 const mockBonusScoresService = {
   bonuses: vi.fn(() => []),
   bonusesLoading: vi.fn(() => false),
@@ -110,6 +130,17 @@ type TestableBonusCalculatorPage = {
 
 const asTestable = (component: BonusCalculatorPageComponent) =>
   component as unknown as TestableBonusCalculatorPage;
+
+// ngOnInit resolves the default bonus period through a multi-hop async chain
+// (load -> getJustEndedBonusPeriod -> store.initialize -> reactive audit-log effect).
+// A single whenStable()/detectChanges() pair isn't reliably enough to drain all of
+// it, so tests that depend on the resulting default selection settle across a few cycles.
+async function flushAsync(fixture: ComponentFixture<BonusCalculatorPageComponent>): Promise<void> {
+  for (let i = 0; i < 4; i++) {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  }
+}
 
 function configureModule() {
   TestBed.configureTestingModule({
@@ -194,8 +225,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const badge = fixture.nativeElement.querySelector('[tableTitleBadge]');
       expect(badge?.textContent?.trim()).toBe('Finance Review');
 
@@ -278,8 +308,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const button = fixture.nativeElement.querySelector(
         'auts-button[label="Finalize Bonus Period"]',
       );
@@ -292,7 +321,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusService.meta.mockReturnValue({ totalPages: 1, totalElements: 1 });
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
+      await flushAsync(fixture);
       await asTestable(fixture.componentInstance).store.finalizeCaps();
       expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-2');
     });
@@ -348,8 +377,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const button = fixture.nativeElement.querySelector('auts-button[label="Finalize Data"]');
       expect(button).not.toBeNull();
     });
@@ -358,8 +386,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const button = fixture.nativeElement.querySelector(
         'auts-button[label="Finalize Data"] button',
       ) as HTMLButtonElement;
@@ -373,7 +400,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
+      await flushAsync(fixture);
       asTestable(fixture.componentInstance).store.openFinalizeBonusPeriodConfirm();
       fixture.detectChanges();
       await asTestable(fixture.componentInstance).store.finalizeBonusPeriod();
@@ -397,8 +424,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const button = fixture.nativeElement.querySelector('auts-button[label="Edit Max Salary"]');
       expect(button).not.toBeNull();
     });
@@ -407,8 +433,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       asTestable(fixture.componentInstance).store.enterEditSalary();
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('auts-button[label="Save"]')).not.toBeNull();
@@ -422,8 +447,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       expect(fixture.nativeElement.textContent).not.toContain('Bonus data finalized');
     });
 
@@ -431,8 +455,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const text = fixture.nativeElement.textContent as string;
       expect(text).toContain('Bonus data finalized for BP‑3');
       expect(text).toContain('Finalized by Augustin');
@@ -442,8 +465,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const button = fixture.nativeElement.querySelector(
         'auts-button[label="Edit Max Salary"] button',
       ) as HTMLButtonElement;
@@ -455,8 +477,7 @@ describe('BonusCalculatorPageComponent', () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
-      fixture.detectChanges();
+      await flushAsync(fixture);
       const button = fixture.nativeElement.querySelector(
         'auts-button[label="Finalize Data"] button',
       ) as HTMLButtonElement;
@@ -476,7 +497,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('calls exportService.export with the bonusPeriodId', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
+      await flushAsync(fixture);
       await asTestable(fixture.componentInstance).store.initialize('bp-1');
       await asTestable(fixture.componentInstance).onExportClicked();
       expect(mockExportService.export).toHaveBeenCalledWith('bp-1');
@@ -485,7 +506,7 @@ describe('BonusCalculatorPageComponent', () => {
     it('sets exporting() to false after completion', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      await fixture.whenStable();
+      await flushAsync(fixture);
       await asTestable(fixture.componentInstance).store.initialize('bp-1');
       await asTestable(fixture.componentInstance).onExportClicked();
       expect(asTestable(fixture.componentInstance).exporting()).toBe(false);
@@ -502,12 +523,10 @@ describe('BonusCalculatorPageComponent', () => {
 
     it('initialises store with null when no bonus periods exist', async () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      vi.spyOn(asTestable(fixture.componentInstance).store, 'initialize').mockResolvedValue(
-        undefined,
-      );
+      const initializeSpy = vi.spyOn(asTestable(fixture.componentInstance).store, 'initialize');
       fixture.detectChanges();
-      await fixture.whenStable();
-      expect(asTestable(fixture.componentInstance).store.initialize).toHaveBeenCalledWith(null);
+      await flushAsync(fixture);
+      expect(initializeSpy).toHaveBeenCalledWith(null);
     });
   });
 

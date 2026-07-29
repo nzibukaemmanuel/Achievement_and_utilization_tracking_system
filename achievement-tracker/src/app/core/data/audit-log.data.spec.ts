@@ -15,8 +15,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ACTION_LABELS', () => {
-    it('has 8 entries', () => {
-      expect(Object.keys(ACTION_LABELS)).toHaveLength(8);
+    it('has 9 entries', () => {
+      expect(Object.keys(ACTION_LABELS)).toHaveLength(9);
     });
 
     it('maps CREATE to Create', () => {
@@ -49,6 +49,10 @@ describe('audit-log.data', () => {
 
     it('maps ACCESS to Access', () => {
       expect(ACTION_LABELS['ACCESS']).toBe('Access');
+    });
+
+    it('maps NOTIFY to Notify', () => {
+      expect(ACTION_LABELS['NOTIFY']).toBe('Notify');
     });
 
     it('every value is a non-empty string', () => {
@@ -109,8 +113,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ACTION_OPTIONS', () => {
-    it('has 9 options (All + 8 actions)', () => {
-      expect(ACTION_OPTIONS).toHaveLength(9);
+    it('has 10 options (All + 9 actions)', () => {
+      expect(ACTION_OPTIONS).toHaveLength(10);
     });
 
     it('first option is the catch-all with empty value', () => {

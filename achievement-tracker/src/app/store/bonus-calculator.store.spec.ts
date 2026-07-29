@@ -1,10 +1,10 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { BonusCalculatorStore } from './bonus-calculator.store';
 import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-calculator.service';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { UserService } from '@core/services/user/user.service';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
 const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = {}) => ({
@@ -69,26 +69,45 @@ const mockBonusService = {
   overrideBonusCap: vi.fn().mockResolvedValue(undefined),
 };
 
+const makeBonusPeriodsList = () => [
+  {
+    id: 'bp-1',
+    code: 'BP-2026-Q1',
+    startDate: '2026-01-01',
+    endDate: '2026-03-31',
+    status: 'FINANCE_REVIEW',
+  },
+  {
+    id: 'bp-2',
+    code: 'BP-2026-Q2',
+    startDate: '2026-04-01',
+    endDate: '2026-06-30',
+    status: 'COMPUTING',
+  },
+];
+
+const bonusPeriodsSignal = signal(makeBonusPeriodsList());
+
 const mockBonusPeriodService = {
-  bonusPeriods: vi.fn(() => [
-    {
-      id: 'bp-1',
-      code: 'BP-2026-Q1',
-      startDate: '2026-01-01',
-      endDate: '2026-03-31',
-      status: 'FINANCE_REVIEW',
-    },
-    {
-      id: 'bp-2',
-      code: 'BP-2026-Q2',
-      startDate: '2026-04-01',
-      endDate: '2026-06-30',
-      status: 'COMPUTING',
-    },
-  ]),
+  bonusPeriods: bonusPeriodsSignal,
   load: vi.fn().mockResolvedValue(undefined),
-  submitFinanceApproval: vi.fn().mockResolvedValue(undefined),
+  submitFinanceApproval: vi.fn(async (id: string) => {
+    bonusPeriodsSignal.update((list) =>
+      list.map((bp) => (bp.id === id ? { ...bp, status: 'FINALIZED' } : bp)),
+    );
+  }),
   finalizeStaffingCaps: vi.fn().mockResolvedValue(undefined),
+  getFinanceApprovalLog: vi.fn().mockResolvedValue({
+    id: 'audit-1',
+    actor: { id: 'user-1', fullName: 'Augustin', email: 'augustin@example.com' },
+    entityType: 'BONUS_PERIOD',
+    entityId: 'bp-1',
+    action: 'APPROVE',
+    beforeState: null,
+    afterState: null,
+    stateDiff: null,
+    performedAt: '2026-07-29T10:00:00Z',
+  }),
 };
 
 const mockBonusScoresService = {
@@ -102,13 +121,24 @@ const mockBonusScoresService = {
 };
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
-const mockUserService = { fullName: vi.fn(() => 'Augustin'), role: vi.fn(() => 'FINANCE') };
 
 describe('BonusCalculatorStore', () => {
   let store: InstanceType<typeof BonusCalculatorStore>;
 
   beforeEach(() => {
     vi.clearAllMocks();
+    bonusPeriodsSignal.set(makeBonusPeriodsList());
+    mockBonusPeriodService.getFinanceApprovalLog.mockResolvedValue({
+      id: 'audit-1',
+      actor: { id: 'user-1', fullName: 'Augustin', email: 'augustin@example.com' },
+      entityType: 'BONUS_PERIOD',
+      entityId: 'bp-1',
+      action: 'APPROVE',
+      beforeState: null,
+      afterState: null,
+      stateDiff: null,
+      performedAt: '2026-07-29T10:00:00Z',
+    });
     mockBonusService.scores.mockReturnValue([]);
     mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
@@ -124,7 +154,6 @@ describe('BonusCalculatorStore', () => {
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: BonusScoresService, useValue: mockBonusScoresService },
         { provide: ToastService, useValue: mockToast },
-        { provide: UserService, useValue: mockUserService },
       ],
     });
     store = TestBed.inject(BonusCalculatorStore);
@@ -761,13 +790,17 @@ describe('BonusCalculatorStore', () => {
       expect(store.finalizingBonusPeriod()).toBe(false);
     });
 
-    it('records who finalized the period and when', async () => {
+    it('records who finalized the period and when, sourced from the audit log', async () => {
       await store.selectBonusPeriod('bp-1');
       expect(store.finalizedByName()).toBeNull();
       expect(store.finalizedAt()).toBeNull();
       await store.finalizeBonusPeriod();
+      TestBed.tick();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(mockBonusPeriodService.getFinanceApprovalLog).toHaveBeenCalledWith('bp-1');
       expect(store.finalizedByName()).toBe('Augustin');
-      expect(store.finalizedAt()).not.toBeNull();
+      expect(store.finalizedAt()).toBe('2026-07-29T10:00:00Z');
     });
 
     it('does not record finalizer info when finalizing is rejected', async () => {
