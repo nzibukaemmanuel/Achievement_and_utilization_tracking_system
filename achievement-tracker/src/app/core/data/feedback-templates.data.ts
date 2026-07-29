@@ -31,8 +31,8 @@ export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
     cell: (t) => ({
       label: t.isActive ? 'Active' : 'Inactive',
       classes: t.isActive
-        ? 'border-green-200 bg-green-50 text-green-800'
-        : 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
+        ? 'inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium border-green-200 bg-green-50 text-green-800'
+        : 'inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
     }),
   },
   { header: 'Created By', cell: (t) => t.createdBy },
