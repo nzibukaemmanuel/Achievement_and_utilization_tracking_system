@@ -155,36 +155,38 @@
                 [class.border-b]="headerBorder()"
                 [class.border-brandDarkBlue-50]="headerBorder()"
               >
-                <label class="flex cursor-pointer items-center">
-                  <input
-                    type="checkbox"
-                    [checked]="allPageSelected()"
-                    [indeterminate]="somePageSelected()"
-                    (change)="onSelectAll()"
-                    class="sr-only"
-                    aria-label="Select all rows"
-                  />
-                  <span
-                    class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                    [class]="
-                      allPageSelected() || somePageSelected()
-                        ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-                        : 'border-brandDarkBlue-100 bg-brandGray-50'
-                    "
-                    aria-hidden="true"
-                  >
-                    @if (allPageSelected()) {
-                      <auts-icon
-                        name="check"
-                        [size]="14"
-                        aria-hidden="true"
-                        class="text-brandBase-50"
-                      />
-                    } @else if (somePageSelected()) {
-                      <span class="h-0.5 w-2.5 rounded-sm bg-brandBase-50"></span>
-                    }
-                  </span>
-                </label>
+                @if (showSelectAll()) {
+                  <label class="flex cursor-pointer items-center">
+                    <input
+                      type="checkbox"
+                      [checked]="allPageSelected()"
+                      [indeterminate]="somePageSelected()"
+                      (change)="onSelectAll()"
+                      class="sr-only"
+                      aria-label="Select all rows"
+                    />
+                    <span
+                      class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                      [class]="
+                        allPageSelected() || somePageSelected()
+                          ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                          : 'border-brandDarkBlue-100 bg-brandGray-50'
+                      "
+                      aria-hidden="true"
+                    >
+                      @if (allPageSelected()) {
+                        <auts-icon
+                          name="check"
+                          [size]="14"
+                          aria-hidden="true"
+                          class="text-brandBase-50"
+                        />
+                      } @else if (somePageSelected()) {
+                        <span class="h-0.5 w-2.5 rounded-sm bg-brandBase-50"></span>
+                      }
+                    </span>
+                  </label>
+                }
               </th>
             }
             @for (col of columns(); track col.header) {
