@@ -51,7 +51,22 @@ export const CAP_OVERRIDE_HISTORY = gql<CapOverrideHistoryResponse, CapOverrideH
   query CapOverrideHistory($bonusPeriodId: ID!, $input: PageInput!) {
     capOverrideHistory(bonusPeriodId: $bonusPeriodId, input: $input) {
       content {
-        ${AUDIT_LOG_FIELDS}
+        id
+        employee {
+          id
+          fullName
+          email
+        }
+        periodMonth
+        periodYear
+        oldMaxBonus
+        newMaxBonus
+        appliedBy {
+          id
+          fullName
+          email
+        }
+        appliedAt
       }
       meta {
         currentPage

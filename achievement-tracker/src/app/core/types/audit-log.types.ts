@@ -21,6 +21,7 @@ export type AuditEntityType =
   | 'PERFORMANCE_METRIC'
   | 'METRIC_CONFIGURATION'
   | 'SCORING_FRAMEWORK'
+  | 'CAP_OVERRIDE'
   | 'USER';
 
 export type SyncEntityType = 'RESOURCE_SYNC' | 'CLOCKIT_SYNC' | 'SONAR_SYNC';
