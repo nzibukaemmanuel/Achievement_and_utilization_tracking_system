@@ -373,6 +373,20 @@ describe('ProjectsService', () => {
     });
   });
 
+  describe('openProjectDetail() / closeProjectDetail()', () => {
+    it('sets selectedProject', () => {
+      const project = makeRaw() as never;
+      svc.openProjectDetail(project);
+      expect(svc.selectedProject()).toBe(project);
+    });
+
+    it('closeProjectDetail sets selectedProject to null', () => {
+      svc.openProjectDetail(makeRaw() as never);
+      svc.closeProjectDetail();
+      expect(svc.selectedProject()).toBeNull();
+    });
+  });
+
   describe('selectBonusEligibility()', () => {
     it('closes the bonus menu after selection', () => {
       svc.toggleBonusMenu('p-1');

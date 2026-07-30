@@ -35,6 +35,7 @@ export class ProjectsService {
   public readonly searchQuery = signal('');
   public readonly typeFilter = signal('');
   public readonly openMenuProjectId = signal<string | null>(null);
+  public readonly selectedProject = signal<Project | null>(null);
 
   public readonly filteredProjects = computed(() => {
     const q = this.searchQuery().toLowerCase();
@@ -211,6 +212,14 @@ export class ProjectsService {
     this.typeFilter.set(value);
     this.pagination.reset();
     void this.load(value);
+  }
+
+  public openProjectDetail(project: Project): void {
+    this.selectedProject.set(project);
+  }
+
+  public closeProjectDetail(): void {
+    this.selectedProject.set(null);
   }
 
   public toggleBonusMenu(projectId: string): void {

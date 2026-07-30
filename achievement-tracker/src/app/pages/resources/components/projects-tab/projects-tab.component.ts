@@ -12,6 +12,7 @@ import {
 import { Router } from '@angular/router';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
+import { ProjectDetailModalComponent } from '@pages/resources/components/project-detail-modal/project-detail-modal.component';
 import { ProjectsToolbarComponent } from '@pages/resources/components/projects-toolbar/projects-toolbar.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -28,7 +29,13 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 
 @Component({
   selector: 'auts-projects-tab',
-  imports: [PaginationComponent, ProjectsToolbarComponent, EmptyStateComponent, TableComponent],
+  imports: [
+    PaginationComponent,
+    ProjectDetailModalComponent,
+    ProjectsToolbarComponent,
+    EmptyStateComponent,
+    TableComponent,
+  ],
   templateUrl: './projects-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -75,6 +82,10 @@ export class ProjectsTabComponent {
   ]);
 
   protected viewProject(project: Project): void {
+    if (project.type !== 'Internal') {
+      this.svc.openProjectDetail(project);
+      return;
+    }
     void this._router.navigate(['/resources/projects', project.id]);
   }
 
