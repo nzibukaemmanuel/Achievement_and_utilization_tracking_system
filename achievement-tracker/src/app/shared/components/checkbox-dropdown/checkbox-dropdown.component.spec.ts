@@ -9,11 +9,12 @@ const ITEMS = [
 ];
 
 describe('CheckboxDropdownComponent', () => {
-  const create = (selected: Set<string> = new Set()) => {
+  const create = (selected: Set<string> = new Set(), searchable = false) => {
     const fixture = TestBed.createComponent(CheckboxDropdownComponent);
     fixture.componentRef.setInput('triggerLabel', 'Add Metrics');
     fixture.componentRef.setInput('items', ITEMS);
     fixture.componentRef.setInput('selected', selected);
+    fixture.componentRef.setInput('searchable', searchable);
     fixture.detectChanges();
     return fixture;
   };
@@ -139,6 +140,75 @@ describe('CheckboxDropdownComponent', () => {
       const fixture = create();
       fixture.componentInstance['draft'].set(new Set(['m-1', 'm-2']));
       expect(fixture.componentInstance['selectedCount']()).toBe(2);
+    });
+  });
+
+  describe('search (default off)', () => {
+    it('does not render a search input when searchable is false', () => {
+      const fixture = create();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('input[type="text"]')).toBeNull();
+    });
+
+    it('toggleAll still selects every item when searchable is false', () => {
+      const fixture = create();
+      fixture.componentInstance['toggleAll']();
+      expect(fixture.componentInstance['draft']().size).toBe(3);
+    });
+  });
+
+  describe('search (searchable=true)', () => {
+    it('renders a search input', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('input[type="text"]')).not.toBeNull();
+    });
+
+    it('filteredItems returns everything when the query is empty', () => {
+      const fixture = create(new Set(), true);
+      expect(fixture.componentInstance['filteredItems']()).toEqual(ITEMS);
+    });
+
+    it('filteredItems filters by name case-insensitively', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['setSearchQuery']('deliv');
+      expect(fixture.componentInstance['filteredItems']()).toEqual([
+        { id: 'm-2', name: 'Delivery' },
+      ]);
+    });
+
+    it('resets the search query when the dropdown is reopened', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['toggle'](); // open
+      fixture.componentInstance['setSearchQuery']('quality');
+      fixture.componentInstance['toggle'](); // close
+      fixture.componentInstance['toggle'](); // reopen
+      expect(fixture.componentInstance['searchQuery']()).toBe('');
+    });
+
+    it('allSelected only considers the currently-filtered items', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['setSearchQuery']('deliv');
+      fixture.componentInstance['draft'].set(new Set(['m-2']));
+      expect(fixture.componentInstance['allSelected']()).toBe(true);
+    });
+
+    it('toggleAll only selects the currently-filtered items, leaving others untouched', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['draft'].set(new Set(['m-1']));
+      fixture.componentInstance['setSearchQuery']('deliv');
+      fixture.componentInstance['toggleAll']();
+      expect(fixture.componentInstance['draft']()).toEqual(new Set(['m-1', 'm-2']));
+    });
+
+    it('toggleAll only clears the currently-filtered items, leaving others untouched', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['draft'].set(new Set(['m-1', 'm-2']));
+      fixture.componentInstance['setSearchQuery']('deliv');
+      fixture.componentInstance['toggleAll']();
+      expect(fixture.componentInstance['draft']()).toEqual(new Set(['m-1']));
     });
   });
 

@@ -5,6 +5,7 @@ import { Apollo } from 'apollo-angular';
 import { MySurveysPageComponent } from './my-surveys-page.component';
 import { MyFeedbackInvitesService } from '@core/services/feedback-invites/my-feedback-invites.service';
 import { AuthService } from '@core/services/auth/auth.service';
+import { UserService } from '@core/services/user/user.service';
 import type { FeedbackInvite } from '@core/types/feedback-invite.types';
 
 const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => ({
@@ -26,7 +27,7 @@ describe('MySurveysPageComponent', () => {
     load: ReturnType<typeof vi.fn>;
   };
 
-  const setup = async (invites: FeedbackInvite[] = [], loading = false) => {
+  const setup = async (invites: FeedbackInvite[] = [], loading = false, role = 'ADMIN') => {
     mockInvitesSvc = { invites: signal(invites), loading: signal(loading), load: vi.fn() };
 
     await TestBed.configureTestingModule({
@@ -36,6 +37,7 @@ describe('MySurveysPageComponent', () => {
         { provide: MyFeedbackInvitesService, useValue: mockInvitesSvc },
         { provide: Apollo, useValue: { query: vi.fn(), mutate: vi.fn() } },
         { provide: AuthService, useValue: { logout: vi.fn() } },
+        { provide: UserService, useValue: { fullName: signal('Test User'), role: signal(role) } },
       ],
     }).compileComponents();
 
@@ -124,6 +126,18 @@ describe('MySurveysPageComponent', () => {
       fixture.componentInstance['onStatusFilter']('');
       fixture.detectChanges();
       expect(fixture.nativeElement.textContent).not.toContain('Start Survey');
+    });
+  });
+
+  describe('back to app link', () => {
+    it('shows the link for a non-Stakeholder role', async () => {
+      const fixture = await setup([], false, 'ADMIN');
+      expect(fixture.nativeElement.textContent).toContain('Back to App');
+    });
+
+    it('hides the link for the Stakeholder role', async () => {
+      const fixture = await setup([], false, 'STAKEHOLDER');
+      expect(fixture.nativeElement.textContent).not.toContain('Back to App');
     });
   });
 });

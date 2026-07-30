@@ -37,6 +37,7 @@ export class CheckboxDropdownComponent {
   public readonly items = input.required<readonly CheckboxDropdownItem[]>();
   /** Selected IDs to pre-populate the draft when the dropdown opens. */
   public readonly selected = input<Set<string>>(new Set());
+  public readonly searchable = input<boolean>(false);
 
   /** Emitted with the confirmed selection when the user clicks Apply Changes. */
   public readonly applied = output<Set<string>>();
@@ -45,9 +46,16 @@ export class CheckboxDropdownComponent {
   protected readonly draft = signal<Set<string>>(new Set());
   protected readonly openUpward = signal(false);
   protected readonly panelMaxHeight = signal(PREFERRED_PANEL_HEIGHT);
+  protected readonly searchQuery = signal('');
+
+  protected readonly filteredItems = computed(() => {
+    const query = this.searchQuery().trim().toLowerCase();
+    if (!query) return this.items();
+    return this.items().filter((item) => item.name.toLowerCase().includes(query));
+  });
 
   protected readonly allSelected = computed(() => {
-    const selectable = this.items().filter((item) => !item.disabled);
+    const selectable = this.filteredItems().filter((item) => !item.disabled);
     return selectable.length > 0 && selectable.every((item) => this.draft().has(item.id));
   });
 
@@ -67,9 +75,14 @@ export class CheckboxDropdownComponent {
   protected toggle(): void {
     if (!this.isOpen()) {
       this.draft.set(new Set(this.selected()));
+      this.searchQuery.set('');
       this.positionPanel();
     }
     this.isOpen.update((open) => !open);
+  }
+
+  protected setSearchQuery(query: string): void {
+    this.searchQuery.set(query);
   }
 
   /** Flips the panel above the trigger and/or clamps its height so it never opens off-screen. */
@@ -85,18 +98,16 @@ export class CheckboxDropdownComponent {
   }
 
   protected toggleAll(): void {
-    const disabledIds = new Set(
-      this.items()
-        .filter((i) => i.disabled)
+    const visibleSelectableIds = new Set(
+      this.filteredItems()
+        .filter((i) => !i.disabled)
         .map((i) => i.id),
     );
     if (this.allSelected()) {
-      this.draft.set(new Set([...this.draft()].filter((id) => disabledIds.has(id))));
+      this.draft.set(new Set([...this.draft()].filter((id) => !visibleSelectableIds.has(id))));
     } else {
       const next = new Set(this.draft());
-      this.items()
-        .filter((i) => !i.disabled)
-        .forEach((i) => next.add(i.id));
+      visibleSelectableIds.forEach((id) => next.add(id));
       this.draft.set(next);
     }
   }
