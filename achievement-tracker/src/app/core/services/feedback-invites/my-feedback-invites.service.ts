@@ -36,7 +36,6 @@ export class MyFeedbackInvitesService {
     this.loading = this._loading.asReadonly();
     this.detail = this._detail.asReadonly();
     this.detailLoading = this._detailLoading.asReadonly();
-    this.load();
   }
 
   public async load(): Promise<void> {

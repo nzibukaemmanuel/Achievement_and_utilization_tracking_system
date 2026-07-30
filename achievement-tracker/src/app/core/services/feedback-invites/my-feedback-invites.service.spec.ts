@@ -29,6 +29,7 @@ describe('MyFeedbackInvitesService', () => {
     });
 
     service = TestBed.inject(MyFeedbackInvitesService);
+    service.load();
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
@@ -39,7 +40,7 @@ describe('MyFeedbackInvitesService', () => {
     TestBed.resetTestingModule();
   });
 
-  it('populates invites from the query result on construction', async () => {
+  it('populates invites from the query result on load()', async () => {
     await setup({ myFeedbackInvites: [makeGqlInvite()] });
     expect(service.invites()).toHaveLength(1);
     expect(service.invites()[0]).toEqual({
@@ -76,6 +77,7 @@ describe('MyFeedbackInvitesService', () => {
       providers: [MyFeedbackInvitesService, { provide: Apollo, useValue: mockApollo }],
     });
     service = TestBed.inject(MyFeedbackInvitesService);
+    service.load();
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
