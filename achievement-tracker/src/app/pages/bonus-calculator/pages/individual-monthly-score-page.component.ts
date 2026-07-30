@@ -25,6 +25,7 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 import { ConfirmationModalComponent } from '@shared/components/confirmation-modal/confirmation-modal.component';
+import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
@@ -66,6 +67,7 @@ import { StaffingView } from '@core/enums/staffing-view.enum';
     AddModalComponent,
     TabNavComponent,
     ConfirmationModalComponent,
+    TooltipComponent,
   ],
   providers: [BonusCalculatorStore],
   templateUrl: './individual-monthly-score-page.component.html',
@@ -103,6 +105,11 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly isBonusPeriodFinalized = computed(
     () => this.store.selectedBonusPeriod()?.status === BonusStatus.Finalized,
   );
+
+  protected readonly exportTooltip = computed(() => {
+    const label = this.store.bonusPeriodLabel();
+    return `Bonus Period ${label} is not FINALIZED`;
+  });
 
   protected readonly canEditSalary = computed(
     () =>

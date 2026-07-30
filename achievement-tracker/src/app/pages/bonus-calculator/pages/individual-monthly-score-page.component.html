@@ -61,15 +61,24 @@
         }
       }
       @if (isFinance()) {
-        <auts-button
-          variant="primary"
-          label="Export Monthly Bonus"
-          icon="download"
-          iconPosition="left"
-          [iconSize]="14"
-          [disabled]="!store.bonusPeriodId() || exporting()"
-          (clicked)="onExportClicked()"
-        />
+        <ng-template #exportButton>
+          <auts-button
+            variant="primary"
+            label="Export Monthly Bonus"
+            icon="download"
+            iconPosition="left"
+            [iconSize]="14"
+            [disabled]="!store.bonusPeriodId() || exporting() || !isBonusPeriodFinalized()"
+            (clicked)="onExportClicked()"
+          />
+        </ng-template>
+        @if (store.bonusPeriodId() && !isBonusPeriodFinalized()) {
+          <auts-tooltip [text]="exportTooltip()">
+            <ng-container *ngTemplateOutlet="exportButton" />
+          </auts-tooltip>
+        } @else {
+          <ng-container *ngTemplateOutlet="exportButton" />
+        }
       } @else {
         <auts-button
           variant="primary"
@@ -129,7 +138,7 @@
       } @else if (canFinalizeCaps()) {
         <auts-button
           variant="secondary"
-          label="Finalize Bonus Period"
+          label="Submit Approval"
           icon="lock"
           iconPosition="left"
           [iconSize]="16"
