@@ -5,7 +5,11 @@ export type { Stakeholder } from '@core/types/stakeholder.types';
 
 export type BonusEligibility = 'Client' | 'Internal Approved' | 'Client Non-Billable';
 
-export type ProjectStatus = 'Active' | 'Inactive';
+export enum ProjectStatus {
+  NOT_STARTED = 'NOT_STARTED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+}
 
 export type Project = {
   id: string;
