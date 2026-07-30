@@ -3,7 +3,7 @@ import { CanActivateFn, Router } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '@core/services/auth/auth.service';
 
-export const authGuard: CanActivateFn = () => {
+export const authGuard: CanActivateFn = (_route, state) => {
   const auth = inject(AuthService);
   const router = inject(Router);
 
@@ -14,6 +14,7 @@ export const authGuard: CanActivateFn = () => {
   return auth.refresh().pipe(
     map((refreshed) => {
       if (refreshed) return true;
+      auth.setPostLoginRedirect(state.url);
       return router.createUrlTree(['/login']);
     }),
   );

@@ -9,16 +9,18 @@ describe('authGuard', () => {
     isAuthenticated: boolean;
     refresh: ReturnType<typeof vi.fn>;
     login: ReturnType<typeof vi.fn>;
+    setPostLoginRedirect: ReturnType<typeof vi.fn>;
   };
 
   const route = {} as ActivatedRouteSnapshot;
-  const state = {} as RouterStateSnapshot;
+  const state = { url: '/configurations' } as RouterStateSnapshot;
 
   beforeEach(() => {
     authStub = {
       isAuthenticated: false,
       refresh: vi.fn(),
       login: vi.fn(),
+      setPostLoginRedirect: vi.fn(),
     };
     TestBed.configureTestingModule({
       providers: [{ provide: AuthService, useValue: authStub }],
@@ -89,6 +91,13 @@ describe('authGuard', () => {
     const result$ = TestBed.runInInjectionContext(() => authGuard(route, state));
     await firstValueFrom(result$ as Observable<UrlTree | boolean>);
     expect(authStub.login).not.toHaveBeenCalled();
+  });
+
+  it('stashes the attempted url as the post-login redirect when refresh fails', async () => {
+    authStub.refresh.mockReturnValue(of(false));
+    const result$ = TestBed.runInInjectionContext(() => authGuard(route, state));
+    await firstValueFrom(result$ as Observable<UrlTree | boolean>);
+    expect(authStub.setPostLoginRedirect).toHaveBeenCalledWith('/configurations');
   });
 
   it('redirects to /login when refresh observable errors', async () => {

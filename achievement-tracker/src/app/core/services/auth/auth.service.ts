@@ -15,6 +15,7 @@ const COOKIE_APP_TOKEN = 'app-token';
 const COOKIE_LOGIN_HINT = 'login-hint';
 const COOKIE_REFRESH_TOKEN = 'ms-refresh-token';
 const POST_LOGOUT_KEY = 'post-logout';
+const POST_LOGIN_REDIRECT_KEY = 'post-login-redirect';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -62,6 +63,16 @@ export class AuthService {
         );
     }
     return this._refreshRequest$;
+  }
+
+  public setPostLoginRedirect(url: string): void {
+    localStorage.setItem(POST_LOGIN_REDIRECT_KEY, url);
+  }
+
+  public consumePostLoginRedirect(): string | null {
+    const url = localStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+    if (url) localStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+    return url;
   }
 
   public async initializeAuth(): Promise<void> {

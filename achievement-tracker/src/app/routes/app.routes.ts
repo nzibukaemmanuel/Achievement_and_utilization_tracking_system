@@ -1,6 +1,8 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard } from '@core/guards/auth.guard';
 import { roleGuard } from '@core/guards/role.guard';
+import { AuthService } from '@core/services/auth/auth.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_DC_AND_STAFFING,
@@ -19,7 +21,7 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        redirectTo: 'dashboard',
+        redirectTo: () => inject(AuthService).consumePostLoginRedirect() ?? 'dashboard',
       },
       {
         path: 'dashboard',
