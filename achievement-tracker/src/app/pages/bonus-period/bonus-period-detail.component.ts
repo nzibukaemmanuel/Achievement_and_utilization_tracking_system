@@ -431,8 +431,8 @@ export class BonusPeriodDetailComponent implements OnInit {
     }
     return this.buildEnrichedHistoryEntry(entry, rows, {
       rowsLabel: 'updated',
-      oldValueLabel: 'Old Max %',
-      newValueLabel: 'New Max %',
+      oldValueLabel: 'Old Max',
+      newValueLabel: 'New Max',
       isCompute,
       recordsComputed,
     });
