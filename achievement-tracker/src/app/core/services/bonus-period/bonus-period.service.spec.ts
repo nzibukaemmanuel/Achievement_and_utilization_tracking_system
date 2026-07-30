@@ -6,6 +6,7 @@ import type {
   CreateBonusPeriodInput,
   UpdateBonusPeriodInput,
 } from '@core/types/bonus-period.types';
+import { JUST_ENDED_BONUS_PERIOD } from '@graphql/queries/bonus-period.queries';
 
 const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
@@ -98,29 +99,28 @@ describe('BonusPeriodService', () => {
   });
 
   describe('getJustEndedBonusPeriod()', () => {
-    it('returns the first FINALIZED bonus period from the response', async () => {
+    it('returns the just-ended bonus period from the response', async () => {
       const gqlBonusPeriod = makeGqlBonusPeriod({ id: '9', status: 'FINALIZED' });
-      setup({ bonusPeriods: { content: [gqlBonusPeriod], meta: defaultMeta } });
+      setup({ justEndedBonusPeriod: gqlBonusPeriod });
 
       const result = await service.getJustEndedBonusPeriod();
 
       expect(result?.id).toBe('9');
     });
 
-    it('queries with a FINALIZED status filter', async () => {
-      setup();
+    it('calls the JUST_ENDED_BONUS_PERIOD query and bypasses the Apollo cache', async () => {
+      setup({ justEndedBonusPeriod: null });
       await service.getJustEndedBonusPeriod();
       expect(mockApollo.query).toHaveBeenCalledWith(
         expect.objectContaining({
-          variables: expect.objectContaining({
-            input: expect.objectContaining({ status: 'FINALIZED' }),
-          }),
+          query: JUST_ENDED_BONUS_PERIOD,
+          fetchPolicy: 'network-only',
         }),
       );
     });
 
-    it('returns null when there is no FINALIZED bonus period', async () => {
-      setup({ bonusPeriods: { content: [], meta: defaultMeta } });
+    it('returns null when the response has no just-ended bonus period', async () => {
+      setup({ justEndedBonusPeriod: null });
       const result = await service.getJustEndedBonusPeriod();
       expect(result).toBeNull();
     });
@@ -133,7 +133,7 @@ describe('BonusPeriodService', () => {
 
     it('does not mutate the bonusPeriods signal', async () => {
       const gqlBonusPeriod = makeGqlBonusPeriod({ id: '9', status: 'FINALIZED' });
-      setup({ bonusPeriods: { content: [gqlBonusPeriod], meta: defaultMeta } });
+      setup({ justEndedBonusPeriod: gqlBonusPeriod });
       await service.getJustEndedBonusPeriod();
       expect(service.bonusPeriods()).toHaveLength(0);
     });

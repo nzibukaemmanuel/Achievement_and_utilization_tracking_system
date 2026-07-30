@@ -271,8 +271,8 @@ describe('DashboardService', () => {
 
     it('leaves projectTypeSlices empty when there is no just-ended Bonus Period', async () => {
       setup((args) =>
-        args.query === LIST_BONUS_PERIODS && args.variables?.input?.status === 'FINALIZED'
-          ? of({ data: { bonusPeriods: { content: [] } } })
+        args.query === JUST_ENDED_BONUS_PERIOD
+          ? of({ data: { justEndedBonusPeriod: null } })
           : routeByBonusPeriodVariables(args),
       );
       await service.load();
