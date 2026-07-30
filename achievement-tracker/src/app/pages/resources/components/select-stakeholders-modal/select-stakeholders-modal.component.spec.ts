@@ -63,6 +63,30 @@ describe('SelectStakeholdersModalComponent', () => {
     });
   });
 
+  describe('search', () => {
+    it('filteredItems returns everything when the query is empty', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['filteredItems']()).toEqual(ITEMS);
+    });
+
+    it('filteredItems filters by name case-insensitively', () => {
+      const fixture = create();
+      fixture.componentInstance['setSearchQuery']('kwame');
+      expect(fixture.componentInstance['filteredItems']()).toEqual([
+        { id: 'sh-2', name: 'Kwame Owusu', email: 'kwame.owusu@amalitech.com' },
+      ]);
+    });
+
+    it('resets the search query when the dropdown is reopened', () => {
+      const fixture = create();
+      fixture.componentInstance['toggleDropdown'](); // open
+      fixture.componentInstance['setSearchQuery']('ama');
+      fixture.componentInstance['toggleDropdown'](); // close
+      fixture.componentInstance['toggleDropdown'](); // reopen
+      expect(fixture.componentInstance['searchQuery']()).toBe('');
+    });
+  });
+
   describe('onConfirm()', () => {
     it('emits the current draft via applied', () => {
       const fixture = create(new Set(['sh-1']));
