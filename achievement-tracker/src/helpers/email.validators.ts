@@ -7,7 +7,7 @@ export function createDuplicateEmailValidator(
     emailSet.has(email.toLowerCase()) ? 'Company email address already exists.' : null;
 }
 
-const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL_FORMAT_REGEX = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
 /** Returns an error message if the email is missing or not a valid email shape, or null if valid. */
 export function validateEmailFormat(email: string): string | null {

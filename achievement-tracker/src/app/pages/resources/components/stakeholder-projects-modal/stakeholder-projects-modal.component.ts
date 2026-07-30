@@ -52,7 +52,11 @@ export class StakeholderProjectsModalComponent implements OnInit {
     this.allProjects().map((p) => ({ id: p.id, name: p.name })),
   );
 
-  public async ngOnInit(): Promise<void> {
+  public ngOnInit(): void {
+    void this.loadProjects();
+  }
+
+  private async loadProjects(): Promise<void> {
     this.loading.set(true);
     this.allProjects.set(await this.projectsSvc.getAllProjects());
     this.loading.set(false);

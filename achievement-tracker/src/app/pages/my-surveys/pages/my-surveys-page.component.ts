@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { AppNavbarComponent } from '@shared/layouts/app-shell/components/app-navbar.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -26,7 +33,7 @@ import type { FeedbackInviteStatus } from '@core/types/feedback-invite.types';
   templateUrl: './my-surveys-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MySurveysPageComponent {
+export class MySurveysPageComponent implements OnInit {
   protected readonly svc = inject(MyFeedbackInvitesService);
   protected readonly userSvc = inject(UserService);
 
@@ -34,6 +41,10 @@ export class MySurveysPageComponent {
 
   protected readonly statusOptions = MY_SURVEYS_STATUS_OPTIONS;
   protected readonly selectedStatus = signal<FeedbackInviteStatus | ''>('PENDING');
+
+  public ngOnInit(): void {
+    void this.svc.load();
+  }
 
   protected readonly filteredInvites = computed(() => {
     const status = this.selectedStatus();
