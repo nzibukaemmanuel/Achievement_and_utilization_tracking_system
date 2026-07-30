@@ -26,6 +26,7 @@ import type {
   BonusPeriodProjectRef,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
+  JustEndedBonusPeriodResponse,
   ListBonusPeriodsResponse,
   ListBonusPeriodsVars,
 } from '@core/types/bonus-period.types';
@@ -37,13 +38,16 @@ import {
   GET_WORKFORCE_TREND,
   GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
-import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
+import {
+  GET_BONUS_PERIOD,
+  JUST_ENDED_BONUS_PERIOD,
+  LIST_BONUS_PERIODS,
+} from '@graphql/queries/bonus-period.queries';
 import {
   ALL_PERIODS_PAGE,
   BONUS_ELIGIBILITY_LABELS,
   PIE_CHART_LABEL_ORDER,
   RECENT_PI_PAGE,
-  JUST_ENDED_BONUS_PERIOD_PAGE,
   getTopProjectsLimit,
 } from '@core/data/dashboard.data';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
@@ -65,9 +69,9 @@ export class DashboardService {
     topProjects: [],
   });
 
-  // `active` here holds the just-ended Bonus Period (most recent FINALIZED),
-  // mirroring how `pi.active` really means "just-ended PI" — see
-  // fetchJustEndedBonusPeriod() for why ACTIVE status isn't used.
+  // `active` here holds the just-ended Bonus Period (resolved by the backend
+  // `justEndedBonusPeriod` query), mirroring how `pi.active` really means
+  // "just-ended PI".
   public readonly bonusPeriod = signal<DashboardBonusPeriodSummary>({
     active: null,
     allBonusPeriods: [],
@@ -91,7 +95,7 @@ export class DashboardService {
       // filters, so every role that reaches the dashboard needs it — unlike
       // the Overview-only fields below, which only Admin/Delivery Coach see.
       const [justEndedBonusPeriod, allBonusPeriods] = await Promise.all([
-        this.fetchJustEndedBonusPeriod(),
+        this.getJustEndedBonusPeriod(),
         this.fetchAllBonusPeriods(),
       ]);
       this.bonusPeriod.update((s) => ({
@@ -298,17 +302,14 @@ export class DashboardService {
     return (data?.piPeriods?.content ?? []).map((p) => this.toPiRow(p));
   }
 
-  private async fetchJustEndedBonusPeriod(
-    page: PageInput = JUST_ENDED_BONUS_PERIOD_PAGE,
-  ): Promise<BonusPeriodListItem | null> {
+  private async getJustEndedBonusPeriod(): Promise<BonusPeriodListItem | null> {
     const { data } = await firstValueFrom(
-      this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
-        query: LIST_BONUS_PERIODS,
-        variables: { input: { status: 'FINALIZED', page } },
+      this._apollo.query<JustEndedBonusPeriodResponse>({
+        query: JUST_ENDED_BONUS_PERIOD,
         fetchPolicy: 'network-only',
       }),
     );
-    return data?.bonusPeriods?.content?.[0] ?? null;
+    return data?.justEndedBonusPeriod ?? null;
   }
 
   private async fetchAllBonusPeriods(
