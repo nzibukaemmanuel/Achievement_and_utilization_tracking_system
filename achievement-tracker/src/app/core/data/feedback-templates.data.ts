@@ -9,7 +9,7 @@ export const QUESTION_TYPE_OPTIONS: FilterOption[] = [
   { value: 'DROPDOWN', label: 'Dropdown' },
   { value: 'SINGLE_CHOICE', label: 'Single Choice' },
   { value: 'MATRIX', label: 'Matrix' },
-  { value: 'NPS', label: 'NPS (0-10 score)' },
+  { value: 'NPS', label: 'NPS' },
 ];
 
 export function questionTypeLabel(type: QuestionType): string {
@@ -31,8 +31,8 @@ export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
     cell: (t) => ({
       label: t.isActive ? 'Active' : 'Inactive',
       classes: t.isActive
-        ? 'border-green-200 bg-green-50 text-green-800'
-        : 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
+        ? 'inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium border-green-200 bg-green-50 text-green-800'
+        : 'inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
     }),
   },
   { header: 'Created By', cell: (t) => t.createdBy },

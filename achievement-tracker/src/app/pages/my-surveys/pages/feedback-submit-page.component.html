@@ -2,7 +2,7 @@
   <auts-navbar [name]="userSvc.fullName()" [userRole]="formattedRole()" />
 
   <main class="flex-1 overflow-y-auto bg-brandBase-200 p-4 sm:p-6">
-    <div class="mx-auto flex max-w-3xl flex-col gap-6">
+    <div class="mx-auto flex max-w-5xl flex-col gap-6">
       @if (svc.detailLoading()) {
         <div class="flex min-h-96 items-center justify-center">
           <auts-spinner size="md" />

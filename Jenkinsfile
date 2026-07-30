@@ -46,6 +46,13 @@ pipeline {
         AWS_DEFAULT_REGION = 'eu-west-1'
         ECR_REPO_BASE      = 'auts-frontend'
         SSM_PROJECT        = 'achievement-util'
+        // Yarn re-parses .yarnrc.yml on every invocation, including stages
+        // (lint, tsc, test, build) that never touch the @amalitechnpm registry
+        // and run outside the withCredentials block scoped to Install
+        // Dependencies. Define it here as empty so those stages don't fail
+        // with "Environment variable not found"; Install Dependencies
+        // overrides it with the real secret via withCredentials.
+        NPM_AMALITECHNPM_TOKEN = ''
     }
 
     tools {

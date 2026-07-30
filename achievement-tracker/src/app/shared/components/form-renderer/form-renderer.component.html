@@ -1,15 +1,15 @@
 <div class="flex flex-col gap-6">
-  @for (question of sortedQuestions(); track question.id) {
+  @for (question of sortedQuestions(); track question.id; let i = $index) {
     <div class="flex flex-col gap-2">
-      <label [attr.for]="question.id" class="font-inter text-sm font-medium text-brandDarkBlue">
-        {{ question.label }}
+      <label [attr.for]="question.id" class="font-inter text-sm font-normal text-brandDarkBlue">
+        {{ i + 1 }}. {{ question.label }}
         @if (question.required) {
           <span class="text-brandError" aria-hidden="true">*</span>
         }
       </label>
 
       @if (question.helpText) {
-        <p class="font-inter text-sm text-brandDarkBlue-400">{{ question.helpText }}</p>
+        <p class="font-inter text-sm text-brandDarkBlue-300">{{ question.helpText }}</p>
       }
 
       @switch (question.type) {
@@ -100,17 +100,19 @@
         }
         @case ('NPS') {
           <div class="flex flex-col gap-2">
-            <div class="flex flex-wrap gap-2" role="radiogroup" [attr.aria-label]="question.label">
+            <div
+              class="flex w-full divide-x divide-brandDarkBlue-100 overflow-x-auto rounded-lg border border-brandDarkBlue-100"
+              role="radiogroup"
+              [attr.aria-label]="question.label"
+            >
               @for (score of npsScale(question); track score) {
                 <button
                   type="button"
                   [disabled]="disabled()"
                   (click)="setValue(question, score.toString())"
-                  class="flex h-10 w-10 items-center justify-center rounded-lg border font-inter text-sm font-medium transition-colors"
-                  [class.border-brandDarkBlue]="valueFor(question) === score.toString()"
+                  class="flex h-10 min-w-10 flex-1 items-center justify-center font-inter text-sm font-medium transition-colors"
                   [class.bg-brandDarkBlue]="valueFor(question) === score.toString()"
                   [class.text-brandBase-50]="valueFor(question) === score.toString()"
-                  [class.border-brandDarkBlue-100]="valueFor(question) !== score.toString()"
                   [class.text-brandDarkBlue]="valueFor(question) !== score.toString()"
                 >
                   {{ score }}

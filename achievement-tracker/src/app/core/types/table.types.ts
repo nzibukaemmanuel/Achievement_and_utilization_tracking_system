@@ -1,6 +1,8 @@
 import { TemplateRef } from '@angular/core';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 
+export { TableColumnKind } from '@core/enums/table-column-kind.enum';
+
 export type TableColumn<T> =
   | TextColumn<T>
   | TemplateColumn<T>
@@ -30,7 +32,6 @@ export type TemplateColumn<T> = {
   readonly headerClass?: string;
 };
 
-/** Renders the cell value inside a rounded bordered box — inline badge style (e.g. weight values). */
 export type BoxedColumn<T> = {
   readonly kind: 'boxed';
   readonly header: string;
@@ -41,16 +42,15 @@ export type BoxedColumn<T> = {
   readonly headerClass?: string;
 };
 
-/** Renders the cell value inside a full-width input-style box (e.g. project score entries). */
 export type ScoreColumn<T> = {
   readonly kind: 'score';
   readonly header: string;
   readonly cell: (item: T) => string;
-  /** When provided, renders an editable input and calls this handler on every keystroke. */
+
   readonly onInput?: (item: T, value: string) => void;
-  /** When provided, returns a validation error message for the given row (null = no error). */
+
   readonly error?: (item: T) => string | null;
-  /** Placeholder shown in the editable input, e.g. "e.g., 85". */
+
   readonly placeholder?: string;
   readonly splitHeader?: boolean;
   readonly colWidth?: string;
@@ -58,7 +58,6 @@ export type ScoreColumn<T> = {
   readonly headerClass?: string;
 };
 
-/** Renders a text value with a trailing icon button on the right side of the cell. */
 export type IconTextColumn<T> = {
   readonly kind: 'icon-text';
   readonly header: string;
@@ -72,7 +71,6 @@ export type IconTextColumn<T> = {
   readonly headerClass?: string;
 };
 
-/** Renders the cell as a styled badge `<span>` with classes and label both returned by `cell`. */
 export type BadgeColumn<T> = {
   readonly kind: 'badge';
   readonly header: string;
@@ -94,7 +92,7 @@ export type TableStatusConfig<T> = {
   readonly activeValue: string;
   readonly activeClasses: string;
   readonly inactiveClasses: string;
-  /** Per-value class overrides. When provided, takes precedence over activeClasses/inactiveClasses. */
+
   readonly classesMap?: Record<string, string>;
 };
 
@@ -104,7 +102,6 @@ export type TableGroup<T extends { id: string }> = {
   readonly extras: readonly T[];
 };
 
-/** A pre-resolved row for the grouped-dynamic table variant. Badge classes are resolved by the caller. */
 export type GroupedDynamicRow = {
   readonly id: string;
   readonly badgeLabel: string;
@@ -121,7 +118,6 @@ export type GroupedDynamicGroup = {
   readonly subtotalPiTotal: number;
 };
 
-/** Drives the grouped-dynamic variant of auts-table: dynamic column count, group-header rows, subtotals, grand total. */
 export type GroupedDynamicDetail = {
   readonly monthHeaders: readonly string[];
   readonly groups: readonly GroupedDynamicGroup[];

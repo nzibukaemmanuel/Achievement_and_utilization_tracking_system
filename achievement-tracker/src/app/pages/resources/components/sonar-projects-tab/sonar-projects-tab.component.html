@@ -82,6 +82,7 @@
         [openMenuId]="openMenuId()"
         [headerBorder]="true"
         [selectable]="canWrite()"
+        [showSelectAll]="false"
         [selectedIds]="svc.selectedSonarProjectIds()"
         [disabledIds]="disabledSonarIds()"
         (selectionChange)="svc.selectedSonarProjectIds.set($event)"

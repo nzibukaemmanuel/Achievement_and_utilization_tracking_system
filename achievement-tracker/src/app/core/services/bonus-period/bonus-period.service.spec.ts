@@ -97,6 +97,91 @@ describe('BonusPeriodService', () => {
     });
   });
 
+  describe('getJustEndedBonusPeriod()', () => {
+    it('returns the first FINALIZED bonus period from the response', async () => {
+      const gqlBonusPeriod = makeGqlBonusPeriod({ id: '9', status: 'FINALIZED' });
+      setup({ bonusPeriods: { content: [gqlBonusPeriod], meta: defaultMeta } });
+
+      const result = await service.getJustEndedBonusPeriod();
+
+      expect(result?.id).toBe('9');
+    });
+
+    it('queries with a FINALIZED status filter', async () => {
+      setup();
+      await service.getJustEndedBonusPeriod();
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ status: 'FINALIZED' }),
+          }),
+        }),
+      );
+    });
+
+    it('returns null when there is no FINALIZED bonus period', async () => {
+      setup({ bonusPeriods: { content: [], meta: defaultMeta } });
+      const result = await service.getJustEndedBonusPeriod();
+      expect(result).toBeNull();
+    });
+
+    it('returns null when data is null', async () => {
+      setup(null);
+      const result = await service.getJustEndedBonusPeriod();
+      expect(result).toBeNull();
+    });
+
+    it('does not mutate the bonusPeriods signal', async () => {
+      const gqlBonusPeriod = makeGqlBonusPeriod({ id: '9', status: 'FINALIZED' });
+      setup({ bonusPeriods: { content: [gqlBonusPeriod], meta: defaultMeta } });
+      await service.getJustEndedBonusPeriod();
+      expect(service.bonusPeriods()).toHaveLength(0);
+    });
+  });
+
+  describe('getFinanceApprovalLog()', () => {
+    it('returns the audit log entry from the response', async () => {
+      setup({
+        bonusPeriodFinanceApprovalLog: {
+          id: 'audit-1',
+          actor: { id: 'user-1', fullName: 'Augustin', email: 'augustin@example.com' },
+          entityType: 'BONUS_PERIOD',
+          entityId: '9',
+          action: 'APPROVE',
+          beforeState: null,
+          afterState: null,
+          stateDiff: null,
+          performedAt: '2026-07-29T10:00:00Z',
+        },
+      });
+
+      const result = await service.getFinanceApprovalLog('9');
+
+      expect(result?.actor?.fullName).toBe('Augustin');
+      expect(result?.performedAt).toBe('2026-07-29T10:00:00Z');
+    });
+
+    it('queries with the given bonusPeriodId', async () => {
+      setup({ bonusPeriodFinanceApprovalLog: null });
+      await service.getFinanceApprovalLog('9');
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: { bonusPeriodId: '9' } }),
+      );
+    });
+
+    it('returns null when there is no approval log entry', async () => {
+      setup({ bonusPeriodFinanceApprovalLog: null });
+      const result = await service.getFinanceApprovalLog('9');
+      expect(result).toBeNull();
+    });
+
+    it('returns null when data is null', async () => {
+      setup(null);
+      const result = await service.getFinanceApprovalLog('9');
+      expect(result).toBeNull();
+    });
+  });
+
   describe('getById()', () => {
     it('returns the bonus period from the response', async () => {
       setup();
