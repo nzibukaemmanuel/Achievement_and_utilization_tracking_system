@@ -27,34 +27,54 @@
 
     @if (dropdownOpen()) {
       <div
-        class="flex max-h-52 w-full flex-col overflow-y-auto rounded-lg border border-brandDarkBlue-50"
+        class="flex max-h-52 w-full flex-col overflow-hidden rounded-lg border border-brandDarkBlue-50"
       >
-        @for (item of items(); track item.id) {
-          <label
-            class="flex cursor-pointer items-center gap-2 self-stretch px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
-          >
-            <input
-              type="checkbox"
-              [checked]="draft().has(item.id)"
-              (change)="toggleItem(item.id)"
-              class="sr-only"
-            />
-            <span
-              class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-              [class]="
-                draft().has(item.id)
-                  ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-                  : 'border-brandDarkBlue-100 bg-brandGray-50'
-              "
-              aria-hidden="true"
+        <div class="border-b border-brandDarkBlue-100 px-3 py-2">
+          <input
+            type="text"
+            placeholder="Search..."
+            class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+            [value]="searchQuery()"
+            (input)="setSearchQuery($any($event.target).value)"
+          />
+        </div>
+        <div class="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          @for (item of filteredItems(); track item.id) {
+            <label
+              class="flex cursor-pointer items-center gap-2 self-stretch px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
             >
-              @if (draft().has(item.id)) {
-                <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
-              }
-            </span>
-            {{ item.name }}
-          </label>
-        }
+              <input
+                type="checkbox"
+                [checked]="draft().has(item.id)"
+                (change)="toggleItem(item.id)"
+                class="sr-only"
+              />
+              <span
+                class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                [class]="
+                  draft().has(item.id)
+                    ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                    : 'border-brandDarkBlue-100 bg-brandGray-50'
+                "
+                aria-hidden="true"
+              >
+                @if (draft().has(item.id)) {
+                  <auts-icon
+                    name="check"
+                    [size]="14"
+                    aria-hidden="true"
+                    class="text-brandBase-50"
+                  />
+                }
+              </span>
+              {{ item.name }}
+            </label>
+          } @empty {
+            <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+              No options match your search.
+            </p>
+          }
+        </div>
       </div>
     }
   </div>

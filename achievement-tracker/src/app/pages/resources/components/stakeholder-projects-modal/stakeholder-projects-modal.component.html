@@ -27,6 +27,7 @@
               triggerLabel="Manage"
               triggerIcon="pencil"
               triggerVariant="outline"
+              [searchable]="true"
               [items]="projectItems()"
               [selected]="attachedProjectIds()"
               (applied)="onProjectsApplied($event)"

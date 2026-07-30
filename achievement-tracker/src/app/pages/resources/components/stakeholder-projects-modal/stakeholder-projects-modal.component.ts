@@ -17,6 +17,7 @@ import {
 } from '@shared/components/checkbox-dropdown/checkbox-dropdown.component';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { StakeholdersService } from '@core/services/resources/stakeholders.service';
+import { ProjectType } from '@core/enum/project-type.enum';
 import type { Stakeholder } from '@core/types/stakeholder.types';
 import type { Project } from '@core/types/project.types';
 
@@ -49,7 +50,9 @@ export class StakeholderProjectsModalComponent implements OnInit {
   );
 
   protected readonly projectItems = computed((): CheckboxDropdownItem[] =>
-    this.allProjects().map((p) => ({ id: p.id, name: p.name })),
+    this.allProjects()
+      .filter((p) => p.type === ProjectType.Internal)
+      .map((p) => ({ id: p.id, name: p.name })),
   );
 
   public async ngOnInit(): Promise<void> {
