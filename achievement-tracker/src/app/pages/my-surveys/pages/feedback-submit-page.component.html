@@ -18,6 +18,13 @@
           <auts-button label="Back to My Surveys" variant="primary" link="/my-surveys" />
         </div>
       } @else if (svc.detail(); as currentInvite) {
+        <auts-button
+          label="Back to My Surveys"
+          icon="chevron-left"
+          variant="link"
+          link="/my-surveys"
+        />
+
         <div class="flex flex-col gap-1">
           <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">
             {{ currentInvite.formTemplateTitle }}

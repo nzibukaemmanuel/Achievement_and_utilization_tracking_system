@@ -6,6 +6,7 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { MyFeedbackInvitesService } from '@core/services/feedback-invites/my-feedback-invites.service';
 import { UserService } from '@core/services/user/user.service';
+import { UserRole } from '@core/enums/user-role.enum';
 import { formatRoleLabel } from '@core/data/role-management.data';
 import {
   MY_SURVEYS_STATUS_OPTIONS,
@@ -31,6 +32,8 @@ export class MySurveysPageComponent {
   protected readonly userSvc = inject(UserService);
 
   protected readonly formattedRole = computed(() => formatRoleLabel(this.userSvc.role()));
+  /** A pure Stakeholder has no other pages to return to — only show the link for other roles. */
+  protected readonly isStakeholder = computed(() => this.userSvc.role() === UserRole.Stakeholder);
 
   protected readonly statusOptions = MY_SURVEYS_STATUS_OPTIONS;
   protected readonly selectedStatus = signal<FeedbackInviteStatus | ''>('PENDING');
