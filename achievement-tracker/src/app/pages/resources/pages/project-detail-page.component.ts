@@ -21,6 +21,7 @@ import { EmployeesService } from '@core/services/resources/employees.service';
 import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import { UserService } from '@core/services/user/user.service';
 import { ProjectDetailStore } from '@store/project-detail.store';
+import { ProjectType } from '@core/enum/project-type.enum';
 import type { Stakeholder, ProjectDetailRow } from '@core/types/project.types';
 import type { TableColumn, TableStatusConfig } from '@core/types/table.types';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
@@ -58,8 +59,10 @@ export class ProjectDetailPageComponent implements OnInit {
   protected readonly tabs = PROJECT_DETAIL_TABS;
   protected readonly pageSize = PAGE_SIZE;
 
-  protected readonly canManageStakeholders = computed(() =>
-    hasRole(this._userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+  protected readonly canManageStakeholders = computed(
+    () =>
+      hasRole(this._userSvc.role(), ADMIN_AND_DELIVERY_COACH) &&
+      this.store.project()?.type === ProjectType.Internal,
   );
 
   protected readonly breadcrumbItems = computed<BreadcrumbItem[]>(() => [

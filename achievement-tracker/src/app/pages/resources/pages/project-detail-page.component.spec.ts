@@ -10,7 +10,7 @@ const makeProject = (overrides: Partial<Project> = {}): Project => ({
   id: 'p-1',
   name: 'Acme App',
   clientName: 'Acme Corp',
-  type: 'External',
+  type: 'Internal',
   bonusEligibility: 'Client',
   status: 'Active',
   ...overrides,
@@ -155,6 +155,16 @@ describe('ProjectDetailPageComponent', () => {
 
   it('hides the manage button for roles without permission', () => {
     mockUserSvc.role.set('STAFFING_TEAM');
+    const fixture = TestBed.createComponent(ProjectDetailPageComponent);
+    fixture.detectChanges();
+    const button = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('button'),
+    ).find((b) => b.textContent?.includes('Manage'));
+    expect(button).toBeUndefined();
+  });
+
+  it('hides the manage button for a non-Internal project, even with permission', () => {
+    mockStore.project.set(makeProject({ type: 'External' }));
     const fixture = TestBed.createComponent(ProjectDetailPageComponent);
     fixture.detectChanges();
     const button = Array.from(

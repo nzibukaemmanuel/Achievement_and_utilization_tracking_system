@@ -12,6 +12,7 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { CAP_OVERRIDE_HISTORY, FINANCE_ENTRY_HISTORY } from '@graphql/queries/bonus-period.queries';
 import { LARGE_PAGE } from '@core/data/resource.data';
+import { ProjectStatus } from '@core/types/project.types';
 
 const NOT_ASSIGNABLE_TO_BONUS_PERIOD_MESSAGE =
   'Only external projects can be added to a Utilization Period.';
@@ -204,7 +205,7 @@ export const BonusPeriodDetailStore = signalStore(
         });
         try {
           const projects = await projectsService.getAllProjects({
-            status: 'ACTIVE',
+            status: ProjectStatus.IN_PROGRESS,
             type: 'EXTERNAL',
             page: LARGE_PAGE,
           });
