@@ -38,4 +38,16 @@ describe('validateEmailFormat', () => {
   it('returns null for a valid email', () => {
     expect(validateEmailFormat('stakeholder@client.com')).toBeNull();
   });
+
+  it('returns null for an email with a dotted local part', () => {
+    expect(validateEmailFormat('john.doe@client.com')).toBeNull();
+  });
+
+  it('returns null for an email with a multi-label domain', () => {
+    expect(validateEmailFormat('stakeholder@sub.client.co.uk')).toBeNull();
+  });
+
+  it('returns an error for a domain missing a top-level label', () => {
+    expect(validateEmailFormat('stakeholder@client')).toBe('Enter a valid email address.');
+  });
 });

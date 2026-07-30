@@ -13,7 +13,7 @@ import { GlobalMetricsService } from '@core/services/configurations/global-metri
 import { ToastService } from '@core/services/toast/toast.service';
 import { buildPageNumbers } from '@helpers/pagination.utils';
 import { roundWeight } from '@helpers/math.utils';
-import type { PerformanceMetric } from '@core/types/configuration.types';
+import type { GlobalMetric, PerformanceMetric } from '@core/types/configuration.types';
 import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;
@@ -24,6 +24,17 @@ const REQUIRED_METRIC_NAMES: readonly string[] = [
   PI_OBJECTIVES_NAME,
   STAKEHOLDER_SATISFACTION_NAME,
 ];
+
+function withMissingRequiredMetrics(
+  metrics: readonly PerformanceMetric[],
+  required: readonly GlobalMetric[],
+): readonly PerformanceMetric[] {
+  const existingIds = new Set(metrics.map((m) => m.id));
+  const missing = required
+    .filter((m) => !existingIds.has(m.id))
+    .map((m) => ({ ...m, weight: DEFAULT_METRIC_WEIGHT }));
+  return missing.length === 0 ? metrics : [...missing, ...metrics];
+}
 
 export const ConfigurationsEditorStore = signalStore(
   withState<ConfigurationsEditorState>({
@@ -188,13 +199,9 @@ export const ConfigurationsEditorStore = signalStore(
     onInit(): void {
       effect(() => {
         const required = store.requiredMetrics();
-        if (required.length === 0) return;
-        const existingIds = new Set(store.metrics().map((m) => m.id));
-        const missing = required.filter((m) => !existingIds.has(m.id));
-        if (missing.length === 0) return;
-        patchState(store, (s) => ({
-          metrics: [...missing.map((m) => ({ ...m, weight: DEFAULT_METRIC_WEIGHT })), ...s.metrics],
-        }));
+        const metrics = store.metrics();
+        const merged = withMissingRequiredMetrics(metrics, required);
+        if (merged !== metrics) patchState(store, { metrics: merged });
       });
     },
   })),

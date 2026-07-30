@@ -24,10 +24,11 @@ describe('MySurveysPageComponent', () => {
   let mockInvitesSvc: {
     invites: ReturnType<typeof signal<FeedbackInvite[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
   };
 
   const setup = async (invites: FeedbackInvite[] = [], loading = false, role = 'ADMIN') => {
-    mockInvitesSvc = { invites: signal(invites), loading: signal(loading) };
+    mockInvitesSvc = { invites: signal(invites), loading: signal(loading), load: vi.fn() };
 
     await TestBed.configureTestingModule({
       imports: [MySurveysPageComponent],
