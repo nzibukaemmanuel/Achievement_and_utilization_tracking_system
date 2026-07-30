@@ -1,76 +1,81 @@
-<div class="flex min-h-screen flex-col bg-brandBase-200">
+<div class="flex h-screen flex-col bg-brandBase-200">
   <auts-navbar [name]="user.fullName()" [userRole]="formattedRole()" />
 
-  <main class="mx-auto flex w-full max-w-5xl flex-1 flex-col gap-16 px-6 py-16 sm:px-10">
-    <section class="flex flex-col gap-2 text-center">
-      <h1 class="font-poppins text-3xl font-bold text-brandDarkBlue-800">
-        Welcome to AUTS, {{ firstName() }}
-      </h1>
-      <p class="font-inter text-base text-brandDarkBlue-400">
-        Achievement Utilization Tracking System — AmaliTech's home for tracking delivery
-        performance.
-      </p>
-    </section>
+  <main class="flex-1 overflow-y-auto">
+    <div class="mx-auto flex w-full max-w-5xl flex-col gap-16 px-6 py-16 sm:px-10">
+      <section class="flex flex-col gap-2 text-center">
+        <h1 class="font-poppins text-3xl font-bold text-brandDarkBlue-800">
+          Welcome to AUTS, {{ firstName() }}
+        </h1>
+        <p class="font-inter text-base text-brandDarkBlue-400">
+          Achievement Utilization Tracking System — AmaliTech's home for tracking delivery
+          performance.
+        </p>
+      </section>
 
-    <section class="flex flex-col gap-4">
-      <h2 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">What is AUTS?</h2>
-      <p class="font-inter text-base leading-relaxed text-brandDarkBlue-700">
-        AUTS is Amali Tech's internal system for tracking employee achievements, project
-        utilization, and performance across every Program Increment (PI). It brings assignments,
-        objectives, scores, and bonus calculations into one place so delivery, staffing, and finance
-        teams work from the same numbers.
-      </p>
-    </section>
+      <section class="flex flex-col gap-4">
+        <h2 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">What is AUTS?</h2>
+        <p class="font-inter text-base leading-relaxed text-brandDarkBlue-700">
+          AUTS is Amali Tech's internal system for tracking employee achievements, project
+          utilization, and performance across every Program Increment (PI). It brings assignments,
+          objectives, scores, and bonus calculations into one place so delivery, staffing, and
+          finance teams work from the same numbers.
+        </p>
+      </section>
 
-    <section class="flex flex-col gap-4">
-      <h2 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">What it solves</h2>
-      <ul class="flex flex-col gap-3">
-        @for (challenge of challenges; track challenge) {
-          <li class="flex items-start gap-3 font-inter text-base text-brandDarkBlue-700">
-            <span
-              class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brandOrange-700"
-              aria-hidden="true"
-            ></span>
-            {{ challenge }}
-          </li>
-        }
-      </ul>
-    </section>
-
-    <section class="flex flex-col gap-4">
-      <h2 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">How AUTS solves it</h2>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        @for (highlight of highlights; track highlight.title) {
-          <auts-card [title]="highlight.title">
-            <div class="flex items-start gap-3">
+      <section class="flex flex-col gap-4">
+        <h2 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">What it solves</h2>
+        <ul class="flex flex-col gap-3">
+          @for (challenge of challenges; track challenge) {
+            <li class="flex items-start gap-3 font-inter text-base text-brandDarkBlue-700">
               <span
-                class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brandBase-200 text-brandDarkBlue"
-              >
-                <auts-icon [name]="highlight.icon" [size]="20" aria-hidden="true" />
-              </span>
-              <p class="font-inter text-sm text-brandDarkBlue-400">{{ highlight.description }}</p>
-            </div>
-          </auts-card>
-        }
-      </div>
-    </section>
+                class="mt-2 h-2 w-2 shrink-0 rounded-full bg-brandOrange-700"
+                aria-hidden="true"
+              ></span>
+              {{ challenge }}
+            </li>
+          }
+        </ul>
+      </section>
 
-    <section
-      class="flex items-start gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
-    >
-      <auts-icon
-        name="info"
-        [size]="20"
-        aria-hidden="true"
-        class="mt-1 shrink-0 text-brandDarkBlue-400"
-      />
-      <p class="font-inter text-base text-brandDarkBlue-700">
-        Your account has the
-        <strong class="font-medium text-brandDarkBlue-800">{{ formattedRole() }}</strong>
-        role, which doesn't have any actions configured in AUTS yet. Your achievements and
-        utilization are tracked by your Delivery Coach and the Staffing Team behind the scenes. If
-        you believe you should have additional access, reach out to your Delivery Coach or an Admin.
-      </p>
-    </section>
+      <section class="flex flex-col gap-4">
+        <h2 class="font-poppins text-xl font-semibold text-brandDarkBlue-800">
+          How AUTS solves it
+        </h2>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          @for (highlight of highlights; track highlight.title) {
+            <auts-card [title]="highlight.title">
+              <div class="flex items-start gap-3">
+                <span
+                  class="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brandBase-200 text-brandDarkBlue"
+                >
+                  <auts-icon [name]="highlight.icon" [size]="20" aria-hidden="true" />
+                </span>
+                <p class="font-inter text-sm text-brandDarkBlue-400">{{ highlight.description }}</p>
+              </div>
+            </auts-card>
+          }
+        </div>
+      </section>
+
+      <section
+        class="flex items-start gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+      >
+        <auts-icon
+          name="info"
+          [size]="20"
+          aria-hidden="true"
+          class="mt-1 shrink-0 text-brandDarkBlue-400"
+        />
+        <p class="font-inter text-base text-brandDarkBlue-700">
+          Your account has the
+          <strong class="font-medium text-brandDarkBlue-800">{{ formattedRole() }}</strong>
+          role, which doesn't have any actions configured in AUTS yet. Your achievements and
+          utilization are tracked by your Delivery Coach and the Staffing Team behind the scenes. If
+          you believe you should have additional access, reach out to your Delivery Coach or an
+          Admin.
+        </p>
+      </section>
+    </div>
   </main>
 </div>

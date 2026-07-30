@@ -1,5 +1,11 @@
 import { FilterOption } from '@core/types/filter-option.types';
 import type { BonusPeriodDetailTab } from '@core/types/store.types';
+import type { UserRole } from '@core/types/user.types';
+import {
+  ADMIN_AND_FINANCE,
+  ADMIN_AND_STAFFING,
+  ADMIN_STAFFING_AND_FINANCE,
+} from '@helpers/permissions';
 
 export const BONUS_PERIOD_STATUS_LABELS: Record<string, string> = {
   UPCOMING: 'Upcoming',
@@ -20,11 +26,15 @@ export const STATUS_OPTIONS: FilterOption[] = [
   { value: 'CLOSED', label: 'Closed' },
 ];
 
-export const BONUS_PERIOD_DETAIL_TABS: { value: BonusPeriodDetailTab; label: string }[] = [
-  { value: 'client', label: 'Client Projects' },
-  { value: 'internal', label: 'Internal Projects' },
-  { value: 'cap-history', label: 'Cap Override History' },
-  { value: 'finance-history', label: 'Finance Entry History' },
+export const BONUS_PERIOD_DETAIL_TABS: {
+  value: BonusPeriodDetailTab;
+  label: string;
+  allowedRoles: readonly UserRole[];
+}[] = [
+  { value: 'client', label: 'Client Projects', allowedRoles: ADMIN_STAFFING_AND_FINANCE },
+  { value: 'internal', label: 'Internal Projects', allowedRoles: ADMIN_STAFFING_AND_FINANCE },
+  { value: 'cap-history', label: 'Cap Override History', allowedRoles: ADMIN_AND_STAFFING },
+  { value: 'finance-history', label: 'Finance Entry History', allowedRoles: ADMIN_AND_FINANCE },
 ];
 
 export const BONUS_PERIOD_STATUS_BADGE_CLASSES: Record<string, string> = {

@@ -87,17 +87,17 @@
         iconPosition="left"
         [iconSize]="14"
         variant="filled"
-        [disabled]="isFinalized()"
+        [disabled]="addProjectBlocked()"
         (clicked)="store.openAddProjectModal()"
       />
     </ng-template>
     <div
-      *autsHasRole="adminOnly"
+      *autsHasRole="canAddProjectRoles"
       data-add-project-wrapper
       [class.invisible]="store.activeTab() !== 'client'"
       [class.pointer-events-none]="store.activeTab() !== 'client'"
     >
-      @if (isFinalized()) {
+      @if (addProjectBlocked()) {
         <auts-tooltip [text]="addProjectTooltip">
           <ng-container *ngTemplateOutlet="addProjectButton" />
         </auts-tooltip>
@@ -114,7 +114,7 @@
   } @else {
     <!-- Tabs -->
     <auts-tab-nav
-      [tabs]="tabs"
+      [tabs]="tabs()"
       [activeValue]="store.activeTab()"
       (tabSelected)="onTabSelect($event)"
     />
@@ -159,7 +159,7 @@
           *ngTemplateOutlet="paginationBar; context: { $implicit: projectsPaginationVm() }"
         />
       </auts-table>
-    } @else if (store.activeTab() === 'cap-history') {
+    } @else if (store.activeTab() === 'cap-history' && canViewTab('cap-history')) {
       @if (store.historyLoading()) {
         <div class="flex min-h-48 items-center justify-center">
           <auts-spinner size="md" />
@@ -175,7 +175,7 @@
           />
         </auts-table>
       }
-    } @else if (store.activeTab() === 'finance-history') {
+    } @else if (store.activeTab() === 'finance-history' && canViewTab('finance-history')) {
       @if (store.historyLoading()) {
         <div class="flex min-h-48 items-center justify-center">
           <auts-spinner size="md" />
