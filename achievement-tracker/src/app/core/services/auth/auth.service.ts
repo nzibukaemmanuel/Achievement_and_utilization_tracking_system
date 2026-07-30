@@ -65,12 +65,10 @@ export class AuthService {
     return this._refreshRequest$;
   }
 
-  /** Stashes the route the user was trying to reach so it can be restored after login completes. */
   public setPostLoginRedirect(url: string): void {
     localStorage.setItem(POST_LOGIN_REDIRECT_KEY, url);
   }
 
-  /** Reads and clears the stashed post-login destination, if any. */
   public consumePostLoginRedirect(): string | null {
     const url = localStorage.getItem(POST_LOGIN_REDIRECT_KEY);
     if (url) localStorage.removeItem(POST_LOGIN_REDIRECT_KEY);

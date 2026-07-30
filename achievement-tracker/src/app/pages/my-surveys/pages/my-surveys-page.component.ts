@@ -32,7 +32,6 @@ export class MySurveysPageComponent {
   protected readonly userSvc = inject(UserService);
 
   protected readonly formattedRole = computed(() => formatRoleLabel(this.userSvc.role()));
-  /** A pure Stakeholder has no other pages to return to — only show the link for other roles. */
   protected readonly isStakeholder = computed(() => this.userSvc.role() === UserRole.Stakeholder);
 
   protected readonly statusOptions = MY_SURVEYS_STATUS_OPTIONS;

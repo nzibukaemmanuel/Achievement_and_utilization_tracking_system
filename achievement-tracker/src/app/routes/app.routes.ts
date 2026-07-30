@@ -21,8 +21,6 @@ export const routes: Routes = [
       {
         path: '',
         pathMatch: 'full',
-        // Restores wherever the user originally tried to go before authGuard sent them
-        // to /login, instead of always landing on the dashboard after signing in.
         redirectTo: () => inject(AuthService).consumePostLoginRedirect() ?? 'dashboard',
       },
       {
