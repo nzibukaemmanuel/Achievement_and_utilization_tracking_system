@@ -8,6 +8,8 @@ import {
   output,
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { EmployeesService } from '@core/services/resources/employees.service';
+import { ResourcesStore } from '@store/resources.store';
 import { PROJECT_TYPE_LABELS } from '@core/data/resource.data';
 import type { Project } from '@core/types/project.types';
 
@@ -23,17 +25,30 @@ import type { Project } from '@core/types/project.types';
 })
 export class ProjectDetailModalComponent {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly employeesSvc = inject(EmployeesService);
+  private readonly resourcesStore = inject(ResourcesStore);
 
   public readonly project = input.required<Project>();
   public readonly modalClose = output<void>();
 
-  protected readonly bonusEligibleLabel = computed(() =>
-    this.project().bonusEligibility === 'Internal Unapproved' ? 'No' : 'Yes',
-  );
   protected readonly projectTypeLabel = computed(() => {
     const type = this.project().type;
     return type ? (PROJECT_TYPE_LABELS[type] ?? type) : '—';
   });
+
+  protected readonly employeesOnboardCount = computed(
+    () =>
+      new Set(
+        this.employeesSvc
+          .assignments()
+          .filter((a) => a.project.id === this.project().id && a.status === 'ACTIVE')
+          .map((a) => a.employee.id),
+      ).size,
+  );
+
+  constructor() {
+    void this.resourcesStore.loadTab('employees');
+  }
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
