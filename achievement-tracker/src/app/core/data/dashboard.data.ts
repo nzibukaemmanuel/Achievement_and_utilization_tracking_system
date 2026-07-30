@@ -25,7 +25,6 @@ import type { PageInput } from '@core/types/gql-page.types';
 
 export const RECENT_PI_PAGE_SIZE = 5;
 export const ALL_PERIODS_PAGE_SIZE = 100;
-export const JUST_ENDED_BONUS_PERIOD_PAGE_SIZE = 1;
 
 export const RECENT_PI_PAGE: PageInput = {
   page: 0,
@@ -38,16 +37,6 @@ export const ALL_PERIODS_PAGE: PageInput = {
   page: 0,
   pageSize: ALL_PERIODS_PAGE_SIZE,
   sortBy: 'startDate',
-  sortDirection: 'DESC',
-};
-
-// Mirrors how "just ended PI" resolves — the most recently FINALIZED Bonus
-// Period, not whichever one happens to be ACTIVE (which is often none, since
-// that status is only ever set via an explicit manual activation action).
-export const JUST_ENDED_BONUS_PERIOD_PAGE: PageInput = {
-  page: 0,
-  pageSize: JUST_ENDED_BONUS_PERIOD_PAGE_SIZE,
-  sortBy: 'endDate',
   sortDirection: 'DESC',
 };
 

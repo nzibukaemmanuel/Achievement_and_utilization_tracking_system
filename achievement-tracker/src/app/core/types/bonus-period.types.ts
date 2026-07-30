@@ -64,6 +64,8 @@ export type ListBonusPeriodsVars = {
 export type GetBonusPeriodResponse = { bonusPeriod: BonusPeriod };
 export type GetBonusPeriodVars = { id: string };
 
+export type JustEndedBonusPeriodResponse = { justEndedBonusPeriod: BonusPeriodListItem };
+
 export type CreateBonusPeriodResponse = { createBonusPeriod: BonusPeriodListItem };
 export type CreateBonusPeriodVars = { input: { startDate: string; endDate: string } };
 

@@ -8,6 +8,7 @@ import type {
   FinanceEntryHistoryVars,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
+  JustEndedBonusPeriodResponse,
   ListBonusPeriodsResponse,
   ListBonusPeriodsVars,
 } from '@core/types/bonus-period.types';
@@ -101,6 +102,18 @@ export const BONUS_PERIOD_FINANCE_APPROVAL_LOG = gql<
   query BonusPeriodFinanceApprovalLog($bonusPeriodId: ID!) {
     bonusPeriodFinanceApprovalLog(bonusPeriodId: $bonusPeriodId) {
       ${AUDIT_LOG_FIELDS}
+    }
+  }
+`;
+
+export const JUST_ENDED_BONUS_PERIOD = gql<JustEndedBonusPeriodResponse, Record<string, never>>`
+  query JustEndedBonusPeriod {
+    justEndedBonusPeriod {
+      id
+      code
+      startDate
+      endDate
+      status
     }
   }
 `;

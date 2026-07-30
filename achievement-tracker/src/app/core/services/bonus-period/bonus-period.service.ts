@@ -24,6 +24,7 @@ import type {
   FinalizeStaffingCapsVars,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
+  JustEndedBonusPeriodResponse,
   ListBonusPeriodsResponse,
   ListBonusPeriodsVars,
   SubmitFinanceApprovalResponse,
@@ -50,6 +51,7 @@ import {
 import {
   BONUS_PERIOD_FINANCE_APPROVAL_LOG,
   GET_BONUS_PERIOD,
+  JUST_ENDED_BONUS_PERIOD,
   LIST_BONUS_PERIODS,
 } from '@graphql/queries/bonus-period.queries';
 import type { AuditLogEntry } from '@core/types/audit-log.types';
@@ -94,19 +96,12 @@ export class BonusPeriodService {
 
   public async getJustEndedBonusPeriod(): Promise<BonusPeriodListItem | null> {
     const { data } = await firstValueFrom(
-      this._apollo.query<ListBonusPeriodsResponse, ListBonusPeriodsVars>({
-        query: LIST_BONUS_PERIODS,
-        variables: {
-          input: {
-            code: null,
-            status: 'FINALIZED',
-            page: { page: 0, pageSize: 1, sortBy: 'startDate', sortDirection: 'DESC' },
-          },
-        },
+      this._apollo.query<JustEndedBonusPeriodResponse>({
+        query: JUST_ENDED_BONUS_PERIOD,
         fetchPolicy: 'network-only',
       }),
     );
-    return data?.bonusPeriods.content[0] ?? null;
+    return data?.justEndedBonusPeriod ?? null;
   }
 
   public async getFinanceApprovalLog(bonusPeriodId: string): Promise<AuditLogEntry | null> {

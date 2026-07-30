@@ -10,7 +10,11 @@ import {
   GET_WORKFORCE_TREND,
   GET_BONUS_EXPENDITURE_REPORT,
 } from '@graphql/queries/dashboard.queries';
-import { GET_BONUS_PERIOD, LIST_BONUS_PERIODS } from '@graphql/queries/bonus-period.queries';
+import {
+  GET_BONUS_PERIOD,
+  JUST_ENDED_BONUS_PERIOD,
+  LIST_BONUS_PERIODS,
+} from '@graphql/queries/bonus-period.queries';
 
 type QueryArgs = {
   query: unknown;
@@ -44,27 +48,24 @@ const PI_CONTENT = [
   },
 ];
 
-const JUST_ENDED_BONUS_PERIOD = {
-  bonusPeriods: {
-    content: [
-      {
-        id: 'bp-1',
-        code: 'BP-26.1',
-        startDate: '2026-01-01',
-        endDate: '2026-04-30',
-        status: 'FINALIZED',
-        createdAt: '2026-01-01',
-        updatedAt: '2026-01-01',
-      },
-    ],
-    meta: { currentPage: 0, totalElements: 1, totalPages: 1 },
-  },
+const JUST_ENDED_BP_ITEM = {
+  id: 'bp-1',
+  code: 'BP-26.1',
+  startDate: '2026-01-01',
+  endDate: '2026-04-30',
+  status: 'FINALIZED',
+  createdAt: '2026-01-01',
+  updatedAt: '2026-01-01',
+};
+
+const JUST_ENDED_BONUS_PERIOD_RESPONSE = {
+  justEndedBonusPeriod: JUST_ENDED_BP_ITEM,
 };
 
 const ALL_BONUS_PERIODS = {
   bonusPeriods: {
     content: [
-      JUST_ENDED_BONUS_PERIOD.bonusPeriods.content[0],
+      JUST_ENDED_BP_ITEM,
       {
         id: 'bp-0',
         code: 'BP-25.4',
@@ -159,6 +160,8 @@ describe('DashboardService', () => {
         return of({ data: BONUS_EXPENDITURE_REPORT });
       case GET_BONUS_PERIOD:
         return of({ data: BONUS_PERIOD_DETAIL });
+      case JUST_ENDED_BONUS_PERIOD:
+        return of({ data: JUST_ENDED_BONUS_PERIOD_RESPONSE });
       default:
         return of({ data: null });
     }
@@ -182,9 +185,7 @@ describe('DashboardService', () => {
     variables?: { input?: { status?: string | null } };
   }) => {
     if (args.query === LIST_BONUS_PERIODS) {
-      return args.variables?.input?.status === 'FINALIZED'
-        ? of({ data: JUST_ENDED_BONUS_PERIOD })
-        : of({ data: ALL_BONUS_PERIODS });
+      return of({ data: ALL_BONUS_PERIODS });
     }
     return routeQuery(args);
   };
@@ -270,8 +271,8 @@ describe('DashboardService', () => {
 
     it('leaves projectTypeSlices empty when there is no just-ended Bonus Period', async () => {
       setup((args) =>
-        args.query === LIST_BONUS_PERIODS && args.variables?.input?.status === 'FINALIZED'
-          ? of({ data: { bonusPeriods: { content: [] } } })
+        args.query === JUST_ENDED_BONUS_PERIOD
+          ? of({ data: { justEndedBonusPeriod: null } })
           : routeByBonusPeriodVariables(args),
       );
       await service.load();
