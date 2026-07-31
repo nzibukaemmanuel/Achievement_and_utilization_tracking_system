@@ -269,15 +269,22 @@ describe('AuditLogService', () => {
     it('returns enriched entry with actor fields and no diff when stateDiff is null', () => {
       const entry = {
         ...makeEntry(),
-        actor: { fullName: 'Bob Jones', email: 'bob@example.com' },
+        actor: { fullName: 'Bob Jones', email: 'bob@example.com', role: 'ADMIN' },
         stateDiff: null,
       } as never;
       const enriched = service.enrich(entry);
       expect(enriched.actorName).toBe('Bob Jones');
       expect(enriched.actorEmail).toBe('bob@example.com');
+      expect(enriched.actorRoleLabel).toBe('Admin');
       expect(enriched.hasDiff).toBe(false);
       expect(enriched.diffFields).toHaveLength(0);
       expect(enriched.diffLabel).toBe('No field changes recorded for this event.');
+    });
+
+    it('returns "—" for actorRoleLabel when there is no actor', () => {
+      const entry = { ...makeEntry(), actor: null, stateDiff: null } as never;
+      const enriched = service.enrich(entry);
+      expect(enriched.actorRoleLabel).toBe('—');
     });
 
     it('maps stateDiff entries to before/after strings', () => {

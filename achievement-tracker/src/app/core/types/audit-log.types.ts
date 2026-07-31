@@ -23,6 +23,7 @@ export type AuditEntityType =
   | 'METRIC_CONFIGURATION'
   | 'SCORING_FRAMEWORK'
   | 'CAP_OVERRIDE'
+  | 'MAX_SALARY'
   | 'USER';
 
 export type SyncEntityType = 'RESOURCE_SYNC' | 'CLOCKIT_SYNC' | 'SONAR_SYNC';
@@ -71,6 +72,7 @@ export type AuditActor = {
   id: string;
   fullName: string;
   email: string;
+  role: string | null;
 };
 
 export type AuditLogEntry = {
@@ -114,6 +116,7 @@ export type EnrichedAuditEntry = ParsedAuditLogEntry & {
   initials: string;
   actorName: string;
   actorEmail: string;
+  actorRoleLabel: string;
   formattedDate: string;
   diffFields: DiffField[];
   diffLabel: string;
