@@ -72,7 +72,7 @@ export type AuditActor = {
   id: string;
   fullName: string;
   email: string;
-  role: string | null;
+  role?: string | null;
 };
 
 export type AuditLogEntry = {
