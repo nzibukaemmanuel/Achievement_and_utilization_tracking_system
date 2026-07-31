@@ -3,7 +3,10 @@ import { signal } from '@angular/core';
 import { provideRouter } from '@angular/router';
 import { AuditLogPageComponent } from './audit-log-page.component';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+import { UserService } from '@core/services/user/user.service';
 import type { ParsedAuditLogEntry } from '@core/types/audit-log.types';
+
+const mockUserService = { role: signal('ADMIN') };
 
 const makeEntry = (overrides: Partial<ParsedAuditLogEntry> = {}): ParsedAuditLogEntry => ({
   id: 'e-1',
@@ -14,7 +17,7 @@ const makeEntry = (overrides: Partial<ParsedAuditLogEntry> = {}): ParsedAuditLog
   beforeState: null,
   afterState: null,
   stateDiff: null,
-  actor: { id: 'u-1', fullName: 'Alice Smith', email: 'alice@example.com' },
+  actor: { id: 'u-1', fullName: 'Alice Smith', email: 'alice@example.com', role: 'ADMIN' },
   ...overrides,
 });
 
@@ -26,6 +29,7 @@ const makeEnriched = (entry: ParsedAuditLogEntry) => ({
   initials: 'AS',
   actorName: entry.actor?.fullName ?? '—',
   actorEmail: entry.actor?.email ?? '',
+  actorRoleLabel: entry.actor?.role ?? '—',
   formattedDate: '15 Jan 2025',
   diffFields: [],
   hasDiff: false,
@@ -48,6 +52,7 @@ describe('AuditLogPageComponent', () => {
   beforeEach(async () => {
     entriesSignal = signal<ParsedAuditLogEntry[]>([]);
     loadingSignal = signal(false);
+    mockUserService.role.set('ADMIN');
 
     mockSvc = {
       loading: loadingSignal,
@@ -59,7 +64,11 @@ describe('AuditLogPageComponent', () => {
 
     await TestBed.configureTestingModule({
       imports: [AuditLogPageComponent],
-      providers: [provideRouter([]), { provide: AuditLogService, useValue: mockSvc }],
+      providers: [
+        provideRouter([]),
+        { provide: AuditLogService, useValue: mockSvc },
+        { provide: UserService, useValue: mockUserService },
+      ],
     }).compileComponents();
 
     fixture = TestBed.createComponent(AuditLogPageComponent);
@@ -320,6 +329,17 @@ describe('AuditLogPageComponent', () => {
       expect(root.textContent).toContain('15 Jan 2025');
     });
 
+    it('renders the Role column after the Performed By column', () => {
+      entriesSignal.set([makeEntry()]);
+      fixture.detectChanges();
+      const root = fixture.nativeElement as HTMLElement;
+      const headers = Array.from(root.querySelectorAll('thead th')).map((th) =>
+        th.textContent?.trim(),
+      );
+      expect(headers.indexOf('Role')).toBe(headers.indexOf('Performed By') + 1);
+      expect(root.textContent).toContain('ADMIN');
+    });
+
     it('expands a row to show the diff panel with no diff message when hasDiff is false', () => {
       entriesSignal.set([makeEntry()]);
       fixture.detectChanges();
@@ -382,6 +402,72 @@ describe('AuditLogPageComponent', () => {
       } finally {
         vi.useRealTimers();
       }
+    });
+  });
+
+  // ── Finance role restriction ─────────────────────────────────────────────────
+
+  describe('Finance role restriction', () => {
+    it('only offers the Max Salary entity option for Finance', () => {
+      mockUserService.role.set('FINANCE');
+      fixture.detectChanges();
+      expect(component['entityTypeOptions']()).toEqual([
+        { value: 'MAX_SALARY', label: 'Max Salary' },
+      ]);
+    });
+
+    it('offers every entity option for a non-Finance role', () => {
+      mockUserService.role.set('ADMIN');
+      fixture.detectChanges();
+      expect(component['entityTypeOptions']().length).toBeGreaterThan(1);
+    });
+
+    it('only offers the Approve action option for Finance', () => {
+      mockUserService.role.set('FINANCE');
+      fixture.detectChanges();
+      expect(component['actionOptions']()).toEqual([{ value: 'APPROVE', label: 'Approve' }]);
+    });
+
+    it('offers every action option for a non-Finance role', () => {
+      mockUserService.role.set('ADMIN');
+      fixture.detectChanges();
+      expect(component['actionOptions']().length).toBeGreaterThan(1);
+    });
+
+    it('defaults actionFilter to APPROVE and entityTypeFilter to MAX_SALARY for Finance', () => {
+      mockUserService.role.set('FINANCE');
+      const financeFixture = TestBed.createComponent(AuditLogPageComponent);
+      financeFixture.detectChanges();
+      expect(financeFixture.componentInstance['actionFilter']()).toBe('APPROVE');
+      expect(financeFixture.componentInstance['entityTypeFilter']()).toBe('MAX_SALARY');
+    });
+
+    it('defaults actionFilter and entityTypeFilter to empty for a non-Finance role', () => {
+      mockUserService.role.set('ADMIN');
+      const adminFixture = TestBed.createComponent(AuditLogPageComponent);
+      adminFixture.detectChanges();
+      expect(adminFixture.componentInstance['actionFilter']()).toBe('');
+      expect(adminFixture.componentInstance['entityTypeFilter']()).toBe('');
+    });
+
+    it('restricts totalItems to Max Salary entries for Finance', () => {
+      mockUserService.role.set('FINANCE');
+      entriesSignal.set([
+        makeEntry({ id: 'e-1', entityType: 'MAX_SALARY' }),
+        makeEntry({ id: 'e-2', entityType: 'PI_PERIOD' }),
+      ]);
+      fixture.detectChanges();
+      expect(component['totalItems']()).toBe(1);
+    });
+
+    it('does not restrict entries by entity type for a non-Finance role', () => {
+      mockUserService.role.set('ADMIN');
+      entriesSignal.set([
+        makeEntry({ id: 'e-1', entityType: 'MAX_SALARY' }),
+        makeEntry({ id: 'e-2', entityType: 'PI_PERIOD' }),
+      ]);
+      fixture.detectChanges();
+      expect(component['totalItems']()).toBe(2);
     });
   });
 });

@@ -99,6 +99,13 @@ describe('ConfigurationsShellComponent', () => {
       expect(asAny(fixture.componentInstance).canAccessAuditLog()).toBe(false);
     });
 
+    it('canAccessAuditLog is false for Finance (tab stays hidden even though the route is reachable)', () => {
+      mockUserService.role.mockReturnValue(UserRole.Finance);
+      const fixture = TestBed.createComponent(ConfigurationsShellComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).canAccessAuditLog()).toBe(false);
+    });
+
     it('canAccessStaffingTabs is false', () => {
       const fixture = TestBed.createComponent(ConfigurationsShellComponent);
       fixture.detectChanges();
@@ -185,6 +192,22 @@ describe('ConfigurationsShellComponent', () => {
     });
   });
 
+  describe('hasVisibleTabs', () => {
+    it('is false for Finance, who has no visible tabs', () => {
+      mockUserService.role.mockReturnValue(UserRole.Finance);
+      const fixture = TestBed.createComponent(ConfigurationsShellComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).hasVisibleTabs()).toBe(false);
+    });
+
+    it('is true for a role with at least one visible tab', () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      const fixture = TestBed.createComponent(ConfigurationsShellComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).hasVisibleTabs()).toBe(true);
+    });
+  });
+
   describe('onRefreshAuditLog()', () => {
     it('calls auditLogSvc.loadAuditLogs with page 0 and size 500', () => {
       const fixture = TestBed.createComponent(ConfigurationsShellComponent);
@@ -258,6 +281,12 @@ describe('ConfigurationsShellComponent', () => {
     it('renders the router-outlet', async () => {
       const fixture = await setup();
       expect(fixture.nativeElement.querySelector('router-outlet')).toBeTruthy();
+    });
+
+    it('does not render the tab bar for Finance, who has no visible tabs', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Finance);
+      const fixture = await setup();
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
     });
 
     it('does not render the scoring-frameworks header actions', async () => {
