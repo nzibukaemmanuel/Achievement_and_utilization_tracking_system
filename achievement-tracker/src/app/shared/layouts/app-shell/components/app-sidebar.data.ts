@@ -41,6 +41,6 @@ export const DEFAULT_NAV_ITEMS: readonly NavItem[] = [
     label: 'Configurations',
     route: '/configurations',
     iconName: 'settings-2',
-    allowedRoles: ADMIN_DC_AND_STAFFING,
+    allowedRoles: MANAGEMENT_ONLY,
   },
 ];

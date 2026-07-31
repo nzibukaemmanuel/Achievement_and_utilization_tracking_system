@@ -75,7 +75,7 @@ export const routes: Routes = [
       {
         path: 'configurations',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        data: { allowedRoles: MANAGEMENT_ONLY },
         loadChildren: () =>
           import('@routes/configurations.routes').then((m) => m.CONFIGURATIONS_ROUTES),
       },

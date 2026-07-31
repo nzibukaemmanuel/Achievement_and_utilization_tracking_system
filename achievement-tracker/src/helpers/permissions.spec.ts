@@ -2,6 +2,7 @@ import {
   hasRole,
   ADMIN_ONLY,
   ADMIN_AND_DELIVERY_COACH,
+  ADMIN_DELIVERY_COACH_AND_FINANCE,
   DELIVERY_COACH_ONLY,
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
@@ -94,6 +95,18 @@ describe('role constants', () => {
   it('ADMIN_DC_AND_STAFFING blocks roles outside the list', () => {
     expect(hasRole('HR', ADMIN_DC_AND_STAFFING)).toBe(false);
     expect(hasRole('FINANCE', ADMIN_DC_AND_STAFFING)).toBe(false);
+  });
+
+  it('ADMIN_DELIVERY_COACH_AND_FINANCE contains ADMIN, DELIVERY_COACH, and FINANCE', () => {
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toContain('ADMIN');
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toContain('DELIVERY_COACH');
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toContain('FINANCE');
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toHaveLength(3);
+  });
+
+  it('ADMIN_DELIVERY_COACH_AND_FINANCE blocks roles outside the list', () => {
+    expect(hasRole('STAFFING_TEAM', ADMIN_DELIVERY_COACH_AND_FINANCE)).toBe(false);
+    expect(hasRole('HR', ADMIN_DELIVERY_COACH_AND_FINANCE)).toBe(false);
   });
 
   it('FINANCE_ONLY contains only FINANCE', () => {

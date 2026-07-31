@@ -6,6 +6,8 @@ import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
+  ADMIN_DELIVERY_COACH_AND_FINANCE,
+  FINANCE_ONLY,
   hasRole,
 } from '@helpers/permissions';
 
@@ -76,6 +78,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
           const role = userService.role();
           if (hasRole(role, ADMIN_AND_DELIVERY_COACH)) return 'scoring-frameworks';
           if (hasRole(role, ADMIN_AND_STAFFING)) return 'role-management';
+          if (hasRole(role, FINANCE_ONLY)) return 'audit-log';
           return 'bonus-configuration';
         },
       },
@@ -123,7 +126,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
         path: 'audit-log',
         title: 'Audit Log – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
+        data: { allowedRoles: ADMIN_DELIVERY_COACH_AND_FINANCE },
         loadComponent: () =>
           import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
             (m) => m.AuditLogPageComponent,
