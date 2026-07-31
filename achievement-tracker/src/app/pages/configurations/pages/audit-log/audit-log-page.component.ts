@@ -47,13 +47,12 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditLogPageComponent implements OnInit {
-  private readonly auditLogSvc = inject(AuditLogService);
-  private readonly userService = inject(UserService);
+  private readonly _auditLogSvc = inject(AuditLogService);
+  private readonly _userService = inject(UserService);
 
-  protected readonly loading = this.auditLogSvc.loading;
+  protected readonly loading = this._auditLogSvc.loading;
 
-  /** Finance only audits Max Salary changes — every other entity type/screen surface stays out of their view. */
-  protected readonly isFinance = computed(() => this.userService.role() === UserRole.Finance);
+  protected readonly isFinance = computed(() => this._userService.role() === UserRole.Finance);
 
   protected readonly actorSearch = signal('');
   protected readonly actionFilter = signal(this.isFinance() ? 'APPROVE' : '');
@@ -64,7 +63,7 @@ export class AuditLogPageComponent implements OnInit {
   protected readonly expandedId = signal<string | null>(null);
 
   protected readonly pageSize = PAGE_SIZE;
-  /** Finance's action filter defaults to — and is restricted to — Approve, the only action relevant to Max Salary changes. */
+
   protected readonly actionOptions = computed(() =>
     this.isFinance() ? [{ value: 'APPROVE', label: ACTION_LABELS.APPROVE }] : ACTION_OPTIONS,
   );
@@ -74,54 +73,54 @@ export class AuditLogPageComponent implements OnInit {
       : ENTITY_TYPE_OPTIONS,
   );
 
-  private readonly actionCellTpl =
+  private readonly _actionCellTpl =
     viewChild.required<TemplateRef<{ $implicit: EnrichedAuditEntry }>>('actionCell');
-  private readonly timestampCellTpl =
+  private readonly _timestampCellTpl =
     viewChild.required<TemplateRef<{ $implicit: EnrichedAuditEntry }>>('timestampCell');
   protected readonly diffPanelTpl =
     viewChild.required<TemplateRef<{ $implicit: EnrichedAuditEntry }>>('diffPanel');
 
   protected readonly columns = computed((): TableColumn<EnrichedAuditEntry>[] => [
-    { kind: 'template', header: 'Action', templateRef: this.actionCellTpl(), colWidth: 'w-1/6' },
+    { kind: 'template', header: 'Action', templateRef: this._actionCellTpl(), colWidth: 'w-1/6' },
     { kind: 'text', header: 'Entity', cell: (e) => e.entityTypeLabel, colWidth: 'w-1/6' },
     { kind: 'text', header: 'Performed By', cell: (e) => e.actorName, colWidth: 'w-1/4' },
     { kind: 'text', header: 'Role', cell: (e) => e.actorRoleLabel, colWidth: 'w-1/6' },
     {
       kind: 'template',
       header: 'TimeStamp',
-      templateRef: this.timestampCellTpl(),
+      templateRef: this._timestampCellTpl(),
       colWidth: 'w-1/4',
     },
   ]);
 
-  private readonly filteredEntries = computed(() => {
+  private readonly _filteredEntries = computed(() => {
     const search = this.actorSearch().toLowerCase();
     const action = this.actionFilter() as AuditAction | '';
     const entityType = this.entityTypeFilter() as AuditEntityType | '';
     const from = this.fromDate();
     const to = this.toDate();
     const entries = this.isFinance()
-      ? this.auditLogSvc.entries().filter((entry) => entry.entityType === 'MAX_SALARY')
-      : this.auditLogSvc.entries();
+      ? this._auditLogSvc.entries().filter((entry) => entry.entityType === 'MAX_SALARY')
+      : this._auditLogSvc.entries();
     return entries.filter((entry) =>
-      this.auditLogSvc.matchesFilters(entry, search, action, entityType, from, to),
+      this._auditLogSvc.matchesFilters(entry, search, action, entityType, from, to),
     );
   });
 
-  protected readonly totalItems = computed(() => this.filteredEntries().length);
+  protected readonly totalItems = computed(() => this._filteredEntries().length);
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.totalItems() / this.pageSize)),
   );
   protected readonly pageRangeEnd = computed(() =>
     Math.min(this.currentPage() * this.pageSize, this.totalItems()),
   );
-  protected readonly hasEntries = computed(() => this.filteredEntries().length > 0);
+  protected readonly hasEntries = computed(() => this._filteredEntries().length > 0);
 
   protected readonly paginatedEntries = computed((): EnrichedAuditEntry[] => {
     const start = (this.currentPage() - 1) * this.pageSize;
-    return this.filteredEntries()
+    return this._filteredEntries()
       .slice(start, start + this.pageSize)
-      .map((entry) => this.auditLogSvc.enrich(entry));
+      .map((entry) => this._auditLogSvc.enrich(entry));
   });
 
   protected readonly pageNumbers = computed((): (number | '...')[] => {
@@ -153,7 +152,7 @@ export class AuditLogPageComponent implements OnInit {
   }
 
   public ngOnInit(): void {
-    void this.auditLogSvc.loadAuditLogs(0, AUDIT_LOG_LOAD_SIZE);
+    void this._auditLogSvc.loadAuditLogs(0, AUDIT_LOG_LOAD_SIZE);
   }
 
   protected onPrevPage(): void {
