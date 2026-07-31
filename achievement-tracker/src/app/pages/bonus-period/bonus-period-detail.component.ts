@@ -24,7 +24,8 @@ import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { HasRoleDirective } from '@core/directives/has-role.directive';
 import { BonusPeriodDetailStore } from '@store/bonus-period-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
-import { ADMIN_ONLY } from '@helpers/permissions';
+import { UserService } from '@core/services/user/user.service';
+import { ADMIN_AND_STAFFING, hasRole } from '@helpers/permissions';
 import {
   BONUS_PERIOD_DETAIL_TABS,
   BONUS_PERIOD_STATUS_BADGE_CLASSES,
@@ -92,10 +93,24 @@ type EnrichedHistoryEntry = AuditLogEntry & {
 export class BonusPeriodDetailComponent implements OnInit {
   private readonly _route = inject(ActivatedRoute);
   private readonly _router = inject(Router);
+  private readonly _userService = inject(UserService);
   protected readonly store = inject(BonusPeriodDetailStore);
-  protected readonly tabs: TabItem[] = BONUS_PERIOD_DETAIL_TABS;
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly adminOnly = ADMIN_ONLY;
+  protected readonly canAddProjectRoles = ADMIN_AND_STAFFING;
+
+  /** Tabs filtered by role — e.g. Finance Entry History is hidden from the Staffing Team. */
+  protected readonly tabs = computed<TabItem[]>(() =>
+    BONUS_PERIOD_DETAIL_TABS.map((tab) => ({
+      value: tab.value,
+      label: tab.label,
+      visible: hasRole(this._userService.role(), tab.allowedRoles),
+    })),
+  );
+
+  protected canViewTab(tab: BonusPeriodDetailTab): boolean {
+    const tabConfig = BONUS_PERIOD_DETAIL_TABS.find((t) => t.value === tab);
+    return !tabConfig || hasRole(this._userService.role(), tabConfig.allowedRoles);
+  }
 
   protected readonly expandedHistoryId = signal<string | null>(null);
 
@@ -117,13 +132,13 @@ export class BonusPeriodDetailComponent implements OnInit {
       DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
   );
 
-  protected readonly isFinalized = computed(() => {
+  protected readonly addProjectBlocked = computed(() => {
     const status = this.store.bonusPeriod()?.status;
-    return status === 'FINALIZED' || status === 'CLOSED';
+    return status === 'FINANCE_REVIEW' || status === 'FINALIZED' || status === 'CLOSED';
   });
 
   protected readonly addProjectTooltip =
-    'Not available for a finalized or closed Utilization Period';
+    'Not available once a Utilization Period is in Finance Review, finalized, or closed';
 
   protected readonly bonusPeriodRange = computed(() => {
     const bp = this.store.bonusPeriod();
@@ -318,11 +333,12 @@ export class BonusPeriodDetailComponent implements OnInit {
       'cap-history',
       'finance-history',
     ];
-    if (tab && validTabs.includes(tab)) this.store.setTab(tab);
+    if (tab && validTabs.includes(tab) && this.canViewTab(tab)) this.store.setTab(tab);
   }
 
   protected onTabSelect(tab: string): void {
     const value = tab as BonusPeriodDetailTab;
+    if (!this.canViewTab(value)) return;
     this.store.setTab(value);
     void this._router.navigate([], { queryParams: { tab: value }, queryParamsHandling: 'merge' });
     const bonusPeriodId = this.store.bonusPeriodId();
@@ -351,7 +367,8 @@ export class BonusPeriodDetailComponent implements OnInit {
     if (!bonusPeriodId) return;
     if (this.store.activeTab() === 'cap-history')
       void this.store.loadCapHistory(bonusPeriodId, page);
-    else void this.store.loadFinanceHistory(bonusPeriodId, page);
+    else if (this.canViewTab('finance-history'))
+      void this.store.loadFinanceHistory(bonusPeriodId, page);
   }
 
   private buildEnrichedHistoryEntry(
@@ -414,8 +431,8 @@ export class BonusPeriodDetailComponent implements OnInit {
     }
     return this.buildEnrichedHistoryEntry(entry, rows, {
       rowsLabel: 'updated',
-      oldValueLabel: 'Old Max %',
-      newValueLabel: 'New Max %',
+      oldValueLabel: 'Old Max',
+      newValueLabel: 'New Max',
       isCompute,
       recordsComputed,
     });

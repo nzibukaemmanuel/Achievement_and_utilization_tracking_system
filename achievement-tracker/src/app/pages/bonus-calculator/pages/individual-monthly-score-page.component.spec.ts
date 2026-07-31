@@ -294,24 +294,20 @@ describe('BonusCalculatorPageComponent', () => {
   });
 
   describe('for a Staffing (non-Finance) user', () => {
-    it('does not show the "Finalize Bonus Period" button when no bonus period is Computing', () => {
+    it('does not show the "Submit Approval" button when no bonus period is Computing', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
-      const button = fixture.nativeElement.querySelector(
-        'auts-button[label="Finalize Bonus Period"]',
-      );
+      const button = fixture.nativeElement.querySelector('auts-button[label="Submit Approval"]');
       expect(button).toBeNull();
     });
 
-    it('shows the "Finalize Bonus Period" button when the selected bonus period is Computing', async () => {
+    it('shows the "Submit Approval" button when the selected bonus period is Computing', async () => {
       mockUserService.role.mockReturnValue('STAFFING_TEAM');
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await flushAsync(fixture);
-      const button = fixture.nativeElement.querySelector(
-        'auts-button[label="Finalize Bonus Period"]',
-      );
+      const button = fixture.nativeElement.querySelector('auts-button[label="Submit Approval"]');
       expect(button).not.toBeNull();
     });
 
@@ -364,6 +360,28 @@ describe('BonusCalculatorPageComponent', () => {
         'auts-button[label="Export Monthly Bonus"]',
       );
       expect(button).not.toBeNull();
+    });
+
+    it('disables the "Export Monthly Bonus" button when the bonus period is not finalized', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await flushAsync(fixture);
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Export Monthly Bonus"] button',
+      ) as HTMLButtonElement;
+      expect(button.disabled).toBe(true);
+    });
+
+    it('enables the "Export Monthly Bonus" button once the bonus period is finalized', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await flushAsync(fixture);
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Export Monthly Bonus"] button',
+      ) as HTMLButtonElement;
+      expect(button.disabled).toBe(false);
     });
 
     it('does not show the "Finalize Data" button when no bonus period is in Finance Review', () => {
