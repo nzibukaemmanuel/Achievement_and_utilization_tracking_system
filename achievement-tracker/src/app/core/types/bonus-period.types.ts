@@ -102,10 +102,11 @@ export type BonusCapOverrideEntry = {
 export type CapOverrideHistoryResponse = {
   capOverrideHistory: GqlPage<BonusCapOverrideEntry>;
 };
-export type CapOverrideHistoryVars = { bonusPeriodId: string; input: PageInput };
-
-export type FinanceEntryHistoryResponse = { financeEntryHistory: GqlPage<AuditLogEntry> };
-export type FinanceEntryHistoryVars = { bonusPeriodId: string; input: PageInput };
+export type CapOverrideHistoryVars = {
+  bonusPeriodId: string;
+  search?: string | null;
+  input: PageInput;
+};
 
 export type BonusPeriodFinanceApprovalLogResponse = {
   bonusPeriodFinanceApprovalLog: AuditLogEntry | null;
