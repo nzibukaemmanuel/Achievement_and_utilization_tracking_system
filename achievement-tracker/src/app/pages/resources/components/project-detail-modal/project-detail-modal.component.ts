@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
+  OnInit,
   computed,
   inject,
   input,
@@ -23,7 +24,7 @@ import type { Project } from '@core/types/project.types';
     '(document:keydown.escape)': 'modalClose.emit()',
   },
 })
-export class ProjectDetailModalComponent {
+export class ProjectDetailModalComponent implements OnInit {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly employeesSvc = inject(EmployeesService);
   private readonly resourcesStore = inject(ResourcesStore);
@@ -46,7 +47,7 @@ export class ProjectDetailModalComponent {
       ).size,
   );
 
-  constructor() {
+  public ngOnInit(): void {
     void this.resourcesStore.loadTab('employees');
   }
 
