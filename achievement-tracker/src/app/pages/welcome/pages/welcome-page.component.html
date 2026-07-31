@@ -3,6 +3,10 @@
 
   <main class="flex-1 overflow-y-auto">
     <div class="mx-auto flex w-full max-w-5xl flex-col gap-16 px-6 py-16 sm:px-10">
+      @if (!isEmployee()) {
+        <auts-button label="Back to App" icon="chevron-left" variant="link" link="/" />
+      }
+
       <section class="flex flex-col gap-2 text-center">
         <h1 class="font-poppins text-3xl font-bold text-brandDarkBlue-800">
           Welcome to AUTS, {{ firstName() }}
@@ -58,24 +62,26 @@
         </div>
       </section>
 
-      <section
-        class="flex items-start gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
-      >
-        <auts-icon
-          name="info"
-          [size]="20"
-          aria-hidden="true"
-          class="mt-1 shrink-0 text-brandDarkBlue-400"
-        />
-        <p class="font-inter text-base text-brandDarkBlue-700">
-          Your account has the
-          <strong class="font-medium text-brandDarkBlue-800">{{ formattedRole() }}</strong>
-          role, which doesn't have any actions configured in AUTS yet. Your achievements and
-          utilization are tracked by your Delivery Coach and the Staffing Team behind the scenes. If
-          you believe you should have additional access, reach out to your Delivery Coach or an
-          Admin.
-        </p>
-      </section>
+      @if (isEmployee()) {
+        <section
+          class="flex items-start gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+        >
+          <auts-icon
+            name="info"
+            [size]="20"
+            aria-hidden="true"
+            class="mt-1 shrink-0 text-brandDarkBlue-400"
+          />
+          <p class="font-inter text-base text-brandDarkBlue-700">
+            Your account has the
+            <strong class="font-medium text-brandDarkBlue-800">{{ formattedRole() }}</strong>
+            role, which doesn't have any actions configured in AUTS yet. Your achievements and
+            utilization are tracked by your Delivery Coach and the Staffing Team behind the scenes.
+            If you believe you should have additional access, reach out to your Delivery Coach or an
+            Admin.
+          </p>
+        </section>
+      }
     </div>
   </main>
 </div>

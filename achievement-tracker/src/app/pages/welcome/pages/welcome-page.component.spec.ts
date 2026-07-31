@@ -57,4 +57,38 @@ describe('WelcomePageComponent', () => {
     expect(fixture.componentInstance['formattedRole']()).toBe('Employee');
     expect(fixture.nativeElement.textContent).toContain('Employee');
   });
+
+  describe('back to app link', () => {
+    it('hides the link for the Employee role', () => {
+      const fixture = TestBed.createComponent(WelcomePageComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain('Back to App');
+    });
+
+    it('shows the link for a non-Employee role', () => {
+      mockUser.role.set('ADMIN');
+      const fixture = TestBed.createComponent(WelcomePageComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain('Back to App');
+    });
+  });
+
+  describe('no-actions-configured notice', () => {
+    it('shows the notice for the Employee role', () => {
+      const fixture = TestBed.createComponent(WelcomePageComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).toContain(
+        "doesn't have any actions configured in AUTS yet",
+      );
+    });
+
+    it('hides the notice for a non-Employee role', () => {
+      mockUser.role.set('ADMIN');
+      const fixture = TestBed.createComponent(WelcomePageComponent);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.textContent).not.toContain(
+        "doesn't have any actions configured in AUTS yet",
+      );
+    });
+  });
 });
