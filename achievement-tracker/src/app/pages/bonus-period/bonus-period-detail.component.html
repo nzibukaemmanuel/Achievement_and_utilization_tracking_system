@@ -1,21 +1,13 @@
-<ng-template #historyActionCell let-entry>
-  <span
-    class="inline-flex items-center border px-3 py-0.5 font-inter font-medium"
-    [class]="entry.badgeClass"
-  >
-    {{ entry.actionLabel }}
-  </span>
-</ng-template>
-
-<ng-template #historyTimestampCell let-entry>
-  <div class="flex w-full items-center justify-between">
-    <span>{{ entry.formattedDate }}</span>
-    <auts-icon
-      name="chevron-down"
-      [size]="20"
-      class="shrink-0 text-brandDarkBlue-400 transition-transform duration-200"
-      [class.rotate-180]="expandedHistoryId() === entry.id"
-    />
+<ng-template #employeeCellTpl let-entry>
+  <div class="flex items-center gap-3">
+    <div
+      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+    >
+      {{ toInitials(entry.employee.fullName ?? entry.employee.email ?? '') }}
+    </div>
+    <span class="font-inter text-base font-medium text-brandDarkBlue">
+      {{ entry.employee.fullName ?? entry.employee.email ?? '—' }}
+    </span>
   </div>
 </ng-template>
 
@@ -31,29 +23,6 @@
     (nextClicked)="vm.onNext()"
     (pageClicked)="vm.onPage($event)"
   />
-</ng-template>
-
-<ng-template #historyDiffPanel let-entry>
-  <div class="bg-brandGray-50 px-6 pb-5 pt-3">
-    <div class="rounded-r-lg border-l-4 border-brandDarkBlue bg-brandBase-50 px-5 py-4">
-      @if (entry.isCompute) {
-        <p class="font-inter text-sm text-brandDarkBlue">
-          Records computed:
-          <span class="font-semibold">{{ entry.recordsComputed ?? '—' }}</span>
-        </p>
-      } @else if (entry.rows.length > 0) {
-        <p class="mb-3 font-inter text-sm font-medium uppercase text-brandDarkBlue">
-          {{ entry.rows.length }} employee{{ entry.rows.length === 1 ? '' : 's' }}
-          {{ entry.rowsLabel }}
-        </p>
-        <auts-table [items]="entry.rows" [columns]="historyDiffColumns(entry)" [compact]="true" />
-      } @else {
-        <p class="font-inter text-sm italic text-brandDarkBlue-400">
-          No details available for this entry.
-        </p>
-      }
-    </div>
-  </div>
 </ng-template>
 
 <div class="flex flex-col gap-3 p-6">
@@ -160,6 +129,12 @@
         />
       </auts-table>
     } @else if (store.activeTab() === 'cap-history' && canViewTab('cap-history')) {
+      <auts-search-bar
+        placeholder="Search by employee name..."
+        [value]="store.capHistorySearch()"
+        (searchChange)="onCapHistorySearchChange($event)"
+        class="h-11 w-full sm:w-72"
+      />
       @if (store.historyLoading()) {
         <div class="flex min-h-48 items-center justify-center">
           <auts-spinner size="md" />
@@ -168,27 +143,7 @@
         <auts-table
           [items]="capHistoryItems()"
           [columns]="capHistoryColumns()"
-          [emptyMessage]="historyEmptyMessage()"
-        >
-          <ng-container
-            *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"
-          />
-        </auts-table>
-      }
-    } @else if (store.activeTab() === 'finance-history' && canViewTab('finance-history')) {
-      @if (store.historyLoading()) {
-        <div class="flex min-h-48 items-center justify-center">
-          <auts-spinner size="md" />
-        </div>
-      } @else {
-        <auts-table
-          [items]="enrichedFinanceHistoryItems()"
-          [columns]="financeHistoryColumns()"
-          [rowHighlightId]="expandedHistoryId()"
-          [expandRowTemplate]="historyDiffPanelTpl()"
-          [expandedRowId]="expandedHistoryId()"
-          [emptyMessage]="historyEmptyMessage()"
-          (rowClick)="toggleHistoryRow($event)"
+          [emptyMessage]="historyEmptyMessage"
         >
           <ng-container
             *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"

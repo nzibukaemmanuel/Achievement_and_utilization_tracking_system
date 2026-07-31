@@ -394,7 +394,7 @@ describe('BonusPeriodDetailStore', () => {
     });
   });
 
-  // ── loadCapHistory / loadFinanceHistory ──────────────────────────────────
+  // ── loadCapHistory ────────────────────────────────────────────────────────
 
   describe('loadCapHistory', () => {
     it('populates capHistoryItems and capHistoryMeta from the response', async () => {
@@ -438,25 +438,44 @@ describe('BonusPeriodDetailStore', () => {
 
       await expect(store.loadCapHistory('bp-1', 1)).resolves.not.toThrow();
     });
-  });
 
-  describe('loadFinanceHistory', () => {
-    it('populates financeHistoryItems and financeHistoryMeta from the response', async () => {
-      const meta = { totalElements: 1, totalPages: 1, currentPage: 0 };
+    it('passes search as null when no search term is set', async () => {
       mockApollo.query.mockReturnValue(
-        of({ data: { financeEntryHistory: { content: [{ id: 'audit-2' }], meta } } }),
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
       );
 
-      await store.loadFinanceHistory('bp-1', 1);
+      await store.loadCapHistory('bp-1', 1);
 
-      expect(store.financeHistoryItems()).toHaveLength(1);
-      expect(store.financeHistoryMeta()).toEqual(meta);
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: expect.objectContaining({ search: null }) }),
+      );
+    });
+  });
+
+  describe('setCapHistorySearch', () => {
+    it('stores the search term', () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
+      );
+
+      store.setCapHistorySearch('bp-1', 'jane');
+
+      expect(store.capHistorySearch()).toBe('jane');
     });
 
-    it('handles null data without throwing', async () => {
-      mockApollo.query.mockReturnValue(of({ data: null }));
+    it('reloads cap history from page 1 with the search term', () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { capOverrideHistory: { content: [], meta: defaultMeta } } }),
+      );
 
-      await expect(store.loadFinanceHistory('bp-1', 1)).resolves.not.toThrow();
+      store.setCapHistorySearch('bp-1', 'jane');
+
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({ bonusPeriodId: 'bp-1', search: 'jane' }),
+        }),
+      );
+      expect(store.capHistoryPage()).toBe(1);
     });
   });
 });

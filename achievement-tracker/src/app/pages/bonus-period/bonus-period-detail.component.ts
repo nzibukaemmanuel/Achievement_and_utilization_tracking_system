@@ -5,7 +5,6 @@ import {
   TemplateRef,
   computed,
   inject,
-  signal,
   viewChild,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
@@ -32,7 +31,6 @@ import {
   BONUS_PERIOD_STATUS_LABELS,
   DEFAULT_BONUS_PERIOD_STATUS_BADGE_CLASSES,
 } from '@core/data/bonus-period.data';
-import { ACTION_BADGE_STYLES, ACTION_LABELS } from '@core/data/audit-log.data';
 import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusPeriodDetailTab } from '@core/types/store.types';
 import type {
@@ -40,13 +38,11 @@ import type {
   BonusPeriodProjectScore,
 } from '@core/types/bonus-period.types';
 import type { TableColumn } from '@core/types/table.types';
-import type { AuditLogEntry } from '@core/types/audit-log.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { formatDateLong, formatMonthYear, shortMonth } from '@helpers/date.utils';
+import { toInitials } from '@helpers/string.utils';
 
-type HistoryDiffRow = { id: string; fullName: string; oldValue: string; newValue: string };
-
-/** Shared Tailwind classes for the old/new value badges in the history diff table — only the color palette differs between them. */
+/** Shared Tailwind classes for the old/new value badges in the cap override history table — only the color palette differs between them. */
 function diffBadgeClasses(tone: 'error' | 'success'): string {
   const palette =
     tone === 'error'
@@ -54,19 +50,6 @@ function diffBadgeClasses(tone: 'error' | 'success'): string {
       : 'border-brandSuccess-100 bg-brandSuccess-50 text-brandSuccess-700';
   return `inline-flex items-center rounded-md border px-2.5 py-0.5 font-inter text-xs ${palette}`;
 }
-
-/** Common shape for both the Cap Override and Finance Entry history tables — lets both share one set of cell templates and columns. */
-type EnrichedHistoryEntry = AuditLogEntry & {
-  rows: HistoryDiffRow[];
-  actionLabel: string;
-  badgeClass: string;
-  formattedDate: string;
-  isCompute: boolean;
-  recordsComputed: number | null;
-  rowsLabel: string;
-  oldValueLabel: string;
-  newValueLabel: string;
-};
 
 @Component({
   selector: 'auts-bonus-period-detail',
@@ -97,8 +80,12 @@ export class BonusPeriodDetailComponent implements OnInit {
   protected readonly store = inject(BonusPeriodDetailStore);
   protected readonly pageSize = PAGE_SIZE;
   protected readonly canAddProjectRoles = ADMIN_AND_STAFFING;
+  protected readonly toInitials = toInitials;
 
-  /** Tabs filtered by role — e.g. Finance Entry History is hidden from the Staffing Team. */
+  private readonly _employeeCellTpl =
+    viewChild.required<TemplateRef<{ $implicit: BonusCapOverrideEntry }>>('employeeCellTpl');
+
+  /** Tabs filtered by role — e.g. Cap Override History is hidden from Finance. */
   protected readonly tabs = computed<TabItem[]>(() =>
     BONUS_PERIOD_DETAIL_TABS.map((tab) => ({
       value: tab.value,
@@ -111,15 +98,6 @@ export class BonusPeriodDetailComponent implements OnInit {
     const tabConfig = BONUS_PERIOD_DETAIL_TABS.find((t) => t.value === tab);
     return !tabConfig || hasRole(this._userService.role(), tabConfig.allowedRoles);
   }
-
-  protected readonly expandedHistoryId = signal<string | null>(null);
-
-  private readonly _historyActionCellTpl =
-    viewChild.required<TemplateRef<{ $implicit: EnrichedHistoryEntry }>>('historyActionCell');
-  private readonly _historyTimestampCellTpl =
-    viewChild.required<TemplateRef<{ $implicit: EnrichedHistoryEntry }>>('historyTimestampCell');
-  protected readonly historyDiffPanelTpl =
-    viewChild.required<TemplateRef<{ $implicit: EnrichedHistoryEntry }>>('historyDiffPanel');
 
   protected readonly statusLabel = computed(() => {
     const status = this.store.bonusPeriod()?.status;
@@ -208,88 +186,30 @@ export class BonusPeriodDetailComponent implements OnInit {
     onPage: (page: number) => this.store.goToPage(page),
   }));
 
-  protected readonly enrichedFinanceHistoryItems = computed((): EnrichedHistoryEntry[] =>
-    this.store.financeHistoryItems().map(this.enrichFinanceEntry),
-  );
-
   protected readonly capHistoryItems = computed((): BonusCapOverrideEntry[] =>
     this.store.capHistoryItems(),
   );
 
-  protected readonly historyEmptyMessage = computed(() =>
-    this.store.activeTab() === 'cap-history'
-      ? 'No cap override history found for this utilization period.'
-      : 'No finance entry history found for this utilization period.',
-  );
+  protected readonly historyEmptyMessage =
+    'No cap override history found for this utilization period.';
 
-  protected readonly historyPage = computed(() =>
-    this.store.activeTab() === 'cap-history'
-      ? this.store.capHistoryPage()
-      : this.store.financeHistoryPage(),
-  );
-
-  protected readonly historyMeta = computed(() =>
-    this.store.activeTab() === 'cap-history'
-      ? this.store.capHistoryMeta()
-      : this.store.financeHistoryMeta(),
-  );
-
-  /** View model for the history tables' pagination bar — shares one <auts-pagination> template with the projects table. */
+  /** View model for the history table's pagination bar — shares one <auts-pagination> template with the projects table. */
   protected readonly historyPaginationVm = computed(() => ({
-    currentPage: this.historyPage(),
-    totalPages: this.historyMeta().totalPages,
-    pageRangeEnd: this.historyPage() * this.pageSize,
-    totalItems: this.historyMeta().totalElements,
+    currentPage: this.store.capHistoryPage(),
+    totalPages: this.store.capHistoryMeta().totalPages,
+    pageRangeEnd: this.store.capHistoryPage() * this.pageSize,
+    totalItems: this.store.capHistoryMeta().totalElements,
     pageNumbers: [] as number[],
-    onPrev: () => this.onHistoryPageChange(this.historyPage() - 1),
-    onNext: () => this.onHistoryPageChange(this.historyPage() + 1),
+    onPrev: () => this.onHistoryPageChange(this.store.capHistoryPage() - 1),
+    onNext: () => this.onHistoryPageChange(this.store.capHistoryPage() + 1),
     onPage: (page: number) => this.onHistoryPageChange(page),
   }));
 
-  protected readonly financeHistoryColumns = computed((): TableColumn<EnrichedHistoryEntry>[] => [
-    {
-      kind: 'template',
-      header: 'Action',
-      templateRef: this._historyActionCellTpl(),
-      colWidth: 'w-1/6',
-    },
-    {
-      kind: 'text',
-      header: 'Actor',
-      cell: (e) => e.actor?.fullName ?? e.actor?.email ?? '—',
-      colWidth: 'w-1/3',
-    },
-    {
-      kind: 'template',
-      header: 'Date',
-      templateRef: this._historyTimestampCellTpl(),
-      colWidth: 'w-1/2',
-    },
-  ]);
-
   protected readonly capHistoryColumns = computed((): TableColumn<BonusCapOverrideEntry>[] => [
     {
-      kind: 'text',
+      kind: 'template',
       header: 'Employee',
-      cell: (e) => e.employee.fullName ?? e.employee.email ?? '—',
-      colWidth: 'w-1/6',
-    },
-    {
-      kind: 'text',
-      header: 'Actor',
-      cell: (e) => e.appliedBy?.fullName ?? e.appliedBy?.email ?? '—',
-      colWidth: 'w-1/6',
-    },
-    {
-      kind: 'text',
-      header: 'Applied At',
-      cell: (e) => formatDateLong(e.appliedAt),
-      colWidth: 'w-1/6',
-    },
-    {
-      kind: 'text',
-      header: 'Affected Month',
-      cell: (e) => formatMonthYear(`${e.periodYear}-${String(e.periodMonth).padStart(2, '0')}-01`),
+      templateRef: this._employeeCellTpl(),
       colWidth: 'w-1/6',
     },
     {
@@ -304,35 +224,31 @@ export class BonusPeriodDetailComponent implements OnInit {
       cell: (e) => ({ label: String(e.newMaxBonus), classes: diffBadgeClasses('success') }),
       colWidth: 'w-1/6',
     },
+    {
+      kind: 'text',
+      header: 'Affected Month',
+      cell: (e) => formatMonthYear(`${e.periodYear}-${String(e.periodMonth).padStart(2, '0')}-01`),
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'text',
+      header: 'Actor',
+      cell: (e) => e.appliedBy?.fullName ?? e.appliedBy?.email ?? '—',
+      colWidth: 'w-1/6',
+    },
+    {
+      kind: 'text',
+      header: 'Applied At',
+      cell: (e) => formatDateLong(e.appliedAt),
+      colWidth: 'w-1/6',
+    },
   ]);
-
-  /** Columns for the nested Employee/Old/New breakdown table shown when a history row is expanded. */
-  protected historyDiffColumns(entry: EnrichedHistoryEntry): TableColumn<HistoryDiffRow>[] {
-    return [
-      { header: 'Employee', cell: (row) => row.fullName },
-      {
-        kind: 'badge',
-        header: entry.oldValueLabel,
-        cell: (row) => ({ label: row.oldValue, classes: diffBadgeClasses('error') }),
-      },
-      {
-        kind: 'badge',
-        header: entry.newValueLabel,
-        cell: (row) => ({ label: row.newValue, classes: diffBadgeClasses('success') }),
-      },
-    ];
-  }
 
   public ngOnInit(): void {
     const id = this._route.snapshot.paramMap.get('id') ?? '';
     void this.store.load(id);
     const tab = this._route.snapshot.queryParamMap.get('tab') as BonusPeriodDetailTab | null;
-    const validTabs: BonusPeriodDetailTab[] = [
-      'client',
-      'internal',
-      'cap-history',
-      'finance-history',
-    ];
+    const validTabs: BonusPeriodDetailTab[] = ['client', 'internal', 'cap-history'];
     if (tab && validTabs.includes(tab) && this.canViewTab(tab)) this.store.setTab(tab);
   }
 
@@ -344,7 +260,6 @@ export class BonusPeriodDetailComponent implements OnInit {
     const bonusPeriodId = this.store.bonusPeriodId();
     if (!bonusPeriodId) return;
     if (value === 'cap-history') void this.store.loadCapHistory(bonusPeriodId, 1);
-    else if (value === 'finance-history') void this.store.loadFinanceHistory(bonusPeriodId, 1);
   }
 
   protected toggleAddProjectDropdown(event: Event): void {
@@ -358,83 +273,16 @@ export class BonusPeriodDetailComponent implements OnInit {
     this.store.closeAllDropdowns();
   }
 
-  protected toggleHistoryRow(entry: EnrichedHistoryEntry): void {
-    this.expandedHistoryId.update((id) => (id === entry.id ? null : entry.id));
-  }
-
   protected onHistoryPageChange(page: number): void {
     const bonusPeriodId = this.store.bonusPeriodId();
     if (!bonusPeriodId) return;
     if (this.store.activeTab() === 'cap-history')
       void this.store.loadCapHistory(bonusPeriodId, page);
-    else if (this.canViewTab('finance-history'))
-      void this.store.loadFinanceHistory(bonusPeriodId, page);
   }
 
-  private buildEnrichedHistoryEntry(
-    entry: AuditLogEntry,
-    rows: HistoryDiffRow[],
-    options: {
-      rowsLabel: string;
-      oldValueLabel: string;
-      newValueLabel: string;
-      isCompute?: boolean;
-      recordsComputed?: number | null;
-    },
-  ): EnrichedHistoryEntry {
-    const defaultBadge =
-      'rounded-md text-sm bg-brandGray-50 border-brandGray-100 text-brandGray-800';
-    return {
-      ...entry,
-      rows,
-      actionLabel: ACTION_LABELS[entry.action] ?? entry.action,
-      badgeClass: ACTION_BADGE_STYLES[entry.action] ?? defaultBadge,
-      formattedDate: formatDateLong(entry.performedAt),
-      isCompute: options.isCompute ?? false,
-      recordsComputed: options.recordsComputed ?? null,
-      rowsLabel: options.rowsLabel,
-      oldValueLabel: options.oldValueLabel,
-      newValueLabel: options.newValueLabel,
-    };
+  protected onCapHistorySearchChange(search: string): void {
+    const bonusPeriodId = this.store.bonusPeriodId();
+    if (!bonusPeriodId) return;
+    this.store.setCapHistorySearch(bonusPeriodId, search);
   }
-
-  private readonly enrichFinanceEntry = (entry: AuditLogEntry): EnrichedHistoryEntry => {
-    let rows: HistoryDiffRow[] = [];
-    let isCompute = false;
-    let recordsComputed: number | null = null;
-    const before = entry.beforeState
-      ? (JSON.parse(entry.beforeState) as {
-          employees?: Array<{ fullName?: string; oldMaxPercent?: number | string }>;
-        })
-      : null;
-    const after = entry.afterState
-      ? (JSON.parse(entry.afterState) as {
-          employees?: Array<{ fullName?: string; newMaxPercent?: number }>;
-          recordsComputed?: number;
-        })
-      : null;
-    if (entry.action === 'COMPUTE') {
-      isCompute = true;
-      recordsComputed = after?.recordsComputed ?? null;
-    } else {
-      const afterEmployees = after?.employees ?? [];
-      const beforeEmployees = before?.employees ?? [];
-      rows = afterEmployees.map((e, i) => ({
-        id: `${entry.id}-${i}`,
-        fullName: e.fullName ?? beforeEmployees[i]?.fullName ?? '—',
-        oldValue:
-          beforeEmployees[i]?.oldMaxPercent == null
-            ? '—'
-            : String(beforeEmployees[i].oldMaxPercent),
-        newValue: e.newMaxPercent == null ? '—' : String(e.newMaxPercent),
-      }));
-    }
-    return this.buildEnrichedHistoryEntry(entry, rows, {
-      rowsLabel: 'updated',
-      oldValueLabel: 'Old Max',
-      newValueLabel: 'New Max',
-      isCompute,
-      recordsComputed,
-    });
-  };
 }
