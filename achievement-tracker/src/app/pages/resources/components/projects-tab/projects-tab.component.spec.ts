@@ -24,6 +24,7 @@ interface MockProjectsSvc {
   searchQuery: WritableSignal<string>;
   typeFilter: WritableSignal<string>;
   openMenuProjectId: WritableSignal<string | null>;
+  selectedProject: WritableSignal<Project | null>;
   filteredProjects: Signal<readonly Project[]>;
   pagination: ReturnType<typeof usePagination>;
   load: ReturnType<typeof vi.fn>;
@@ -33,6 +34,8 @@ interface MockProjectsSvc {
   toggleBonusMenu: ReturnType<typeof vi.fn>;
   selectBonusEligibility: ReturnType<typeof vi.fn>;
   closeBonusMenu: ReturnType<typeof vi.fn>;
+  openProjectDetail: ReturnType<typeof vi.fn>;
+  closeProjectDetail: ReturnType<typeof vi.fn>;
 }
 
 describe('ProjectsTabComponent', () => {
@@ -55,6 +58,7 @@ describe('ProjectsTabComponent', () => {
       searchQuery: signal(''),
       typeFilter: signal(''),
       openMenuProjectId: signal<string | null>(null),
+      selectedProject: signal<Project | null>(null),
       filteredProjects,
       pagination: usePagination(filteredProjects as unknown as Signal<Project[]>),
       load: vi.fn().mockResolvedValue(undefined),
@@ -64,6 +68,8 @@ describe('ProjectsTabComponent', () => {
       toggleBonusMenu: vi.fn(),
       selectBonusEligibility: vi.fn(),
       closeBonusMenu: vi.fn(),
+      openProjectDetail: vi.fn(),
+      closeProjectDetail: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -106,11 +112,22 @@ describe('ProjectsTabComponent', () => {
     expect(mockSvc.closeBonusMenu).toHaveBeenCalledWith(event);
   });
 
-  it('navigates to the project detail route on viewProject', () => {
-    const fixture = create([makeProject()]);
+  it('navigates to the project detail route for an internal project', () => {
+    const fixture = create([makeProject({ type: 'Internal' })]);
     const router = TestBed.inject(Router);
     const navigateSpy = vi.spyOn(router, 'navigate');
-    fixture.componentInstance['viewProject'](makeProject());
+    fixture.componentInstance['viewProject'](makeProject({ type: 'Internal' }));
     expect(navigateSpy).toHaveBeenCalledWith(['/resources/projects', 'p-1']);
+    expect(mockSvc.openProjectDetail).not.toHaveBeenCalled();
+  });
+
+  it('opens the project detail modal for a client project instead of navigating', () => {
+    const fixture = create([makeProject({ type: 'External' })]);
+    const router = TestBed.inject(Router);
+    const navigateSpy = vi.spyOn(router, 'navigate');
+    const clientProject = makeProject({ type: 'External' });
+    fixture.componentInstance['viewProject'](clientProject);
+    expect(mockSvc.openProjectDetail).toHaveBeenCalledWith(clientProject);
+    expect(navigateSpy).not.toHaveBeenCalled();
   });
 });

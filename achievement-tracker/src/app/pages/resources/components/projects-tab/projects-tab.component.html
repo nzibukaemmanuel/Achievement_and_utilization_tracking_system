@@ -106,3 +106,10 @@
     </auts-table>
   }
 </div>
+
+@if (svc.selectedProject()) {
+  <auts-project-detail-modal
+    [project]="svc.selectedProject()!"
+    (modalClose)="svc.closeProjectDetail()"
+  />
+}
