@@ -55,7 +55,7 @@
             icon="pencil"
             iconPosition="left"
             [iconSize]="12"
-            [disabled]="isBonusPeriodFinalized()"
+            [disabled]="isBonusPeriodCompleted()"
             (clicked)="store.enterEditSalary()"
           />
         }
@@ -68,11 +68,11 @@
             icon="download"
             iconPosition="left"
             [iconSize]="14"
-            [disabled]="!store.bonusPeriodId() || exporting() || !isBonusPeriodFinalized()"
+            [disabled]="!store.bonusPeriodId() || exporting() || !isBonusPeriodCompleted()"
             (clicked)="onExportClicked()"
           />
         </ng-template>
-        @if (store.bonusPeriodId() && !isBonusPeriodFinalized()) {
+        @if (store.bonusPeriodId() && !isBonusPeriodCompleted()) {
           <auts-tooltip [text]="exportTooltip()">
             <ng-container *ngTemplateOutlet="exportButton" />
           </auts-tooltip>
@@ -99,7 +99,7 @@
   }
 
   <!-- Bonus period finalized banner -->
-  @if (isFinance() && isBonusPeriodFinalized()) {
+  @if (isFinance() && isBonusPeriodCompleted()) {
     <div
       class="flex items-center gap-2 rounded-md bg-brandSuccess-100 px-4 py-3 font-inter text-sm text-brandSuccess-700"
     >
@@ -179,7 +179,7 @@
     <ng-template #lastCalculatedTpl>
       @if (
         store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
-        isBonusPeriodFinalized()
+        isBonusPeriodCompleted()
       ) {
         <auts-button
           variant="secondary"
@@ -187,7 +187,7 @@
           icon="lock"
           iconPosition="left"
           [iconSize]="16"
-          [disabled]="store.finalizingBonusPeriod() || isBonusPeriodFinalized()"
+          [disabled]="store.finalizingBonusPeriod() || isBonusPeriodCompleted()"
           (clicked)="store.openFinalizeBonusPeriodConfirm()"
         />
       } @else if (store.lastComputedAt()) {

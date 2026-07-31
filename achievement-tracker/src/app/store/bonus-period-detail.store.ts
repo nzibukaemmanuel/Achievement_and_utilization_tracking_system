@@ -10,7 +10,7 @@ import type { BonusPeriodDetailState, BonusPeriodDetailTab } from '@core/types/s
 import type { BonusPeriodProjectScore } from '@core/types/bonus-period.types';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { CAP_OVERRIDE_HISTORY, FINANCE_ENTRY_HISTORY } from '@graphql/queries/bonus-period.queries';
+import { CAP_OVERRIDE_HISTORY } from '@graphql/queries/bonus-period.queries';
 import { LARGE_PAGE } from '@core/data/resource.data';
 import { ProjectStatus } from '@core/types/project.types';
 
@@ -40,9 +40,7 @@ export const BonusPeriodDetailStore = signalStore(
     capHistoryItems: [],
     capHistoryPage: 1,
     capHistoryMeta: EMPTY_PAGE_META,
-    financeHistoryItems: [],
-    financeHistoryPage: 1,
-    financeHistoryMeta: EMPTY_PAGE_META,
+    capHistorySearch: '',
     historyLoading: false,
   }),
   withComputed((store) => {
@@ -167,6 +165,31 @@ export const BonusPeriodDetailStore = signalStore(
       }
     };
 
+    const loadCapHistory = async (bonusPeriodId: string, page = 1): Promise<void> => {
+      patchState(store, { historyLoading: true, capHistoryPage: page });
+      try {
+        const { data } = await firstValueFrom(
+          apollo.query({
+            query: CAP_OVERRIDE_HISTORY,
+            variables: {
+              bonusPeriodId,
+              search: store.capHistorySearch() || null,
+              input: PAGE_INPUT(page),
+            },
+            fetchPolicy: 'network-only',
+          }),
+        );
+        if (data) {
+          patchState(store, {
+            capHistoryItems: data.capOverrideHistory.content,
+            capHistoryMeta: data.capOverrideHistory.meta,
+          });
+        }
+      } finally {
+        patchState(store, { historyLoading: false });
+      }
+    };
+
     return {
       async load(id: string): Promise<void> {
         patchState(store, { bonusPeriodId: id });
@@ -252,46 +275,11 @@ export const BonusPeriodDetailStore = signalStore(
         patchState(store, { addProjectDropdownOpen: false });
       },
 
-      async loadCapHistory(bonusPeriodId: string, page = 1): Promise<void> {
-        patchState(store, { historyLoading: true, capHistoryPage: page });
-        try {
-          const { data } = await firstValueFrom(
-            apollo.query({
-              query: CAP_OVERRIDE_HISTORY,
-              variables: { bonusPeriodId, input: PAGE_INPUT(page) },
-              fetchPolicy: 'network-only',
-            }),
-          );
-          if (data) {
-            patchState(store, {
-              capHistoryItems: data.capOverrideHistory.content,
-              capHistoryMeta: data.capOverrideHistory.meta,
-            });
-          }
-        } finally {
-          patchState(store, { historyLoading: false });
-        }
-      },
+      loadCapHistory,
 
-      async loadFinanceHistory(bonusPeriodId: string, page = 1): Promise<void> {
-        patchState(store, { historyLoading: true, financeHistoryPage: page });
-        try {
-          const { data } = await firstValueFrom(
-            apollo.query({
-              query: FINANCE_ENTRY_HISTORY,
-              variables: { bonusPeriodId, input: PAGE_INPUT(page) },
-              fetchPolicy: 'network-only',
-            }),
-          );
-          if (data) {
-            patchState(store, {
-              financeHistoryItems: data.financeEntryHistory.content,
-              financeHistoryMeta: data.financeEntryHistory.meta,
-            });
-          }
-        } finally {
-          patchState(store, { historyLoading: false });
-        }
+      setCapHistorySearch(bonusPeriodId: string, search: string): void {
+        patchState(store, { capHistorySearch: search });
+        void loadCapHistory(bonusPeriodId, 1);
       },
 
       async confirmAddProjects(): Promise<void> {
