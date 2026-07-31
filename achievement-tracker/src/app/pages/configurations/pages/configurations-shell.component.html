@@ -68,7 +68,9 @@
     }
   </div>
 
-  <auts-tab-nav [tabs]="tabs()" />
+  @if (hasVisibleTabs()) {
+    <auts-tab-nav [tabs]="tabs()" />
+  }
 
   <!-- Active tab content -->
   <router-outlet />

@@ -10,11 +10,15 @@ import {
   viewChild,
 } from '@angular/core';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+import { UserService } from '@core/services/user/user.service';
 import type { AuditAction, AuditEntityType, EnrichedAuditEntry } from '@core/types/audit-log.types';
 import type { TableColumn } from '@core/types/table.types';
+import { UserRole } from '@core/types/user.types';
 import {
+  ACTION_LABELS,
   ACTION_OPTIONS,
   AUDIT_LOG_LOAD_SIZE,
+  ENTITY_TYPE_LABELS,
   ENTITY_TYPE_OPTIONS,
 } from '@core/data/audit-log.data';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
@@ -43,68 +47,80 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AuditLogPageComponent implements OnInit {
-  private readonly auditLogSvc = inject(AuditLogService);
+  private readonly _auditLogSvc = inject(AuditLogService);
+  private readonly _userService = inject(UserService);
 
-  protected readonly loading = this.auditLogSvc.loading;
+  protected readonly loading = this._auditLogSvc.loading;
+
+  protected readonly isFinance = computed(() => this._userService.role() === UserRole.Finance);
 
   protected readonly actorSearch = signal('');
-  protected readonly actionFilter = signal('');
-  protected readonly entityTypeFilter = signal('');
+  protected readonly actionFilter = signal(this.isFinance() ? 'APPROVE' : '');
+  protected readonly entityTypeFilter = signal(this.isFinance() ? 'MAX_SALARY' : '');
   protected readonly fromDate = signal<Date | null>(null);
   protected readonly toDate = signal<Date | null>(null);
   protected readonly currentPage = signal(1);
   protected readonly expandedId = signal<string | null>(null);
 
   protected readonly pageSize = PAGE_SIZE;
-  protected readonly actionOptions = ACTION_OPTIONS;
-  protected readonly entityTypeOptions = ENTITY_TYPE_OPTIONS;
 
-  private readonly actionCellTpl =
+  protected readonly actionOptions = computed(() =>
+    this.isFinance() ? [{ value: 'APPROVE', label: ACTION_LABELS.APPROVE }] : ACTION_OPTIONS,
+  );
+  protected readonly entityTypeOptions = computed(() =>
+    this.isFinance()
+      ? [{ value: 'MAX_SALARY', label: ENTITY_TYPE_LABELS.MAX_SALARY }]
+      : ENTITY_TYPE_OPTIONS,
+  );
+
+  private readonly _actionCellTpl =
     viewChild.required<TemplateRef<{ $implicit: EnrichedAuditEntry }>>('actionCell');
-  private readonly timestampCellTpl =
+  private readonly _timestampCellTpl =
     viewChild.required<TemplateRef<{ $implicit: EnrichedAuditEntry }>>('timestampCell');
   protected readonly diffPanelTpl =
     viewChild.required<TemplateRef<{ $implicit: EnrichedAuditEntry }>>('diffPanel');
 
   protected readonly columns = computed((): TableColumn<EnrichedAuditEntry>[] => [
-    { kind: 'template', header: 'Action', templateRef: this.actionCellTpl(), colWidth: 'w-1/6' },
-    { kind: 'text', header: 'Entity', cell: (e) => e.entityTypeLabel, colWidth: 'w-1/4' },
-    { kind: 'text', header: 'Performed By', cell: (e) => e.actorName, colWidth: 'w-1/3' },
+    { kind: 'template', header: 'Action', templateRef: this._actionCellTpl(), colWidth: 'w-1/6' },
+    { kind: 'text', header: 'Entity', cell: (e) => e.entityTypeLabel, colWidth: 'w-1/6' },
+    { kind: 'text', header: 'Performed By', cell: (e) => e.actorName, colWidth: 'w-1/4' },
+    { kind: 'text', header: 'Role', cell: (e) => e.actorRoleLabel, colWidth: 'w-1/6' },
     {
       kind: 'template',
       header: 'TimeStamp',
-      templateRef: this.timestampCellTpl(),
+      templateRef: this._timestampCellTpl(),
       colWidth: 'w-1/4',
     },
   ]);
 
-  private readonly filteredEntries = computed(() => {
+  private readonly _filteredEntries = computed(() => {
     const search = this.actorSearch().toLowerCase();
     const action = this.actionFilter() as AuditAction | '';
     const entityType = this.entityTypeFilter() as AuditEntityType | '';
     const from = this.fromDate();
     const to = this.toDate();
-    return this.auditLogSvc
-      .entries()
-      .filter((entry) =>
-        this.auditLogSvc.matchesFilters(entry, search, action, entityType, from, to),
-      );
+    const entries = this.isFinance()
+      ? this._auditLogSvc.entries().filter((entry) => entry.entityType === 'MAX_SALARY')
+      : this._auditLogSvc.entries();
+    return entries.filter((entry) =>
+      this._auditLogSvc.matchesFilters(entry, search, action, entityType, from, to),
+    );
   });
 
-  protected readonly totalItems = computed(() => this.filteredEntries().length);
+  protected readonly totalItems = computed(() => this._filteredEntries().length);
   protected readonly totalPages = computed(() =>
     Math.max(1, Math.ceil(this.totalItems() / this.pageSize)),
   );
   protected readonly pageRangeEnd = computed(() =>
     Math.min(this.currentPage() * this.pageSize, this.totalItems()),
   );
-  protected readonly hasEntries = computed(() => this.filteredEntries().length > 0);
+  protected readonly hasEntries = computed(() => this._filteredEntries().length > 0);
 
   protected readonly paginatedEntries = computed((): EnrichedAuditEntry[] => {
     const start = (this.currentPage() - 1) * this.pageSize;
-    return this.filteredEntries()
+    return this._filteredEntries()
       .slice(start, start + this.pageSize)
-      .map((entry) => this.auditLogSvc.enrich(entry));
+      .map((entry) => this._auditLogSvc.enrich(entry));
   });
 
   protected readonly pageNumbers = computed((): (number | '...')[] => {
@@ -136,7 +152,7 @@ export class AuditLogPageComponent implements OnInit {
   }
 
   public ngOnInit(): void {
-    void this.auditLogSvc.loadAuditLogs(0, AUDIT_LOG_LOAD_SIZE);
+    void this._auditLogSvc.loadAuditLogs(0, AUDIT_LOG_LOAD_SIZE);
   }
 
   protected onPrevPage(): void {

@@ -68,14 +68,14 @@
     />
 
     <auts-dropdown-filter
-      [options]="actionOptions"
+      [options]="actionOptions()"
       placeholder="Action"
       width="w-full sm:w-40"
       [(selectedValue)]="actionFilter"
     />
 
     <auts-dropdown-filter
-      [options]="entityTypeOptions"
+      [options]="entityTypeOptions()"
       placeholder="Entity"
       width="w-full sm:w-52"
       [(selectedValue)]="entityTypeFilter"
