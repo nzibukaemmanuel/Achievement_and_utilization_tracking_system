@@ -102,20 +102,22 @@ export class BonusCalculatorPageComponent implements OnInit {
     () => this._isFinanceRole() || (this.isAdmin() && this._viewMode() === 'finance'),
   );
 
-  protected readonly isBonusPeriodFinalized = computed(
-    () => this.store.selectedBonusPeriod()?.status === BonusStatus.Finalized,
+  protected readonly isBonusPeriodCompleted = computed(
+    () =>
+      this.store.selectedBonusPeriod()?.status === BonusStatus.Finalized ||
+      this.store.selectedBonusPeriod()?.status === BonusStatus.Closed,
   );
 
   protected readonly exportTooltip = computed(() => {
     const label = this.store.bonusPeriodLabel();
-    return `Bonus Period ${label} is not FINALIZED`;
+    return `Bonus Period ${label} is not FINALIZED/CLOSED`;
   });
 
   protected readonly canEditSalary = computed(
     () =>
       this.isFinance() &&
       (this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
-        this.isBonusPeriodFinalized()),
+        this.isBonusPeriodCompleted()),
   );
 
   protected readonly canEditCap = computed(
