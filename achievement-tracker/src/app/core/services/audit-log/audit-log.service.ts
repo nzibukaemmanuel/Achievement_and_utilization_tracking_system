@@ -20,6 +20,7 @@ import type {
   SyncState,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
+import { formatRoleLabel } from '@core/data/role-management.data';
 import {
   formatDateLong,
   formatDateShort,
@@ -197,6 +198,7 @@ export class AuditLogService {
       initials: toInitials(entry.actor?.fullName),
       actorName: entry.actor?.fullName ?? 'System',
       actorEmail: entry.actor?.email ?? '',
+      actorRoleLabel: entry.actor?.role ? formatRoleLabel(entry.actor.role) : '—',
       formattedDate: formatDateLong(entry.performedAt),
       diffFields,
       hasDiff: count > 0,

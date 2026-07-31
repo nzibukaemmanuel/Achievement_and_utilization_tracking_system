@@ -17,6 +17,7 @@ export const GET_AUDIT_LOGS = gql<GetAuditLogsResponse, GetAuditLogsVars>`
           id
           fullName
           email
+          role
         }
         entityType
         entityId
@@ -58,6 +59,7 @@ export const GET_AUDIT_LOG_BY_ENTITY = gql<GetAuditLogByEntityResponse, GetAudit
           id
           fullName
           email
+          role
         }
         entityType
         entityId
