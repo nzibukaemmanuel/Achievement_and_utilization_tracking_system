@@ -17,7 +17,6 @@ import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
 import type { UploadedByUser } from './user.types';
-import { AuditLogEntry } from './audit-log.types';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
 type NullableString = string | null;
@@ -54,7 +53,7 @@ export type BonusPeriodState = {
   pendingDeleteBonusPeriod: BonusPeriodListItem | null;
 };
 
-export type BonusPeriodDetailTab = 'client' | 'internal' | 'cap-history' | 'finance-history';
+export type BonusPeriodDetailTab = 'client' | 'internal' | 'cap-history';
 
 export type BonusPeriodDetailState = {
   bonusPeriodId: NullableString;
@@ -74,9 +73,7 @@ export type BonusPeriodDetailState = {
   capHistoryItems: BonusCapOverrideEntry[];
   capHistoryPage: number;
   capHistoryMeta: PageMeta;
-  financeHistoryItems: AuditLogEntry[];
-  financeHistoryPage: number;
-  financeHistoryMeta: PageMeta;
+  capHistorySearch: string;
   historyLoading: boolean;
 };
 export type GlobalMetricsState = {

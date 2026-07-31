@@ -4,8 +4,6 @@ import type {
   BonusPeriodFinanceApprovalLogVars,
   CapOverrideHistoryResponse,
   CapOverrideHistoryVars,
-  FinanceEntryHistoryResponse,
-  FinanceEntryHistoryVars,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
   JustEndedBonusPeriodResponse,
@@ -40,6 +38,7 @@ const AUDIT_LOG_FIELDS = `
           id
           fullName
           email
+          role
         }
         entityType
         entityId
@@ -51,8 +50,8 @@ const AUDIT_LOG_FIELDS = `
 `;
 
 export const CAP_OVERRIDE_HISTORY = gql<CapOverrideHistoryResponse, CapOverrideHistoryVars>`
-  query CapOverrideHistory($bonusPeriodId: ID!, $input: PageInput!) {
-    capOverrideHistory(bonusPeriodId: $bonusPeriodId, input: $input) {
+  query CapOverrideHistory($bonusPeriodId: ID!, $search: String, $input: PageInput!) {
+    capOverrideHistory(bonusPeriodId: $bonusPeriodId, search: $search, input: $input) {
       content {
         id
         employee {
@@ -70,21 +69,6 @@ export const CAP_OVERRIDE_HISTORY = gql<CapOverrideHistoryResponse, CapOverrideH
           email
         }
         appliedAt
-      }
-      meta {
-        currentPage
-        totalElements
-        totalPages
-      }
-    }
-  }
-`;
-
-export const FINANCE_ENTRY_HISTORY = gql<FinanceEntryHistoryResponse, FinanceEntryHistoryVars>`
-  query FinanceEntryHistory($bonusPeriodId: ID!, $input: PageInput!) {
-    financeEntryHistory(bonusPeriodId: $bonusPeriodId, input: $input) {
-      content {
-        ${AUDIT_LOG_FIELDS}
       }
       meta {
         currentPage
