@@ -66,9 +66,12 @@ const mockBonusService = {
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => unknown[]>(() => []),
   monthlyLoading: vi.fn(() => false),
+  selectedEmployeeMonthlyBonuses: vi.fn<() => unknown[]>(() => []),
+  selectedEmployeeMonthlyLoading: vi.fn(() => false),
   loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
+  loadSelectedEmployeeMonthlyBonuses: vi.fn().mockResolvedValue(undefined),
 };
 
 const mockBonusScoresService = {
