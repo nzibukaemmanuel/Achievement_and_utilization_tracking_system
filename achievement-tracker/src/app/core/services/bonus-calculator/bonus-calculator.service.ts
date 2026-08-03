@@ -178,7 +178,6 @@ export class BonusCalculatorService {
     await this.loadMaxPercentOfSalaryMap(bonusPeriodId);
   }
 
-  /** Loads the full per-employee monthly earned bonus list for the Monthly Earned Bonus tab. */
   public async loadMonthlyEarnedBonuses(params: {
     bonusPeriodId?: string | null;
     pageSize?: number;
@@ -213,7 +212,6 @@ export class BonusCalculatorService {
     }
   }
 
-  /** Loads a single employee's monthly earned bonus breakdown to populate the detail modal. */
   public async loadSelectedEmployeeMonthlyBonuses(params: {
     employeeId: string;
     bonusPeriodId?: string | null;

@@ -271,6 +271,17 @@
             {{ bpStatusLabel() }}
           </span>
         }
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalElements()"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
       </auts-table>
     }
   } @else if (!isFinance() && store.staffingView() === StaffingView.BonusScores) {

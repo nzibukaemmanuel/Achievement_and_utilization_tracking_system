@@ -39,7 +39,6 @@ import {
   buildBonusDetailRows,
   buildBonusScoresColumns,
   buildCapOverrideColumns,
-  buildCapOverrideTableGroups,
   buildMonthlyScoreColumns,
   buildMonthlyScoreTableGroups,
 } from '@core/data/bonus-calculator.data';
@@ -208,7 +207,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   protected readonly capTableGroups = computed(() =>
-    buildCapOverrideTableGroups(this.store.monthlyEarnedBonuses()),
+    this.store.paginatedMonthlyEarnedBonusGroups(),
   );
 
   protected readonly bonusScoresColumns = computed(() =>
@@ -247,14 +246,14 @@ export class BonusCalculatorPageComponent implements OnInit {
   });
 
   protected readonly finalizeBonusPeriodConfirmMessage = computed(() => {
-    const code = (this.store.selectedBonusPeriod()?.code ?? '').replace(/-/g, '‑');
+    const code = (this.store.selectedBonusPeriod()?.code ?? '').replaceAll('-', '‑');
     return `This locks all bonus calculations for ${code}. Amounts can’t be edited after finalizing.`;
   });
 
   protected readonly finalizedBannerMessage = computed(() => {
     const bp = this.store.selectedBonusPeriod();
     if (!bp) return '';
-    const code = bp.code.replace(/-/g, '‑');
+    const code = bp.code.replaceAll('-', '‑');
     const name = this.store.finalizedByName();
     const dateIso = this.store.finalizedAt();
     if (!name || !dateIso) return `Bonus data finalized for ${code}.`;
