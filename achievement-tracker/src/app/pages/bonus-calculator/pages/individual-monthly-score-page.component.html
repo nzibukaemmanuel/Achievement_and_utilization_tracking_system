@@ -249,7 +249,7 @@
 
   @if (!isFinance() && store.staffingView() === StaffingView.Bonuses) {
     <!-- Monthly earned bonus table (maxBonus column becomes editable when overriding cap) -->
-    @if (store.modalLoading()) {
+    @if (store.monthlyEarnedBonusesLoading()) {
       <div class="flex min-h-96 items-center justify-center">
         <auts-spinner size="md" />
       </div>

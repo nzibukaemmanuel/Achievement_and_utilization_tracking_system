@@ -281,10 +281,10 @@ describe('AuditLogService', () => {
       expect(enriched.diffLabel).toBe('No field changes recorded for this event.');
     });
 
-    it('returns "—" for actorRoleLabel when there is no actor', () => {
+    it('returns "System" for actorRoleLabel when there is no actor', () => {
       const entry = { ...makeEntry(), actor: null, stateDiff: null } as never;
       const enriched = service.enrich(entry);
-      expect(enriched.actorRoleLabel).toBe('—');
+      expect(enriched.actorRoleLabel).toBe('System');
     });
 
     it('maps stateDiff entries to before/after strings', () => {

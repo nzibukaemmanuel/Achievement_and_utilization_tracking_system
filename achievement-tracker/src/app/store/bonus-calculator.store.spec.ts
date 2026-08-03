@@ -61,11 +61,16 @@ const mockBonusService = {
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(() => []),
   monthlyLoading: vi.fn(() => false),
+  selectedEmployeeMonthlyBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(
+    () => [],
+  ),
+  selectedEmployeeMonthlyLoading: vi.fn(() => false),
   load: vi.fn().mockResolvedValue(undefined),
   compute: vi.fn().mockResolvedValue(undefined),
   loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
+  loadSelectedEmployeeMonthlyBonuses: vi.fn().mockResolvedValue(undefined),
   overrideBonusCap: vi.fn().mockResolvedValue(undefined),
 };
 
@@ -237,12 +242,20 @@ describe('BonusCalculatorStore', () => {
       expect(store.maxBonusMap().get('emp-1')).toBe(2000);
     });
 
-    it('modalLoading delegates to service.monthlyLoading()', () => {
-      expect(store.modalLoading()).toBe(false);
+    it('monthlyEarnedBonusesLoading delegates to service.monthlyLoading()', () => {
+      expect(store.monthlyEarnedBonusesLoading()).toBe(false);
     });
 
     it('monthlyEarnedBonuses delegates to service.monthlyEarnedBonuses()', () => {
       expect(store.monthlyEarnedBonuses()).toEqual([]);
+    });
+
+    it('modalLoading delegates to service.selectedEmployeeMonthlyLoading()', () => {
+      expect(store.modalLoading()).toBe(false);
+    });
+
+    it('selectedEmployeeMonthlyBonuses delegates to service.selectedEmployeeMonthlyBonuses()', () => {
+      expect(store.selectedEmployeeMonthlyBonuses()).toEqual([]);
     });
   });
 
@@ -492,14 +505,22 @@ describe('BonusCalculatorStore', () => {
       expect(store.selectedEmployee()?.score).toBe(85);
     });
 
-    it('calls service.loadMonthlyEarnedBonuses with employeeId and bonusPeriodId', async () => {
-      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+    it('calls service.loadSelectedEmployeeMonthlyBonuses with employeeId and bonusPeriodId', async () => {
+      mockBonusService.loadSelectedEmployeeMonthlyBonuses.mockClear();
       await store.initialize('bp-1');
       await store.selectEmployee(makeScoreGroup().primary);
-      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith({
+      expect(mockBonusService.loadSelectedEmployeeMonthlyBonuses).toHaveBeenCalledWith({
         employeeId: 'emp-1',
         bonusPeriodId: 'bp-1',
       });
+    });
+
+    it('does not overwrite the full monthlyEarnedBonuses list', async () => {
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.initialize('bp-1');
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.selectEmployee(makeScoreGroup().primary);
+      expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
     });
   });
 
@@ -907,12 +928,19 @@ describe('BonusCalculatorStore', () => {
 
       it('loads monthly earned bonuses for the selected employee', async () => {
         await store.initialize('bp-1');
-        mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+        mockBonusService.loadSelectedEmployeeMonthlyBonuses.mockClear();
         await store.selectBonusScoreEmployee(makeEarnedBonus());
-        expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith({
+        expect(mockBonusService.loadSelectedEmployeeMonthlyBonuses).toHaveBeenCalledWith({
           employeeId: 'emp-1',
           bonusPeriodId: 'bp-1',
         });
+      });
+
+      it('does not overwrite the full monthlyEarnedBonuses list', async () => {
+        await store.initialize('bp-1');
+        mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+        await store.selectBonusScoreEmployee(makeEarnedBonus());
+        expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
       });
     });
   });

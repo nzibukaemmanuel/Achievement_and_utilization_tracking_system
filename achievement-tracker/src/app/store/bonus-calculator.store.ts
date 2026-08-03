@@ -144,8 +144,10 @@ export const BonusCalculatorStore = signalStore(
       piMonthOptions,
       maxPercentOfSalaryMap: computed(() => service.maxPercentOfSalaryMap()),
       maxBonusMap: computed(() => service.earnedBonusMaxBonusMap()),
-      modalLoading: computed(() => service.monthlyLoading()),
+      monthlyEarnedBonusesLoading: computed(() => service.monthlyLoading()),
       monthlyEarnedBonuses: computed(() => service.monthlyEarnedBonuses()),
+      modalLoading: computed(() => service.selectedEmployeeMonthlyLoading()),
+      selectedEmployeeMonthlyBonuses: computed(() => service.selectedEmployeeMonthlyBonuses()),
       bonusScoresLoading: computed(() => bonusScoresService.bonusesLoading()),
       filteredBonusScores,
       bonusScoresProjectMap: computed(() => bonusScoresService.projectMap()),
@@ -297,7 +299,7 @@ export const BonusCalculatorStore = signalStore(
             score,
           },
         });
-        await service.loadMonthlyEarnedBonuses({
+        await service.loadSelectedEmployeeMonthlyBonuses({
           employeeId: item.employee.id,
           bonusPeriodId: store.bonusPeriodId(),
         });
@@ -312,7 +314,7 @@ export const BonusCalculatorStore = signalStore(
             score: item.score,
           },
         });
-        await service.loadMonthlyEarnedBonuses({
+        await service.loadSelectedEmployeeMonthlyBonuses({
           employeeId: item.employee.id,
           bonusPeriodId: store.bonusPeriodId(),
         });

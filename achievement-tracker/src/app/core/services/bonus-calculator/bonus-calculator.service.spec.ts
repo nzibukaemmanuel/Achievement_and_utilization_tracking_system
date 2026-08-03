@@ -248,7 +248,7 @@ describe('BonusCalculatorService', () => {
       setup({
         monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonusGroup()], meta: defaultMeta },
       });
-      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1' });
       expect(service.monthlyEarnedBonuses()).toHaveLength(1);
     });
 
@@ -258,13 +258,77 @@ describe('BonusCalculatorService', () => {
         extras: [{ ...makeMonthlyEarnedBonus(), id: 'meb-2', periodMonth: 4 }],
       };
       setup({ monthlyEarnedBonuses: { content: [group], meta: defaultMeta } });
-      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1' });
       expect(service.monthlyEarnedBonuses()).toHaveLength(2);
+    });
+
+    it('passes a null employeeId and the bonusPeriodId to the query', async () => {
+      setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1' });
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ employeeId: null, bonusPeriodId: 'bp-1' }),
+          }),
+        }),
+      );
+    });
+
+    it('sets monthlyLoading to false after completion', async () => {
+      setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({});
+      expect(service.monthlyLoading()).toBe(false);
+    });
+
+    it('does not affect selectedEmployeeMonthlyBonuses', async () => {
+      setup({
+        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonusGroup()], meta: defaultMeta },
+      });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1' });
+      expect(service.selectedEmployeeMonthlyBonuses()).toEqual([]);
+    });
+  });
+
+  describe('loadSelectedEmployeeMonthlyBonuses()', () => {
+    const makeMonthlyEarnedBonus = () => ({
+      id: 'meb-1',
+      employee: { id: 'emp-1', fullName: 'John Doe' },
+      periodMonth: 3,
+      periodYear: 2025,
+      score: 85,
+      amount: 1000,
+      maxBonus: 2000,
+      seniorityLevel: 'Senior',
+    });
+
+    const makeMonthlyEarnedBonusGroup = () => ({
+      employeeId: 'emp-1',
+      primary: makeMonthlyEarnedBonus(),
+      extras: [],
+    });
+
+    it('initialises selectedEmployeeMonthlyBonuses as empty array', () => {
+      setup();
+      expect(service.selectedEmployeeMonthlyBonuses()).toEqual([]);
+    });
+
+    it('sets selectedEmployeeMonthlyBonuses from the response', async () => {
+      setup({
+        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonusGroup()], meta: defaultMeta },
+      });
+      await service.loadSelectedEmployeeMonthlyBonuses({
+        employeeId: 'emp-1',
+        bonusPeriodId: 'bp-1',
+      });
+      expect(service.selectedEmployeeMonthlyBonuses()).toHaveLength(1);
     });
 
     it('passes employeeId and bonusPeriodId to the query', async () => {
       setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
-      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1', bonusPeriodId: 'bp-1' });
+      await service.loadSelectedEmployeeMonthlyBonuses({
+        employeeId: 'emp-1',
+        bonusPeriodId: 'bp-1',
+      });
       expect(mockApollo.query).toHaveBeenCalledWith(
         expect.objectContaining({
           variables: expect.objectContaining({
@@ -274,10 +338,18 @@ describe('BonusCalculatorService', () => {
       );
     });
 
-    it('sets monthlyLoading to false after completion', async () => {
+    it('sets selectedEmployeeMonthlyLoading to false after completion', async () => {
       setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
-      await service.loadMonthlyEarnedBonuses({ employeeId: 'emp-1' });
-      expect(service.monthlyLoading()).toBe(false);
+      await service.loadSelectedEmployeeMonthlyBonuses({ employeeId: 'emp-1' });
+      expect(service.selectedEmployeeMonthlyLoading()).toBe(false);
+    });
+
+    it('does not affect the full monthlyEarnedBonuses list', async () => {
+      setup({
+        monthlyEarnedBonuses: { content: [makeMonthlyEarnedBonusGroup()], meta: defaultMeta },
+      });
+      await service.loadSelectedEmployeeMonthlyBonuses({ employeeId: 'emp-1' });
+      expect(service.monthlyEarnedBonuses()).toEqual([]);
     });
   });
 });

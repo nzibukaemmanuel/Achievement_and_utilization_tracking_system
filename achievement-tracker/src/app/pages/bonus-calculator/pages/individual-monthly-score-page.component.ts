@@ -277,7 +277,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   });
 
   protected readonly bonusRows = computed<BonusDetailRow[]>(() =>
-    buildBonusDetailRows(this.store.monthlyEarnedBonuses()),
+    buildBonusDetailRows(this.store.selectedEmployeeMonthlyBonuses()),
   );
 
   protected openModal(item: IndividualMonthlyScoreItem): void {

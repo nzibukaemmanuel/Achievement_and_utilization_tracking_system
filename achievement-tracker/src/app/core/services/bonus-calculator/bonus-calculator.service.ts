@@ -42,6 +42,8 @@ export class BonusCalculatorService {
   public readonly earnedBonusMaxBonusMap: Signal<Map<string, number>>;
   public readonly monthlyEarnedBonuses: Signal<MonthlyEarnedBonusItem[]>;
   public readonly monthlyLoading: Signal<boolean>;
+  public readonly selectedEmployeeMonthlyBonuses: Signal<MonthlyEarnedBonusItem[]>;
+  public readonly selectedEmployeeMonthlyLoading: Signal<boolean>;
 
   private readonly _scores = signal<EmployeeScoreGroup[]>([]);
   private readonly _loading = signal(false);
@@ -53,6 +55,8 @@ export class BonusCalculatorService {
   private readonly _earnedBonusMaxBonusMap = signal<Map<string, number>>(new Map());
   private readonly _monthlyEarnedBonuses = signal<MonthlyEarnedBonusItem[]>([]);
   private readonly _monthlyLoading = signal(false);
+  private readonly _selectedEmployeeMonthlyBonuses = signal<MonthlyEarnedBonusItem[]>([]);
+  private readonly _selectedEmployeeMonthlyLoading = signal(false);
   private readonly _apollo = inject(Apollo);
 
   constructor() {
@@ -66,6 +70,8 @@ export class BonusCalculatorService {
     this.earnedBonusMaxBonusMap = this._earnedBonusMaxBonusMap.asReadonly();
     this.monthlyEarnedBonuses = this._monthlyEarnedBonuses.asReadonly();
     this.monthlyLoading = this._monthlyLoading.asReadonly();
+    this.selectedEmployeeMonthlyBonuses = this._selectedEmployeeMonthlyBonuses.asReadonly();
+    this.selectedEmployeeMonthlyLoading = this._selectedEmployeeMonthlyLoading.asReadonly();
   }
 
   public async load(params: IndividualMonthlyScoreLoadParams = {}): Promise<void> {
@@ -172,8 +178,8 @@ export class BonusCalculatorService {
     await this.loadMaxPercentOfSalaryMap(bonusPeriodId);
   }
 
+  /** Loads the full per-employee monthly earned bonus list for the Monthly Earned Bonus tab. */
   public async loadMonthlyEarnedBonuses(params: {
-    employeeId?: string | null;
     bonusPeriodId?: string | null;
     pageSize?: number;
   }): Promise<void> {
@@ -184,7 +190,7 @@ export class BonusCalculatorService {
           query: GET_MONTHLY_EARNED_BONUSES,
           variables: {
             input: {
-              employeeId: params.employeeId ?? null,
+              employeeId: null,
               bonusPeriodId: params.bonusPeriodId ?? null,
               page: {
                 page: 0,
@@ -204,6 +210,36 @@ export class BonusCalculatorService {
       }
     } finally {
       this._monthlyLoading.set(false);
+    }
+  }
+
+  /** Loads a single employee's monthly earned bonus breakdown to populate the detail modal. */
+  public async loadSelectedEmployeeMonthlyBonuses(params: {
+    employeeId: string;
+    bonusPeriodId?: string | null;
+  }): Promise<void> {
+    this._selectedEmployeeMonthlyLoading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this._apollo.query<GetMonthlyEarnedBonusesResponse, GetMonthlyEarnedBonusesVars>({
+          query: GET_MONTHLY_EARNED_BONUSES,
+          variables: {
+            input: {
+              employeeId: params.employeeId,
+              bonusPeriodId: params.bonusPeriodId ?? null,
+              page: { page: 0, pageSize: 100, sortBy: 'employeeId', sortDirection: 'ASC' },
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (data) {
+        this._selectedEmployeeMonthlyBonuses.set(
+          data.monthlyEarnedBonuses.content.flatMap((group) => [group.primary, ...group.extras]),
+        );
+      }
+    } finally {
+      this._selectedEmployeeMonthlyLoading.set(false);
     }
   }
 
