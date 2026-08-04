@@ -8,10 +8,10 @@ import {
   signal,
 } from '@angular/core';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
-import { validateEmailFormat } from '@helpers/email.validators';
+import { validateStakeholderEmailFormat } from '@helpers/email.validators';
 import type { Stakeholder } from '@core/types/stakeholder.types';
 
-export type StakeholderFormResult = { name: string; email: string };
+export type StakeholderFormResult = { email: string };
 
 @Component({
   selector: 'auts-stakeholder-modal',
@@ -29,25 +29,19 @@ export class StakeholderModalComponent implements OnInit {
   protected readonly isEditMode = computed(() => this.stakeholder() !== null);
   protected readonly touched = signal(false);
 
-  protected readonly name = signal('');
   protected readonly email = signal('');
 
-  protected readonly nameError = computed(() => (this.name().trim() ? null : 'Name is required.'));
-
   protected readonly emailError = computed(() => {
-    const formatError = validateEmailFormat(this.email());
+    const formatError = validateStakeholderEmailFormat(this.email());
     if (formatError) return formatError;
     return this.emailValidator()(this.email().trim());
   });
 
-  protected readonly canSave = computed(
-    () => this.nameError() === null && this.emailError() === null,
-  );
+  protected readonly canSave = computed(() => this.emailError() === null);
 
   public ngOnInit(): void {
     const stakeholder = this.stakeholder();
     if (!stakeholder) return;
-    this.name.set(stakeholder.name);
     this.email.set(stakeholder.email);
   }
 
@@ -55,7 +49,6 @@ export class StakeholderModalComponent implements OnInit {
     this.touched.set(true);
     if (!this.canSave()) return;
     this.saved.emit({
-      name: this.name().trim(),
       email: this.email().trim(),
     });
   }

@@ -37,6 +37,6 @@ export class StakeholdersTabComponent {
   ]);
 
   protected onSaved(result: StakeholderFormResult): void {
-    void this.svc.save(result.name, result.email);
+    void this.svc.save(result.email);
   }
 }

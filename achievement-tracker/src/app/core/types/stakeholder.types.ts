@@ -32,7 +32,7 @@ export type GetStakeholdersResponse = {
 };
 
 export type CreateStakeholderVars = {
-  input: { name: string; email: string };
+  input: { email: string };
 };
 
 export type CreateStakeholderResponse = {
@@ -41,7 +41,7 @@ export type CreateStakeholderResponse = {
 
 export type UpdateStakeholderVars = {
   id: string;
-  input: { name?: string; email?: string };
+  input: { email: string };
 };
 
 export type UpdateStakeholderResponse = {

@@ -85,7 +85,7 @@ describe('StakeholdersService', () => {
   describe('create()', () => {
     it('adds the created stakeholder and returns true', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: makeRaw() } }));
-      const result = await svc.create('Jane Client', 'jane@client.com');
+      const result = await svc.create('jane.client@amalitech.com');
       expect(result).toBe(true);
       expect(svc.stakeholders()).toHaveLength(1);
       expect(mockToast.success).toHaveBeenCalledWith('Stakeholder added successfully');
@@ -93,7 +93,7 @@ describe('StakeholdersService', () => {
 
     it('returns false when mutation returns null data', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: null } }));
-      const result = await svc.create('Jane Client', 'jane@client.com');
+      const result = await svc.create('jane.client@amalitech.com');
       expect(result).toBe(false);
       expect(svc.stakeholders()).toHaveLength(0);
     });
@@ -102,7 +102,7 @@ describe('StakeholdersService', () => {
       mockApollo.mutate.mockImplementation(() => {
         throw new Error('boom');
       });
-      const result = await svc.create('Jane Client', 'jane@client.com');
+      const result = await svc.create('jane.client@amalitech.com');
       expect(result).toBe(false);
     });
   });
@@ -114,14 +114,14 @@ describe('StakeholdersService', () => {
       mockApollo.mutate.mockReturnValue(
         of({ data: { updateStakeholder: makeRaw({ name: 'Jane Updated' }) } }),
       );
-      const result = await svc.update('s-1', 'Jane Updated', 'jane@client.com');
+      const result = await svc.update('s-1', 'jane.updated@amalitech.com');
       expect(result).toBe(true);
       expect(svc.stakeholders()[0].name).toBe('Jane Updated');
     });
 
     it('returns false when mutation returns null data', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { updateStakeholder: null } }));
-      const result = await svc.update('s-1', 'Jane', 'jane@client.com');
+      const result = await svc.update('s-1', 'jane.client@amalitech.com');
       expect(result).toBe(false);
     });
   });
@@ -265,14 +265,14 @@ describe('StakeholdersService', () => {
   describe('save()', () => {
     it('calls create when not editing', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: makeRaw() } }));
-      await svc.save('Jane Client', 'jane@client.com');
+      await svc.save('jane.client@amalitech.com');
       expect(svc.showModal()).toBe(false);
     });
 
     it('calls update when editing and keeps modal open on failure', async () => {
       svc.openEditModal(makeRaw() as never);
       mockApollo.mutate.mockReturnValue(of({ data: { updateStakeholder: null } }));
-      await svc.save('Jane Client', 'jane@client.com');
+      await svc.save('jane.client@amalitech.com');
       expect(svc.showModal()).toBe(true);
     });
   });

@@ -16,3 +16,14 @@ export function validateEmailFormat(email: string): string | null {
   if (!EMAIL_FORMAT_REGEX.test(trimmed)) return 'Enter a valid email address.';
   return null;
 }
+
+const STAKEHOLDER_EMAIL_FORMAT_REGEX = /^[a-zA-Z]+\.[a-zA-Z]+@amalitech\.com$/;
+
+export function validateStakeholderEmailFormat(email: string): string | null {
+  const trimmed = email.trim();
+  if (!trimmed) return 'Email is required.';
+  if (!STAKEHOLDER_EMAIL_FORMAT_REGEX.test(trimmed)) {
+    return 'Email must follow the format firstname.lastname@amalitech.com';
+  }
+  return null;
+}
