@@ -6,7 +6,7 @@ import type { Stakeholder } from '@core/types/stakeholder.types';
 const stakeholder: Stakeholder = {
   id: 's-1',
   name: 'Jane Client',
-  email: 'jane@client.com',
+  email: 'jane.client@amalitech.com',
   projectIds: [],
 };
 
@@ -30,34 +30,37 @@ describe('StakeholderModalComponent', () => {
   });
 
   describe('add mode', () => {
-    it('requires a name', () => {
+    it('requires a valid firstname.lastname@amalitech.com email format', () => {
       const fixture = create();
-      fixture.componentInstance['email'].set('valid@client.com');
+      fixture.componentInstance['email'].set('not-an-email');
       expect(fixture.componentInstance['canSave']()).toBe(false);
     });
 
-    it('requires a valid email format', () => {
+    it('rejects an email outside the company domain', () => {
       const fixture = create();
-      fixture.componentInstance['name'].set('Jane');
-      fixture.componentInstance['email'].set('not-an-email');
+      fixture.componentInstance['email'].set('jane.client@client.com');
+      expect(fixture.componentInstance['canSave']()).toBe(false);
+    });
+
+    it('rejects an email missing the firstname.lastname shape', () => {
+      const fixture = create();
+      fixture.componentInstance['email'].set('janeclient@amalitech.com');
       expect(fixture.componentInstance['canSave']()).toBe(false);
     });
 
     it('rejects an email flagged by the custom validator', () => {
       const fixture = create(null, () => 'Email already exists.');
-      fixture.componentInstance['name'].set('Jane');
-      fixture.componentInstance['email'].set('jane@client.com');
+      fixture.componentInstance['email'].set('jane.client@amalitech.com');
       expect(fixture.componentInstance['canSave']()).toBe(false);
     });
 
-    it('emits the trimmed form values on confirm', () => {
+    it('emits the trimmed email on confirm', () => {
       const fixture = create();
       const emitted: unknown[] = [];
       fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
-      fixture.componentInstance['name'].set('  Jane Client  ');
-      fixture.componentInstance['email'].set('  jane@client.com  ');
+      fixture.componentInstance['email'].set('  jane.client@amalitech.com  ');
       fixture.componentInstance['onConfirm']();
-      expect(emitted).toEqual([{ name: 'Jane Client', email: 'jane@client.com' }]);
+      expect(emitted).toEqual([{ email: 'jane.client@amalitech.com' }]);
     });
 
     it('does not emit when invalid', () => {
@@ -70,10 +73,9 @@ describe('StakeholderModalComponent', () => {
   });
 
   describe('edit mode', () => {
-    it('seeds fields from the existing stakeholder', () => {
+    it('seeds the email field from the existing stakeholder', () => {
       const fixture = create(stakeholder);
-      expect(fixture.componentInstance['name']()).toBe('Jane Client');
-      expect(fixture.componentInstance['email']()).toBe('jane@client.com');
+      expect(fixture.componentInstance['email']()).toBe('jane.client@amalitech.com');
       expect(fixture.componentInstance['isEditMode']()).toBe(true);
     });
   });

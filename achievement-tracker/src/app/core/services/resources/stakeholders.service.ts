@@ -95,12 +95,12 @@ export class StakeholdersService {
     }
   }
 
-  public async create(name: string, email: string): Promise<boolean> {
+  public async create(email: string): Promise<boolean> {
     try {
       const result = await firstValueFrom(
         this.apollo.mutate<CreateStakeholderResponse, CreateStakeholderVars>({
           mutation: CREATE_STAKEHOLDER,
-          variables: { input: { name, email } },
+          variables: { input: { email } },
         }),
       );
       if (!result.data?.createStakeholder) return false;
@@ -114,12 +114,12 @@ export class StakeholdersService {
     }
   }
 
-  public async update(id: string, name: string, email: string): Promise<boolean> {
+  public async update(id: string, email: string): Promise<boolean> {
     try {
       const result = await firstValueFrom(
         this.apollo.mutate<UpdateStakeholderResponse, UpdateStakeholderVars>({
           mutation: UPDATE_STAKEHOLDER,
-          variables: { id, input: { name, email } },
+          variables: { id, input: { email } },
         }),
       );
       if (!result.data?.updateStakeholder) return false;
@@ -215,11 +215,9 @@ export class StakeholdersService {
     this.editingStakeholder.set(null);
   }
 
-  public async save(name: string, email: string): Promise<void> {
+  public async save(email: string): Promise<void> {
     const editing = this.editingStakeholder();
-    const ok = editing
-      ? await this.update(editing.id, name, email)
-      : await this.create(name, email);
+    const ok = editing ? await this.update(editing.id, email) : await this.create(email);
     if (ok) this.closeModal();
   }
 
