@@ -105,7 +105,7 @@
     </div>
   } @else if (hasEntries()) {
     <auts-table
-      [items]="paginatedEntries()"
+      [items]="entries()"
       [columns]="columns()"
       [rowHighlightId]="expandedId()"
       [expandRowTemplate]="diffPanelTpl()"

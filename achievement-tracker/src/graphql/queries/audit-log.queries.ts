@@ -9,7 +9,7 @@ import type {
 } from '@core/types/audit-log.types';
 
 export const GET_AUDIT_LOGS = gql<GetAuditLogsResponse, GetAuditLogsVars>`
-  query GetAuditLogs($input: PageInput!) {
+  query GetAuditLogs($input: AuditLogPageInput!) {
     auditLogs(input: $input) {
       content {
         id

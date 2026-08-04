@@ -82,7 +82,7 @@ export class ConfigurationsShellComponent {
   protected readonly auditLogLoading = this.auditLogSvc.loading;
 
   protected onRefreshAuditLog(): void {
-    void this.auditLogSvc.loadAuditLogs(0, 500);
+    void this.auditLogSvc.refresh();
   }
 
   protected readonly tabs = computed<TabItem[]>(() =>
