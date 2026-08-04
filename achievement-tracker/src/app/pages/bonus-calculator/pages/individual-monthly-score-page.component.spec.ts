@@ -65,6 +65,7 @@ const mockBonusService = {
   earnedBonusScoreMap: vi.fn(() => new Map<string, number>()),
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => unknown[]>(() => []),
+  monthlyEarnedBonusesMeta: vi.fn(() => ({ totalPages: 0, totalElements: 0 })),
   monthlyLoading: vi.fn(() => false),
   selectedEmployeeMonthlyBonuses: vi.fn<() => unknown[]>(() => []),
   selectedEmployeeMonthlyLoading: vi.fn(() => false),
@@ -323,6 +324,48 @@ describe('BonusCalculatorPageComponent', () => {
       await flushAsync(fixture);
       await asTestable(fixture.componentInstance).store.finalizeCaps();
       expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-2');
+    });
+
+    it('opens the finalize caps confirmation modal instead of submitting directly when "Submit Approval" is clicked', async () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await flushAsync(fixture);
+      const button = fixture.nativeElement.querySelector(
+        'auts-button[label="Submit Approval"] button',
+      ) as HTMLButtonElement;
+      button.click();
+      fixture.detectChanges();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
+      expect(fixture.nativeElement.querySelector('auts-confirmation-modal')).not.toBeNull();
+    });
+
+    it('finalizes caps when the finalize caps confirmation modal is confirmed', async () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
+      mockBonusService.meta.mockReturnValue({ totalPages: 1, totalElements: 1 });
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await flushAsync(fixture);
+      asTestable(fixture.componentInstance).store.openFinalizeCapsConfirm();
+      fixture.detectChanges();
+      await asTestable(fixture.componentInstance).store.finalizeCaps();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).toHaveBeenCalledWith('bp-2');
+    });
+
+    it('closes the finalize caps confirmation modal without submitting when cancelled', async () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockComputingBonusPeriod]);
+      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
+      fixture.detectChanges();
+      await flushAsync(fixture);
+      asTestable(fixture.componentInstance).store.openFinalizeCapsConfirm();
+      fixture.detectChanges();
+      asTestable(fixture.componentInstance).store.cancelFinalizeCapsConfirm();
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('auts-confirmation-modal')).toBeNull();
+      expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
     });
 
     it('does not show the "Edit Salary" button', () => {

@@ -41,6 +41,7 @@ export class BonusCalculatorService {
   public readonly earnedBonusScoreMap: Signal<Map<string, number>>;
   public readonly earnedBonusMaxBonusMap: Signal<Map<string, number>>;
   public readonly monthlyEarnedBonuses: Signal<MonthlyEarnedBonusItem[]>;
+  public readonly monthlyEarnedBonusesMeta: Signal<PageMeta>;
   public readonly monthlyLoading: Signal<boolean>;
   public readonly selectedEmployeeMonthlyBonuses: Signal<MonthlyEarnedBonusItem[]>;
   public readonly selectedEmployeeMonthlyLoading: Signal<boolean>;
@@ -54,6 +55,11 @@ export class BonusCalculatorService {
   private readonly _earnedBonusScoreMap = signal<Map<string, number>>(new Map());
   private readonly _earnedBonusMaxBonusMap = signal<Map<string, number>>(new Map());
   private readonly _monthlyEarnedBonuses = signal<MonthlyEarnedBonusItem[]>([]);
+  private readonly _monthlyEarnedBonusesMeta = signal<PageMeta>({
+    totalElements: 0,
+    totalPages: 1,
+    currentPage: 0,
+  });
   private readonly _monthlyLoading = signal(false);
   private readonly _selectedEmployeeMonthlyBonuses = signal<MonthlyEarnedBonusItem[]>([]);
   private readonly _selectedEmployeeMonthlyLoading = signal(false);
@@ -69,6 +75,7 @@ export class BonusCalculatorService {
     this.earnedBonusScoreMap = this._earnedBonusScoreMap.asReadonly();
     this.earnedBonusMaxBonusMap = this._earnedBonusMaxBonusMap.asReadonly();
     this.monthlyEarnedBonuses = this._monthlyEarnedBonuses.asReadonly();
+    this.monthlyEarnedBonusesMeta = this._monthlyEarnedBonusesMeta.asReadonly();
     this.monthlyLoading = this._monthlyLoading.asReadonly();
     this.selectedEmployeeMonthlyBonuses = this._selectedEmployeeMonthlyBonuses.asReadonly();
     this.selectedEmployeeMonthlyLoading = this._selectedEmployeeMonthlyLoading.asReadonly();
@@ -180,6 +187,7 @@ export class BonusCalculatorService {
 
   public async loadMonthlyEarnedBonuses(params: {
     bonusPeriodId?: string | null;
+    page?: number;
     pageSize?: number;
   }): Promise<void> {
     this._monthlyLoading.set(true);
@@ -192,7 +200,7 @@ export class BonusCalculatorService {
               employeeId: null,
               bonusPeriodId: params.bonusPeriodId ?? null,
               page: {
-                page: 0,
+                page: (params.page ?? 1) - 1,
                 pageSize: params.pageSize ?? 100,
                 sortBy: 'employeeId',
                 sortDirection: 'ASC',
@@ -206,6 +214,7 @@ export class BonusCalculatorService {
         this._monthlyEarnedBonuses.set(
           data.monthlyEarnedBonuses.content.flatMap((group) => [group.primary, ...group.extras]),
         );
+        this._monthlyEarnedBonusesMeta.set(data.monthlyEarnedBonuses.meta);
       }
     } finally {
       this._monthlyLoading.set(false);

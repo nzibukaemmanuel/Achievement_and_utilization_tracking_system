@@ -11,9 +11,11 @@ import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-ca
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { UserService } from '@core/services/user/user.service';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
+import { ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
 import type { BonusCalculatorState } from '@core/types/store.types';
-import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
+import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 import { buildCapOverrideTableGroups } from '@core/data/bonus-calculator.data';
@@ -21,7 +23,6 @@ import { BonusStatus } from '@core/enums/bonus-status.enum';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
 const MAX_SALARY_AMOUNT = 99_999_999;
-const MONTHLY_EARNED_BONUS_PAGE_SIZE = 500;
 
 function validateMaxPercentOfSalary(value: string): string {
   if (!value) return 'Required';
@@ -41,6 +42,7 @@ function validateCapOverride(value: string): string {
 export const BonusCalculatorStore = signalStore(
   withState<BonusCalculatorState>({
     bonusPeriodId: null,
+    viewMode: 'staffing',
     employeeSearch: '',
     selectedMonth: '',
     currentPage: 1,
@@ -58,6 +60,7 @@ export const BonusCalculatorStore = signalStore(
     finalizingBonusPeriod: false,
     finalizingCaps: false,
     isConfirmingFinalizeBonusPeriod: false,
+    isConfirmingFinalizeCaps: false,
     finalizedByName: null,
     finalizedAt: null,
   }),
@@ -65,6 +68,19 @@ export const BonusCalculatorStore = signalStore(
     const service = inject(BonusCalculatorService);
     const bonusPeriodService = inject(BonusPeriodService);
     const bonusScoresService = inject(BonusScoresService);
+    const userService = inject(UserService);
+
+    const isFinanceRole = computed(() => hasRole(userService.role(), FINANCE_ONLY));
+    const isAdminRole = computed(() => hasRole(userService.role(), ADMIN_ONLY));
+    // An Admin can preview the Finance experience via the view-mode switcher
+    // (`/bonus-calculator/finance`) without actually holding the Finance role.
+    const isFinanceView = computed(
+      () => isFinanceRole() || (isAdminRole() && store.viewMode() === 'finance'),
+    );
+
+    const hasMissingMaxSalaries = computed(
+      () => service.earnedBonusScoreMap().size > service.maxPercentOfSalaryMap().size,
+    );
 
     const filteredScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
@@ -129,16 +145,10 @@ export const BonusCalculatorStore = signalStore(
     );
 
     const activeMeta = computed(() => {
+      if (isFinanceView()) return meta();
       const view = store.staffingView();
       if (view === StaffingView.BonusScores) return bonusScoresService.bonusesMeta();
-      if (view === StaffingView.Bonuses) {
-        const totalElements = monthlyEarnedBonusGroups().length;
-        return {
-          totalElements,
-          totalPages: Math.max(1, Math.ceil(totalElements / PAGE_SIZE)),
-          currentPage: store.currentPage() - 1,
-        };
-      }
+      if (view === StaffingView.Bonuses) return service.monthlyEarnedBonusesMeta();
       return meta();
     });
 
@@ -159,14 +169,14 @@ export const BonusCalculatorStore = signalStore(
       ]),
       selectedBonusPeriod,
       piMonthOptions,
+      isFinanceView,
       maxPercentOfSalaryMap: computed(() => service.maxPercentOfSalaryMap()),
+      hasMissingMaxSalaries,
       maxBonusMap: computed(() => service.earnedBonusMaxBonusMap()),
       monthlyEarnedBonusesLoading: computed(() => service.monthlyLoading()),
       monthlyEarnedBonuses: computed(() => service.monthlyEarnedBonuses()),
-      paginatedMonthlyEarnedBonusGroups: computed(() => {
-        const start = (store.currentPage() - 1) * PAGE_SIZE;
-        return monthlyEarnedBonusGroups().slice(start, start + PAGE_SIZE);
-      }),
+
+      paginatedMonthlyEarnedBonusGroups: monthlyEarnedBonusGroups,
       modalLoading: computed(() => service.selectedEmployeeMonthlyLoading()),
       selectedEmployeeMonthlyBonuses: computed(() => service.selectedEmployeeMonthlyBonuses()),
       bonusScoresLoading: computed(() => bonusScoresService.bonusesLoading()),
@@ -189,6 +199,13 @@ export const BonusCalculatorStore = signalStore(
     const bonusPeriodService = inject(BonusPeriodService);
     const bonusScoresService = inject(BonusScoresService);
     const toast = inject(ToastService);
+    const userService = inject(UserService);
+
+    function isFinanceView(): boolean {
+      const isFinanceRole = hasRole(userService.role(), FINANCE_ONLY);
+      const isAdminRole = hasRole(userService.role(), ADMIN_ONLY);
+      return isFinanceRole || (isAdminRole && store.viewMode() === 'finance');
+    }
 
     async function reloadScores(): Promise<void> {
       await service.load({
@@ -207,14 +224,28 @@ export const BonusCalculatorStore = signalStore(
       });
     }
 
+    async function reloadMonthlyEarnedBonuses(): Promise<void> {
+      await service.loadMonthlyEarnedBonuses({
+        bonusPeriodId: store.bonusPeriodId(),
+        page: store.currentPage(),
+        pageSize: PAGE_SIZE,
+      });
+    }
+
     async function reloadActive(): Promise<void> {
+      if (isFinanceView()) {
+        await reloadScores();
+        return;
+      }
       const view = store.staffingView();
       if (view === StaffingView.BonusScores) await reloadBonusScores();
       else if (view === StaffingView.Scores) await reloadScores();
+      else if (view === StaffingView.Bonuses) await reloadMonthlyEarnedBonuses();
     }
 
     const finalizeCaps = async (): Promise<void> => {
       const bonusPeriod = store.selectedBonusPeriod();
+      patchState(store, { isConfirmingFinalizeCaps: false });
       if (!bonusPeriod) return;
       if (bonusPeriod.status !== BonusStatus.Computing) {
         toast.error('Only a utilization period in Computing status can have caps finalized.');
@@ -230,6 +261,9 @@ export const BonusCalculatorStore = signalStore(
     };
 
     return {
+      setViewMode(view: ViewMode): void {
+        patchState(store, { viewMode: view });
+      },
       setEmployeeSearch(query: string): void {
         patchState(store, { employeeSearch: query });
       },
@@ -257,10 +291,7 @@ export const BonusCalculatorStore = signalStore(
         ];
         if (bonusPeriodId) {
           loads.push(
-            service.loadMonthlyEarnedBonuses({
-              bonusPeriodId,
-              pageSize: MONTHLY_EARNED_BONUS_PAGE_SIZE,
-            }),
+            service.loadMonthlyEarnedBonuses({ bonusPeriodId, page: 1, pageSize: PAGE_SIZE }),
           );
         }
         await Promise.all(loads);
@@ -285,7 +316,8 @@ export const BonusCalculatorStore = signalStore(
           loads.push(
             service.loadMonthlyEarnedBonuses({
               bonusPeriodId: resolvedId,
-              pageSize: MONTHLY_EARNED_BONUS_PAGE_SIZE,
+              page: 1,
+              pageSize: PAGE_SIZE,
             }),
           );
         }
@@ -322,7 +354,8 @@ export const BonusCalculatorStore = signalStore(
           service.loadMaxPercentOfSalaryMap(bonusPeriodId),
           service.loadMonthlyEarnedBonuses({
             bonusPeriodId,
-            pageSize: MONTHLY_EARNED_BONUS_PAGE_SIZE,
+            page: store.currentPage(),
+            pageSize: PAGE_SIZE,
           }),
           bonusScoresService.loadEarnedBonuses({ bonusPeriodId, page: store.currentPage() }),
           bonusScoresService.loadEnrichmentData(bonusPeriodId),
@@ -432,6 +465,7 @@ export const BonusCalculatorStore = signalStore(
         patchState(store, { staffingView: view, currentPage: 1 });
         if (view === StaffingView.BonusScores) await reloadBonusScores();
         else if (view === StaffingView.Scores) await reloadScores();
+        else if (view === StaffingView.Bonuses) await reloadMonthlyEarnedBonuses();
       },
 
       onCapEdit(mebId: string, value: string): void {
@@ -470,19 +504,21 @@ export const BonusCalculatorStore = signalStore(
           await service.overrideBonusCap(bonusPeriodId, entries);
           toast.success('Bonus cap overridden successfully.');
           patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
-          await Promise.all([
-            reloadScores(),
-            service.loadMonthlyEarnedBonuses({
-              bonusPeriodId,
-              pageSize: MONTHLY_EARNED_BONUS_PAGE_SIZE,
-            }),
-          ]);
+          await Promise.all([reloadScores(), reloadMonthlyEarnedBonuses()]);
         } finally {
           patchState(store, { savingCap: false });
         }
       },
 
       finalizeCaps,
+
+      openFinalizeCapsConfirm(): void {
+        patchState(store, { isConfirmingFinalizeCaps: true });
+      },
+
+      cancelFinalizeCapsConfirm(): void {
+        patchState(store, { isConfirmingFinalizeCaps: false });
+      },
 
       openFinalizeBonusPeriodConfirm(): void {
         patchState(store, { isConfirmingFinalizeBonusPeriod: true });

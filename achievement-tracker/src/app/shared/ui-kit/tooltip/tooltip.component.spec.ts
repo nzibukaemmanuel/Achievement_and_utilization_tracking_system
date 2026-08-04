@@ -81,4 +81,61 @@ describe('TooltipComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[role="tooltip"]')).toBeNull();
   });
+
+  describe('viewport clamping', () => {
+    const stubViewport = (width: number, height: number) => {
+      vi.stubGlobal('innerWidth', width);
+      vi.stubGlobal('innerHeight', height);
+    };
+
+    // The tooltip box element is only created once shown, and `afterNextRender` may flush
+    // before a test can grab-and-mock that specific instance. Mocking the prototype method
+    // (dispatching on the host anchor vs. the fixed-position box by its distinguishing class)
+    // sidesteps that timing dependency entirely.
+    const mockRectsByElement = (anchorRect: DOMRect, boxRect: DOMRect) => {
+      vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (
+        this: Element,
+      ) {
+        return this.classList.contains('fixed') ? boxRect : anchorRect;
+      });
+    };
+
+    it('shifts the tooltip left when it would overflow the right edge of the viewport', async () => {
+      const fixture = create();
+      stubViewport(1024, 768);
+      mockRectsByElement(
+        { top: 100, bottom: 120, left: 900, right: 920, width: 20, height: 20 } as DOMRect,
+        // 300px wide, centered on left=910 -> spans 760..1060, overflowing the 1024 viewport.
+        { top: 50, bottom: 90, left: 760, right: 1060, width: 300, height: 40 } as DOMRect,
+      );
+
+      fixture.nativeElement.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const box = fixture.nativeElement.querySelector('[role="tooltip"]')
+        ?.parentElement as HTMLElement;
+      // Shifted left by (1060 - (1024 - 8)) = 44px, so left goes from 910 to 866.
+      expect(box.style.left).toBe('866px');
+    });
+
+    it('does not adjust the position when the tooltip already fits within the viewport', async () => {
+      const fixture = create();
+      stubViewport(1024, 768);
+      mockRectsByElement(
+        { top: 100, bottom: 120, left: 50, right: 70, width: 20, height: 20 } as DOMRect,
+        { top: 40, bottom: 80, left: 20, right: 100, width: 80, height: 40 } as DOMRect,
+      );
+
+      fixture.nativeElement.dispatchEvent(new MouseEvent('mouseenter'));
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+
+      const box = fixture.nativeElement.querySelector('[role="tooltip"]')
+        ?.parentElement as HTMLElement;
+      expect(box.style.left).toBe('60px'); // unchanged: rect.left (50) + width / 2 (10)
+    });
+  });
 });
