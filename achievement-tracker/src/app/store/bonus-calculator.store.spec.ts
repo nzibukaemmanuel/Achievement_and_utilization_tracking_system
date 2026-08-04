@@ -5,6 +5,7 @@ import { BonusCalculatorService } from '@core/services/bonus-calculator/bonus-ca
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { UserService } from '@core/services/user/user.service';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
 const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = {}) => ({
@@ -60,6 +61,7 @@ const mockBonusService = {
   earnedBonusScoreMap: vi.fn(() => new Map<string, number>()),
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(() => []),
+  monthlyEarnedBonusesMeta: vi.fn(() => ({ totalPages: 1, totalElements: 0, currentPage: 0 })),
   monthlyLoading: vi.fn(() => false),
   selectedEmployeeMonthlyBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(
     () => [],
@@ -127,6 +129,8 @@ const mockBonusScoresService = {
 
 const mockToast = { success: vi.fn(), error: vi.fn() };
 
+const mockUserService = { role: vi.fn(() => 'STAFFING_TEAM') };
+
 describe('BonusCalculatorStore', () => {
   let store: InstanceType<typeof BonusCalculatorStore>;
 
@@ -149,9 +153,15 @@ describe('BonusCalculatorStore', () => {
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map());
     mockBonusService.monthlyEarnedBonuses.mockReturnValue([]);
+    mockBonusService.monthlyEarnedBonusesMeta.mockReturnValue({
+      totalPages: 1,
+      totalElements: 0,
+      currentPage: 0,
+    });
     mockBonusScoresService.bonuses.mockReturnValue([]);
     mockBonusScoresService.projectMap.mockReturnValue(new Map());
     mockBonusScoresService.seniorityMap.mockReturnValue(new Map());
+    mockUserService.role.mockReturnValue('STAFFING_TEAM');
     TestBed.configureTestingModule({
       providers: [
         BonusCalculatorStore,
@@ -159,6 +169,7 @@ describe('BonusCalculatorStore', () => {
         { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: BonusScoresService, useValue: mockBonusScoresService },
         { provide: ToastService, useValue: mockToast },
+        { provide: UserService, useValue: mockUserService },
       ],
     });
     store = TestBed.inject(BonusCalculatorStore);
@@ -222,14 +233,15 @@ describe('BonusCalculatorStore', () => {
       expect(store.totalElements()).toBe(25);
     });
 
-    it('totalPages/totalElements derive from the monthly earned bonus groups when staffingView is bonuses', () => {
-      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
-        makeMonthlyEarnedBonus({ id: 'meb-1' }),
-        makeMonthlyEarnedBonus({ id: 'meb-2' }),
-      ]);
+    it('totalPages/totalElements delegate to service.monthlyEarnedBonusesMeta() (server-paginated) when staffingView is bonuses', () => {
+      mockBonusService.monthlyEarnedBonusesMeta.mockReturnValue({
+        totalPages: 4,
+        totalElements: 33,
+        currentPage: 0,
+      });
       expect(store.staffingView()).toBe(StaffingView.Bonuses);
-      expect(store.totalElements()).toBe(1);
-      expect(store.totalPages()).toBe(1);
+      expect(store.totalElements()).toBe(33);
+      expect(store.totalPages()).toBe(4);
     });
 
     it('loading delegates to service.loading()', () => {
@@ -278,6 +290,68 @@ describe('BonusCalculatorStore', () => {
 
     it('selectedEmployeeMonthlyBonuses delegates to service.selectedEmployeeMonthlyBonuses()', () => {
       expect(store.selectedEmployeeMonthlyBonuses()).toEqual([]);
+    });
+  });
+
+  describe('hasMissingMaxSalaries computed', () => {
+    it('is true when an employee anywhere in the bonus period has no max % of salary set — even outside the currently loaded page', () => {
+      // earnedBonusScoreMap covers the whole period (2 employees); maxPercentOfSalaryMap
+      // only has 1 of them — the missing one need not be on the currently loaded page.
+      mockBonusService.earnedBonusScoreMap.mockReturnValue(
+        new Map([
+          ['emp-1', 85],
+          ['emp-2', 70],
+        ]),
+      );
+      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map([['emp-1', 12.5]]));
+      expect(store.hasMissingMaxSalaries()).toBe(true);
+    });
+
+    it('is false when every employee in the bonus period has a max % of salary set', () => {
+      mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map([['emp-1', 85]]));
+      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map([['emp-1', 12.5]]));
+      expect(store.hasMissingMaxSalaries()).toBe(false);
+    });
+
+    it('is false when there are no earned bonuses yet', () => {
+      mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
+      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
+      expect(store.hasMissingMaxSalaries()).toBe(false);
+    });
+  });
+
+  describe('isFinanceView computed / setViewMode()', () => {
+    it('is false for a Staffing user regardless of viewMode', () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      store.setViewMode('finance');
+      expect(store.isFinanceView()).toBe(false);
+    });
+
+    it('is true for a Finance user even when viewMode is left at staffing', () => {
+      mockUserService.role.mockReturnValue('FINANCE');
+      expect(store.viewMode()).toBe('staffing');
+      expect(store.isFinanceView()).toBe(true);
+    });
+
+    it('is false for an Admin viewing the staffing tab', () => {
+      mockUserService.role.mockReturnValue('ADMIN');
+      store.setViewMode('staffing');
+      expect(store.isFinanceView()).toBe(false);
+    });
+
+    it('is true for an Admin viewing the finance tab', () => {
+      mockUserService.role.mockReturnValue('ADMIN');
+      store.setViewMode('finance');
+      expect(store.isFinanceView()).toBe(true);
+    });
+
+    it('reloads scores with the current page for an Admin who just switched to the finance tab', async () => {
+      mockUserService.role.mockReturnValue('ADMIN');
+      await store.goToPage(2);
+      mockBonusService.load.mockClear();
+      store.setViewMode('finance');
+      await store.goToPage(2);
+      expect(mockBonusService.load).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
     });
   });
 
@@ -419,16 +493,39 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusService.load).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
     });
 
-    it('does not call service.load when staffingView is bonuses (client-side pagination)', async () => {
+    it('does not call service.load when staffingView is bonuses (a different table)', async () => {
       mockBonusService.load.mockClear();
       await store.goToPage(2);
       expect(mockBonusService.load).not.toHaveBeenCalled();
+    });
+
+    it('calls service.loadMonthlyEarnedBonuses with the new page when staffingView is bonuses (server-side pagination)', async () => {
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.goToPage(2);
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ page: 2 }),
+      );
+    });
+
+    it('calls service.load with the new page for a Finance user even when staffingView is left at its default', async () => {
+      mockUserService.role.mockReturnValue('FINANCE');
+      mockBonusService.load.mockClear();
+      await store.goToPage(2);
+      expect(mockBonusService.load).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
     });
   });
 
   describe('nextPage()', () => {
     it('increments currentPage', async () => {
       await store.setStaffingView(StaffingView.Scores);
+      await store.nextPage();
+      expect(store.currentPage()).toBe(2);
+    });
+
+    it('increments currentPage for a Finance user even when the monthly earned bonus list (an unrelated table) has only one group', async () => {
+      mockUserService.role.mockReturnValue('FINANCE');
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([makeMonthlyEarnedBonus()]);
+      expect(store.totalPages()).toBe(3);
       await store.nextPage();
       expect(store.currentPage()).toBe(2);
     });
@@ -927,6 +1024,32 @@ describe('BonusCalculatorStore', () => {
       resolveFinalize();
       await pending;
       expect(store.finalizingCaps()).toBe(false);
+    });
+
+    it('closes the confirmation modal once invoked', async () => {
+      await store.selectBonusPeriod('bp-2');
+      store.openFinalizeCapsConfirm();
+      expect(store.isConfirmingFinalizeCaps()).toBe(true);
+      await store.finalizeCaps();
+      expect(store.isConfirmingFinalizeCaps()).toBe(false);
+    });
+  });
+
+  describe('openFinalizeCapsConfirm() / cancelFinalizeCapsConfirm()', () => {
+    it('isConfirmingFinalizeCaps starts as false', () => {
+      expect(store.isConfirmingFinalizeCaps()).toBe(false);
+    });
+
+    it('opens the confirmation modal', () => {
+      store.openFinalizeCapsConfirm();
+      expect(store.isConfirmingFinalizeCaps()).toBe(true);
+    });
+
+    it('closes the confirmation modal without finalizing', () => {
+      store.openFinalizeCapsConfirm();
+      store.cancelFinalizeCapsConfirm();
+      expect(store.isConfirmingFinalizeCaps()).toBe(false);
+      expect(mockBonusPeriodService.finalizeStaffingCaps).not.toHaveBeenCalled();
     });
   });
 

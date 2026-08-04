@@ -287,6 +287,27 @@ describe('BonusCalculatorService', () => {
       await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1' });
       expect(service.selectedEmployeeMonthlyBonuses()).toEqual([]);
     });
+
+    it('converts the 1-indexed page param to a 0-indexed page in the query', async () => {
+      setup({ monthlyEarnedBonuses: { content: [], meta: defaultMeta } });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1', page: 2, pageSize: 10 });
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({
+              page: { page: 1, pageSize: 10, sortBy: 'employeeId', sortDirection: 'ASC' },
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('sets monthlyEarnedBonusesMeta from the response', async () => {
+      const meta = { totalElements: 25, totalPages: 3, currentPage: 1 };
+      setup({ monthlyEarnedBonuses: { content: [], meta } });
+      await service.loadMonthlyEarnedBonuses({ bonusPeriodId: 'bp-1', page: 2, pageSize: 10 });
+      expect(service.monthlyEarnedBonusesMeta()).toEqual(meta);
+    });
   });
 
   describe('loadSelectedEmployeeMonthlyBonuses()', () => {

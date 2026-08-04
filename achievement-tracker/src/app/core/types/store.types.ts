@@ -18,6 +18,7 @@ import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
 import type { UploadedByUser } from './user.types';
 import { StaffingView } from '@core/enums/staffing-view.enum';
+import type { ViewMode } from '@core/types/bonus-calculator.types';
 
 type NullableString = string | null;
 
@@ -162,6 +163,7 @@ export type PiObjectiveScoresState = {
 
 export type BonusCalculatorState = {
   bonusPeriodId: NullableString;
+  viewMode: ViewMode;
   employeeSearch: string;
   selectedMonth: string;
   currentPage: number;
@@ -179,6 +181,7 @@ export type BonusCalculatorState = {
   finalizingBonusPeriod: boolean;
   finalizingCaps: boolean;
   isConfirmingFinalizeBonusPeriod: boolean;
+  isConfirmingFinalizeCaps: boolean;
   finalizedByName: NullableString;
   finalizedAt: NullableString;
 };

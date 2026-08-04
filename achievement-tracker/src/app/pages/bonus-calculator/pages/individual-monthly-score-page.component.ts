@@ -31,7 +31,7 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
-import { ADMIN_AND_STAFFING, ADMIN_ONLY, FINANCE_ONLY, hasRole } from '@helpers/permissions';
+import { ADMIN_AND_STAFFING, ADMIN_ONLY, hasRole } from '@helpers/permissions';
 import {
   BONUS_CALCULATOR_TABS,
   SENIORITY_LABELS,
@@ -95,11 +95,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly staffingViewModes = STAFFING_VIEW_MODES;
   protected readonly exporting = signal(false);
 
-  private readonly _viewMode = signal<ViewMode>('staffing');
-  private readonly _isFinanceRole = computed(() => hasRole(this._userService.role(), FINANCE_ONLY));
-  protected readonly isFinance = computed(
-    () => this._isFinanceRole() || (this.isAdmin() && this._viewMode() === 'finance'),
-  );
+  protected readonly isFinance = computed(() => this.store.isFinanceView());
 
   protected readonly isBonusPeriodCompleted = computed(
     () =>
@@ -107,10 +103,31 @@ export class BonusCalculatorPageComponent implements OnInit {
       this.store.selectedBonusPeriod()?.status === BonusStatus.Closed,
   );
 
+  /** Once a Utilization Period reaches Finance Review, Staffing can no longer recompute scores. */
+  protected readonly isPastComputing = computed(
+    () =>
+      this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
+      this.isBonusPeriodCompleted(),
+  );
+
   protected readonly exportTooltip = computed(() => {
     const label = this.store.bonusPeriodLabel();
     return `Bonus Period ${label} is not FINALIZED/CLOSED`;
   });
+
+  protected readonly finalizeDisabled = computed(
+    () =>
+      this.store.finalizingBonusPeriod() ||
+      this.isBonusPeriodCompleted() ||
+      this.store.hasMissingMaxSalaries(),
+  );
+
+  protected readonly finalizeBlockedByMissingSalaries = computed(
+    () => !this.isBonusPeriodCompleted() && this.store.hasMissingMaxSalaries(),
+  );
+
+  protected readonly finalizeTooltip =
+    'Set Max Salary for all employees before finalizing this Utilization Period.';
 
   protected readonly canEditSalary = computed(
     () =>
@@ -122,7 +139,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly canEditCap = computed(
     () =>
       hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
-      this._viewMode() === 'staffing' &&
+      this.store.viewMode() === 'staffing' &&
       this.store.selectedBonusPeriod()?.status === BonusStatus.Computing &&
       this.store.staffingView() === StaffingView.Bonuses,
   );
@@ -130,7 +147,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly canFinalizeCaps = computed(
     () =>
       hasRole(this._userService.role(), ADMIN_AND_STAFFING) &&
-      this._viewMode() === 'staffing' &&
+      this.store.viewMode() === 'staffing' &&
       this.store.selectedBonusPeriod()?.status === BonusStatus.Computing,
   );
 
@@ -145,7 +162,8 @@ export class BonusCalculatorPageComponent implements OnInit {
 
   public ngOnInit() {
     this._route.params.subscribe((routeParams) => {
-      this._viewMode.set(routeParams['view'] === 'finance' ? 'finance' : 'staffing');
+      const view: ViewMode = routeParams['view'] === 'finance' ? 'finance' : 'staffing';
+      this.store.setViewMode(view);
 
       const bonusPeriodId: string | null =
         this._route.snapshot.queryParams['bonusPeriodId'] ?? null;
@@ -248,6 +266,11 @@ export class BonusCalculatorPageComponent implements OnInit {
   protected readonly finalizeBonusPeriodConfirmMessage = computed(() => {
     const code = (this.store.selectedBonusPeriod()?.code ?? '').replaceAll('-', '‑');
     return `This locks all bonus calculations for ${code}. Amounts can’t be edited after finalizing.`;
+  });
+
+  protected readonly finalizeCapsConfirmMessage = computed(() => {
+    const code = (this.store.selectedBonusPeriod()?.code ?? '').replaceAll('-', '‑');
+    return `This submits staffing Max Bonus Caps for ${code} for finance review. Max Bonus Caps can’t be edited after submitting.`;
   });
 
   protected readonly finalizedBannerMessage = computed(() => {

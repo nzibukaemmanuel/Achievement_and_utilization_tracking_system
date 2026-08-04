@@ -2,7 +2,7 @@
   <!-- Page header -->
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       @if (canEditCap()) {
         @if (store.isEditingCap()) {
           <auts-button
@@ -86,7 +86,7 @@
           icon="calculator"
           iconPosition="left"
           [iconSize]="16"
-          [disabled]="!store.bonusPeriodId() || store.computing()"
+          [disabled]="!store.bonusPeriodId() || store.computing() || isPastComputing()"
           (clicked)="store.computeScores()"
         />
       }
@@ -143,7 +143,7 @@
           iconPosition="left"
           [iconSize]="16"
           [disabled]="store.finalizingCaps()"
-          (clicked)="store.finalizeCaps()"
+          (clicked)="store.openFinalizeCapsConfirm()"
         />
       }
     </div>
@@ -181,15 +181,24 @@
         store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
         isBonusPeriodCompleted()
       ) {
-        <auts-button
-          variant="secondary"
-          label="Finalize Data"
-          icon="lock"
-          iconPosition="left"
-          [iconSize]="16"
-          [disabled]="store.finalizingBonusPeriod() || isBonusPeriodCompleted()"
-          (clicked)="store.openFinalizeBonusPeriodConfirm()"
-        />
+        <ng-template #finalizeButton>
+          <auts-button
+            variant="secondary"
+            label="Finalize Data"
+            icon="lock"
+            iconPosition="left"
+            [iconSize]="16"
+            [disabled]="finalizeDisabled()"
+            (clicked)="store.openFinalizeBonusPeriodConfirm()"
+          />
+        </ng-template>
+        @if (finalizeBlockedByMissingSalaries()) {
+          <auts-tooltip [text]="finalizeTooltip">
+            <ng-container *ngTemplateOutlet="finalizeButton" />
+          </auts-tooltip>
+        } @else {
+          <ng-container *ngTemplateOutlet="finalizeButton" />
+        }
       } @else if (store.lastComputedAt()) {
         <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
           <auts-icon name="clock" [size]="20" />
@@ -408,5 +417,18 @@
     confirmVariant="primary"
     (confirmed)="store.finalizeBonusPeriod()"
     (cancelled)="store.cancelFinalizeBonusPeriodConfirm()"
+  />
+}
+
+@if (store.isConfirmingFinalizeCaps()) {
+  <auts-confirmation-modal
+    icon="lock"
+    title="Submit Approval?"
+    [message]="finalizeCapsConfirmMessage()"
+    confirmLabel="Submit Approval"
+    cancelLabel="No, Cancel"
+    confirmVariant="primary"
+    (confirmed)="store.finalizeCaps()"
+    (cancelled)="store.cancelFinalizeCapsConfirm()"
   />
 }
