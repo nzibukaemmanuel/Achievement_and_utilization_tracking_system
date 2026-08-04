@@ -198,7 +198,7 @@ export class AuditLogService {
       initials: toInitials(entry.actor?.fullName),
       actorName: entry.actor?.fullName ?? 'System',
       actorEmail: entry.actor?.email ?? '',
-      actorRoleLabel: entry.actor?.role ? formatRoleLabel(entry.actor.role) : '—',
+      actorRoleLabel: entry.actor?.role ? formatRoleLabel(entry.actor.role) : 'System',
       formattedDate: formatDateLong(entry.performedAt),
       diffFields,
       hasDiff: count > 0,

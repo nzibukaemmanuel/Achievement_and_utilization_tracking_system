@@ -61,11 +61,16 @@ const mockBonusService = {
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(() => []),
   monthlyLoading: vi.fn(() => false),
+  selectedEmployeeMonthlyBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(
+    () => [],
+  ),
+  selectedEmployeeMonthlyLoading: vi.fn(() => false),
   load: vi.fn().mockResolvedValue(undefined),
   compute: vi.fn().mockResolvedValue(undefined),
   loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
   updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
+  loadSelectedEmployeeMonthlyBonuses: vi.fn().mockResolvedValue(undefined),
   overrideBonusCap: vi.fn().mockResolvedValue(undefined),
 };
 
@@ -207,12 +212,24 @@ describe('BonusCalculatorStore', () => {
   });
 
   describe('derived service computeds', () => {
-    it('totalPages delegates to service.meta()', () => {
+    it('totalPages delegates to service.meta() when staffingView is scores', async () => {
+      await store.setStaffingView(StaffingView.Scores);
       expect(store.totalPages()).toBe(3);
     });
 
-    it('totalElements delegates to service.meta()', () => {
+    it('totalElements delegates to service.meta() when staffingView is scores', async () => {
+      await store.setStaffingView(StaffingView.Scores);
       expect(store.totalElements()).toBe(25);
+    });
+
+    it('totalPages/totalElements derive from the monthly earned bonus groups when staffingView is bonuses', () => {
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1' }),
+        makeMonthlyEarnedBonus({ id: 'meb-2' }),
+      ]);
+      expect(store.staffingView()).toBe(StaffingView.Bonuses);
+      expect(store.totalElements()).toBe(1);
+      expect(store.totalPages()).toBe(1);
     });
 
     it('loading delegates to service.loading()', () => {
@@ -237,12 +254,30 @@ describe('BonusCalculatorStore', () => {
       expect(store.maxBonusMap().get('emp-1')).toBe(2000);
     });
 
-    it('modalLoading delegates to service.monthlyLoading()', () => {
-      expect(store.modalLoading()).toBe(false);
+    it('monthlyEarnedBonusesLoading delegates to service.monthlyLoading()', () => {
+      expect(store.monthlyEarnedBonusesLoading()).toBe(false);
     });
 
     it('monthlyEarnedBonuses delegates to service.monthlyEarnedBonuses()', () => {
       expect(store.monthlyEarnedBonuses()).toEqual([]);
+    });
+
+    it('paginatedMonthlyEarnedBonusGroups groups the full list by employee and slices to the current page', () => {
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        makeMonthlyEarnedBonus({ id: 'meb-1' }),
+        makeMonthlyEarnedBonus({ id: 'meb-2' }),
+      ]);
+      const groups = store.paginatedMonthlyEarnedBonusGroups();
+      expect(groups).toHaveLength(1);
+      expect(groups[0].extras).toHaveLength(1);
+    });
+
+    it('modalLoading delegates to service.selectedEmployeeMonthlyLoading()', () => {
+      expect(store.modalLoading()).toBe(false);
+    });
+
+    it('selectedEmployeeMonthlyBonuses delegates to service.selectedEmployeeMonthlyBonuses()', () => {
+      expect(store.selectedEmployeeMonthlyBonuses()).toEqual([]);
     });
   });
 
@@ -377,20 +412,29 @@ describe('BonusCalculatorStore', () => {
       expect(store.currentPage()).toBe(2);
     });
 
-    it('calls service.load with the new page', async () => {
+    it('calls service.load with the new page when staffingView is scores', async () => {
+      await store.setStaffingView(StaffingView.Scores);
       mockBonusService.load.mockClear();
       await store.goToPage(2);
       expect(mockBonusService.load).toHaveBeenCalledWith(expect.objectContaining({ page: 2 }));
+    });
+
+    it('does not call service.load when staffingView is bonuses (client-side pagination)', async () => {
+      mockBonusService.load.mockClear();
+      await store.goToPage(2);
+      expect(mockBonusService.load).not.toHaveBeenCalled();
     });
   });
 
   describe('nextPage()', () => {
     it('increments currentPage', async () => {
+      await store.setStaffingView(StaffingView.Scores);
       await store.nextPage();
       expect(store.currentPage()).toBe(2);
     });
 
     it('does not exceed totalPages (3)', async () => {
+      await store.setStaffingView(StaffingView.Scores);
       await store.goToPage(3);
       await store.nextPage();
       expect(store.currentPage()).toBe(3);
@@ -437,6 +481,33 @@ describe('BonusCalculatorStore', () => {
       mockBonusService.load.mockClear();
       await store.computeScores();
       expect(mockBonusService.load).toHaveBeenCalled();
+    });
+
+    it('reloads the max % of salary map after computing', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      await store.computeScores();
+      expect(mockBonusService.loadMaxPercentOfSalaryMap).toHaveBeenCalledWith('bp-1');
+    });
+
+    it('reloads the full monthly earned bonus list after computing', async () => {
+      await store.initialize('bp-1');
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.computeScores();
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+      );
+    });
+
+    it('reloads bonus scores and enrichment data after computing', async () => {
+      await store.initialize('bp-1');
+      mockBonusScoresService.loadEarnedBonuses.mockClear();
+      mockBonusScoresService.loadEnrichmentData.mockClear();
+      await store.computeScores();
+      expect(mockBonusScoresService.loadEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ bonusPeriodId: 'bp-1' }),
+      );
+      expect(mockBonusScoresService.loadEnrichmentData).toHaveBeenCalledWith('bp-1');
     });
   });
 
@@ -492,14 +563,22 @@ describe('BonusCalculatorStore', () => {
       expect(store.selectedEmployee()?.score).toBe(85);
     });
 
-    it('calls service.loadMonthlyEarnedBonuses with employeeId and bonusPeriodId', async () => {
-      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+    it('calls service.loadSelectedEmployeeMonthlyBonuses with employeeId and bonusPeriodId', async () => {
+      mockBonusService.loadSelectedEmployeeMonthlyBonuses.mockClear();
       await store.initialize('bp-1');
       await store.selectEmployee(makeScoreGroup().primary);
-      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith({
+      expect(mockBonusService.loadSelectedEmployeeMonthlyBonuses).toHaveBeenCalledWith({
         employeeId: 'emp-1',
         bonusPeriodId: 'bp-1',
       });
+    });
+
+    it('does not overwrite the full monthlyEarnedBonuses list', async () => {
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.initialize('bp-1');
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.selectEmployee(makeScoreGroup().primary);
+      expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
     });
   });
 
@@ -907,12 +986,19 @@ describe('BonusCalculatorStore', () => {
 
       it('loads monthly earned bonuses for the selected employee', async () => {
         await store.initialize('bp-1');
-        mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+        mockBonusService.loadSelectedEmployeeMonthlyBonuses.mockClear();
         await store.selectBonusScoreEmployee(makeEarnedBonus());
-        expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith({
+        expect(mockBonusService.loadSelectedEmployeeMonthlyBonuses).toHaveBeenCalledWith({
           employeeId: 'emp-1',
           bonusPeriodId: 'bp-1',
         });
+      });
+
+      it('does not overwrite the full monthlyEarnedBonuses list', async () => {
+        await store.initialize('bp-1');
+        mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+        await store.selectBonusScoreEmployee(makeEarnedBonus());
+        expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
       });
     });
   });
