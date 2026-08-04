@@ -81,24 +81,12 @@ export class OverviewTabComponent {
   protected readonly overviewTableMode = signal<OverviewTableMode>('pi');
 
   constructor() {
-    const saved = localStorage.getItem('dashboard_overview_bp');
-    if (saved) this.selectedOverviewBonusPeriod.set(saved);
-
-    effect(() => localStorage.setItem('dashboard_overview_bp', this.selectedOverviewBonusPeriod()));
-
-    const savedPi = localStorage.getItem('dashboard_overview_pi');
-    if (savedPi) this.selectedOverviewPi.set(savedPi);
-
-    effect(() => localStorage.setItem('dashboard_overview_pi', this.selectedOverviewPi()));
-
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
     // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
     const onScroll = () => this.onWindowScroll();
     document.addEventListener('scroll', onScroll, true);
     this._destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
-    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
-    // unless the user already has a persisted selection.
     effect(() => {
       if (!this.canViewBonusPeriodData()) return;
       const periods = this.store.allBonusPeriods();
@@ -116,8 +104,6 @@ export class OverviewTabComponent {
       this.store.loadBonusComposition(this.selectedOverviewBonusPeriod() || null);
     });
 
-    // Defaults the PI filter to the current active PI, once resolved, unless
-    // the user already has a persisted selection.
     effect(() => {
       if (!this.canFilterByPi()) return;
       const activeId = this.store.activePiId();
