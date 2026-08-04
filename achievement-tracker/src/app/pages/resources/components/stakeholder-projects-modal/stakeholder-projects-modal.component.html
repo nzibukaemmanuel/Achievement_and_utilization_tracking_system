@@ -1,12 +1,23 @@
-<div class="fixed inset-0 z-40 flex items-center justify-center bg-brandGray-900/50">
-  <div data-modal-content class="w-104 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-    <div class="flex items-center p-6">
-      <span class="flex-1 font-inter text-lg font-semibold text-brandDarkBlue-800">
-        {{ stakeholder().name }}
-      </span>
+<div class="fixed inset-0 z-40 flex flex-col items-center justify-center bg-brandGray-900/50">
+  <div data-modal-content class="w-145 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+    <div class="flex items-center justify-between gap-1 px-4 py-2">
+      <div class="flex items-center gap-3">
+        <div
+          class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandGray-100 bg-brandGray-50 font-inter text-base leading-none font-medium text-brandDarkBlue"
+        >
+          {{ toInitials(stakeholder().name) }}
+        </div>
+        <div class="flex-1">
+          <p class="font-inter text-base font-semibold text-brandDarkBlue">
+            {{ stakeholder().name }}
+          </p>
+          <p class="font-inter text-sm text-brandDarkBlue-400">{{ stakeholder().email }}</p>
+        </div>
+      </div>
       <auts-button
         variant="icon-sm"
         icon="x"
+        [iconSize]="18"
         [attr.aria-label]="'Close modal'"
         (clicked)="closed.emit()"
       />
@@ -14,46 +25,59 @@
 
     <hr class="border-brandDarkBlue-50" />
 
-    <div class="p-6">
-      <div class="flex flex-col gap-3.5">
-        <p class="font-inter text-base leading-normal text-brandDarkBlue">
-          Email: {{ stakeholder().email }}
-        </p>
-
-        <div class="flex flex-col gap-2">
-          <div class="flex items-center justify-between">
-            <span class="font-inter text-base text-brandDarkBlue">Projects</span>
-            <auts-checkbox-dropdown
-              triggerLabel="Manage"
-              triggerIcon="pencil"
-              triggerVariant="outline"
-              [searchable]="true"
-              [items]="projectItems()"
-              [selected]="attachedProjectIds()"
-              (applied)="onProjectsApplied($event)"
-            />
-          </div>
-          @if (loading()) {
-            <div class="flex min-h-20 items-center justify-center">
-              <auts-spinner size="sm" />
-            </div>
-          } @else if (attachedProjects().length === 0) {
-            <p class="font-inter text-sm text-brandDarkBlue-400">No projects assigned yet.</p>
-          } @else {
-            <div class="flex flex-wrap gap-2">
-              @for (project of attachedProjects(); track project.id) {
-                <span
-                  class="inline-flex items-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 px-2.5 py-1 font-inter text-xs font-medium text-brandDarkBlue-800"
+    <div class="flex flex-col gap-3 p-4">
+      <div class="flex items-center justify-between gap-2.5 p-2.5">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue-400"
+          >Projects ({{ attachedProjects().length }})</span
+        >
+        <auts-checkbox-dropdown
+          #projectsDropdown
+          triggerLabel="Manage"
+          triggerVariant="outline"
+          panelPlacement="external"
+          [searchable]="true"
+          [items]="projectItems()"
+          [selected]="attachedProjectIds()"
+          (applied)="onProjectsApplied($event)"
+          (openChange)="isManaging.set($event)"
+        />
+      </div>
+      @if (loading()) {
+        <div class="flex min-h-20 items-center justify-center">
+          <auts-spinner size="sm" />
+        </div>
+      } @else if (attachedProjects().length === 0) {
+        <p class="font-inter text-sm text-brandDarkBlue-400">No projects assigned yet.</p>
+      } @else {
+        <div class="flex flex-wrap gap-2">
+          @for (project of attachedProjects(); track project.id) {
+            <span
+              class="inline-flex items-center gap-1 rounded-lg bg-brandLavender-100 px-3 py-1.5 font-inter text-sm font-medium text-brandLavender-800"
+            >
+              {{ project.name }}
+              @if (isManaging()) {
+                <button
+                  type="button"
+                  [attr.aria-label]="'Remove ' + project.name"
+                  (click)="onRemoveProject(project.id)"
+                  class="flex items-center justify-center rounded-full text-brandLavender-800 transition-colors hover:bg-brandLavender-800/10"
                 >
-                  {{ project.name }}
-                </span>
+                  <auts-icon name="x" [size]="14" aria-hidden="true" />
+                </button>
               }
-            </div>
+            </span>
           }
         </div>
-      </div>
+      }
     </div>
-
-    <hr class="border-brandDarkBlue-50" />
   </div>
+
+  @if (isManaging()) {
+    <div
+      data-dropdown-panel
+      class="-mt-2 flex w-137 flex-col gap-1 overflow-hidden rounded-lg bg-brandBase-50 p-4 shadow-xl"
+    >
+      <ng-container [ngTemplateOutlet]="projectsDropdown.panelBody()" />
+    </div>
+  }
 </div>

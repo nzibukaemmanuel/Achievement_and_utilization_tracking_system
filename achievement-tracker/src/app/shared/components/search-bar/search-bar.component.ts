@@ -18,8 +18,7 @@ const SEARCH_DEBOUNCE_MS = 300;
   selector: 'auts-search-bar',
   imports: [IconComponent],
   host: {
-    class:
-      'flex h-11 items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 transition-colors focus-within:border-brandDarkBlue',
+    '[class]': 'hostClasses',
   },
   template: `
     <auts-icon
@@ -53,11 +52,18 @@ export class SearchBarComponent implements OnInit {
   public readonly placeholder = input.required<string>();
   public readonly value = input('');
   public readonly inputId = input('');
+  /** 'sm' matches the 37px-tall search field used inside dropdown panels. */
+  public readonly size = input<'default' | 'sm'>('default');
 
   public readonly searchChange = output<string>();
 
   private readonly destroyRef = inject(DestroyRef);
   private readonly input$ = new Subject<string>();
+
+  protected get hostClasses(): string {
+    const height = this.size() === 'sm' ? 'h-9.25' : 'h-11';
+    return `flex ${height} items-center gap-2.5 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 transition-colors focus-within:border-brandDarkBlue`;
+  }
 
   public ngOnInit(): void {
     this.input$

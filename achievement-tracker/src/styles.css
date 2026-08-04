@@ -47,6 +47,8 @@
   --color-brandSuccess-700: #4ade80;
   --color-brandError-100: #2e0d0d;
   --color-brandError-700: #f87171;
+  --color-brandLavender-100: #3b3547;
+  --color-brandLavender-800: #d0c4e0;
 }
 
 .dark ::-webkit-scrollbar-thumb {
@@ -600,6 +602,10 @@
   --color-purple-700: #6c2bd9;
   --color-purple-800: #5521b5;
   --color-purple-900: #4a1d96;
+
+  /* Stakeholder project chip — exact Figma spec, not part of the purple ramp above */
+  --color-brandLavender-100: #e8def8;
+  --color-brandLavender-800: #4a4459;
 
   --color-pink-50: #fdf2f8;
   --color-pink-100: #fce8f3;

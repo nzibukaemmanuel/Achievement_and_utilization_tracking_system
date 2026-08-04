@@ -7,106 +7,102 @@
     (clicked)="toggle()"
   />
 
-  @if (isOpen()) {
+  <ng-template #panelBodyTpl>
+    @if (searchable()) {
+      <auts-search-bar
+        placeholder="Search..."
+        size="sm"
+        [value]="searchQuery()"
+        (searchChange)="setSearchQuery($event)"
+      />
+    }
+
+    <!-- Select All -->
+    <label
+      class="flex cursor-pointer items-center gap-2 self-stretch p-2 font-inter text-sm font-medium leading-none text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+    >
+      <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="sr-only" />
+      <span
+        class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+        [class]="
+          allSelected()
+            ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+            : 'border-brandDarkBlue-100 bg-brandGray-50'
+        "
+        aria-hidden="true"
+      >
+        @if (allSelected()) {
+          <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+        }
+      </span>
+      Select All
+    </label>
+
+    <!-- Selected count -->
+    <p class="px-2 py-2 font-inter text-xs font-medium text-brandDarkBlue-300">
+      Selected Options({{ selectedCount() }})
+    </p>
+
+    <!-- Item list -->
+    <div class="flex max-h-64 w-full flex-col overflow-y-auto">
+      @for (item of filteredItems(); track item.id) {
+        <label
+          class="flex items-center gap-2 self-stretch p-2 font-inter text-sm text-brandDarkBlue transition-colors"
+          [class]="
+            item.disabled
+              ? 'cursor-not-allowed opacity-50'
+              : 'cursor-pointer hover:bg-brandDarkBlue-50'
+          "
+        >
+          <input
+            type="checkbox"
+            [checked]="draft().has(item.id)"
+            [disabled]="item.disabled ?? false"
+            (change)="toggleItem(item.id)"
+            class="sr-only"
+          />
+          <span
+            class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+            [class]="
+              draft().has(item.id)
+                ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
+                : 'border-brandDarkBlue-100 bg-brandGray-50'
+            "
+            aria-hidden="true"
+          >
+            @if (draft().has(item.id)) {
+              <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
+            }
+          </span>
+          {{ item.name }}
+        </label>
+      } @empty {
+        <p class="p-2 font-inter text-sm text-brandDarkBlue-300">No options match your search.</p>
+      }
+    </div>
+
+    <!-- Footer -->
+    <div class="flex w-full items-center justify-between gap-1">
+      <auts-button
+        variant="text-danger"
+        label="Clear selected"
+        [disabled]="selectedCount() === 0"
+        (clicked)="clearSelection()"
+      />
+      <auts-button variant="text" label="Apply Changes" (clicked)="applyChanges()" />
+    </div>
+  </ng-template>
+
+  @if (isOpen() && panelPlacement() === 'anchor') {
     <div
-      class="absolute right-0 z-50 flex w-89 flex-col overflow-hidden rounded-lg bg-brandBase-50 py-1 shadow-xl"
+      class="absolute right-0 z-50 flex w-137 flex-col gap-1 overflow-hidden rounded-lg bg-brandBase-50 p-4 shadow-xl"
       [class.top-full]="!openUpward()"
       [class.mt-2]="!openUpward()"
       [class.bottom-full]="openUpward()"
       [class.mb-2]="openUpward()"
       [style.maxHeight.px]="panelMaxHeight()"
     >
-      @if (searchable()) {
-        <!-- Search -->
-        <div class="border-b border-brandDarkBlue-100 px-3 py-2">
-          <input
-            type="text"
-            placeholder="Search..."
-            class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
-            [value]="searchQuery()"
-            (input)="setSearchQuery($any($event.target).value)"
-          />
-        </div>
-      }
-
-      <!-- Select All -->
-      <label
-        class="flex cursor-pointer items-center gap-2 self-stretch px-4 py-2 font-inter text-sm font-medium leading-none text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
-      >
-        <input type="checkbox" [checked]="allSelected()" (change)="toggleAll()" class="sr-only" />
-        <span
-          class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-          [class]="
-            allSelected()
-              ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-              : 'border-brandDarkBlue-100 bg-brandGray-50'
-          "
-          aria-hidden="true"
-        >
-          @if (allSelected()) {
-            <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
-          }
-        </span>
-        Select All
-      </label>
-
-      <!-- Selected count -->
-      <p class="px-4 py-2 font-inter text-xs font-medium text-brandDarkBlue-300">
-        Selected Options({{ selectedCount() }})
-      </p>
-
-      <!-- Item list -->
-      <div class="flex w-full min-h-0 flex-1 flex-col overflow-y-auto">
-        @for (item of filteredItems(); track item.id) {
-          <label
-            class="flex items-center gap-2 self-stretch px-4 py-2 font-inter text-sm text-brandDarkBlue transition-colors"
-            [class]="
-              item.disabled
-                ? 'cursor-not-allowed opacity-50'
-                : 'cursor-pointer hover:bg-brandDarkBlue-50'
-            "
-          >
-            <input
-              type="checkbox"
-              [checked]="draft().has(item.id)"
-              [disabled]="item.disabled ?? false"
-              (change)="toggleItem(item.id)"
-              class="sr-only"
-            />
-            <span
-              class="border-hairline relative flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-              [class]="
-                draft().has(item.id)
-                  ? 'border-brandDarkBlue-50 bg-brandDarkBlue'
-                  : 'border-brandDarkBlue-100 bg-brandGray-50'
-              "
-              aria-hidden="true"
-            >
-              @if (draft().has(item.id)) {
-                <auts-icon name="check" [size]="14" aria-hidden="true" class="text-brandBase-50" />
-              }
-            </span>
-            {{ item.name }}
-          </label>
-        } @empty {
-          <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
-            No options match your search.
-          </p>
-        }
-      </div>
-
-      <!-- Footer -->
-      <div
-        class="flex w-full items-center justify-between gap-2 border-t border-brandDarkBlue-100 px-4 py-3"
-      >
-        <auts-button
-          variant="text-danger"
-          label="Clear selected"
-          [disabled]="selectedCount() === 0"
-          (clicked)="clearSelection()"
-        />
-        <auts-button variant="text" label="Apply Changes" (clicked)="applyChanges()" />
-      </div>
+      <ng-container [ngTemplateOutlet]="panelBodyTpl" />
     </div>
   }
 </div>

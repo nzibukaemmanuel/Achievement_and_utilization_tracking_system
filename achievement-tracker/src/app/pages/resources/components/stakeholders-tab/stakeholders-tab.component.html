@@ -25,7 +25,7 @@
   } @else {
     <auts-table
       [items]="svc.pagination.paginatedItems()"
-      [columns]="columns"
+      [columns]="columns()"
       [rowActions]="rowActions()"
       [openMenuId]="svc.openMenuId()"
       [headerBorder]="true"
@@ -70,3 +70,17 @@
     (closed)="svc.closeManageProjects()"
   />
 }
+
+<ng-template #nameCell let-item>
+  <div class="flex items-center gap-3">
+    <div
+      class="flex h-12 w-12 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+    >
+      {{ toInitials(item.name) }}
+    </div>
+    <div>
+      <p class="font-inter font-medium text-brandDarkBlue-800">{{ item.name }}</p>
+      <p class="font-inter text-sm text-brandDarkBlue-400">{{ item.email }}</p>
+    </div>
+  </div>
+</ng-template>

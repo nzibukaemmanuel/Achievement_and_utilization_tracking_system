@@ -3,15 +3,19 @@ import {
   Component,
   ElementRef,
   HostListener,
+  TemplateRef,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ButtonComponent, ButtonVariant } from '@shared/ui-kit/button/button.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
+import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 
 export interface CheckboxDropdownItem {
   id: string;
@@ -19,13 +23,18 @@ export interface CheckboxDropdownItem {
   disabled?: boolean;
 }
 
+/** Where the panel renders: 'anchor' (default) floats it near the trigger; 'external' renders
+ *  nothing here — the panel content is exposed via `panelBody()` for the consumer to place
+ *  wherever it needs (e.g. appended to the bottom of a modal). */
+export type CheckboxDropdownPanelPlacement = 'anchor' | 'external';
+
 /** Viewport margin kept clear around the panel, and its height when space allows. */
 const PANEL_VIEWPORT_MARGIN = 16;
 const PREFERRED_PANEL_HEIGHT = 480;
 
 @Component({
   selector: 'auts-checkbox-dropdown',
-  imports: [ButtonComponent, IconComponent],
+  imports: [ButtonComponent, IconComponent, SearchBarComponent, NgTemplateOutlet],
   templateUrl: './checkbox-dropdown.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -38,9 +47,15 @@ export class CheckboxDropdownComponent {
   /** Selected IDs to pre-populate the draft when the dropdown opens. */
   public readonly selected = input<Set<string>>(new Set());
   public readonly searchable = input<boolean>(false);
+  public readonly panelPlacement = input<CheckboxDropdownPanelPlacement>('anchor');
 
   /** Emitted with the confirmed selection when the user clicks Apply Changes. */
   public readonly applied = output<Set<string>>();
+  /** Emitted whenever the panel opens or closes. */
+  public readonly openChange = output<boolean>();
+
+  /** Panel content, exposed so a consumer using panelPlacement="external" can project it elsewhere. */
+  public readonly panelBody = viewChild.required<TemplateRef<unknown>>('panelBodyTpl');
 
   protected readonly isOpen = signal(false);
   protected readonly draft = signal<Set<string>>(new Set());
@@ -65,10 +80,15 @@ export class CheckboxDropdownComponent {
 
   private readonly elementRef = inject(ElementRef);
 
+  /** With panelPlacement="external" the panel's DOM is projected into the consumer's own
+   *  template (outside this element), so this contains() check can't tell inside from outside —
+   *  the consumer owns click-away handling for that case instead. */
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
-    if (!this.elementRef.nativeElement.contains(event.target)) {
+    if (this.panelPlacement() === 'external') return;
+    if (!this.elementRef.nativeElement.contains(event.target) && this.isOpen()) {
       this.isOpen.set(false);
+      this.openChange.emit(false);
     }
   }
 
@@ -76,9 +96,10 @@ export class CheckboxDropdownComponent {
     if (!this.isOpen()) {
       this.draft.set(new Set(this.selected()));
       this.searchQuery.set('');
-      this.positionPanel();
+      if (this.panelPlacement() === 'anchor') this.positionPanel();
     }
     this.isOpen.update((open) => !open);
+    this.openChange.emit(this.isOpen());
   }
 
   protected setSearchQuery(query: string): void {
@@ -138,5 +159,6 @@ export class CheckboxDropdownComponent {
   protected applyChanges(): void {
     this.applied.emit(new Set(this.draft()));
     this.isOpen.set(false);
+    this.openChange.emit(false);
   }
 }
