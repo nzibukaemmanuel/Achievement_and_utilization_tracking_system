@@ -51,6 +51,17 @@ describe('CheckboxDropdownComponent', () => {
       // draft should still hold m-2 (not reset on close)
       expect(fixture.componentInstance['draft']().has('m-2')).toBe(true);
     });
+
+    it('emits openChange with the new open state', () => {
+      const fixture = create();
+      const emitted: boolean[] = [];
+      fixture.componentInstance.openChange.subscribe((v) => emitted.push(v));
+
+      fixture.componentInstance['toggle'](); // open
+      fixture.componentInstance['toggle'](); // close
+
+      expect(emitted).toEqual([true, false]);
+    });
   });
 
   describe('toggleAll()', () => {
@@ -108,6 +119,17 @@ describe('CheckboxDropdownComponent', () => {
       expect(emitted).toHaveLength(1);
       expect(emitted[0]).toEqual(new Set(['m-1', 'm-3']));
       expect(fixture.componentInstance['isOpen']()).toBe(false);
+    });
+
+    it('emits openChange(false)', () => {
+      const fixture = create();
+      const emitted: boolean[] = [];
+      fixture.componentInstance.openChange.subscribe((v) => emitted.push(v));
+
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.componentInstance['applyChanges']();
+
+      expect(emitted).toEqual([false]);
     });
   });
 
@@ -216,12 +238,15 @@ describe('CheckboxDropdownComponent', () => {
     it('closes the dropdown when clicking outside', () => {
       const fixture = create();
       fixture.componentInstance['isOpen'].set(true);
+      const emitted: boolean[] = [];
+      fixture.componentInstance.openChange.subscribe((v) => emitted.push(v));
       const outside = document.createElement('div');
       document.body.appendChild(outside);
       const event = new MouseEvent('click');
       Object.defineProperty(event, 'target', { value: outside, writable: false });
       fixture.componentInstance['onDocumentClick'](event);
       expect(fixture.componentInstance['isOpen']()).toBe(false);
+      expect(emitted).toEqual([false]);
       document.body.removeChild(outside);
     });
 

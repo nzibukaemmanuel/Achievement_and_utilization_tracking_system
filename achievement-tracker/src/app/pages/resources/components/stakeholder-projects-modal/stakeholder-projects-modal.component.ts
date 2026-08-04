@@ -9,8 +9,10 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import {
   CheckboxDropdownComponent,
   CheckboxDropdownItem,
@@ -20,10 +22,17 @@ import { StakeholdersService } from '@core/services/resources/stakeholders.servi
 import { ProjectType } from '@core/enum/project-type.enum';
 import type { Stakeholder } from '@core/types/stakeholder.types';
 import type { Project } from '@core/types/project.types';
+import { toInitials } from '@helpers/string.utils';
 
 @Component({
   selector: 'auts-stakeholder-projects-modal',
-  imports: [ButtonComponent, SpinnerComponent, CheckboxDropdownComponent],
+  imports: [
+    ButtonComponent,
+    SpinnerComponent,
+    CheckboxDropdownComponent,
+    IconComponent,
+    NgTemplateOutlet,
+  ],
   providers: [ProjectsService],
   templateUrl: './stakeholder-projects-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -41,6 +50,8 @@ export class StakeholderProjectsModalComponent implements OnInit {
   public readonly closed = output<void>();
 
   protected readonly loading = signal(false);
+  protected readonly isManaging = signal(false);
+  protected readonly toInitials = toInitials;
   private readonly allProjects = signal<Project[]>([]);
 
   protected readonly attachedProjectIds = computed(() => new Set(this.stakeholder().projectIds));
@@ -74,12 +85,18 @@ export class StakeholderProjectsModalComponent implements OnInit {
     if (toDetach.length) await this.stakeholdersSvc.detachFromProjects(stakeholderId, toDetach);
   }
 
+  protected async onRemoveProject(projectId: string): Promise<void> {
+    await this.stakeholdersSvc.detachFromProjects(this.stakeholder().id, [projectId]);
+  }
+
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
     const host = this.elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const content = host.querySelector('[data-modal-content]');
     if (content?.contains(target)) return;
+    const dropdownPanel = host.querySelector('[data-dropdown-panel]');
+    if (dropdownPanel?.contains(target)) return;
     this.closed.emit();
   }
 }

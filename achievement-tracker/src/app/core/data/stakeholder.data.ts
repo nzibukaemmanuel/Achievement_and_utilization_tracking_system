@@ -1,7 +1,15 @@
+import { TemplateRef } from '@angular/core';
 import { Stakeholder } from '@core/types/stakeholder.types';
 import { TableColumn } from '@core/types/table.types';
 
-export const STAKEHOLDER_COLUMNS: TableColumn<Stakeholder>[] = [
-  { header: 'Name', cell: (s) => s.name },
-  { header: 'Email', cell: (s) => s.email },
-];
+export function createStakeholderColumns(
+  nameCellTemplate: TemplateRef<{ $implicit: Stakeholder }>,
+): TableColumn<Stakeholder>[] {
+  return [
+    {
+      kind: 'template',
+      header: 'Name',
+      templateRef: nameCellTemplate,
+    },
+  ];
+}
