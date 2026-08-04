@@ -1,5 +1,4 @@
 import {
-  AUDIT_LOG_LOAD_SIZE,
   ACTION_LABELS,
   ACTION_BADGE_STYLES,
   ENTITY_TYPE_LABELS,
@@ -8,12 +7,6 @@ import {
 } from './audit-log.data';
 
 describe('audit-log.data', () => {
-  describe('AUDIT_LOG_LOAD_SIZE', () => {
-    it('is a positive number', () => {
-      expect(AUDIT_LOG_LOAD_SIZE).toBeGreaterThan(0);
-    });
-  });
-
   describe('ACTION_LABELS', () => {
     it('has 9 entries', () => {
       expect(Object.keys(ACTION_LABELS)).toHaveLength(9);

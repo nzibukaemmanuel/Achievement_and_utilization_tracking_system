@@ -1,8 +1,6 @@
 import type { AuditAction, AuditEntityType } from '@core/types/audit-log.types';
 import type { FilterOption } from '@core/types/filter-option.types';
 
-export const AUDIT_LOG_LOAD_SIZE = 500;
-
 export const ACTION_LABELS: Record<AuditAction, string> = {
   CREATE: 'Create',
   UPDATE: 'Update',
