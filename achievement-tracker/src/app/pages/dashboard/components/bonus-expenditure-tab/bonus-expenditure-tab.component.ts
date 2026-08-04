@@ -4,7 +4,6 @@ import {
   computed,
   effect,
   inject,
-  type OnInit,
   signal,
 } from '@angular/core';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
@@ -39,7 +38,7 @@ import {
   templateUrl: './bonus-expenditure-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class BonusExpenditureTabComponent implements OnInit {
+export class BonusExpenditureTabComponent {
   protected readonly store = inject(DashboardStore);
   private readonly _userService = inject(UserService);
 
@@ -51,15 +50,6 @@ export class BonusExpenditureTabComponent implements OnInit {
   protected readonly selectedPi = signal('');
 
   constructor() {
-    effect(() => localStorage.setItem('dashboard_bonus_bp', this.store.selectedBonusPeriod()));
-
-    const savedPi = localStorage.getItem('dashboard_bonus_pi');
-    if (savedPi) this.selectedPi.set(savedPi);
-
-    effect(() => localStorage.setItem('dashboard_bonus_pi', this.selectedPi()));
-
-    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
-    // unless the user already has a persisted selection.
     effect(() => {
       if (this.canFilterByPi()) return;
       const periods = this.store.allBonusPeriods();
@@ -86,11 +76,6 @@ export class BonusExpenditureTabComponent implements OnInit {
       const country = this.store.selectedBonusCountry();
       if (filterId) this.store.loadBonusExpenditure(filterId, country || null);
     });
-  }
-
-  public ngOnInit(): void {
-    const saved = localStorage.getItem('dashboard_bonus_bp');
-    if (saved) void this.store.setBonusPeriod(saved);
   }
 
   protected readonly bonusExpenditureFilterId = computed(() =>

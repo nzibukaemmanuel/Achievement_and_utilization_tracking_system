@@ -84,24 +84,12 @@ export class AllocationTrendsTabComponent {
   protected readonly selectedPi = signal('');
 
   constructor() {
-    const savedBp = localStorage.getItem('dashboard_alloc_bp');
-    if (savedBp) this.selectedBonusPeriod.set(savedBp);
-
-    effect(() => localStorage.setItem('dashboard_alloc_bp', this.selectedBonusPeriod()));
-
-    const savedPi = localStorage.getItem('dashboard_alloc_pi');
-    if (savedPi) this.selectedPi.set(savedPi);
-
-    effect(() => localStorage.setItem('dashboard_alloc_pi', this.selectedPi()));
-
     // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
     // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
     const onScroll = () => this.onWindowScroll();
     document.addEventListener('scroll', onScroll, true);
     this._destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
 
-    // Defaults the BP filter to the just-ended Bonus Period, once resolved,
-    // unless the user already has a persisted selection.
     effect(() => {
       if (this.canFilterByPi()) return;
       const periods = this.store.allBonusPeriods();
@@ -112,8 +100,6 @@ export class AllocationTrendsTabComponent {
       }
     });
 
-    // Defaults the PI filter to the current active PI, once resolved, unless
-    // the user already has a persisted selection.
     effect(() => {
       if (!this.canFilterByPi()) return;
       const activeId = this.store.activePiId();
