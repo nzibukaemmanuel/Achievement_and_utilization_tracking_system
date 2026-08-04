@@ -5,19 +5,23 @@ import {
   computed,
   effect,
   inject,
-  OnInit,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { UserService } from '@core/services/user/user.service';
-import type { AuditAction, AuditEntityType, EnrichedAuditEntry } from '@core/types/audit-log.types';
+import type {
+  AuditAction,
+  AuditEntityType,
+  AuditLogPageInput,
+  EnrichedAuditEntry,
+} from '@core/types/audit-log.types';
 import type { TableColumn } from '@core/types/table.types';
 import { UserRole } from '@core/types/user.types';
 import {
   ACTION_LABELS,
   ACTION_OPTIONS,
-  AUDIT_LOG_LOAD_SIZE,
   ENTITY_TYPE_LABELS,
   ENTITY_TYPE_OPTIONS,
 } from '@core/data/audit-log.data';
@@ -46,7 +50,7 @@ import { TableComponent } from '@shared/ui-kit/table/table.component';
   templateUrl: './audit-log-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AuditLogPageComponent implements OnInit {
+export class AuditLogPageComponent {
   private readonly _auditLogSvc = inject(AuditLogService);
   private readonly _userService = inject(UserService);
 
@@ -93,35 +97,43 @@ export class AuditLogPageComponent implements OnInit {
     },
   ]);
 
-  private readonly _filteredEntries = computed(() => {
-    const search = this.actorSearch().toLowerCase();
-    const action = this.actionFilter() as AuditAction | '';
-    const entityType = this.entityTypeFilter() as AuditEntityType | '';
-    const from = this.fromDate();
-    const to = this.toDate();
-    const entries = this.isFinance()
-      ? this._auditLogSvc.entries().filter((entry) => entry.entityType === 'MAX_SALARY')
-      : this._auditLogSvc.entries();
-    return entries.filter((entry) =>
-      this._auditLogSvc.matchesFilters(entry, search, action, entityType, from, to),
-    );
-  });
+  private readonly _filterKey = computed(() =>
+    JSON.stringify({
+      s: this.actorSearch(),
+      a: this.actionFilter(),
+      e: this.entityTypeFilter(),
+      f: this.fromDate()?.toISOString() ?? null,
+      t: this.toDate()?.toISOString() ?? null,
+    }),
+  );
 
-  protected readonly totalItems = computed(() => this._filteredEntries().length);
+  private readonly _queryInput = computed(
+    (): AuditLogPageInput => ({
+      search: this.actorSearch().trim() || null,
+      action: (this.actionFilter() as AuditAction) || null,
+      entityType: (this.entityTypeFilter() as AuditEntityType) || null,
+      from: this._toIsoDate(this.fromDate()),
+      to: this._toIsoDate(this.toDate()),
+      page: {
+        page: this.currentPage() - 1,
+        pageSize: this.pageSize,
+        sortBy: 'performedAt',
+        sortDirection: 'DESC',
+      },
+    }),
+  );
+
+  protected readonly entries = computed((): EnrichedAuditEntry[] =>
+    this._auditLogSvc.entries().map((entry) => this._auditLogSvc.enrich(entry)),
+  );
+  protected readonly totalItems = computed(() => this._auditLogSvc.meta()?.totalElements ?? 0);
   protected readonly totalPages = computed(() =>
-    Math.max(1, Math.ceil(this.totalItems() / this.pageSize)),
+    Math.max(1, this._auditLogSvc.meta()?.totalPages ?? 1),
   );
   protected readonly pageRangeEnd = computed(() =>
     Math.min(this.currentPage() * this.pageSize, this.totalItems()),
   );
-  protected readonly hasEntries = computed(() => this._filteredEntries().length > 0);
-
-  protected readonly paginatedEntries = computed((): EnrichedAuditEntry[] => {
-    const start = (this.currentPage() - 1) * this.pageSize;
-    return this._filteredEntries()
-      .slice(start, start + this.pageSize)
-      .map((entry) => this._auditLogSvc.enrich(entry));
-  });
+  protected readonly hasEntries = computed(() => this.entries().length > 0);
 
   protected readonly pageNumbers = computed((): (number | '...')[] => {
     const total = this.totalPages();
@@ -141,18 +153,19 @@ export class AuditLogPageComponent implements OnInit {
 
   constructor() {
     effect(() => {
-      this.actorSearch();
-      this.actionFilter();
-      this.entityTypeFilter();
-      this.fromDate();
-      this.toDate();
-      this.currentPage.set(1);
-      this.expandedId.set(null);
+      this._filterKey();
+      untracked(() => {
+        this.currentPage.set(1);
+        this.expandedId.set(null);
+      });
     });
-  }
 
-  public ngOnInit(): void {
-    void this._auditLogSvc.loadAuditLogs(0, AUDIT_LOG_LOAD_SIZE);
+    effect(() => {
+      const input = this._queryInput();
+      untracked(() => {
+        void this._auditLogSvc.loadAuditLogs(input);
+      });
+    });
   }
 
   protected onPrevPage(): void {
@@ -169,5 +182,13 @@ export class AuditLogPageComponent implements OnInit {
 
   protected toggleRow(id: string): void {
     this.expandedId.update((current) => (current === id ? null : id));
+  }
+
+  private _toIsoDate(d: Date | null): string | null {
+    if (!d) return null;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 }

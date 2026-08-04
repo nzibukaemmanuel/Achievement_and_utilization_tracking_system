@@ -24,6 +24,7 @@ const mockUserService = { role: vi.fn((): string | null => null) };
 const mockAuditLogSvc = {
   loading: signal(false).asReadonly(),
   loadAuditLogs: vi.fn().mockResolvedValue(undefined),
+  refresh: vi.fn().mockResolvedValue(undefined),
 };
 
 const mockRoleManagementActions = {
@@ -209,11 +210,11 @@ describe('ConfigurationsShellComponent', () => {
   });
 
   describe('onRefreshAuditLog()', () => {
-    it('calls auditLogSvc.loadAuditLogs with page 0 and size 500', () => {
+    it('calls auditLogSvc.refresh() to re-run the last input', () => {
       const fixture = TestBed.createComponent(ConfigurationsShellComponent);
       fixture.detectChanges();
       asAny(fixture.componentInstance).onRefreshAuditLog();
-      expect(mockAuditLogSvc.loadAuditLogs).toHaveBeenCalledWith(0, 500);
+      expect(mockAuditLogSvc.refresh).toHaveBeenCalledOnce();
     });
   });
 
@@ -401,7 +402,7 @@ describe('ConfigurationsShellComponent', () => {
       ) as HTMLElement;
       button.querySelector('button')?.dispatchEvent(new Event('click'));
       fixture.detectChanges();
-      expect(mockAuditLogSvc.loadAuditLogs).toHaveBeenCalledWith(0, 500);
+      expect(mockAuditLogSvc.refresh).toHaveBeenCalled();
     });
   });
 

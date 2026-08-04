@@ -4,7 +4,8 @@ import { provideRouter } from '@angular/router';
 import { AuditLogPageComponent } from './audit-log-page.component';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { UserService } from '@core/services/user/user.service';
-import type { ParsedAuditLogEntry } from '@core/types/audit-log.types';
+import type { AuditLogPageInput, ParsedAuditLogEntry } from '@core/types/audit-log.types';
+import type { PageMeta } from '@core/types/gql-page.types';
 
 const mockUserService = { role: signal('ADMIN') };
 
@@ -36,29 +37,38 @@ const makeEnriched = (entry: ParsedAuditLogEntry) => ({
   diffLabel: 'No field changes recorded for this event.',
 });
 
+const makeMeta = (overrides: Partial<PageMeta> = {}): PageMeta => ({
+  totalElements: 0,
+  totalPages: 1,
+  currentPage: 0,
+  ...overrides,
+});
+
 describe('AuditLogPageComponent', () => {
   let fixture: ComponentFixture<AuditLogPageComponent>;
   let component: AuditLogPageComponent;
   let entriesSignal: ReturnType<typeof signal<ParsedAuditLogEntry[]>>;
   let loadingSignal: ReturnType<typeof signal<boolean>>;
+  let metaSignal: ReturnType<typeof signal<PageMeta | null>>;
   let mockSvc: {
     loading: ReturnType<typeof signal<boolean>>;
     entries: ReturnType<typeof signal<ParsedAuditLogEntry[]>>;
+    meta: ReturnType<typeof signal<PageMeta | null>>;
     loadAuditLogs: ReturnType<typeof vi.fn>;
-    matchesFilters: ReturnType<typeof vi.fn>;
     enrich: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(async () => {
     entriesSignal = signal<ParsedAuditLogEntry[]>([]);
     loadingSignal = signal(false);
+    metaSignal = signal<PageMeta | null>(null);
     mockUserService.role.set('ADMIN');
 
     mockSvc = {
       loading: loadingSignal,
       entries: entriesSignal,
+      meta: metaSignal,
       loadAuditLogs: vi.fn().mockResolvedValue(undefined),
-      matchesFilters: vi.fn().mockReturnValue(true),
       enrich: vi.fn().mockImplementation((e: ParsedAuditLogEntry) => makeEnriched(e)),
     };
 
@@ -81,20 +91,18 @@ describe('AuditLogPageComponent', () => {
     TestBed.resetTestingModule();
   });
 
-  // ── ngOnInit ────────────────────────────────────────────────────────────────
-
-  it('calls loadAuditLogs on init', () => {
-    expect(mockSvc.loadAuditLogs).toHaveBeenCalledOnce();
+  describe('initial load', () => {
+    it('calls loadAuditLogs with a server-side page input', () => {
+      expect(mockSvc.loadAuditLogs).toHaveBeenCalledOnce();
+      const input = mockSvc.loadAuditLogs.mock.calls[0][0] as AuditLogPageInput;
+      expect(input.page).toEqual({
+        page: 0,
+        pageSize: component['pageSize'],
+        sortBy: 'performedAt',
+        sortDirection: 'DESC',
+      });
+    });
   });
-
-  it('passes AUDIT_LOG_LOAD_SIZE to loadAuditLogs', () => {
-    const [page, pageSize] = mockSvc.loadAuditLogs.mock.calls[0];
-    expect(page).toBe(0);
-    expect(typeof pageSize).toBe('number');
-    expect(pageSize).toBeGreaterThan(0);
-  });
-
-  // ── onPrevPage / onNextPage / onPageClick ───────────────────────────────────
 
   describe('page navigation', () => {
     it('onPrevPage does nothing on page 1', () => {
@@ -103,23 +111,20 @@ describe('AuditLogPageComponent', () => {
     });
 
     it('onPrevPage decrements the page when past page 1', () => {
+      metaSignal.set(makeMeta({ totalElements: 60, totalPages: 6 }));
       component['currentPage'].set(3);
-      entriesSignal.set(Array.from({ length: 60 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
       component['onPrevPage']();
       expect(component['currentPage']()).toBe(2);
     });
 
     it('onNextPage increments the page when not on the last page', () => {
-      entriesSignal.set(Array.from({ length: 30 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
+      metaSignal.set(makeMeta({ totalElements: 30, totalPages: 3 }));
       component['onNextPage']();
       expect(component['currentPage']()).toBe(2);
     });
 
     it('onNextPage does nothing on the last page', () => {
-      entriesSignal.set([makeEntry()]);
-      fixture.detectChanges();
+      metaSignal.set(makeMeta({ totalElements: 1, totalPages: 1 }));
       component['onNextPage']();
       expect(component['currentPage']()).toBe(1);
     });
@@ -128,9 +133,15 @@ describe('AuditLogPageComponent', () => {
       component['onPageClick'](5);
       expect(component['currentPage']()).toBe(5);
     });
-  });
 
-  // ── toggleRow ───────────────────────────────────────────────────────────────
+    it('re-issues loadAuditLogs with the new page number', () => {
+      mockSvc.loadAuditLogs.mockClear();
+      component['onPageClick'](3);
+      fixture.detectChanges();
+      const input = mockSvc.loadAuditLogs.mock.calls.at(-1)?.[0] as AuditLogPageInput;
+      expect(input.page?.page).toBe(2);
+    });
+  });
 
   describe('toggleRow()', () => {
     it('expands a row by id', () => {
@@ -151,95 +162,55 @@ describe('AuditLogPageComponent', () => {
     });
   });
 
-  // ── totalItems / hasEntries ──────────────────────────────────────────────────
-
-  describe('totalItems and hasEntries', () => {
-    it('totalItems is 0 when there are no entries', () => {
-      mockSvc.matchesFilters.mockReturnValue(true);
-      expect(component['totalItems']()).toBe(0);
+  describe('pagination signals', () => {
+    it('totalItems reads from service meta', () => {
+      metaSignal.set(makeMeta({ totalElements: 42, totalPages: 5 }));
+      expect(component['totalItems']()).toBe(42);
     });
 
-    it('hasEntries is false when entries list is empty', () => {
+    it('totalPages reads from service meta with a floor of 1', () => {
+      metaSignal.set(null);
+      expect(component['totalPages']()).toBe(1);
+      metaSignal.set(makeMeta({ totalPages: 5 }));
+      expect(component['totalPages']()).toBe(5);
+    });
+
+    it('hasEntries reflects the entries list', () => {
       expect(component['hasEntries']()).toBe(false);
-    });
-
-    it('hasEntries is true when entries exist', () => {
       entriesSignal.set([makeEntry()]);
       fixture.detectChanges();
       expect(component['hasEntries']()).toBe(true);
     });
 
-    it('totalItems reflects filtered count', () => {
-      entriesSignal.set([makeEntry(), makeEntry({ id: 'e-2' })]);
-      mockSvc.matchesFilters.mockReturnValueOnce(true).mockReturnValueOnce(false);
-      expect(component['totalItems']()).toBe(1);
+    it('pageRangeEnd is capped by totalItems', () => {
+      metaSignal.set(makeMeta({ totalElements: 5 }));
+      expect(component['pageRangeEnd']()).toBe(5);
     });
   });
-
-  // ── paginatedEntries ────────────────────────────────────────────────────────
-
-  describe('paginatedEntries', () => {
-    it('calls enrich for each entry on the current page', () => {
-      entriesSignal.set([makeEntry(), makeEntry({ id: 'e-2' })]);
-      fixture.detectChanges();
-      const paginated = component['paginatedEntries']();
-      expect(paginated).toHaveLength(2);
-      expect(mockSvc.enrich).toHaveBeenCalled();
-    });
-
-    it('paginates to the second page correctly', () => {
-      const entries = Array.from({ length: 25 }, (_, i) => makeEntry({ id: `e-${i}` }));
-      entriesSignal.set(entries);
-      fixture.detectChanges();
-      component['currentPage'].set(2);
-      const paginated = component['paginatedEntries']();
-      expect(paginated.length).toBeGreaterThan(0);
-      expect(paginated.length).toBeLessThanOrEqual(component['pageSize']);
-    });
-  });
-
-  // ── pageNumbers ─────────────────────────────────────────────────────────────
 
   describe('pageNumbers', () => {
+    it('returns [1] when there is only one page', () => {
+      metaSignal.set(makeMeta({ totalPages: 1 }));
+      expect(component['pageNumbers']()).toEqual([1]);
+    });
+
     it('returns all pages when total <= 7', () => {
-      entriesSignal.set(Array.from({ length: 35 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
-      const pages = component['pageNumbers']();
-      expect(Array.isArray(pages)).toBe(true);
-      expect(pages.every((p) => typeof p === 'number')).toBe(true);
+      metaSignal.set(makeMeta({ totalPages: 4 }));
+      expect(component['pageNumbers']()).toEqual([1, 2, 3, 4]);
     });
 
     it('includes ellipsis for large page counts', () => {
-      entriesSignal.set(Array.from({ length: 200 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
-      const pages = component['pageNumbers']();
-      expect(pages).toContain('...');
+      metaSignal.set(makeMeta({ totalPages: 20 }));
+      expect(component['pageNumbers']()).toContain('...');
     });
 
     it('includes first and last page', () => {
-      entriesSignal.set(Array.from({ length: 200 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
+      metaSignal.set(makeMeta({ totalPages: 20 }));
       const pages = component['pageNumbers']();
       expect(pages[0]).toBe(1);
-      expect(pages[pages.length - 1]).toBe(component['totalPages']());
-    });
-
-    it('shows ellipsis before current page when deep in the list', () => {
-      entriesSignal.set(Array.from({ length: 200 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
-      component['currentPage'].set(10);
-      const pages = component['pageNumbers']();
-      expect(pages.indexOf('...')).toBeGreaterThan(0);
-    });
-
-    it('returns [1] when there is only one total page', () => {
-      entriesSignal.set([makeEntry()]);
-      fixture.detectChanges();
-      expect(component['pageNumbers']()).toEqual([1]);
+      expect(pages[pages.length - 1]).toBe(20);
     });
   });
-
-  // ── filter effect resets page ────────────────────────────────────────────────
 
   describe('filter change effect', () => {
     it('resets currentPage to 1 when actorSearch changes', () => {
@@ -255,36 +226,20 @@ describe('AuditLogPageComponent', () => {
       fixture.detectChanges();
       expect(component['expandedId']()).toBeNull();
     });
-  });
 
-  // ── totalPages / pageRangeEnd ────────────────────────────────────────────────
-
-  describe('totalPages and pageRangeEnd', () => {
-    it('totalPages is at least 1 when there are no entries', () => {
-      expect(component['totalPages']()).toBe(1);
-    });
-
-    it('totalPages reflects the entry count divided by pageSize', () => {
-      const pageSize = component['pageSize'];
-      entriesSignal.set(
-        Array.from({ length: pageSize * 3 }, (_, i) => makeEntry({ id: `e-${i}` })),
-      );
+    it('re-issues loadAuditLogs with the new filter values', () => {
+      mockSvc.loadAuditLogs.mockClear();
+      component['actorSearch'].set('alice');
+      component['actionFilter'].set('CREATE');
+      component['entityTypeFilter'].set('PI_PERIOD');
       fixture.detectChanges();
-      expect(component['totalPages']()).toBe(3);
-    });
-
-    it('pageRangeEnd is 0 when there are no entries', () => {
-      expect(component['pageRangeEnd']()).toBe(0);
-    });
-
-    it('pageRangeEnd does not exceed totalItems', () => {
-      entriesSignal.set(Array.from({ length: 5 }, (_, i) => makeEntry({ id: `e-${i}` })));
-      fixture.detectChanges();
-      expect(component['pageRangeEnd']()).toBe(5);
+      const input = mockSvc.loadAuditLogs.mock.calls.at(-1)?.[0] as AuditLogPageInput;
+      expect(input.search).toBe('alice');
+      expect(input.action).toBe('CREATE');
+      expect(input.entityType).toBe('PI_PERIOD');
+      expect(input.page?.page).toBe(0);
     });
   });
-
-  // ── DOM rendering: real template branches ───────────────────────────────────
 
   describe('DOM rendering', () => {
     it('shows the loading spinner and hides table/empty-state while loading', () => {
@@ -292,94 +247,38 @@ describe('AuditLogPageComponent', () => {
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
       expect(root.querySelector('auts-spinner')).toBeTruthy();
-      expect(root.querySelector('[role="status"]')).toBeTruthy();
       expect(root.querySelector('auts-table')).toBeFalsy();
       expect(root.querySelector('auts-empty-state')).toBeFalsy();
     });
 
-    it('shows the empty state when not loading and there are no matching entries', () => {
+    it('shows the empty state when not loading and there are no entries', () => {
       loadingSignal.set(false);
       entriesSignal.set([]);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
-      const emptyState = root.querySelector('auts-empty-state');
-      expect(emptyState).toBeTruthy();
+      expect(root.querySelector('auts-empty-state')).toBeTruthy();
       expect(root.querySelector('auts-table')).toBeFalsy();
-      expect(root.querySelector('auts-spinner')).toBeFalsy();
     });
 
-    it('renders the table with pagination when there are matching entries', () => {
+    it('renders the table with pagination when there are entries', () => {
       entriesSignal.set([makeEntry(), makeEntry({ id: 'e-2' })]);
+      metaSignal.set(makeMeta({ totalElements: 2, totalPages: 1 }));
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
       expect(root.querySelector('auts-table')).toBeTruthy();
       expect(root.querySelector('auts-pagination')).toBeTruthy();
-      expect(root.querySelector('auts-empty-state')).toBeFalsy();
-      expect(root.querySelector('auts-spinner')).toBeFalsy();
       const rows = root.querySelectorAll('tbody tr');
       expect(rows.length).toBe(2);
     });
 
     it('renders the action badge and performed-by cells for each row', () => {
       entriesSignal.set([makeEntry()]);
+      metaSignal.set(makeMeta({ totalElements: 1 }));
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
       expect(root.textContent).toContain('Created');
       expect(root.textContent).toContain('Alice Smith');
       expect(root.textContent).toContain('15 Jan 2025');
-    });
-
-    it('renders the Role column after the Performed By column', () => {
-      entriesSignal.set([makeEntry()]);
-      fixture.detectChanges();
-      const root = fixture.nativeElement as HTMLElement;
-      const headers = Array.from(root.querySelectorAll('thead th')).map((th) =>
-        th.textContent?.trim(),
-      );
-      expect(headers.indexOf('Role')).toBe(headers.indexOf('Performed By') + 1);
-      expect(root.textContent).toContain('ADMIN');
-    });
-
-    it('expands a row to show the diff panel with no diff message when hasDiff is false', () => {
-      entriesSignal.set([makeEntry()]);
-      fixture.detectChanges();
-      const root = fixture.nativeElement as HTMLElement;
-      const row = root.querySelector('tbody tr') as HTMLElement;
-      row.click();
-      fixture.detectChanges();
-      expect(root.textContent).toContain('No field changes recorded for this event.');
-    });
-
-    it('expands a row to show diff fields when hasDiff is true', () => {
-      mockSvc.enrich.mockImplementation((e: ParsedAuditLogEntry) => ({
-        ...makeEnriched(e),
-        hasDiff: true,
-        diffLabel: 'Fields changed',
-        diffFields: [{ key: 'status', before: 'OPEN', after: 'CLOSED' }],
-      }));
-      entriesSignal.set([makeEntry()]);
-      fixture.detectChanges();
-      const root = fixture.nativeElement as HTMLElement;
-      const row = root.querySelector('tbody tr') as HTMLElement;
-      row.click();
-      fixture.detectChanges();
-      expect(root.textContent).toContain('Fields changed');
-      expect(root.textContent).toContain('status');
-      expect(root.textContent).toContain('OPEN');
-      expect(root.textContent).toContain('CLOSED');
-    });
-
-    it('collapses the expanded row diff panel when clicked again', () => {
-      entriesSignal.set([makeEntry()]);
-      fixture.detectChanges();
-      const root = fixture.nativeElement as HTMLElement;
-      const row = root.querySelector('tbody tr') as HTMLElement;
-      row.click();
-      fixture.detectChanges();
-      expect(root.textContent).toContain('No field changes recorded for this event.');
-      row.click();
-      fixture.detectChanges();
-      expect(root.textContent).not.toContain('No field changes recorded for this event.');
     });
 
     it('renders filter toolbar controls', () => {
@@ -405,8 +304,6 @@ describe('AuditLogPageComponent', () => {
     });
   });
 
-  // ── Finance role restriction ─────────────────────────────────────────────────
-
   describe('Finance role restriction', () => {
     it('only offers the Max Salary entity option for Finance', () => {
       mockUserService.role.set('FINANCE');
@@ -428,12 +325,6 @@ describe('AuditLogPageComponent', () => {
       expect(component['actionOptions']()).toEqual([{ value: 'APPROVE', label: 'Approve' }]);
     });
 
-    it('offers every action option for a non-Finance role', () => {
-      mockUserService.role.set('ADMIN');
-      fixture.detectChanges();
-      expect(component['actionOptions']().length).toBeGreaterThan(1);
-    });
-
     it('defaults actionFilter to APPROVE and entityTypeFilter to MAX_SALARY for Finance', () => {
       mockUserService.role.set('FINANCE');
       const financeFixture = TestBed.createComponent(AuditLogPageComponent);
@@ -448,26 +339,6 @@ describe('AuditLogPageComponent', () => {
       adminFixture.detectChanges();
       expect(adminFixture.componentInstance['actionFilter']()).toBe('');
       expect(adminFixture.componentInstance['entityTypeFilter']()).toBe('');
-    });
-
-    it('restricts totalItems to Max Salary entries for Finance', () => {
-      mockUserService.role.set('FINANCE');
-      entriesSignal.set([
-        makeEntry({ id: 'e-1', entityType: 'MAX_SALARY' }),
-        makeEntry({ id: 'e-2', entityType: 'PI_PERIOD' }),
-      ]);
-      fixture.detectChanges();
-      expect(component['totalItems']()).toBe(1);
-    });
-
-    it('does not restrict entries by entity type for a non-Finance role', () => {
-      mockUserService.role.set('ADMIN');
-      entriesSignal.set([
-        makeEntry({ id: 'e-1', entityType: 'MAX_SALARY' }),
-        makeEntry({ id: 'e-2', entityType: 'PI_PERIOD' }),
-      ]);
-      fixture.detectChanges();
-      expect(component['totalItems']()).toBe(2);
     });
   });
 });

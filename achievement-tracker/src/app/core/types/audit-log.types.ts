@@ -128,13 +128,27 @@ export type GetAuditLogsResponse = {
   auditLogs: GqlPage<AuditLogEntry>;
 };
 
+export type PageInput = {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDirection?: string;
+};
+
+export type AuditLogFilter = {
+  search?: string | null;
+  action?: AuditAction | null;
+  entityType?: AuditEntityType | null;
+  from?: string | null;
+  to?: string | null;
+};
+
+export type AuditLogPageInput = AuditLogFilter & {
+  page?: PageInput;
+};
+
 export type GetAuditLogsVars = {
-  input?: {
-    page?: number;
-    pageSize?: number;
-    sortBy?: string;
-    sortDirection?: string;
-  };
+  input: AuditLogPageInput;
 };
 
 export type GetAuditLogByEntityResponse = {
@@ -144,10 +158,5 @@ export type GetAuditLogByEntityResponse = {
 export type GetAuditLogByEntityVars = {
   entityType: string;
   entityId?: string | null;
-  input?: {
-    page?: number;
-    pageSize?: number;
-    sortBy?: string;
-    sortDirection?: string;
-  };
+  input?: PageInput;
 };

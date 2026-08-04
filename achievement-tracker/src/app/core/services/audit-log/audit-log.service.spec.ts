@@ -63,14 +63,14 @@ describe('AuditLogService', () => {
   describe('loadAuditLogs()', () => {
     it('populates entries from the API response', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeEntry()]));
-      await service.loadAuditLogs();
+      await service.loadAuditLogs({});
       await flush();
       expect(service.entries()).toHaveLength(1);
     });
 
     it('sets loading to false after success', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult());
-      await service.loadAuditLogs();
+      await service.loadAuditLogs({});
       expect(service.loading()).toBe(false);
     });
 
@@ -81,7 +81,7 @@ describe('AuditLogService', () => {
         stateDiff: '{"key":"diff"}',
       });
       mockApollo.query.mockReturnValue(makeQueryResult([entry]));
-      await service.loadAuditLogs();
+      await service.loadAuditLogs({});
       await flush();
       const parsed = service.entries()[0];
       expect(parsed.beforeState).toEqual({ key: 'before' });
@@ -91,7 +91,7 @@ describe('AuditLogService', () => {
 
     it('keeps null when state fields are null', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeEntry()]));
-      await service.loadAuditLogs();
+      await service.loadAuditLogs({});
       await flush();
       const parsed = service.entries()[0];
       expect(parsed.beforeState).toBeNull();
@@ -101,14 +101,14 @@ describe('AuditLogService', () => {
 
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadAuditLogs();
+      await service.loadAuditLogs({});
       expect(service.loading()).toBe(false);
     });
 
     it('updates meta from the API response', async () => {
       const meta = { totalElements: 5, totalPages: 1, currentPage: 0 };
       mockApollo.query.mockReturnValue(of({ data: { auditLogs: { content: [], meta } } }));
-      await service.loadAuditLogs();
+      await service.loadAuditLogs({});
       expect(service.meta()).toEqual(meta);
     });
   });
@@ -177,63 +177,23 @@ describe('AuditLogService', () => {
     });
   });
 
-  describe('matchesDateRange()', () => {
-    it('returns true when no range given', () => {
-      expect(service.matchesDateRange('2025-01-15T10:00:00Z', null, null)).toBe(true);
-    });
-
-    it('returns false when entry is before the from date', () => {
-      expect(service.matchesDateRange('2025-01-01T00:00:00Z', new Date('2025-06-01'), null)).toBe(
-        false,
+  describe('refresh()', () => {
+    it('re-issues the last loadAuditLogs input', async () => {
+      const input = { search: 'alice', page: { page: 0, pageSize: 10 } };
+      await service.loadAuditLogs(input);
+      await flush();
+      mockApollo.query.mockClear();
+      mockApollo.query.mockReturnValue(makeQueryResult());
+      await service.refresh();
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({ variables: { input } }),
       );
     });
 
-    it('returns true when entry falls within the range', () => {
-      expect(
-        service.matchesDateRange(
-          '2025-06-15T00:00:00Z',
-          new Date('2025-06-01'),
-          new Date('2025-06-30'),
-        ),
-      ).toBe(true);
-    });
-
-    it('returns false when entry is after the to date end-of-day', () => {
-      expect(service.matchesDateRange('2025-07-01T00:00:01Z', null, new Date('2025-06-30'))).toBe(
-        false,
-      );
-    });
-  });
-
-  describe('matchesFilters()', () => {
-    const entry = {
-      ...makeEntry(),
-      actor: { fullName: 'Alice Smith', email: 'alice@example.com' },
-    } as ReturnType<typeof makeEntry> & { actor: { fullName: string; email: string } };
-
-    it('returns true when no filters are applied', () => {
-      expect(service.matchesFilters(entry as never, '', '', '', null, null)).toBe(true);
-    });
-
-    it('filters by actor name (case-insensitive)', () => {
-      expect(service.matchesFilters(entry as never, 'alice', '', '', null, null)).toBe(true);
-      expect(service.matchesFilters(entry as never, 'bob', '', '', null, null)).toBe(false);
-    });
-
-    it('filters by actor email', () => {
-      expect(service.matchesFilters(entry as never, 'alice@example.com', '', '', null, null)).toBe(
-        true,
-      );
-    });
-
-    it('filters by action', () => {
-      expect(service.matchesFilters(entry as never, '', 'CREATE', '', null, null)).toBe(true);
-      expect(service.matchesFilters(entry as never, '', 'DELETE', '', null, null)).toBe(false);
-    });
-
-    it('filters by entityType', () => {
-      expect(service.matchesFilters(entry as never, '', '', 'PI_PERIOD', null, null)).toBe(false);
-      expect(service.matchesFilters(entry as never, '', '', '', null, null)).toBe(true);
+    it('does nothing when no prior load has occurred', async () => {
+      mockApollo.query.mockClear();
+      await service.refresh();
+      expect(mockApollo.query).not.toHaveBeenCalled();
     });
   });
 
