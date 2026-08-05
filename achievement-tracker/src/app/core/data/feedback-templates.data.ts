@@ -23,11 +23,11 @@ export const FEEDBACK_TEMPLATE_STATUS_OPTIONS: FilterOption[] = [
 ];
 
 export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
-  { header: 'Title', cell: (t) => t.title },
+  { header: 'Template Title', cell: (t) => t.title },
   { header: 'Version', cell: (t) => `v${t.version}` },
   {
     kind: 'badge',
-    header: 'Active',
+    header: 'Availability',
     cell: (t) => ({
       label: t.isActive ? 'Active' : 'Inactive',
       classes: t.isActive
@@ -40,8 +40,8 @@ export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
 ];
 
 export const FEEDBACK_TEMPLATE_STATUS_CONFIG: TableStatusConfig<FormTemplate> = {
-  value: (t) => t.status,
-  activeValue: 'PUBLISHED',
+  value: (t) => (t.status === 'PUBLISHED' ? 'Published' : 'Draft'),
+  activeValue: 'Published',
   activeClasses: 'border-green-200 bg-green-50 text-green-800',
   inactiveClasses: 'border-brandDarkBlue-100 bg-brandGray-50 text-brandDarkBlue-800',
 };

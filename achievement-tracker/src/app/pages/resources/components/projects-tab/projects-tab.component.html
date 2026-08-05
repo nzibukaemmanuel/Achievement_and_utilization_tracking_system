@@ -23,14 +23,17 @@
     @if (svc.openMenuProjectId() === project.id) {
       <div
         role="menu"
+        tabindex="-1"
         class="fixed z-50 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
         [style.top]="bonusMenuPosition().top !== null ? bonusMenuPosition().top + 'px' : 'auto'"
         [style.bottom]="
           bonusMenuPosition().bottom !== null ? bonusMenuPosition().bottom + 'px' : 'auto'
         "
         [style.left.px]="bonusMenuPosition().left"
+        (click)="$event.stopPropagation()"
+        (keydown)="$event.stopPropagation()"
       >
-        <div class="px-4 py-3">
+        <div class="cursor-default px-4 py-3">
           <p class="font-inter text-sm font-semibold text-brandDarkBlue">Set Bonus Eligibility</p>
           @if (project.type === 'Internal') {
             <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">

@@ -110,7 +110,8 @@ describe('PiDetailComponent', () => {
     await expect(create()).resolves.not.toThrow();
   });
 
-  it('disables the Survey Actions button with a tooltip when the PI is not Computing', async () => {
+  it('disables the Survey Actions button with a tooltip when the PI is Upcoming', async () => {
+    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'UPCOMING' });
     const fixture = await create();
     const comp = fixture.componentInstance;
     const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
@@ -118,8 +119,16 @@ describe('PiDetailComponent', () => {
     expect(button?.showTooltip).toBe(true);
   });
 
-  it('enables the Survey Actions button when the PI is Computing', async () => {
-    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'COMPUTING' });
+  it('disables the Survey Actions button with a tooltip when the PI is Completed', async () => {
+    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'COMPLETED' });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
+    expect(button?.disabled).toBe(true);
+    expect(button?.showTooltip).toBe(true);
+  });
+
+  it('enables the Survey Actions button when the PI is neither Upcoming nor Completed', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
