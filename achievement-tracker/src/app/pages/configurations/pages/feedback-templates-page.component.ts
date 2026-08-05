@@ -21,6 +21,7 @@ import {
   FEEDBACK_TEMPLATE_COLUMNS,
   FEEDBACK_TEMPLATE_STATUS_CONFIG,
   FEEDBACK_TEMPLATE_STATUS_OPTIONS,
+  PUBLISH_TEMPLATE_CONFIRM_MESSAGE,
 } from '@core/data/feedback-templates.data';
 import { FormTemplate, TemplateStatus } from '@core/types/form-template.types';
 import { FormTemplatesStore } from '@store/form-templates.store';
@@ -51,6 +52,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   protected readonly statusOptions = FEEDBACK_TEMPLATE_STATUS_OPTIONS;
   protected readonly columns = FEEDBACK_TEMPLATE_COLUMNS;
   protected readonly statusConfig = FEEDBACK_TEMPLATE_STATUS_CONFIG;
+  protected readonly publishConfirmMessage = PUBLISH_TEMPLATE_CONFIRM_MESSAGE;
 
   public ngOnInit(): void {
     this.templateService.load();

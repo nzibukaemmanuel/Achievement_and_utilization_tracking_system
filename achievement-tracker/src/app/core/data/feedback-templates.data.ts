@@ -39,6 +39,10 @@ export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
   { header: 'Created At', cell: (t) => formatDateLong(t.createdAt) },
 ];
 
+export const PUBLISH_TEMPLATE_CONFIRM_MESSAGE = `This will make the template available to send to stakeholders.
+Afterward, questions can no longer be added, deleted or reconfigured.
+Only labels, help text and question order stay editable`;
+
 export const FEEDBACK_TEMPLATE_STATUS_CONFIG: TableStatusConfig<FormTemplate> = {
   value: (t) => (t.status === 'PUBLISHED' ? 'Published' : 'Draft'),
   activeValue: 'Published',

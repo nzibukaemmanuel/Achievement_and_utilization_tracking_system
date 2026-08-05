@@ -84,12 +84,8 @@
     (confirmed)="store.confirmPublish()"
     (cancelled)="store.cancelPublishConfirm()"
   >
-    <p class="font-inter text-base text-brandDarkBlue-600">
-      This will make the template available to send to stakeholders.
-      <br />
-      Afterward, questions can no longer be added, deleted or reconfigured.
-      <br />
-      Only labels, help text and question order stay editable
+    <p class="whitespace-pre-line font-inter text-base text-brandDarkBlue-600">
+      {{ publishConfirmMessage }}
     </p>
   </auts-modal>
 }
