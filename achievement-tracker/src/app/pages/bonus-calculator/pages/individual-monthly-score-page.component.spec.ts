@@ -558,20 +558,32 @@ describe('BonusCalculatorPageComponent', () => {
       expect(mockExportService.export).not.toHaveBeenCalled();
     });
 
-    it('calls exportService.export with the bonusPeriodId', async () => {
+    it('calls exportService.export with the selected bonus period', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: {
+          params: of({ view: 'staffing' }),
+          snapshot: { queryParams: { bonusPeriodId: 'bp-1' }, params: { view: 'staffing' } },
+        },
+      });
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await flushAsync(fixture);
-      await asTestable(fixture.componentInstance).store.initialize('bp-1');
       await asTestable(fixture.componentInstance).onExportClicked();
-      expect(mockExportService.export).toHaveBeenCalledWith('bp-1');
+      expect(mockExportService.export).toHaveBeenCalledWith(mockFinanceReviewBonusPeriod);
     });
 
     it('sets exporting() to false after completion', async () => {
+      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      TestBed.overrideProvider(ActivatedRoute, {
+        useValue: {
+          params: of({ view: 'staffing' }),
+          snapshot: { queryParams: { bonusPeriodId: 'bp-1' }, params: { view: 'staffing' } },
+        },
+      });
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await flushAsync(fixture);
-      await asTestable(fixture.componentInstance).store.initialize('bp-1');
       await asTestable(fixture.componentInstance).onExportClicked();
       expect(asTestable(fixture.componentInstance).exporting()).toBe(false);
     });

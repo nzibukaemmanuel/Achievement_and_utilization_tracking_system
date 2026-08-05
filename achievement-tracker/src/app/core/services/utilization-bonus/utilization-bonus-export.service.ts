@@ -10,10 +10,11 @@ import {
 } from '@core/types/utilization-bonus.types';
 import { firstValueFrom } from 'rxjs';
 import { UTILIZATION_BONUS_EXPORT_HEADERS } from '@core/data/utilization-bonus.data';
+import { BonusPeriodListItem } from '@core/types/bonus-period.types';
 
 @Injectable({ providedIn: 'root' })
 export class UtilizationBonusExportService {
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   public createWorkbook(): ExcelJS.Workbook {
     return new ExcelJS.Workbook();
@@ -23,7 +24,7 @@ export class UtilizationBonusExportService {
     saveAs(blob, filename);
   }
 
-  public async export(bonusPeriodId: string): Promise<void> {
+  public async export(bonusPeriod: BonusPeriodListItem): Promise<void> {
     const pageSize = 250;
     const all: UtilizationBonusExportItem[] = [];
     let page = 0;
@@ -32,13 +33,13 @@ export class UtilizationBonusExportService {
     while (!isLast) {
       const vars: UtilizationBonusExportVars = {
         input: {
-          bonusPeriodId,
+          bonusPeriodId: bonusPeriod.id,
           page: { page, pageSize },
         },
       };
 
       const result = (await firstValueFrom(
-        this.apollo.query<UtilizationBonusExportResponse, UtilizationBonusExportVars>({
+        this._apollo.query<UtilizationBonusExportResponse, UtilizationBonusExportVars>({
           query: UTILIZATION_BONUS_EXPORT,
           variables: vars,
           fetchPolicy: 'network-only',
@@ -51,10 +52,13 @@ export class UtilizationBonusExportService {
       page += 1;
     }
 
-    await this.buildAndSaveWorkbook(all, bonusPeriodId);
+    await this.buildAndSaveWorkbook(all, bonusPeriod);
   }
 
-  private async buildAndSaveWorkbook(items: UtilizationBonusExportItem[], bonusPeriodId: string) {
+  private async buildAndSaveWorkbook(
+    items: UtilizationBonusExportItem[],
+    bonusPeriod: BonusPeriodListItem,
+  ) {
     const wb = this.createWorkbook();
     wb.creator = 'Achievement Tracker';
 
@@ -84,6 +88,6 @@ export class UtilizationBonusExportService {
     const blob = new Blob([buf], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    this.saveFile(blob, `utilization-bonus-${bonusPeriodId}.xlsx`);
+    this.saveFile(blob, `utilization-bonus-${bonusPeriod.code}.xlsx`);
   }
 }

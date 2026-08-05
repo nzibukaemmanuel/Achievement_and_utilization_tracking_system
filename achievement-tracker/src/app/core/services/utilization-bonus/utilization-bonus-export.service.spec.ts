@@ -3,6 +3,19 @@ import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { UtilizationBonusExportService } from './utilization-bonus-export.service';
 import type { UtilizationBonusExportItem } from '@core/types/utilization-bonus.types';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
+import { BonusStatus } from '@core/enums/bonus-status.enum';
+
+const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
+  id: 'pi-1',
+  code: 'pi-1',
+  startDate: '2026-01-01',
+  endDate: '2026-03-31',
+  status: BonusStatus.Finalized,
+  createdAt: null,
+  updatedAt: null,
+  ...overrides,
+});
 
 const makeMockWb = (addRow: ReturnType<typeof vi.fn>) => ({
   creator: '',
@@ -63,7 +76,7 @@ describe('UtilizationBonusExportService', () => {
   it('queries a single page and stops when isLast is true', async () => {
     mockApollo.query.mockReturnValueOnce(makePage([makeItem()], true));
 
-    await svc.export('pi-1');
+    await svc.export(makeBonusPeriod());
 
     expect(mockApollo.query).toHaveBeenCalledOnce();
     expect(mockApollo.query).toHaveBeenCalledWith(
@@ -79,7 +92,7 @@ describe('UtilizationBonusExportService', () => {
       .mockReturnValueOnce(makePage([makeItem({ employeeId: 'emp-1' })], false))
       .mockReturnValueOnce(makePage([makeItem({ employeeId: 'emp-2' })], true));
 
-    await svc.export('pi-1');
+    await svc.export(makeBonusPeriod());
 
     expect(mockApollo.query).toHaveBeenCalledTimes(2);
     expect(mockApollo.query.mock.calls[0][0].variables).toEqual({
@@ -96,14 +109,14 @@ describe('UtilizationBonusExportService', () => {
       of({ data: { utilizationBonusExport: { content: null, meta: { isLast: true } } } }),
     );
 
-    await expect(svc.export('pi-1')).resolves.not.toThrow();
+    await expect(svc.export(makeBonusPeriod())).resolves.not.toThrow();
     expect(addRow).toHaveBeenCalledTimes(1);
   });
 
   it('writes the header row followed by one row per item, in column order', async () => {
     mockApollo.query.mockReturnValueOnce(makePage([makeItem()], true));
 
-    await svc.export('pi-1');
+    await svc.export(makeBonusPeriod());
 
     expect(addRow.mock.calls[0][0]).toEqual([
       'Employee ID',
@@ -142,7 +155,7 @@ describe('UtilizationBonusExportService', () => {
   it('creates a worksheet named "Utilization bonus"', async () => {
     mockApollo.query.mockReturnValueOnce(makePage([], true));
 
-    await svc.export('pi-1');
+    await svc.export(makeBonusPeriod());
 
     expect(mockWb.addWorksheet).toHaveBeenCalledWith('Utilization bonus');
   });
@@ -150,7 +163,7 @@ describe('UtilizationBonusExportService', () => {
   it('saves the workbook with a filename derived from the bonusPeriodId', async () => {
     mockApollo.query.mockReturnValueOnce(makePage([], true));
 
-    await svc.export('pi-77');
+    await svc.export(makeBonusPeriod({ id: 'pi-77', code: 'pi-77' }));
 
     expect(mockSaveFile).toHaveBeenCalledWith(expect.any(Blob), 'utilization-bonus-pi-77.xlsx');
   });
