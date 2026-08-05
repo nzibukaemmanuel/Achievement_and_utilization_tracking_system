@@ -243,6 +243,26 @@ export const BonusCalculatorStore = signalStore(
       else if (view === StaffingView.Bonuses) await reloadMonthlyEarnedBonuses();
     }
 
+    async function loadForActiveView(): Promise<void> {
+      const bonusPeriodId = store.bonusPeriodId();
+      if (isFinanceView()) {
+        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(bonusPeriodId)]);
+        return;
+      }
+      const view = store.staffingView();
+      if (view === StaffingView.BonusScores) {
+        await Promise.all([reloadBonusScores(), bonusScoresService.loadEnrichmentData(bonusPeriodId)]);
+        return;
+      }
+      if (view === StaffingView.Scores) {
+        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(bonusPeriodId)]);
+        return;
+      }
+      if (bonusPeriodId) {
+        await reloadMonthlyEarnedBonuses();
+      }
+    }
+
     const finalizeCaps = async (): Promise<void> => {
       const bonusPeriod = store.selectedBonusPeriod();
       patchState(store, { isConfirmingFinalizeCaps: false });
@@ -283,18 +303,7 @@ export const BonusCalculatorStore = signalStore(
           capEdits: {},
           capEditErrors: {},
         });
-        const loads: Promise<void>[] = [
-          reloadScores(),
-          service.loadMaxPercentOfSalaryMap(bonusPeriodId),
-          bonusScoresService.loadEarnedBonuses({ bonusPeriodId, page: 1 }),
-          bonusScoresService.loadEnrichmentData(bonusPeriodId),
-        ];
-        if (bonusPeriodId) {
-          loads.push(
-            service.loadMonthlyEarnedBonuses({ bonusPeriodId, page: 1, pageSize: PAGE_SIZE }),
-          );
-        }
-        await Promise.all(loads);
+        await loadForActiveView();
       },
       async selectBonusPeriod(bonusPeriodId: string): Promise<void> {
         const resolvedId = bonusPeriodId.length > 0 ? bonusPeriodId : null;
@@ -306,22 +315,7 @@ export const BonusCalculatorStore = signalStore(
           capEdits: {},
           capEditErrors: {},
         });
-        const loads: Promise<void>[] = [
-          reloadScores(),
-          service.loadMaxPercentOfSalaryMap(resolvedId),
-          bonusScoresService.loadEarnedBonuses({ bonusPeriodId: resolvedId, page: 1 }),
-          bonusScoresService.loadEnrichmentData(resolvedId),
-        ];
-        if (resolvedId) {
-          loads.push(
-            service.loadMonthlyEarnedBonuses({
-              bonusPeriodId: resolvedId,
-              page: 1,
-              pageSize: PAGE_SIZE,
-            }),
-          );
-        }
-        await Promise.all(loads);
+        await loadForActiveView();
       },
       async filterByMonth(month: string): Promise<void> {
         patchState(store, { selectedMonth: month, currentPage: 1 });
@@ -347,19 +341,17 @@ export const BonusCalculatorStore = signalStore(
           toast.error('Please select a Bonus Period to compute scores.');
           return;
         }
+        patchState(store, {
+          isEditingCap: false,
+          capEdits: {},
+          capEditErrors: {},
+          isEditingSalary: false,
+          salaryEdits: {},
+          salaryEditErrors: {},
+        });
         await service.compute(bonusPeriodId);
+        await loadForActiveView();
         toast.success('Monthly scores computed successfully.');
-        await Promise.all([
-          reloadScores(),
-          service.loadMaxPercentOfSalaryMap(bonusPeriodId),
-          service.loadMonthlyEarnedBonuses({
-            bonusPeriodId,
-            page: store.currentPage(),
-            pageSize: PAGE_SIZE,
-          }),
-          bonusScoresService.loadEarnedBonuses({ bonusPeriodId, page: store.currentPage() }),
-          bonusScoresService.loadEnrichmentData(bonusPeriodId),
-        ]);
       },
       async selectEmployee(item: IndividualMonthlyScoreItem): Promise<void> {
         const score = service.earnedBonusScoreMap().get(item.employee.id) ?? item.score;
@@ -463,9 +455,7 @@ export const BonusCalculatorStore = signalStore(
           patchState(store, { isEditingCap: false, capEdits: {}, capEditErrors: {} });
         }
         patchState(store, { staffingView: view, currentPage: 1 });
-        if (view === StaffingView.BonusScores) await reloadBonusScores();
-        else if (view === StaffingView.Scores) await reloadScores();
-        else if (view === StaffingView.Bonuses) await reloadMonthlyEarnedBonuses();
+        await loadForActiveView();
       },
 
       onCapEdit(mebId: string, value: string): void {

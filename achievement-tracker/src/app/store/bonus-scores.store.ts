@@ -120,11 +120,11 @@ export const BonusScoresStore = signalStore(
         if (!id) return;
         try {
           await service.computeScores(id);
-          toast.success('Bonus scores calculated successfully.');
           await Promise.all([
             service.loadEarnedBonuses({ bonusPeriodId: id, page: store.currentPage() }),
             service.loadEnrichmentData(id),
           ]);
+          toast.success('Bonus scores calculated successfully.');
         } catch {
           toast.error('Failed to calculate bonus scores.');
         }
