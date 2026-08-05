@@ -6,27 +6,47 @@ import type {
   GetMonthlyEarnedBonusesVars,
 } from '@core/types/bonus-scores.types';
 
+export const MINIMAL_EMPLOYEE = `
+  employee {
+    id
+    fullName
+    country
+  }
+`;
+
+export const PAGE_META = `
+  meta {
+    currentPage
+    totalElements
+    totalPages
+  }
+`;
+
 export const GET_EARNED_BONUSES = gql<GetEarnedBonusesResponse, GetEarnedBonusesVars>`
   query EarnedBonuses($input: PiEarnedBonusPageInput!) {
     piEarnedBonuses(input: $input) {
       content {
         id
-        employee {
-          id
-          fullName
-        }
+        ${MINIMAL_EMPLOYEE}
         score
         amount
         maxBonus
         maxPercentOfSalary
       }
-      meta {
-        currentPage
-        totalElements
-        totalPages
-      }
+      ${PAGE_META}
     }
   }
+`;
+
+const MONTHLY_EARNED_BONUS_FIELDS = `
+    id
+    ${MINIMAL_EMPLOYEE}
+    periodMonth
+    periodYear
+    score
+    amount
+    maxBonus
+    seniorityLevel
 `;
 
 export const GET_MONTHLY_EARNED_BONUSES = gql<
@@ -37,38 +57,10 @@ export const GET_MONTHLY_EARNED_BONUSES = gql<
     monthlyEarnedBonuses(input: $input) {
       content {
         employeeId
-        primary {
-          id
-          employee {
-            id
-            fullName
-          }
-          periodMonth
-          periodYear
-          score
-          amount
-          maxBonus
-          seniorityLevel
-        }
-        extras {
-          id
-          employee {
-            id
-            fullName
-          }
-          periodMonth
-          periodYear
-          score
-          amount
-          maxBonus
-          seniorityLevel
-        }
+        primary { ${MONTHLY_EARNED_BONUS_FIELDS} }
+        extras { ${MONTHLY_EARNED_BONUS_FIELDS} }
       }
-      meta {
-        currentPage
-        totalElements
-        totalPages
-      }
+      ${PAGE_META}
     }
   }
 `;
