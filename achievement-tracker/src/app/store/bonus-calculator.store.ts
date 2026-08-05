@@ -251,7 +251,10 @@ export const BonusCalculatorStore = signalStore(
       }
       const view = store.staffingView();
       if (view === StaffingView.BonusScores) {
-        await Promise.all([reloadBonusScores(), bonusScoresService.loadEnrichmentData(bonusPeriodId)]);
+        await Promise.all([
+          reloadBonusScores(),
+          bonusScoresService.loadEnrichmentData(bonusPeriodId),
+        ]);
         return;
       }
       if (view === StaffingView.Scores) {
