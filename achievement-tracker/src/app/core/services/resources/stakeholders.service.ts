@@ -105,7 +105,7 @@ export class StakeholdersService {
       );
       if (!result.data?.createStakeholder) return false;
       const created = this.mapStakeholder(result.data.createStakeholder);
-      this._stakeholders.update((list) => [...list, created]);
+      this._stakeholders.update((list) => [created, ...list]);
       this.toast.success('Stakeholder added successfully');
       return true;
     } catch {
