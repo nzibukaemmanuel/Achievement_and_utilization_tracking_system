@@ -10,7 +10,7 @@ import { StaffingView } from '@core/enums/staffing-view.enum';
 
 const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = {}) => ({
   id: overrides.id ?? 'eb-1',
-  employee: { id: 'emp-1', fullName: overrides.fullName ?? 'John Doe' },
+  employee: { id: 'emp-1', fullName: overrides.fullName ?? 'John Doe', country: 'GHANA' },
   score: 80,
   amount: 1000,
   maxBonus: 2000,
@@ -21,7 +21,7 @@ const makeScoreGroup = () => ({
   employeeId: 'emp-1',
   primary: {
     id: 'ms-1',
-    employee: { id: 'emp-1', fullName: 'John Doe' },
+    employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
     project: { id: 'proj-1', name: 'Project Alpha' },
     pta: { id: 'pta-1', taScore: 90 },
     periodMonth: 3,
@@ -41,7 +41,7 @@ const makeScoreGroup = () => ({
 
 const makeMonthlyEarnedBonus = (overrides: Partial<{ id: string; maxBonus: number }> = {}) => ({
   id: 'meb-1',
-  employee: { id: 'emp-1', fullName: 'John Doe' },
+  employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
   periodMonth: 3,
   periodYear: 2025,
   score: 85,

@@ -57,14 +57,14 @@ describe('bonus-calculator.data', () => {
   });
 
   describe('buildBonusScoresColumns()', () => {
-    it('returns 5 columns', () => {
+    it('returns 6 columns', () => {
       const cols = buildBonusScoresColumns(
         mockBonusScoreTpl,
         mockBonusScoreTpl,
         new Map(),
         new Map(),
       );
-      expect(cols).toHaveLength(5);
+      expect(cols).toHaveLength(6);
     });
 
     it('first column is an Employee Name template column', () => {
@@ -135,7 +135,7 @@ describe('bonus-calculator.data', () => {
       expect(cell({ employee: { id: 'emp-2' } } as EarnedBonusItem)).toBe('XX');
     });
 
-    it('Bonus Scores column cell formats score with 2 decimal places and % suffix', () => {
+    it('Country column cell maps backend country code to display label', () => {
       const cols = buildBonusScoresColumns(
         mockBonusScoreTpl,
         mockBonusScoreTpl,
@@ -143,15 +143,32 @@ describe('bonus-calculator.data', () => {
         new Map(),
       );
       const cell = (cols[3] as TextColumn<EarnedBonusItem>).cell;
+      expect(cell({ employee: { id: 'emp-1', country: 'GHANA' } } as EarnedBonusItem)).toBe(
+        'Ghana',
+      );
+      expect(cell({ employee: { id: 'emp-1', country: 'RWANDA' } } as EarnedBonusItem)).toBe(
+        'Rwanda',
+      );
+      expect(cell({ employee: { id: 'emp-1', country: 'UNKNOWN' } } as EarnedBonusItem)).toBe('—');
+    });
+
+    it('Bonus Scores column cell formats score with 2 decimal places and % suffix', () => {
+      const cols = buildBonusScoresColumns(
+        mockBonusScoreTpl,
+        mockBonusScoreTpl,
+        new Map(),
+        new Map(),
+      );
+      const cell = (cols[4] as TextColumn<EarnedBonusItem>).cell;
       expect(cell({ score: 87.5 } as EarnedBonusItem)).toBe('87.50%');
       expect(cell({ score: 100 } as EarnedBonusItem)).toBe('100.00%');
     });
   });
 
   describe('buildMonthlyScoreColumns()', () => {
-    it('returns 6 columns', () => {
+    it('returns 7 columns', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
-      expect(cols).toHaveLength(6);
+      expect(cols).toHaveLength(7);
     });
 
     it('first column is the Employee Name template column', () => {
@@ -179,29 +196,36 @@ describe('bonus-calculator.data', () => {
       expect(cell({ seniorityLevel: 'ZZ' } as IndividualMonthlyScoreItem)).toBe('ZZ');
     });
 
-    it('Capacity column cell appends % symbol', () => {
+    it('Country column cell maps backend country code to display label', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
       const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ employee: { country: 'GHANA' } } as IndividualMonthlyScoreItem)).toBe('Ghana');
+      expect(cell({ employee: { country: 'UNKNOWN' } } as IndividualMonthlyScoreItem)).toBe('—');
+    });
+
+    it('Capacity column cell appends % symbol', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
+      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ capacityPercent: 75 } as IndividualMonthlyScoreItem)).toBe('75%');
     });
 
     it('Project Score column cell formats taScore with 2 decimal places', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
-      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[5] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ pta: { taScore: 92.1 } } as IndividualMonthlyScoreItem)).toBe('92.10%');
     });
 
     it('Attained Bonus column cell formats score with 2 decimal places', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl);
-      const cell = (cols[5] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[6] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ score: 42.5 } as IndividualMonthlyScoreItem)).toBe('42.50%');
     });
   });
 
   describe('buildMonthlyScoreColumns() - finance mode', () => {
-    it('returns 5 columns', () => {
+    it('returns 6 columns', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      expect(cols).toHaveLength(5);
+      expect(cols).toHaveLength(6);
     });
 
     it('first column is the Employee Name template column', () => {
@@ -215,34 +239,44 @@ describe('bonus-calculator.data', () => {
       expect(cell({ seniorityLevel: 'SA' } as IndividualMonthlyScoreItem)).toBe('Senior Associate');
     });
 
+    it('Country column cell maps backend country code to display label', () => {
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
+      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      expect(cell({ employee: { country: 'GHANA' } } as IndividualMonthlyScoreItem)).toBe('Ghana');
+      expect(cell({ employee: { country: 'RWANDA' } } as IndividualMonthlyScoreItem)).toBe(
+        'Rwanda',
+      );
+      expect(cell({ employee: { country: 'UNKNOWN' } } as IndividualMonthlyScoreItem)).toBe('—');
+    });
+
     it('Max Amount column is labeled "Max Amount"', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      expect(cols[2]).toMatchObject({ header: 'Max Amount' });
+      expect(cols[3]).toMatchObject({ header: 'Max Amount' });
     });
 
     it('Max Amount column cell returns "—" for an unmapped employee', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ employee: { id: 'missing' } } as IndividualMonthlyScoreItem)).toBe('—');
     });
 
     it('Max Amount column cell returns the period-cumulative maxBonus from the map', () => {
       const maxBonusMap = new Map([['emp-1', 6000]]);
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), maxBonusMap);
-      const cell = (cols[2] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('6000');
     });
 
     it('Max Salary column cell returns the mapped value as a plain amount when not editing', () => {
       const maxPercentOfSalaryMap = new Map([['emp-1', 12.5]]);
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, maxPercentOfSalaryMap);
-      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('12.5');
     });
 
     it('Max Salary column cell returns "—" for an unmapped employee when not editing', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ employee: { id: 'missing' } } as IndividualMonthlyScoreItem)).toBe('—');
     });
 
@@ -254,8 +288,8 @@ describe('bonus-calculator.data', () => {
         salaryEditErrors: {},
         onSalaryEdit,
       });
-      expect(cols[3]).toMatchObject({ kind: 'score', header: 'Max Salary' });
-      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      expect(cols[4]).toMatchObject({ kind: 'score', header: 'Max Salary' });
+      const scoreColumn = cols[4] as ScoreColumn<IndividualMonthlyScoreItem>;
       const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
       expect(scoreColumn.cell(employee)).toBe('15');
       scoreColumn.onInput?.(employee, '20');
@@ -269,7 +303,7 @@ describe('bonus-calculator.data', () => {
         salaryEditErrors: {},
         onSalaryEdit: vi.fn(),
       });
-      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      const scoreColumn = cols[4] as ScoreColumn<IndividualMonthlyScoreItem>;
       const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
       expect(scoreColumn.cell(employee)).toBe('');
     });
@@ -281,14 +315,14 @@ describe('bonus-calculator.data', () => {
         salaryEditErrors: { 'emp-1': 'Required' },
         onSalaryEdit: vi.fn(),
       });
-      const scoreColumn = cols[3] as ScoreColumn<IndividualMonthlyScoreItem>;
+      const scoreColumn = cols[4] as ScoreColumn<IndividualMonthlyScoreItem>;
       const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
       expect(scoreColumn.error?.(employee)).toBe('Required');
     });
 
     it('Bonus Scores column cell formats score with 2 decimal places', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
+      const cell = (cols[5] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ score: 33.33 } as IndividualMonthlyScoreItem)).toBe('33.33%');
     });
   });

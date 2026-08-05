@@ -10,7 +10,7 @@ import type { PageMeta } from '@core/types/gql-page.types';
 
 const makeBonus = (overrides: Partial<EarnedBonusItem> = {}): EarnedBonusItem => ({
   id: 'b-1',
-  employee: { id: 'emp-1', fullName: 'John Doe' },
+  employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
   score: 85,
   amount: 1000,
   maxBonus: 2000,
@@ -143,8 +143,14 @@ describe('BonusScoresStore', () => {
   describe('filteredBonuses', () => {
     beforeEach(() => {
       bonusesSignal.set([
-        makeBonus({ id: 'b-1', employee: { id: 'emp-1', fullName: 'Alice Smith' } }),
-        makeBonus({ id: 'b-2', employee: { id: 'emp-2', fullName: 'Bob Jones' } }),
+        makeBonus({
+          id: 'b-1',
+          employee: { id: 'emp-1', fullName: 'Alice Smith', country: 'GHANA' },
+        }),
+        makeBonus({
+          id: 'b-2',
+          employee: { id: 'emp-2', fullName: 'Bob Jones', country: 'RWANDA' },
+        }),
       ]);
     });
 

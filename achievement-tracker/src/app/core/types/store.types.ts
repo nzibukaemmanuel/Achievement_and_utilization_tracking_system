@@ -173,6 +173,7 @@ export type BonusCalculatorState = {
   salaryEditErrors: Record<string, string>;
   savingSalary: boolean;
   maxPercentFilter: 'all' | 'pending' | 'filled';
+  countryFilter: string;
   staffingView: StaffingView;
   isEditingCap: boolean;
   capEdits: Record<string, string>;
@@ -217,6 +218,7 @@ export type BonusScoresState = {
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
   projectFilter: string;
+  countryFilter: string;
 };
 
 export type ViewFrameworkModalState = {

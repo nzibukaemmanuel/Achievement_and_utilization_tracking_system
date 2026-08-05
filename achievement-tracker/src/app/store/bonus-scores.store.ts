@@ -14,6 +14,7 @@ import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { BonusScoresState } from '@core/types/store.types';
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import { MONTH_SHORT_NAMES } from '@core/data/date.data';
+import { COUNTRY_FILTER_OPTIONS, COUNTRY_FROM_BACKEND } from '@core/data/resource.data';
 
 export const BonusScoresStore = signalStore(
   withState<BonusScoresState>({
@@ -22,6 +23,7 @@ export const BonusScoresStore = signalStore(
     selectedEmployee: null,
     search: '',
     projectFilter: '',
+    countryFilter: '',
   }),
   withComputed((store) => {
     const service = inject(BonusScoresService);
@@ -35,11 +37,17 @@ export const BonusScoresStore = signalStore(
 
     const filteredBonuses = computed(() => {
       const project = store.projectFilter();
+      const country = store.countryFilter();
       const q = store.search().toLowerCase().trim();
       let bonuses = service.bonuses();
       if (project) {
         bonuses = bonuses.filter(
           (b) => (service.projectMap().get(b.employee.id) ?? '') === project,
+        );
+      }
+      if (country) {
+        bonuses = bonuses.filter(
+          (b) => (COUNTRY_FROM_BACKEND[b.employee.country] ?? '') === country,
         );
       }
       if (q) {
@@ -80,6 +88,7 @@ export const BonusScoresStore = signalStore(
         { value: '', label: 'All Bonus Periods' },
         ...bonusPeriodService.bonusPeriods().map((p) => ({ value: p.id, label: p.code })),
       ]),
+      countryFilterOptions: computed(() => COUNTRY_FILTER_OPTIONS),
       selectedBonusPeriod,
       bonusPeriodLabel: computed(() => {
         const bp = selectedBonusPeriod();
@@ -115,6 +124,9 @@ export const BonusScoresStore = signalStore(
       setProjectFilter(projectFilter: string): void {
         patchState(store, { projectFilter });
       },
+      setCountryFilter(countryFilter: string): void {
+        patchState(store, { countryFilter });
+      },
       async computeScores(): Promise<void> {
         const id = store.bonusPeriodId();
         if (!id) return;
@@ -143,6 +155,7 @@ export const BonusScoresStore = signalStore(
           currentPage: 1,
           selectedEmployee: null,
           search: '',
+          countryFilter: '',
         });
         await Promise.all([
           service.loadEarnedBonuses({ bonusPeriodId: id, page: 1 }),

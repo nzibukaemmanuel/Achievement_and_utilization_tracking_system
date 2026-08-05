@@ -7,7 +7,7 @@ const defaultMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 const makeBonus = () => ({
   id: 'b-1',
-  employee: { id: 'emp-1', fullName: 'John Doe' },
+  employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
   score: 85,
   amount: 1000,
   maxBonus: 2000,
@@ -18,7 +18,7 @@ const makeScoreGroup = (computedAt = '2025-03-31T12:00:00Z') => ({
   employeeId: 'emp-1',
   primary: {
     id: 'ms-1',
-    employee: { id: 'emp-1', fullName: 'John Doe' },
+    employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
     project: { id: 'proj-1', name: 'Project Alpha' },
     pta: { id: 'pta-1', taScore: 90 },
     periodMonth: 3,
@@ -144,7 +144,7 @@ describe('BonusScoresService', () => {
   describe('loadMonthlyEarnedBonuses()', () => {
     const makeMonthlyEarnedBonus = () => ({
       id: 'meb-1',
-      employee: { id: 'emp-1', fullName: 'John Doe' },
+      employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
       periodMonth: 3,
       periodYear: 2025,
       score: 85,

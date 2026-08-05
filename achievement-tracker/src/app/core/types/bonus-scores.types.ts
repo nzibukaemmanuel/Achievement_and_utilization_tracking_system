@@ -2,7 +2,7 @@ import type { GqlPage, PageInput } from './gql-page.types';
 
 export type EarnedBonusItem = {
   id: string;
-  employee: { id: string; fullName: string };
+  employee: { id: string; fullName: string; country: string };
   score: number;
   amount: number;
   maxBonus: number;
@@ -46,7 +46,7 @@ export type SetEmployeeMaxPercentResponse = {
 /** One employee's backend-aggregated bonus for a single month — the source of truth for the monthly breakdown modal. */
 export type MonthlyEarnedBonusItem = {
   id: string;
-  employee: { id: string; fullName: string };
+  employee: { id: string; fullName: string; country: string };
   periodMonth: number;
   periodYear: number;
   score: number;

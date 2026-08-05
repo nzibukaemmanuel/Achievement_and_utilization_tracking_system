@@ -17,7 +17,7 @@ export type SalaryEditState = {
 
 export type IndividualMonthlyScoreItem = {
   id: string;
-  employee: { id: string; fullName: string };
+  employee: { id: string; fullName: string; country: string };
   project: { id: string; name: string };
   pta: { id: string; taScore: number };
   periodMonth: number;
