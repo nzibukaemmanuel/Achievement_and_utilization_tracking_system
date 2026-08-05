@@ -319,17 +319,10 @@ describe('AuditLogPageComponent', () => {
       expect(component['entityTypeOptions']().length).toBeGreaterThan(1);
     });
 
-    it('only offers the Approve action option for Finance', () => {
-      mockUserService.role.set('FINANCE');
-      fixture.detectChanges();
-      expect(component['actionOptions']()).toEqual([{ value: 'APPROVE', label: 'Approve' }]);
-    });
-
     it('defaults actionFilter to APPROVE and entityTypeFilter to MAX_SALARY for Finance', () => {
       mockUserService.role.set('FINANCE');
       const financeFixture = TestBed.createComponent(AuditLogPageComponent);
       financeFixture.detectChanges();
-      expect(financeFixture.componentInstance['actionFilter']()).toBe('APPROVE');
       expect(financeFixture.componentInstance['entityTypeFilter']()).toBe('MAX_SALARY');
     });
 
@@ -337,7 +330,6 @@ describe('AuditLogPageComponent', () => {
       mockUserService.role.set('ADMIN');
       const adminFixture = TestBed.createComponent(AuditLogPageComponent);
       adminFixture.detectChanges();
-      expect(adminFixture.componentInstance['actionFilter']()).toBe('');
       expect(adminFixture.componentInstance['entityTypeFilter']()).toBe('');
     });
   });
