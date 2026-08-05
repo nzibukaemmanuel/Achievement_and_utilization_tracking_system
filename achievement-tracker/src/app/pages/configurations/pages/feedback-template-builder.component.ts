@@ -19,6 +19,7 @@ import { QuestionEditorModalComponent } from '@pages/configurations/components/q
 import { QuestionsListComponent } from '@pages/configurations/components/questions-list/questions-list.component';
 import { TemplatePreviewModalComponent } from '@pages/configurations/components/template-preview-modal/template-preview-modal.component';
 import { FormTemplatesStore } from '@store/form-templates.store';
+import { PUBLISH_TEMPLATE_CONFIRM_MESSAGE } from '@core/data/feedback-templates.data';
 import type { QuestionInput } from '@core/types/form-template.types';
 
 @Component({
@@ -39,8 +40,8 @@ import type { QuestionInput } from '@core/types/form-template.types';
 })
 export class FeedbackTemplateBuilderComponent implements OnInit {
   protected readonly store = inject(FormTemplatesStore);
-  private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
+  private readonly _route = inject(ActivatedRoute);
+  private readonly _router = inject(Router);
 
   protected readonly isNew = signal(false);
   protected readonly newTitle = signal('');
@@ -48,6 +49,7 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
   protected readonly newTitleTouched = signal(false);
   protected readonly creating = signal(false);
   protected readonly showPreview = signal(false);
+  protected readonly publishConfirmMessage = PUBLISH_TEMPLATE_CONFIRM_MESSAGE;
 
   protected readonly newTitleError = computed(() =>
     this.newTitle().trim() ? null : 'Template title is required.',
@@ -63,11 +65,11 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
   );
 
   public ngOnInit(): void {
-    if (this.route.snapshot.data['isNew']) {
+    if (this._route.snapshot.data['isNew']) {
       this.isNew.set(true);
       return;
     }
-    const id = this.route.snapshot.paramMap.get('id');
+    const id = this._route.snapshot.paramMap.get('id');
     if (id) {
       void this.store.loadTemplate(id);
     }
@@ -83,7 +85,7 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
     );
     this.creating.set(false);
     if (created) {
-      await this.router.navigate(['/configurations/feedback-templates', created.id], {
+      await this._router.navigate(['/configurations/feedback-templates', created.id], {
         replaceUrl: true,
       });
     }
@@ -98,7 +100,7 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
     if (!id) return;
     const created = await this.store.createVersion(id);
     if (created) {
-      await this.router.navigate(['/configurations/feedback-templates', created.id], {
+      await this._router.navigate(['/configurations/feedback-templates', created.id], {
         replaceUrl: true,
       });
     }

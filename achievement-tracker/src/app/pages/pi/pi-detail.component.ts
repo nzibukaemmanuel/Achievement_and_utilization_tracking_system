@@ -175,7 +175,7 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
 
-  protected readonly isComputingPi = computed(() => this.piStatus() === PiStatus.Computing);
+  protected readonly isUpcomingPi = computed(() => this.piStatus() === PiStatus.Upcoming);
 
   protected readonly computeAllTooltipText = computed(() =>
     this.isCompletedPi()
@@ -188,7 +188,7 @@ export class PiDetailComponent implements OnInit {
   protected readonly headerButtons = computed((): HeaderButtonConfig[] => {
     const isEditing = this.store.isEditingScores();
     const isCompleted = this.isCompletedPi();
-    const isComputing = this.isComputingPi();
+    const isUpcoming = this.isUpcomingPi();
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
@@ -208,15 +208,18 @@ export class PiDetailComponent implements OnInit {
     }
 
     if (this.canManagePi()) {
+      const surveyActionsDisabled = isUpcoming || isCompleted;
       buttons.push({
         label: 'Survey Actions',
         icon: 'chevron-down',
         iconPosition: 'right',
         iconSize: 14,
         variant: 'outline',
-        disabled: !isComputing,
-        tooltip: 'Surveys can only be sent or scored while the PI is Computing',
-        showTooltip: !isComputing,
+        disabled: surveyActionsDisabled,
+        tooltip: isCompleted
+          ? completedTooltip
+          : 'Surveys cannot be sent or scored while the PI is Upcoming',
+        showTooltip: surveyActionsDisabled,
         isSurveyDropdownTrigger: true,
         click: () => {},
       });

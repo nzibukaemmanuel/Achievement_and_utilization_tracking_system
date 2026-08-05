@@ -86,15 +86,19 @@
 
 <!-- Template definitions for table columns -->
 <ng-template #userCell let-item>
-  <div class="flex items-center gap-3">
+  <div class="flex min-w-0 items-center gap-3">
     <div
-      class="flex h-12 w-12 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
     >
       {{ item.userInitials }}
     </div>
-    <div>
-      <p class="font-inter font-medium text-brandDarkBlue-800">{{ item.userName }}</p>
-      <p class="font-inter text-sm text-brandDarkBlue-400">{{ item.userEmail }}</p>
+    <div class="min-w-0">
+      <p class="truncate font-inter font-medium text-brandDarkBlue-800" [title]="item.userName">
+        {{ item.userName }}
+      </p>
+      <p class="truncate font-inter text-sm text-brandDarkBlue-400" [title]="item.userEmail">
+        {{ item.userEmail }}
+      </p>
     </div>
   </div>
 </ng-template>
