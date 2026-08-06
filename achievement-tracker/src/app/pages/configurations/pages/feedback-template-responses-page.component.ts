@@ -45,12 +45,12 @@ const RESPONSE_LOAD_PAGE_SIZE = 500;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FeedbackTemplateResponsesPageComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
+  private readonly _route = inject(ActivatedRoute);
   protected readonly svc = inject(FormResponseService);
-  private readonly templateService = inject(FormTemplateService);
+  private readonly _templateService = inject(FormTemplateService);
   protected readonly piService = inject(PiService);
 
-  protected readonly templateId = this.route.snapshot.paramMap.get('id') ?? '';
+  protected readonly templateId = this._route.snapshot.paramMap.get('id') ?? '';
   protected readonly columns = FORM_RESPONSE_COLUMNS;
 
   protected readonly searchQuery = signal('');
@@ -58,7 +58,7 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected readonly detailOpenId = signal<string | null>(null);
 
   protected readonly templateTitle = computed(
-    () => this.templateService.templates().find((t) => t.id === this.templateId)?.title ?? '',
+    () => this._templateService.templates().find((t) => t.id === this.templateId)?.title ?? '',
   );
 
   protected readonly pageTitle = computed(() => `${this.templateTitle()} (Responses)`);
@@ -112,7 +112,7 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
 
   public ngOnInit(): void {
     void this.svc.loadForTemplate(this.templateId, 0, RESPONSE_LOAD_PAGE_SIZE);
-    const params = this.route.snapshot.queryParamMap;
+    const params = this._route.snapshot.queryParamMap;
     const piPeriodId = params.get('piPeriodId');
     const projectName = params.get('projectName');
     if (piPeriodId) this.piFilter.set(piPeriodId);
