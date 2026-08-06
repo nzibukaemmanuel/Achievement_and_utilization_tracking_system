@@ -120,8 +120,7 @@
       [locked]="structuralLocked()"
       (editRequest)="store.openEditQuestionModal($event)"
       (deleteRequest)="store.openDeleteQuestionConfirm($event)"
-      (moveUp)="store.moveQuestion($event, 'up')"
-      (moveDown)="store.moveQuestion($event, 'down')"
+      (reordered)="store.reorderQuestions($event)"
     />
   }
 </section>

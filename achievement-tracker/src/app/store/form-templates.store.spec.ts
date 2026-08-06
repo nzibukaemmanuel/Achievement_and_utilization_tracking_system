@@ -391,9 +391,9 @@ describe('FormTemplatesStore', () => {
     expect(store.pendingDeleteQuestionId()).toBeNull();
   });
 
-  // ── moveQuestion ───────────────────────────────────────────────────────────
+  // ── reorderQuestions ────────────────────────────────────────────────────────
 
-  it('moveQuestion up swaps positions with the previous question', async () => {
+  it('reorderQuestions calls questionService.reorder with the given order and refreshes', async () => {
     mockTemplateService.getById.mockResolvedValue(
       makeTemplate({
         questions: [
@@ -403,17 +403,17 @@ describe('FormTemplatesStore', () => {
       }),
     );
     await store.loadTemplate('ft-1');
-    await store.moveQuestion('q-2', 'up');
+    await store.reorderQuestions(['q-2', 'q-1']);
     expect(mockQuestionService.reorder).toHaveBeenCalledWith('ft-1', ['q-2', 'q-1']);
+    expect(mockTemplateService.getById).toHaveBeenCalledTimes(2);
   });
 
-  it('moveQuestion is a no-op at the top boundary', async () => {
-    mockTemplateService.getById.mockResolvedValue(
-      makeTemplate({ questions: [makeQuestion({ id: 'q-1', position: 1 })] }),
-    );
+  it('reorderQuestions shows an error toast when the reorder request fails', async () => {
+    mockTemplateService.getById.mockResolvedValue(makeTemplate());
+    mockQuestionService.reorder.mockRejectedValueOnce(new Error('failed'));
     await store.loadTemplate('ft-1');
-    await store.moveQuestion('q-1', 'up');
-    expect(mockQuestionService.reorder).not.toHaveBeenCalled();
+    await store.reorderQuestions(['q-1']);
+    expect(mockToast.error).toHaveBeenCalledWith('Failed to reorder questions.');
   });
 
   // ── toggleMenu / closeMenu ─────────────────────────────────────────────────

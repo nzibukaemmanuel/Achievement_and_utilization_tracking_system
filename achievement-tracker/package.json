@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "@amalitechnpm/at-design-system": "^2.0.0",
+    "@angular/cdk": "^21.2.0",
     "@angular/common": "^21.2.19",
     "@angular/compiler": "^21.2.19",
     "@angular/core": "^21.2.19",

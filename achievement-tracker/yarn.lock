@@ -604,6 +604,21 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@angular/cdk@npm:^21.2.0":
+  version: 21.2.14
+  resolution: "@angular/cdk@npm:21.2.14"
+  dependencies:
+    parse5: "npm:^8.0.0"
+    tslib: "npm:^2.3.0"
+  peerDependencies:
+    "@angular/common": ^21.0.0 || ^22.0.0
+    "@angular/core": ^21.0.0 || ^22.0.0
+    "@angular/platform-browser": ^21.0.0 || ^22.0.0
+    rxjs: ^6.5.3 || ^7.4.0
+  checksum: 10c0/9c52a7942d8758ae0659583762ab6a56cde4fb97e3f6b47fca80e2bb0d99c4e9925a45136eefbb1442b98fd781f211fbe788adc0da2c091a5e58687d3818042f
+  languageName: node
+  linkType: hard
+
 "@angular/cli@npm:^21.2.15":
   version: 21.2.15
   resolution: "@angular/cli@npm:21.2.15"
@@ -6112,6 +6127,7 @@ __metadata:
     "@angular-eslint/schematics": "npm:21.3.1"
     "@angular-eslint/template-parser": "npm:21.3.1"
     "@angular/build": "npm:^21.2.15"
+    "@angular/cdk": "npm:^21.2.0"
     "@angular/cli": "npm:^21.2.15"
     "@angular/common": "npm:^21.2.19"
     "@angular/compiler": "npm:^21.2.19"
