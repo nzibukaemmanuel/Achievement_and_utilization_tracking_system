@@ -17,11 +17,7 @@
           {{ projectName() }} · {{ piPeriodCode() }} · Submitted {{ formattedSubmittedAt() }}
         </p>
       </div>
-      <span
-        class="inline-flex shrink-0 items-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 px-2.5 py-1 font-inter text-xs font-medium text-brandDarkBlue-800"
-      >
-        Score: {{ formattedScore() }}
-      </span>
+      <auts-badge [label]="'Score: ' + formattedScore()" color="lightBlue" class="shrink-0" />
     </div>
 
     @if (loading()) {
