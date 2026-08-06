@@ -12,9 +12,8 @@ import { FormTemplateService } from '@core/services/form-templates/form-template
 import { PiService } from '@core/services/pi/pi.service';
 import { FORM_RESPONSE_COLUMNS } from '@core/data/form-response.data';
 import type { FilterOption } from '@core/types/filter-option.types';
-import type { TableRowAction } from '@core/types/table.types';
 import type { Question } from '@core/types/form-template.types';
-import type { AnswerInput, FormResponse } from '@core/types/form-response.types';
+import type { AnswerInput } from '@core/types/form-response.types';
 import { usePagination } from '@helpers/pagination.utils';
 import {
   BreadcrumbComponent,
@@ -46,27 +45,27 @@ const RESPONSE_LOAD_PAGE_SIZE = 500;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FeedbackTemplateResponsesPageComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
+  private readonly _route = inject(ActivatedRoute);
   protected readonly svc = inject(FormResponseService);
-  private readonly templateService = inject(FormTemplateService);
+  private readonly _templateService = inject(FormTemplateService);
   protected readonly piService = inject(PiService);
 
-  protected readonly templateId = this.route.snapshot.paramMap.get('id') ?? '';
+  protected readonly templateId = this._route.snapshot.paramMap.get('id') ?? '';
   protected readonly columns = FORM_RESPONSE_COLUMNS;
 
   protected readonly searchQuery = signal('');
   protected readonly piFilter = signal('');
   protected readonly detailOpenId = signal<string | null>(null);
-  protected readonly openMenuId = signal<string | null>(null);
 
   protected readonly templateTitle = computed(
-    () => this.templateService.templates().find((t) => t.id === this.templateId)?.title ?? '',
+    () => this._templateService.templates().find((t) => t.id === this.templateId)?.title ?? '',
   );
+
+  protected readonly pageTitle = computed(() => `${this.templateTitle()} (Responses)`);
 
   protected readonly breadcrumbs = computed((): BreadcrumbItem[] => [
     { label: 'Feedback Templates', routerLink: '/configurations/feedback-templates' },
-    { label: this.templateTitle() },
-    { label: 'Responses' },
+    { label: this.pageTitle() },
   ]);
 
   protected readonly piOptions = computed((): FilterOption[] => {
@@ -97,10 +96,6 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected readonly pagination = usePagination(this.filteredResponses);
   protected readonly hasResponses = computed(() => this.filteredResponses().length > 0);
 
-  protected readonly rowActions = computed((): TableRowAction<FormResponse>[] => [
-    { label: 'View Answers', handler: (r) => this.openDetail(r.id) },
-  ]);
-
   protected readonly detailQuestions = computed((): Question[] => {
     const seen = new Map<string, Question>();
     for (const a of this.svc.detail()?.answers ?? []) seen.set(a.question.id, a.question);
@@ -117,7 +112,7 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
 
   public ngOnInit(): void {
     void this.svc.loadForTemplate(this.templateId, 0, RESPONSE_LOAD_PAGE_SIZE);
-    const params = this.route.snapshot.queryParamMap;
+    const params = this._route.snapshot.queryParamMap;
     const piPeriodId = params.get('piPeriodId');
     const projectName = params.get('projectName');
     if (piPeriodId) this.piFilter.set(piPeriodId);
@@ -143,14 +138,6 @@ export class FeedbackTemplateResponsesPageComponent implements OnInit {
   protected closeDetail(): void {
     this.detailOpenId.set(null);
     this.svc.clearDetail();
-  }
-
-  protected toggleMenu(id: string): void {
-    this.openMenuId.update((current) => (current === id ? null : id));
-  }
-
-  protected closeMenu(): void {
-    this.openMenuId.set(null);
   }
 
   private async initComputingPeriod(hasExplicitPiFilter: boolean): Promise<void> {
