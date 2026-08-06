@@ -42,7 +42,8 @@ export type IconName =
   | 'folders'
   | 'users'
   | 'lock'
-  | 'file-search';
+  | 'file-search'
+  | 'grip-vertical';
 
 @Component({
   selector: 'auts-icon',

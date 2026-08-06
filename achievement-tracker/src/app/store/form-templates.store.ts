@@ -280,17 +280,6 @@ export const FormTemplatesStore = signalStore(
       updateQuestion: updateQuestionById,
       deleteQuestion: deleteQuestionById,
       reorderQuestions: reorderQuestionIds,
-      async moveQuestion(questionId: string, direction: 'up' | 'down'): Promise<void> {
-        const ordered = [...(store.currentTemplate()?.questions ?? [])].sort(
-          (a, b) => a.position - b.position,
-        );
-        const index = ordered.findIndex((q) => q.id === questionId);
-        const swapWith = direction === 'up' ? index - 1 : index + 1;
-        if (index === -1 || swapWith < 0 || swapWith >= ordered.length) return;
-        const reordered = [...ordered];
-        [reordered[index], reordered[swapWith]] = [reordered[swapWith], reordered[index]];
-        await reorderQuestionIds(reordered.map((q) => q.id));
-      },
       toggleMenu(id: string): void {
         patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
       },
