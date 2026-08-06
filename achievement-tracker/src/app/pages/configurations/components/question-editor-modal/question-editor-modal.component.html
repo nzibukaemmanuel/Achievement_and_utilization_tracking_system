@@ -25,7 +25,7 @@
 
     <div class="flex flex-col gap-2">
       <label for="question-label" class="font-inter text-sm font-medium text-brandDarkBlue">
-        Label
+        Question
       </label>
       <input
         id="question-label"
@@ -35,24 +35,24 @@
         [disabled]="isSatisfactionQuestion()"
         (input)="label.set($any($event.target).value)"
         class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-        [class.border-brandDarkBlue-100]="!(touched() && error())"
-        [class.border-brandError-700]="touched() && error()"
+        [class.border-brandDarkBlue-100]="!(touched() && labelHasError())"
+        [class.border-brandError-700]="touched() && labelHasError()"
       />
     </div>
 
     <div class="flex flex-col gap-2">
       <label for="question-help-text" class="font-inter text-sm font-medium text-brandDarkBlue">
-        Help text (optional)
+        Description (optional)
       </label>
-      <input
+      <textarea
         id="question-help-text"
-        type="text"
-        placeholder="Extra context shown below the label"
+        rows="4"
+        placeholder="Extra context shown below the question"
         [value]="helpText()"
         [disabled]="isSatisfactionQuestion()"
         (input)="helpText.set($any($event.target).value)"
-        class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
-      />
+        class="w-full resize-none rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+      ></textarea>
     </div>
 
     <label class="flex cursor-pointer items-center gap-2">
@@ -186,7 +186,9 @@
             type="number"
             [value]="npsMin()"
             (input)="npsMin.set($any($event.target).valueAsNumber)"
-            class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none"
+            class="w-full rounded-lg border bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none"
+            [class.border-brandDarkBlue-100]="!(touched() && npsRangeHasError())"
+            [class.border-brandError-700]="touched() && npsRangeHasError()"
           />
         </div>
         <div class="flex flex-col gap-2">
@@ -198,9 +200,16 @@
             type="number"
             [value]="npsMax()"
             (input)="npsMax.set($any($event.target).valueAsNumber)"
-            class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none"
+            class="w-full rounded-lg border bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none"
+            [class.border-brandDarkBlue-100]="!(touched() && npsRangeHasError())"
+            [class.border-brandError-700]="touched() && npsRangeHasError()"
           />
         </div>
+        @if (touched() && npsRangeHasError()) {
+          <p class="col-span-2 -mt-2 font-inter text-xs text-brandError">
+            Minimum must be less than maximum.
+          </p>
+        }
         <div class="flex flex-col gap-2">
           <label for="nps-min-label" class="font-inter text-sm font-medium text-brandDarkBlue">
             Minimum label (optional)
@@ -230,7 +239,7 @@
       </div>
     }
 
-    @if (touched() && error()) {
+    @if (touched() && error() && !npsRangeHasError()) {
       <p class="font-inter text-xs text-brandError">{{ error() }}</p>
     }
   </div>

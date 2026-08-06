@@ -26,7 +26,7 @@ import { formatDateLong } from '@helpers/date.utils';
   },
 })
 export class ResponseDetailModalComponent {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
 
   public readonly stakeholderName = input.required<string>();
   public readonly projectName = input.required<string>();
@@ -55,7 +55,7 @@ export class ResponseDetailModalComponent {
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const dialog = host.querySelector('dialog');
     if (dialog?.contains(target)) return;
