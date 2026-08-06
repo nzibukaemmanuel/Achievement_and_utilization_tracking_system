@@ -391,8 +391,6 @@ describe('FormTemplatesStore', () => {
     expect(store.pendingDeleteQuestionId()).toBeNull();
   });
 
-  // ── reorderQuestions ────────────────────────────────────────────────────────
-
   it('reorderQuestions calls questionService.reorder with the given order and refreshes', async () => {
     mockTemplateService.getById.mockResolvedValue(
       makeTemplate({
