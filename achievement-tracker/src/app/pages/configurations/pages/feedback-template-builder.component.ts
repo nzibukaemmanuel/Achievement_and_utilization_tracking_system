@@ -15,6 +15,7 @@ import {
 } from '@shared/components/breadcrumb/breadcrumb.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
+import { BadgeComponent } from '@shared/ui-kit/badge/badge.component';
 import { QuestionEditorModalComponent } from '@pages/configurations/components/question-editor-modal/question-editor-modal.component';
 import { QuestionsListComponent } from '@pages/configurations/components/questions-list/questions-list.component';
 import { TemplatePreviewModalComponent } from '@pages/configurations/components/template-preview-modal/template-preview-modal.component';
@@ -30,6 +31,7 @@ import type { QuestionInput } from '@core/types/form-template.types';
     BreadcrumbComponent,
     ConfirmDeleteModalComponent,
     ModalComponent,
+    BadgeComponent,
     QuestionEditorModalComponent,
     QuestionsListComponent,
     TemplatePreviewModalComponent,
@@ -55,9 +57,13 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
     this.newTitle().trim() ? null : 'Template title is required.',
   );
 
+  protected readonly templateTitle = computed(() => this.store.currentTemplate()?.title ?? '');
+
+  protected readonly pageTitle = computed(() => `${this.templateTitle()} (Edit)`);
+
   protected readonly breadcrumbs = computed((): BreadcrumbItem[] => [
     { label: 'Feedback Templates', routerLink: '/configurations/feedback-templates' },
-    { label: this.isNew() ? 'New Template' : (this.store.currentTemplate()?.title ?? '') },
+    { label: this.isNew() ? 'New Template' : this.pageTitle() },
   ]);
 
   protected readonly structuralLocked = computed(
