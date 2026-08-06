@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
+import { BadgeComponent } from '@shared/ui-kit/badge/badge.component';
 import { FormRendererComponent } from '@shared/components/form-renderer/form-renderer.component';
 import type { Question } from '@core/types/form-template.types';
 import type { AnswerInput } from '@core/types/form-response.types';
@@ -16,7 +17,7 @@ import { formatDateLong } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-response-detail-modal',
-  imports: [ButtonComponent, SpinnerComponent, FormRendererComponent],
+  imports: [ButtonComponent, SpinnerComponent, BadgeComponent, FormRendererComponent],
   templateUrl: './response-detail-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -25,7 +26,7 @@ import { formatDateLong } from '@helpers/date.utils';
   },
 })
 export class ResponseDetailModalComponent {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
 
   public readonly stakeholderName = input.required<string>();
   public readonly projectName = input.required<string>();
@@ -54,7 +55,7 @@ export class ResponseDetailModalComponent {
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const dialog = host.querySelector('dialog');
     if (dialog?.contains(target)) return;

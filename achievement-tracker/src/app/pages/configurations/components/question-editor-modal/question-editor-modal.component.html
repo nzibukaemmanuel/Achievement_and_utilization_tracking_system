@@ -205,6 +205,11 @@
             [class.border-brandError-700]="touched() && npsRangeHasError()"
           />
         </div>
+        @if (touched() && npsRangeHasError()) {
+          <p class="col-span-2 -mt-2 font-inter text-xs text-brandError">
+            Minimum must be less than maximum.
+          </p>
+        }
         <div class="flex flex-col gap-2">
           <label for="nps-min-label" class="font-inter text-sm font-medium text-brandDarkBlue">
             Minimum label (optional)
@@ -234,7 +239,7 @@
       </div>
     }
 
-    @if (touched() && error()) {
+    @if (touched() && error() && !npsRangeHasError()) {
       <p class="font-inter text-xs text-brandError">{{ error() }}</p>
     }
   </div>
