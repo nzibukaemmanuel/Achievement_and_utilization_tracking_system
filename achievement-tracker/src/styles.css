@@ -211,6 +211,16 @@
   color: #ececeb;
 }
 
+.dark .bg-pink-50 {
+  background-color: var(--color-pink-800);
+}
+.dark .border-pink-100 {
+  border-color: var(--color-pink);
+}
+.dark .text-pink-800 {
+  color: var(--color-pink-50);
+}
+
 .dark .bg-green-50 {
   background-color: var(--color-brandSuccess-800);
 }
