@@ -63,7 +63,7 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
 
   protected readonly breadcrumbs = computed((): BreadcrumbItem[] => [
     { label: 'Feedback Templates', routerLink: '/configurations/feedback-templates' },
-    { label: this.isNew() ? 'New Template' : this.pageTitle() },
+    { label: this.isNew() ? 'New Feedback Template' : this.pageTitle() },
   ]);
 
   protected readonly structuralLocked = computed(
@@ -79,6 +79,12 @@ export class FeedbackTemplateBuilderComponent implements OnInit {
     if (id) {
       void this.store.loadTemplate(id);
     }
+  }
+
+  protected cancelCreate(): void {
+    this.newTitle.set('');
+    this.newDescription.set('');
+    this.newTitleTouched.set(false);
   }
 
   protected async createTemplate(): Promise<void> {

@@ -55,6 +55,18 @@ describe('QuestionEditorModalComponent', () => {
       expect(fixture.componentInstance['canSave']()).toBe(false);
     });
 
+    it('flags the NPS min/max fields, not the label, when min >= max', () => {
+      const fixture = create();
+      fixture.componentInstance['type'].set('NPS');
+      fixture.componentInstance['label'].set('How likely?');
+      fixture.componentInstance['npsMin'].set(6);
+      fixture.componentInstance['npsMax'].set(6);
+      fixture.componentInstance['touched'].set(true);
+
+      expect(fixture.componentInstance['labelHasError']()).toBe(false);
+      expect(fixture.componentInstance['npsRangeHasError']()).toBe(true);
+    });
+
     it('emits a QuestionInput with a JSON config on confirm', () => {
       const fixture = create();
       const emitted: unknown[] = [];
@@ -89,7 +101,7 @@ describe('QuestionEditorModalComponent', () => {
       const fixture = create(dropdownQuestion, true);
       const emitted: unknown[] = [];
       fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
-      fixture.componentInstance['choiceOptions'].set(['Email']); // would fail validation unlocked
+      fixture.componentInstance['choiceOptions'].set(['Email']);
       expect(fixture.componentInstance['canSave']()).toBe(true);
       fixture.componentInstance['onConfirm']();
       expect(emitted).toEqual([
