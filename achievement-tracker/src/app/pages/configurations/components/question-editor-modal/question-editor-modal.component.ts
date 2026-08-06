@@ -32,7 +32,6 @@ const MIN_CHOICE_OPTIONS = 2;
 })
 export class QuestionEditorModalComponent implements OnInit {
   public readonly question = input<Question | null>(null);
-  /** True once the parent template leaves DRAFT — backend rejects required/config changes past that point. */
   public readonly structuralLocked = input<boolean>(false);
 
   public readonly saved = output<QuestionInput>();
@@ -79,6 +78,14 @@ export class QuestionEditorModalComponent implements OnInit {
   });
 
   protected readonly canSave = computed(() => this.error() === null);
+
+  protected readonly labelHasError = computed(
+    () => !this.isSatisfactionQuestion() && !this.label().trim(),
+  );
+
+  protected readonly npsRangeHasError = computed(
+    () => this.type() === 'NPS' && this.npsMin() >= this.npsMax(),
+  );
 
   public ngOnInit(): void {
     const question = this.question();
