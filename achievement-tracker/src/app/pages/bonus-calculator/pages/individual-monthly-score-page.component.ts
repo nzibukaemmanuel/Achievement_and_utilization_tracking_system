@@ -279,9 +279,9 @@ export class BonusCalculatorPageComponent implements OnInit {
     const code = bp.code.replaceAll('-', '‑');
     const name = this.store.finalizedByName();
     const dateIso = this.store.finalizedAt();
-    if (!name || !dateIso) return `Bonus data finalized for ${code}.`;
+    if (!name || !dateIso) return `Utilization Bonus data finalized for ${code}.`;
     const date = formatDateShort(dateIso);
-    return `Bonus data finalized for ${code}. Finalized by ${name} on ${date}`;
+    return `Utilization Bonus data finalized for ${code}. Finalized by ${name} on ${date}`;
   });
 
   protected readonly toInitials = toInitials;
@@ -312,11 +312,11 @@ export class BonusCalculatorPageComponent implements OnInit {
   }
 
   protected async onExportClicked(): Promise<void> {
-    const bonusPeriodId = this.store.bonusPeriodId();
-    if (!bonusPeriodId || this.exporting()) return;
+    const bonusPeriod = this.store.selectedBonusPeriod();
+    if (!bonusPeriod || this.exporting()) return;
     this.exporting.set(true);
     try {
-      await this._exportService.export(bonusPeriodId);
+      await this._exportService.export(bonusPeriod);
     } finally {
       this.exporting.set(false);
     }

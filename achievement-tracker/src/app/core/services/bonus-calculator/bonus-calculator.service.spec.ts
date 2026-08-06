@@ -9,7 +9,7 @@ const makeScoreGroup = () => ({
   employeeId: 'emp-1',
   primary: {
     id: 'ms-1',
-    employee: { id: 'emp-1', fullName: 'John Doe' },
+    employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
     project: { id: 'proj-1', name: 'Project Alpha' },
     pta: { id: 'pta-1', taScore: 90 },
     periodMonth: 3,
@@ -141,7 +141,7 @@ describe('BonusCalculatorService', () => {
   describe('loadMaxPercentOfSalaryMap()', () => {
     const makeBonus = () => ({
       id: 'b-1',
-      employee: { id: 'emp-1', fullName: 'John Doe' },
+      employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
       score: 85,
       amount: 1000,
       maxBonus: 2000,
@@ -224,7 +224,7 @@ describe('BonusCalculatorService', () => {
   describe('loadMonthlyEarnedBonuses()', () => {
     const makeMonthlyEarnedBonus = () => ({
       id: 'meb-1',
-      employee: { id: 'emp-1', fullName: 'John Doe' },
+      employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
       periodMonth: 3,
       periodYear: 2025,
       score: 85,
@@ -313,7 +313,7 @@ describe('BonusCalculatorService', () => {
   describe('loadSelectedEmployeeMonthlyBonuses()', () => {
     const makeMonthlyEarnedBonus = () => ({
       id: 'meb-1',
-      employee: { id: 'emp-1', fullName: 'John Doe' },
+      employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
       periodMonth: 3,
       periodYear: 2025,
       score: 85,

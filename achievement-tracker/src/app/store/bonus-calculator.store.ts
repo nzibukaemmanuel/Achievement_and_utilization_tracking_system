@@ -19,6 +19,7 @@ import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-cal
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import { MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 import { buildCapOverrideTableGroups } from '@core/data/bonus-calculator.data';
+import { COUNTRY_FILTER_OPTIONS, COUNTRY_FROM_BACKEND } from '@core/data/resource.data';
 import { BonusStatus } from '@core/enums/bonus-status.enum';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
@@ -52,6 +53,7 @@ export const BonusCalculatorStore = signalStore(
     salaryEditErrors: {},
     savingSalary: false,
     maxPercentFilter: 'all',
+    countryFilter: '',
     staffingView: StaffingView.Bonuses,
     isEditingCap: false,
     capEdits: {},
@@ -85,6 +87,7 @@ export const BonusCalculatorStore = signalStore(
     const filteredScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
       const maxFilter = store.maxPercentFilter();
+      const country = store.countryFilter();
       const maxMap = service.maxPercentOfSalaryMap();
 
       let scores = service.scores();
@@ -94,6 +97,12 @@ export const BonusCalculatorStore = signalStore(
           (g) =>
             g.primary.employee.fullName.toLowerCase().includes(q) ||
             g.primary.project.name.toLowerCase().includes(q),
+        );
+      }
+
+      if (country) {
+        scores = scores.filter(
+          (g) => (COUNTRY_FROM_BACKEND[g.primary.employee.country] ?? '') === country,
         );
       }
 
@@ -108,15 +117,20 @@ export const BonusCalculatorStore = signalStore(
 
     const filteredBonusScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
-      if (!q) return bonusScoresService.bonuses();
-      const projectMap = bonusScoresService.projectMap();
-      return bonusScoresService
-        .bonuses()
-        .filter(
-          (b) =>
-            b.employee.fullName.toLowerCase().includes(q) ||
-            (projectMap.get(b.employee.id) ?? '').toLowerCase().includes(q),
+      const country = store.countryFilter();
+      let bonuses = bonusScoresService.bonuses();
+      if (country) {
+        bonuses = bonuses.filter(
+          (b) => (COUNTRY_FROM_BACKEND[b.employee.country] ?? '') === country,
         );
+      }
+      if (!q) return bonuses;
+      const projectMap = bonusScoresService.projectMap();
+      return bonuses.filter(
+        (b) =>
+          b.employee.fullName.toLowerCase().includes(q) ||
+          (projectMap.get(b.employee.id) ?? '').toLowerCase().includes(q),
+      );
     });
 
     const selectedBonusPeriod = computed(
@@ -140,8 +154,17 @@ export const BonusCalculatorStore = signalStore(
 
     const meta = computed(() => service.meta());
 
+    const filteredMonthlyEarnedBonuses = computed(() => {
+      const country = store.countryFilter();
+      const items = service.monthlyEarnedBonuses();
+      if (!country) return items;
+      return items.filter(
+        (item) => (COUNTRY_FROM_BACKEND[item.employee.country] ?? '') === country,
+      );
+    });
+
     const monthlyEarnedBonusGroups = computed(() =>
-      buildCapOverrideTableGroups(service.monthlyEarnedBonuses()),
+      buildCapOverrideTableGroups(filteredMonthlyEarnedBonuses()),
     );
 
     const activeMeta = computed(() => {
@@ -167,6 +190,7 @@ export const BonusCalculatorStore = signalStore(
         { value: '', label: 'All Bonus Periods' },
         ...bonusPeriodService.bonusPeriods().map((p) => ({ value: p.id, label: p.code })),
       ]),
+      countryFilterOptions: computed(() => COUNTRY_FILTER_OPTIONS),
       selectedBonusPeriod,
       piMonthOptions,
       isFinanceView,
@@ -293,6 +317,9 @@ export const BonusCalculatorStore = signalStore(
       setMaxPercentFilter(filter: 'all' | 'pending' | 'filled'): void {
         patchState(store, { maxPercentFilter: filter });
       },
+      setCountryFilter(countryFilter: string): void {
+        patchState(store, { countryFilter });
+      },
       async searchEmployees(name: string): Promise<void> {
         patchState(store, { employeeSearch: name, currentPage: 1 });
         await reloadScores();
@@ -317,6 +344,7 @@ export const BonusCalculatorStore = signalStore(
           isEditingCap: false,
           capEdits: {},
           capEditErrors: {},
+          countryFilter: '',
         });
         await loadForActiveView();
       },

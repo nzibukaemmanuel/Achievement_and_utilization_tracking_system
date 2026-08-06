@@ -44,6 +44,12 @@
         (selectedValueChange)="onBonusPeriodSelect($event)"
         width="w-full sm:w-44"
       />
+      <auts-dropdown-filter
+        [options]="store.countryFilterOptions()"
+        placeholder="All countries"
+        [selectedValue]="store.countryFilter()"
+        (selectedValueChange)="store.setCountryFilter($event)"
+      />
     </div>
     @if (store.lastComputedAt()) {
       <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">

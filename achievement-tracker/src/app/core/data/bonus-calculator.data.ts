@@ -11,6 +11,7 @@ import type { TableColumn, TableGroup } from '@core/types/table.types';
 import type { TabItem } from '@core/types/tab-nav.types';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 import { StaffingView } from '@core/enums/staffing-view.enum';
+import { COUNTRY_FROM_BACKEND } from '@core/data/resource.data';
 import { MONTH_NAMES } from './date.data';
 
 export const MONTH_FILTER_OPTIONS: FilterOption[] = [
@@ -52,6 +53,11 @@ export function buildBonusScoresColumns(
       },
       colWidth: 'w-44',
     },
+    {
+      header: 'Country',
+      cell: (b) => COUNTRY_FROM_BACKEND[b.employee.country] ?? '—',
+      colWidth: 'w-32',
+    },
     { header: 'Bonus Scores', cell: (b) => `${b.score.toFixed(2)}%`, colWidth: 'w-40' },
     { kind: 'template', header: '', templateRef: chevronTpl, colWidth: 'w-12' },
   ];
@@ -92,6 +98,11 @@ export function buildMonthlyScoreColumns(
         colWidth: 'w-44',
       },
       {
+        header: 'Country',
+        cell: (item) => COUNTRY_FROM_BACKEND[item.employee.country] ?? '—',
+        colWidth: 'w-32',
+      },
+      {
         header: 'Max Amount',
         cell: (item) => {
           const value = maxBonusMap.get(item.employee.id);
@@ -111,6 +122,11 @@ export function buildMonthlyScoreColumns(
       header: 'Position',
       cell: (item) => SENIORITY_LABELS[item.seniorityLevel] ?? item.seniorityLevel,
       colWidth: 'w-44',
+    },
+    {
+      header: 'Country',
+      cell: (item) => COUNTRY_FROM_BACKEND[item.employee.country] ?? '—',
+      colWidth: 'w-32',
     },
     { header: 'Capacity', cell: (item) => `${item.capacityPercent}%`, colWidth: 'w-32' },
     {
@@ -212,6 +228,11 @@ export function buildCapOverrideColumns(
       header: 'Position',
       cell: (item) => SENIORITY_LABELS[item.seniorityLevel] ?? item.seniorityLevel,
       colWidth: 'w-40',
+    },
+    {
+      header: 'Country',
+      cell: (item) => COUNTRY_FROM_BACKEND[item.employee.country] ?? '—',
+      colWidth: 'w-32',
     },
     {
       header: 'Score',

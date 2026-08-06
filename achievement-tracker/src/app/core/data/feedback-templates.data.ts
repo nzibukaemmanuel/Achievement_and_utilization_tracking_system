@@ -1,6 +1,7 @@
 import { FilterOption } from '@core/types/filter-option.types';
 import { FormTemplate, QuestionType } from '@core/types/form-template.types';
 import { TableColumn, TableStatusConfig } from '@core/types/table.types';
+import { BadgeColor } from '@shared/ui-kit/badge/badge.component';
 import { formatDateLong } from '@helpers/date.utils';
 
 export const QUESTION_TYPE_OPTIONS: FilterOption[] = [
@@ -15,6 +16,15 @@ export const QUESTION_TYPE_OPTIONS: FilterOption[] = [
 export function questionTypeLabel(type: QuestionType): string {
   return QUESTION_TYPE_OPTIONS.find((option) => option.value === type)?.label ?? type;
 }
+
+export const QUESTION_TYPE_BADGE_COLOR: Record<QuestionType, BadgeColor> = {
+  SHORT_TEXT: 'green',
+  LONG_TEXT: 'lightBlue',
+  DROPDOWN: 'gray',
+  SINGLE_CHOICE: 'purple',
+  MATRIX: 'orange',
+  NPS: 'red',
+};
 
 export const FEEDBACK_TEMPLATE_STATUS_OPTIONS: FilterOption[] = [
   { value: '', label: 'All' },

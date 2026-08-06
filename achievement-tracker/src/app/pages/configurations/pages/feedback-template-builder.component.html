@@ -56,50 +56,58 @@
       <auts-spinner size="md" />
     </div>
   } @else if (store.currentTemplate(); as template) {
-    <div class="flex flex-col gap-1">
-      <div class="flex items-center gap-2">
-        <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">{{ template.title }}</h1>
-        <span
-          class="inline-flex items-center rounded-full border px-2.5 py-1 font-inter text-xs font-medium"
-          [class.border-green-200]="template.status === 'PUBLISHED'"
-          [class.bg-green-50]="template.status === 'PUBLISHED'"
-          [class.text-green-800]="template.status === 'PUBLISHED'"
-          [class.border-brandDarkBlue-100]="template.status === 'DRAFT'"
-          [class.bg-brandGray-50]="template.status === 'DRAFT'"
-          [class.text-brandDarkBlue-800]="template.status === 'DRAFT'"
-        >
-          {{ template.status === 'PUBLISHED' ? 'Published' : 'Draft' }} · v{{ template.version }}
-        </span>
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex min-w-0 w-1/2 flex-col gap-1">
+        <div class="flex min-w-0 items-center gap-2">
+          <h1
+            class="flex min-w-0 items-baseline font-poppins text-2xl font-bold text-brandDarkBlue"
+          >
+            <span class="min-w-0 truncate">{{ templateTitle() }}</span>
+            <span class="shrink-0">&nbsp;(Edit)</span>
+          </h1>
+          <auts-badge
+            [label]="
+              (template.status === 'PUBLISHED' ? 'Published' : 'Draft') + ' · v' + template.version
+            "
+            [color]="template.status === 'PUBLISHED' ? 'green' : 'gray'"
+            class="shrink-0"
+          />
+        </div>
+        @if (template.description) {
+          <p class="font-inter text-sm text-brandDarkBlue-400">{{ template.description }}</p>
+        }
       </div>
-      @if (template.description) {
-        <p class="font-inter text-sm text-brandDarkBlue-400">{{ template.description }}</p>
-      }
-    </div>
 
-    <div class="flex items-center justify-end gap-2">
-      <auts-button label="Preview" variant="outline" (clicked)="showPreview.set(true)" />
-      @if (template.status === 'DRAFT') {
+      <div class="flex w-1/2 items-center justify-end gap-2">
         <auts-button
-          label="Add Question"
-          icon="plus"
-          variant="primary"
-          (clicked)="store.openAddQuestionModal()"
+          label="Preview"
+          icon="file-search"
+          variant="outline"
+          (clicked)="showPreview.set(true)"
         />
-        <auts-button
-          label="Publish"
-          icon="upload"
-          variant="primary"
-          [disabled]="!store.canPublish()"
-          (clicked)="store.openPublishConfirm(template.id)"
-        />
-      } @else {
-        <auts-button
-          label="Create New Version"
-          icon="replace"
-          variant="primary"
-          (clicked)="createNewVersion()"
-        />
-      }
+        @if (template.status === 'DRAFT') {
+          <auts-button
+            label="Publish"
+            icon="upload"
+            variant="outline"
+            [disabled]="!store.canPublish()"
+            (clicked)="store.openPublishConfirm(template.id)"
+          />
+          <auts-button
+            label="Add Question"
+            icon="plus"
+            variant="primary"
+            (clicked)="store.openAddQuestionModal()"
+          />
+        } @else {
+          <auts-button
+            label="Create New Version"
+            icon="plus"
+            variant="primary"
+            (clicked)="createNewVersion()"
+          />
+        }
+      </div>
     </div>
     @if (template.status === 'DRAFT' && !store.canPublish()) {
       <p class="-mt-4 text-right font-inter text-xs text-brandDarkBlue-400">
@@ -112,8 +120,7 @@
       [locked]="structuralLocked()"
       (editRequest)="store.openEditQuestionModal($event)"
       (deleteRequest)="store.openDeleteQuestionConfirm($event)"
-      (moveUp)="store.moveQuestion($event, 'up')"
-      (moveDown)="store.moveQuestion($event, 'down')"
+      (reordered)="store.reorderQuestions($event)"
     />
   }
 </section>

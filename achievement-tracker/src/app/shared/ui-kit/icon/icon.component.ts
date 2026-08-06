@@ -41,7 +41,9 @@ export type IconName =
   | 'bar-chart-3'
   | 'folders'
   | 'users'
-  | 'lock';
+  | 'lock'
+  | 'file-search'
+  | 'grip-vertical';
 
 @Component({
   selector: 'auts-icon',

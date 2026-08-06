@@ -222,7 +222,7 @@ describe('BonusScoresPageComponent', () => {
       vi.spyOn(c.store, 'selectEmployee').mockResolvedValue(undefined);
       const bonus: EarnedBonusItem = {
         id: 'b-1',
-        employee: { id: 'emp-1', fullName: 'Alice' },
+        employee: { id: 'emp-1', fullName: 'Alice', country: 'GHANA' },
         score: 0,
         amount: 0,
         maxBonus: 0,
@@ -237,7 +237,7 @@ describe('BonusScoresPageComponent', () => {
 describe('BonusScoresPageComponent - real template', () => {
   const makeBonus = (overrides: Partial<EarnedBonusItem> = {}): EarnedBonusItem => ({
     id: 'b-1',
-    employee: { id: 'emp-1', fullName: 'Jane Doe' },
+    employee: { id: 'emp-1', fullName: 'Jane Doe', country: 'GHANA' },
     score: 85.5,
     amount: 1200,
     maxBonus: 2000,
@@ -296,7 +296,11 @@ describe('BonusScoresPageComponent - real template', () => {
   it('renders the table with rows when there are bonuses', () => {
     mockBonusScoresService.bonuses.mockReturnValue([
       makeBonus(),
-      makeBonus({ id: 'b-2', employee: { id: 'emp-2', fullName: 'John Smith' }, score: 40 }),
+      makeBonus({
+        id: 'b-2',
+        employee: { id: 'emp-2', fullName: 'John Smith', country: 'RWANDA' },
+        score: 40,
+      }),
     ]);
     mockBonusScoresService.bonusesMeta.mockReturnValue({ totalPages: 1, totalElements: 2 });
 

@@ -114,6 +114,12 @@
       <ng-container *ngTemplateOutlet="searchBarTpl" />
       <ng-container *ngTemplateOutlet="bpFilterTpl" />
       <ng-container *ngTemplateOutlet="monthFilterTpl" />
+      <auts-dropdown-filter
+        [options]="store.countryFilterOptions()"
+        placeholder="All countries"
+        [selectedValue]="store.countryFilter()"
+        (selectedValueChange)="store.setCountryFilter($event)"
+      />
       @if (isFinance() && store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview) {
         <auts-dropdown-filter
           [options]="MAX_PERCENT_FILTER_OPTIONS"
