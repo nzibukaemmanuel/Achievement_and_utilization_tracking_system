@@ -110,10 +110,19 @@ describe('PiDetailComponent', () => {
     await expect(create()).resolves.not.toThrow();
   });
 
+  it('hides the Survey Actions button on the Overview tab', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('overview');
+    const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
+    expect(button).toBeUndefined();
+  });
+
   it('disables the Survey Actions button with a tooltip when the PI is Upcoming', async () => {
     mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'UPCOMING' });
     const fixture = await create();
     const comp = fixture.componentInstance;
+    comp['store'].setTab('projects');
     const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
     expect(button?.disabled).toBe(true);
     expect(button?.showTooltip).toBe(true);
@@ -123,6 +132,7 @@ describe('PiDetailComponent', () => {
     mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'COMPLETED' });
     const fixture = await create();
     const comp = fixture.componentInstance;
+    comp['store'].setTab('projects');
     const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
     expect(button?.disabled).toBe(true);
     expect(button?.showTooltip).toBe(true);
@@ -131,9 +141,28 @@ describe('PiDetailComponent', () => {
   it('enables the Survey Actions button when the PI is neither Upcoming nor Completed', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
+    comp['store'].setTab('projects');
     const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
     expect(button?.disabled).toBe(false);
     expect(button?.showTooltip).toBe(false);
+  });
+
+  it('only shows the Add Project button on the Projects tab', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('overview');
+    expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeUndefined();
+    comp['store'].setTab('project-scores');
+    expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeUndefined();
+    comp['store'].setTab('projects');
+    expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeDefined();
+  });
+
+  it('uses the calculator icon for Compute Survey Score', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const item = comp['surveyMenuItems'].find((i) => i.label === 'Compute Survey Score');
+    expect(item?.icon).toBe('calculator');
   });
 
   it('initialises showUploadModal as false', async () => {

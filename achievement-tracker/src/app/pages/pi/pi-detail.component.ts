@@ -112,7 +112,7 @@ export class PiDetailComponent implements OnInit {
     },
     {
       label: 'Compute Survey Score',
-      icon: 'check',
+      icon: 'calculator',
       handler: () => void this.store.computeAllFeedbackScores(),
     },
   ];
@@ -193,7 +193,7 @@ export class PiDetailComponent implements OnInit {
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
 
-    if (this.canManagePi() && activeTab !== 'project-scores') {
+    if (this.canManagePi() && activeTab === 'projects') {
       buttons.push({
         label: 'Add Project',
         icon: 'plus',
@@ -207,7 +207,7 @@ export class PiDetailComponent implements OnInit {
       });
     }
 
-    if (this.canManagePi()) {
+    if (this.canManagePi() && activeTab !== 'overview') {
       const surveyActionsDisabled = isUpcoming || isCompleted;
       buttons.push({
         label: 'Survey Actions',

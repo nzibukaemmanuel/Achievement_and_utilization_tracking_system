@@ -20,10 +20,11 @@ import type {
   GetWorkforceTrendVars,
   GetBonusExpenditureReportResponse,
   GetBonusExpenditureReportVars,
+  GetPiCompositionResponse,
+  GetPiCompositionVars,
 } from '@core/types/dashboard.types';
 import type {
   BonusPeriodListItem,
-  BonusPeriodProjectRef,
   GetBonusPeriodResponse,
   GetBonusPeriodVars,
   JustEndedBonusPeriodResponse,
@@ -37,6 +38,7 @@ import {
   GET_TOP_PERFORMING_PROJECTS,
   GET_WORKFORCE_TREND,
   GET_BONUS_EXPENDITURE_REPORT,
+  GET_PI_COMPOSITION,
 } from '@graphql/queries/dashboard.queries';
 import {
   GET_BONUS_PERIOD,
@@ -331,39 +333,29 @@ export class DashboardService {
 
   private async fetchBonusComposition(bonusPeriodId: string): Promise<ProjectTypeSlice[]> {
     const { data } = await firstValueFrom(
-      this._apollo.query<GetBonusPeriodResponse, GetBonusPeriodVars>({
-        query: GET_BONUS_PERIOD,
-        variables: { id: bonusPeriodId },
+      this._apollo.query<GetPiCompositionResponse, GetPiCompositionVars>({
+        query: GET_PI_COMPOSITION,
+        variables: { piPeriodId: bonusPeriodId },
         fetchPolicy: 'network-only',
       }),
     );
-    return this.computeProjectTypeSlices(data?.bonusPeriod?.clientProjects ?? []);
+    return this.toProjectTypeSlices(data?.piComposition?.slices ?? []);
   }
 
-  private computeProjectTypeSlices(projects: readonly BonusPeriodProjectRef[]): ProjectTypeSlice[] {
-    const countMap: Record<string, number> = {};
-    for (const p of projects) {
-      const raw = p.bonusEligibility ?? p.type;
-      if (!raw) continue;
-      const label = BONUS_ELIGIBILITY_LABELS[raw] ?? raw;
-      countMap[label] = (countMap[label] ?? 0) + 1;
-    }
-
-    const knownLabels = PIE_CHART_LABEL_ORDER.filter((label) => label in countMap);
-    const total = knownLabels.reduce((sum, label) => sum + countMap[label], 0) || 1;
-
-    const exact = knownLabels.map((label) => (countMap[label] / total) * 100);
-    const floored = exact.map(Math.floor);
-    const deficit = 100 - floored.reduce((a, b) => a + b, 0);
-    const remainders = exact.map((v, i) => ({ i, frac: v - floored[i] }));
-    remainders.sort((a, b) => b.frac - a.frac);
-    remainders.slice(0, deficit).forEach(({ i }) => floored[i]++);
-
-    return knownLabels.map((label, i) => ({
-      label,
-      count: countMap[label],
-      percentage: floored[i],
-    }));
+  private toProjectTypeSlices(
+    slices: readonly { projectCategory: string; headcount: number; percentage: number }[],
+  ): ProjectTypeSlice[] {
+    const byLabel = new Map(
+      slices.map((s) => [BONUS_ELIGIBILITY_LABELS[s.projectCategory] ?? s.projectCategory, s]),
+    );
+    return PIE_CHART_LABEL_ORDER.filter((label) => byLabel.has(label)).map((label) => {
+      const slice = byLabel.get(label);
+      return {
+        label,
+        count: slice?.headcount ?? 0,
+        percentage: Math.round(slice?.percentage ?? 0),
+      };
+    });
   }
 
   private async fetchTopProjects(piPeriodId?: string | null): Promise<TopProject[]> {

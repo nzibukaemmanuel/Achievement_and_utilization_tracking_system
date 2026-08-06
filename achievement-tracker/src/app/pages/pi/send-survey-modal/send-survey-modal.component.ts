@@ -90,7 +90,12 @@ export class SendSurveyModalComponent implements OnInit {
         }),
       );
       if (result.data?.sendFeedbackSurvey) {
-        this.toast.success(result.data.sendFeedbackSurvey.message);
+        const { message } = result.data.sendFeedbackSurvey;
+        if (/^Sent 0 /.test(message)) {
+          this.toast.info(message);
+        } else {
+          this.toast.success(message);
+        }
         this.closed.emit();
       }
     } catch {

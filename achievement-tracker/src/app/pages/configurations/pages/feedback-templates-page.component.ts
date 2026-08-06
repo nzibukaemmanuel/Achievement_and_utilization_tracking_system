@@ -64,6 +64,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
       label: 'View Responses',
       handler: (t) =>
         void this.router.navigate(['/configurations/feedback-templates', t.id, 'responses']),
+      show: (t) => t.status !== 'DRAFT',
     },
     {
       label: 'Edit',

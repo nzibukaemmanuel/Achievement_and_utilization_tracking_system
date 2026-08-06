@@ -206,6 +206,26 @@ export type GetBonusExpenditureReportVars = {
   };
 };
 
+export type PiCompositionSlice = {
+  projectCategory: string;
+  headcount: number;
+  percentage: number;
+};
+
+export type PiCompositionData = {
+  piPeriodId: string;
+  slices: PiCompositionSlice[];
+};
+
+export type GetPiCompositionResponse = {
+  piComposition: PiCompositionData;
+};
+
+export type GetPiCompositionVars = {
+  piPeriodId?: string | null;
+  country?: string | null;
+};
+
 export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {

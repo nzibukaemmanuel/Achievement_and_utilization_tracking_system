@@ -46,7 +46,11 @@ describe('SendSurveyModalComponent', () => {
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
   };
-  let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
+  let mockToast: {
+    success: ReturnType<typeof vi.fn>;
+    error: ReturnType<typeof vi.fn>;
+    info: ReturnType<typeof vi.fn>;
+  };
   let mockApollo: { mutate: ReturnType<typeof vi.fn> };
 
   const setup = async (templates: FormTemplate[] = [], stakeholders: Stakeholder[] = []) => {
@@ -56,7 +60,7 @@ describe('SendSurveyModalComponent', () => {
       loading: signal(false),
       load: vi.fn(),
     };
-    mockToast = { success: vi.fn(), error: vi.fn() };
+    mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
     mockApollo = { mutate: vi.fn().mockReturnValue(of({ data: null })) };
 
     await TestBed.configureTestingModule({
@@ -159,6 +163,18 @@ describe('SendSurveyModalComponent', () => {
       );
       expect(mockToast.success).toHaveBeenCalledWith('Sent 1 survey invite(s); skipped 0');
       expect(emitted).toHaveLength(1);
+    });
+
+    it('uses the info toast when no invites were sent', async () => {
+      const fixture = await setup([makeTemplate()], [makeStakeholder({ projectIds: ['p-1'] })]);
+      const message =
+        'Sent 0 survey invite(s); skipped 13 (already invited or could not be onboarded)';
+      mockApollo.mutate.mockReturnValue(of({ data: { sendFeedbackSurvey: { message } } }));
+
+      await fixture.componentInstance['onSend']();
+
+      expect(mockToast.info).toHaveBeenCalledWith(message);
+      expect(mockToast.success).not.toHaveBeenCalled();
     });
 
     it('does not close on failure', async () => {
