@@ -1,6 +1,8 @@
 <section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
   <auts-breadcrumb [items]="breadcrumbs()" />
 
+  <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">{{ pageTitle() }}</h1>
+
   <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-form-responses" class="sr-only">Search by stakeholder or project</label>
     <auts-search-bar
@@ -28,10 +30,8 @@
       <auts-table
         [items]="pagination.paginatedItems()"
         [columns]="columns"
-        [rowActions]="rowActions()"
-        [openMenuId]="openMenuId()"
-        (menuToggle)="toggleMenu($event)"
-        (menuClose)="closeMenu()"
+        [clickable]="true"
+        (rowClick)="openDetail($event.id)"
       />
 
       <auts-pagination
