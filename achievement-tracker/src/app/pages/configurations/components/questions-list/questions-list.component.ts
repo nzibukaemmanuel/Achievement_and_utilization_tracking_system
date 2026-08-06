@@ -9,12 +9,13 @@ import {
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { TableComponent, TableColumn } from '@shared/ui-kit/table/table.component';
-import { questionTypeLabel } from '@core/data/feedback-templates.data';
-import { Question } from '@core/types/form-template.types';
+import { BadgeColor, BadgeComponent } from '@shared/ui-kit/badge/badge.component';
+import { QUESTION_TYPE_BADGE_COLOR, questionTypeLabel } from '@core/data/feedback-templates.data';
+import { Question, QuestionType } from '@core/types/form-template.types';
 
 @Component({
   selector: 'auts-questions-list',
-  imports: [ButtonComponent, TableComponent],
+  imports: [ButtonComponent, TableComponent, BadgeComponent],
   templateUrl: './questions-list.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,6 +29,10 @@ export class QuestionsListComponent {
   public readonly moveDown = output<string>();
 
   protected readonly questionTypeLabel = questionTypeLabel;
+
+  protected typeBadgeColor(type: QuestionType): BadgeColor {
+    return QUESTION_TYPE_BADGE_COLOR[type];
+  }
 
   private readonly questionCellTpl =
     viewChild.required<TemplateRef<{ $implicit: Question }>>('questionCell');

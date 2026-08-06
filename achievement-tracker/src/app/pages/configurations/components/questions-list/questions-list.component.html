@@ -13,11 +13,7 @@
 </ng-template>
 
 <ng-template #typeCell let-question>
-  <span
-    class="inline-flex items-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 px-2.5 py-1 font-inter text-xs font-medium text-brandDarkBlue-800"
-  >
-    {{ questionTypeLabel(question.type) }}
-  </span>
+  <auts-badge [label]="questionTypeLabel(question.type)" [color]="typeBadgeColor(question.type)" />
 </ng-template>
 
 <ng-template #actionCell let-question>
