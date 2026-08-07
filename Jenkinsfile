@@ -703,7 +703,7 @@ def getTargetEnv() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helper: AWS Auth wrapper (IAM Role AssumeRole with legacy creds fallback)
+// Helper: AWS Auth wrapper (IAM Role AssumeRole -> Legacy creds -> Ambient agent AWS creds)
 // ─────────────────────────────────────────────────────────────────────────────
 def withAwsAuth(String targetEnv, Closure body) {
     def roleCredsId   = "auts-${targetEnv}-deployment-role-arn"
@@ -715,7 +715,7 @@ def withAwsAuth(String targetEnv, Closure body) {
             roleArn = env.ROLE_ARN_TMP
         }
     } catch (Exception e) {
-        echo "IAM Role credential '${roleCredsId}' not found in Jenkins credentials store. Falling back to legacy AWS credentials '${legacyCredsId}'..."
+        // Ignore: role credential not configured in Jenkins
     }
 
     if (roleArn) {
@@ -723,8 +723,21 @@ def withAwsAuth(String targetEnv, Closure body) {
             body()
         }
     } else {
-        withAWS(credentials: legacyCredsId) {
-            body()
+        def bodyExecuted = false
+        try {
+            withAWS(credentials: legacyCredsId) {
+                bodyExecuted = true
+                body()
+            }
+        } catch (Exception e) {
+            if (!bodyExecuted) {
+                echo "Neither '${roleCredsId}' nor '${legacyCredsId}' found in Jenkins credentials store. Falling back to ambient agent AWS credentials..."
+                withAWS() {
+                    body()
+                }
+            } else {
+                throw e
+            }
         }
     }
 }
