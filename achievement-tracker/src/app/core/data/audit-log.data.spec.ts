@@ -1,5 +1,4 @@
 import {
-  AUDIT_LOG_LOAD_SIZE,
   ACTION_LABELS,
   ACTION_BADGE_STYLES,
   ENTITY_TYPE_LABELS,
@@ -8,15 +7,9 @@ import {
 } from './audit-log.data';
 
 describe('audit-log.data', () => {
-  describe('AUDIT_LOG_LOAD_SIZE', () => {
-    it('is a positive number', () => {
-      expect(AUDIT_LOG_LOAD_SIZE).toBeGreaterThan(0);
-    });
-  });
-
   describe('ACTION_LABELS', () => {
-    it('has 7 entries', () => {
-      expect(Object.keys(ACTION_LABELS)).toHaveLength(7);
+    it('has 9 entries', () => {
+      expect(Object.keys(ACTION_LABELS)).toHaveLength(9);
     });
 
     it('maps CREATE to Create', () => {
@@ -45,6 +38,14 @@ describe('audit-log.data', () => {
 
     it('maps REVERT to Revert', () => {
       expect(ACTION_LABELS['REVERT']).toBe('Revert');
+    });
+
+    it('maps ACCESS to Access', () => {
+      expect(ACTION_LABELS['ACCESS']).toBe('Access');
+    });
+
+    it('maps NOTIFY to Notify', () => {
+      expect(ACTION_LABELS['NOTIFY']).toBe('Notify');
     });
 
     it('every value is a non-empty string', () => {
@@ -81,8 +82,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ENTITY_TYPE_LABELS', () => {
-    it('has 11 entries', () => {
-      expect(Object.keys(ENTITY_TYPE_LABELS)).toHaveLength(11);
+    it('has 13 entries', () => {
+      expect(Object.keys(ENTITY_TYPE_LABELS)).toHaveLength(13);
     });
 
     it('maps RESOURCE_SYNC to Resource Sync', () => {
@@ -105,8 +106,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ACTION_OPTIONS', () => {
-    it('has 8 options (All + 7 actions)', () => {
-      expect(ACTION_OPTIONS).toHaveLength(8);
+    it('has 10 options (All + 9 actions)', () => {
+      expect(ACTION_OPTIONS).toHaveLength(10);
     });
 
     it('first option is the catch-all with empty value', () => {
@@ -128,8 +129,8 @@ describe('audit-log.data', () => {
   });
 
   describe('ENTITY_TYPE_OPTIONS', () => {
-    it('has 12 options (All + 11 entity types)', () => {
-      expect(ENTITY_TYPE_OPTIONS).toHaveLength(12);
+    it('has 14 options (All + 13 entity types)', () => {
+      expect(ENTITY_TYPE_OPTIONS).toHaveLength(14);
     });
 
     it('first option is the catch-all with empty value', () => {

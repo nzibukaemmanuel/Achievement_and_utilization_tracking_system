@@ -171,13 +171,6 @@
     <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
       <div class="flex flex-col gap-3">
-        <auts-dropdown-filter
-          [options]="projectTypeFilterOptions"
-          placeholder="Filter by Project Type"
-          [selectedValue]="store.projectTypeFilter()"
-          (selectedValueChange)="store.onProjectTypeFilter($event)"
-        />
-
         @if (store.showManageColumns()) {
           <div
             class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
@@ -269,26 +262,28 @@
           [scrollable]="true"
         >
           <div tableHeaderAction class="flex items-center gap-2">
+            <ng-template #exportButton>
+              <auts-button
+                label="Export"
+                icon="download"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                [disabled]="!isCompletedPi() || store.isExporting()"
+                (clicked)="store.exportTargetAchievement()"
+              />
+            </ng-template>
             <ng-container *autsHasRole="deliveryCoachOnly">
-              <auts-tooltip
-                text="Export is only available for finalized PIs"
-                [externalVisible]="!isCompletedPi()"
-              >
-                <auts-button
-                  label="Export"
-                  icon="download"
-                  variant="outline"
-                  iconPosition="left"
-                  [iconSize]="16"
-                  [disabled]="!isCompletedPi() || store.isExporting()"
-                  (clicked)="store.exportTargetAchievement()"
-                />
-              </auts-tooltip>
+              @if (!isCompletedPi()) {
+                <auts-tooltip text="Export is only available for finalized PIs">
+                  <ng-container *ngTemplateOutlet="exportButton" />
+                </auts-tooltip>
+              } @else {
+                <ng-container *ngTemplateOutlet="exportButton" />
+              }
             </ng-container>
-            <auts-tooltip
-              text="Not available for a completed PI"
-              [externalVisible]="isCompletedPi()"
-            >
+
+            <ng-template #computeAllButton>
               <auts-button
                 *autsHasRole="deliveryCoachOnly"
                 label="Compute All"
@@ -296,21 +291,26 @@
                 variant="outline"
                 iconPosition="left"
                 [iconSize]="16"
-                [disabled]="isCompletedPi()"
+                [disabled]="isCompletedPi() || !store.canComputeAll()"
                 (clicked)="store.finalizeAll()"
               />
-            </auts-tooltip>
-            @if (store.projectTypeFilter() !== ProjectType.Client) {
-              <auts-button
-                label="Manage Columns"
-                icon="columns-2"
-                variant="outline"
-                iconPosition="left"
-                [iconSize]="16"
-                (click)="toggleManageColumns($event)"
-                (keydown.enter)="toggleManageColumns($event)"
-              />
+            </ng-template>
+            @if (isCompletedPi() || !store.canComputeAll()) {
+              <auts-tooltip [text]="computeAllTooltipText()">
+                <ng-container *ngTemplateOutlet="computeAllButton" />
+              </auts-tooltip>
+            } @else {
+              <ng-container *ngTemplateOutlet="computeAllButton" />
             }
+            <auts-button
+              label="Manage Columns"
+              icon="columns-2"
+              variant="outline"
+              iconPosition="left"
+              [iconSize]="16"
+              (click)="toggleManageColumns($event)"
+              (keydown.enter)="toggleManageColumns($event)"
+            />
           </div>
           @if (store.projectScoresTotalPages() > 1) {
             <auts-pagination
@@ -453,6 +453,24 @@
                     >
                       SonarQube
                     </a>
+                  } @else if (
+                    metric.name === 'Stakeholders Satisfaction' && activeFeedbackTemplateId()
+                  ) {
+                    <a
+                      [routerLink]="[
+                        '/configurations/feedback-templates',
+                        activeFeedbackTemplateId(),
+                        'responses',
+                      ]"
+                      [queryParams]="{
+                        piPeriodId: store.pi()?.id,
+                        projectName: selectedProjectName(),
+                      }"
+                      class="underline"
+                      title="View feedback responses"
+                    >
+                      {{ metric.name }}
+                    </a>
                   } @else {
                     {{ metric.name }}
                   }
@@ -524,12 +542,19 @@
   </auts-add-modal>
 }
 
+@if (showSendSurveyModal()) {
+  <auts-send-survey-modal
+    [piPeriodId]="store.pi()?.id ?? ''"
+    [projects]="store.projects()"
+    (closed)="showSendSurveyModal.set(false)"
+  />
+}
+
 @if (store.showAddProjectModal()) {
   <auts-add-modal
     custom
     title="Add project to PI"
-    confirmLabel="Next"
-    confirmIcon="arrow-right"
+    confirmLabel="Assign"
     [isValid]="store.newlySelectedProjectCount() > 0"
     (confirmed)="store.confirmAddProjects()"
     (cancelled)="store.closeAddProjectModal()"
@@ -621,20 +646,50 @@
 }
 
 <ng-template #actionButton let-btn>
+  <ng-template #dropdownTriggerButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (click)="toggleUploadDropdown($event)"
+      (keydown.enter)="toggleUploadDropdown($event)"
+    />
+  </ng-template>
+  <ng-template #surveyDropdownTriggerButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (click)="toggleSurveyDropdown($event)"
+      (keydown.enter)="toggleSurveyDropdown($event)"
+    />
+  </ng-template>
+  <ng-template #plainButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (clicked)="btn.click()"
+    />
+  </ng-template>
   @if (btn.isDropdownTrigger) {
     <div class="relative" data-upload-dropdown>
-      <auts-tooltip [text]="btn.tooltip" [externalVisible]="btn.showTooltip">
-        <auts-button
-          [label]="btn.label"
-          [icon]="btn.icon"
-          [iconPosition]="btn.iconPosition"
-          [iconSize]="btn.iconSize"
-          [variant]="btn.variant"
-          [disabled]="btn.disabled"
-          (click)="toggleUploadDropdown($event)"
-          (keydown.enter)="toggleUploadDropdown($event)"
-        />
-      </auts-tooltip>
+      @if (btn.showTooltip) {
+        <auts-tooltip [text]="btn.tooltip">
+          <ng-container *ngTemplateOutlet="dropdownTriggerButton" />
+        </auts-tooltip>
+      } @else {
+        <ng-container *ngTemplateOutlet="dropdownTriggerButton" />
+      }
       @if (store.uploadDropdownOpen()) {
         <div
           class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
@@ -663,18 +718,41 @@
         </div>
       }
     </div>
+  } @else if (btn.isSurveyDropdownTrigger) {
+    <div class="relative" data-survey-dropdown>
+      @if (btn.showTooltip) {
+        <auts-tooltip [text]="btn.tooltip">
+          <ng-container *ngTemplateOutlet="surveyDropdownTriggerButton" />
+        </auts-tooltip>
+      } @else {
+        <ng-container *ngTemplateOutlet="surveyDropdownTriggerButton" />
+      }
+      @if (surveyDropdownOpen()) {
+        <div
+          class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          [style.top.px]="surveyMenuPosition().top"
+          [style.left.px]="surveyMenuPosition().left"
+        >
+          @for (item of surveyMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler(); surveyDropdownOpen.set(false)"
+            />
+          }
+        </div>
+      }
+    </div>
   } @else {
-    <auts-tooltip [text]="btn.tooltip" [externalVisible]="btn.showTooltip">
-      <auts-button
-        [label]="btn.label"
-        [icon]="btn.icon"
-        [iconPosition]="btn.iconPosition"
-        [iconSize]="btn.iconSize"
-        [variant]="btn.variant"
-        [disabled]="btn.disabled"
-        (clicked)="btn.click()"
-      />
-    </auts-tooltip>
+    @if (btn.showTooltip) {
+      <auts-tooltip [text]="btn.tooltip">
+        <ng-container *ngTemplateOutlet="plainButton" />
+      </auts-tooltip>
+    } @else {
+      <ng-container *ngTemplateOutlet="plainButton" />
+    }
   }
 </ng-template>
 

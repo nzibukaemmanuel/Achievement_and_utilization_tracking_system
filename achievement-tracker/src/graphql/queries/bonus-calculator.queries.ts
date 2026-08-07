@@ -3,6 +3,30 @@ import type {
   GetIndividualMonthlyScoresResponse,
   GetIndividualMonthlyScoresVars,
 } from '@core/types/bonus-calculator.types';
+import { MINIMAL_EMPLOYEE, PAGE_META } from './bonus-scores.queries';
+
+export const INDIVIDUAL_MONTHLY_SCORE_FIELDS = `
+  id
+  ${MINIMAL_EMPLOYEE}
+  project {
+    id
+    name
+  }
+  pta {
+    taScore
+  }
+  periodMonth
+  periodYear
+  capacityPercent
+  seniorityLevel
+  score
+  maxBonus
+  weightedAmount
+  numberOfDays
+  computedAt
+  createdAt
+  updatedAt
+`;
 
 export const GET_INDIVIDUAL_MONTHLY_SCORES = gql<
   GetIndividualMonthlyScoresResponse,
@@ -12,63 +36,10 @@ export const GET_INDIVIDUAL_MONTHLY_SCORES = gql<
     individualMonthlyScores(input: $input) {
       content {
         employeeId
-        primary {
-          id
-          employee {
-            id
-            fullName
-          }
-          project {
-            id
-            name
-          }
-          pta {
-            taScore
-          }
-          periodMonth
-          periodYear
-          capacityPercent
-          seniorityLevel
-          score
-          maxBonus
-          weightedAmount
-          numberOfDays
-          computedAt
-          createdAt
-          updatedAt
-        }
-        extras {
-          id
-          employee {
-            id
-            fullName
-          }
-          project {
-            id
-            name
-          }
-          pta {
-            taScore
-          }
-          periodMonth
-          periodYear
-          capacityPercent
-          seniorityLevel
-          score
-          maxBonus
-          weightedAmount
-          numberOfDays
-          computedAt
-          createdAt
-          updatedAt
-        }
+        primary { ${INDIVIDUAL_MONTHLY_SCORE_FIELDS} }
+        extras { ${INDIVIDUAL_MONTHLY_SCORE_FIELDS} }
       }
-      meta {
-        currentPage
-        pageSize
-        totalElements
-        totalPages
-      }
+      ${PAGE_META}
     }
   }
 `;

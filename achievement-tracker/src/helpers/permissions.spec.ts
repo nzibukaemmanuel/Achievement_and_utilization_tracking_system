@@ -2,12 +2,14 @@ import {
   hasRole,
   ADMIN_ONLY,
   ADMIN_AND_DELIVERY_COACH,
+  ADMIN_DELIVERY_COACH_AND_FINANCE,
   DELIVERY_COACH_ONLY,
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
   ADMIN_STAFFING_AND_FINANCE,
   MANAGEMENT_ONLY,
   FINANCE_ONLY,
+  STAKEHOLDER_ONLY,
 } from './permissions';
 
 describe('hasRole', () => {
@@ -95,6 +97,18 @@ describe('role constants', () => {
     expect(hasRole('FINANCE', ADMIN_DC_AND_STAFFING)).toBe(false);
   });
 
+  it('ADMIN_DELIVERY_COACH_AND_FINANCE contains ADMIN, DELIVERY_COACH, and FINANCE', () => {
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toContain('ADMIN');
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toContain('DELIVERY_COACH');
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toContain('FINANCE');
+    expect(ADMIN_DELIVERY_COACH_AND_FINANCE).toHaveLength(3);
+  });
+
+  it('ADMIN_DELIVERY_COACH_AND_FINANCE blocks roles outside the list', () => {
+    expect(hasRole('STAFFING_TEAM', ADMIN_DELIVERY_COACH_AND_FINANCE)).toBe(false);
+    expect(hasRole('HR', ADMIN_DELIVERY_COACH_AND_FINANCE)).toBe(false);
+  });
+
   it('FINANCE_ONLY contains only FINANCE', () => {
     expect(FINANCE_ONLY).toEqual(['FINANCE']);
     expect(FINANCE_ONLY).toHaveLength(1);
@@ -140,5 +154,14 @@ describe('role constants', () => {
 
   it('MANAGEMENT_ONLY has 4 members', () => {
     expect(MANAGEMENT_ONLY).toHaveLength(4);
+  });
+
+  it('STAKEHOLDER_ONLY contains only STAKEHOLDER', () => {
+    expect(STAKEHOLDER_ONLY).toEqual(['STAKEHOLDER']);
+  });
+
+  it('STAKEHOLDER_ONLY blocks management roles', () => {
+    expect(hasRole('ADMIN', STAKEHOLDER_ONLY)).toBe(false);
+    expect(hasRole('DELIVERY_COACH', STAKEHOLDER_ONLY)).toBe(false);
   });
 });

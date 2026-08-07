@@ -7,7 +7,9 @@ export type AuditAction =
   | 'CREATE'
   | 'DELETE'
   | 'INGEST'
-  | 'REVERT';
+  | 'REVERT'
+  | 'ACCESS'
+  | 'NOTIFY';
 
 export type AuditEntityType =
   | 'RESOURCE_SYNC'
@@ -20,6 +22,8 @@ export type AuditEntityType =
   | 'PERFORMANCE_METRIC'
   | 'METRIC_CONFIGURATION'
   | 'SCORING_FRAMEWORK'
+  | 'CAP_OVERRIDE'
+  | 'MAX_SALARY'
   | 'USER';
 
 export type SyncEntityType = 'RESOURCE_SYNC' | 'CLOCKIT_SYNC' | 'SONAR_SYNC';
@@ -68,6 +72,7 @@ export type AuditActor = {
   id: string;
   fullName: string;
   email: string;
+  role?: string | null;
 };
 
 export type AuditLogEntry = {
@@ -111,6 +116,7 @@ export type EnrichedAuditEntry = ParsedAuditLogEntry & {
   initials: string;
   actorName: string;
   actorEmail: string;
+  actorRoleLabel: string;
   formattedDate: string;
   diffFields: DiffField[];
   diffLabel: string;
@@ -122,13 +128,27 @@ export type GetAuditLogsResponse = {
   auditLogs: GqlPage<AuditLogEntry>;
 };
 
+export type PageInput = {
+  page?: number;
+  pageSize?: number;
+  sortBy?: string;
+  sortDirection?: string;
+};
+
+export type AuditLogFilter = {
+  search?: string | null;
+  action?: AuditAction | null;
+  entityType?: AuditEntityType | null;
+  from?: string | null;
+  to?: string | null;
+};
+
+export type AuditLogPageInput = AuditLogFilter & {
+  page?: PageInput;
+};
+
 export type GetAuditLogsVars = {
-  input?: {
-    page?: number;
-    pageSize?: number;
-    sortBy?: string;
-    sortDirection?: string;
-  };
+  input: AuditLogPageInput;
 };
 
 export type GetAuditLogByEntityResponse = {
@@ -138,10 +158,5 @@ export type GetAuditLogByEntityResponse = {
 export type GetAuditLogByEntityVars = {
   entityType: string;
   entityId?: string | null;
-  input?: {
-    page?: number;
-    pageSize?: number;
-    sortBy?: string;
-    sortDirection?: string;
-  };
+  input?: PageInput;
 };

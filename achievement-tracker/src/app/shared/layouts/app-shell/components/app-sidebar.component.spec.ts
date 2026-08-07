@@ -26,15 +26,22 @@ describe('AppSidebarComponent', () => {
     expect(brand?.textContent?.trim()).toBe('AUTS');
   });
 
-  it('renders all five default navigation items', () => {
+  it('renders all six default navigation items', () => {
     const fixture = create();
     const links = fixture.nativeElement.querySelectorAll('nav a');
-    expect(links.length).toBe(5);
+    expect(links.length).toBe(6);
 
     const labels = Array.from(links as NodeListOf<HTMLAnchorElement>).map(
       (link) => link.textContent?.trim() ?? '',
     );
-    expect(labels).toEqual(['Dashboard', 'Resources', 'PI', 'Bonus Calculator', 'Configurations']);
+    expect(labels).toEqual([
+      'Dashboard',
+      'Resources',
+      'Program Increment',
+      'Utilization Period',
+      'Bonus Calculator',
+      'Configurations',
+    ]);
   });
 
   it('toggles the desktop collapsed state when the collapse button is clicked', () => {

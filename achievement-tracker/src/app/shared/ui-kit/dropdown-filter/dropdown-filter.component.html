@@ -1,40 +1,78 @@
 <div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
-  <button
-    type="button"
-    aria-haspopup="menu"
-    [attr.aria-expanded]="dropdownOpen()"
-    (click)="toggleDropdown()"
-    class="flex h-11 items-center justify-between rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none dropdown-button"
+  <div
+    class="flex h-11 items-center rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue dropdown-button transition-colors"
     [class.border-brandError]="hasError()"
-    [class.focus:border-brandError]="hasError()"
-    [class.border-brandDarkBlue-100]="!hasError()"
-    [class.focus:border-brandDarkBlue]="!hasError()"
+    [class.border-brandDarkBlue-100]="!hasError() && !dropdownOpen()"
+    [class.border-brandDarkBlue]="!hasError() && dropdownOpen()"
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
   >
-    <span
-      class="dropdown-label min-w-0 truncate"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
-      >{{ selectedLabel() }}</span
-    >
-    <auts-icon
-      name="chevron-down"
-      [size]="16"
+    <div class="flex min-w-0 items-center gap-1">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="dropdownOpen()"
+        (click)="toggleDropdown()"
+        class="min-w-0 truncate text-left focus:outline-none"
+        [class.focus:border-brandError]="hasError()"
+        [class.focus:border-brandDarkBlue]="!hasError()"
+      >
+        <span
+          class="dropdown-label min-w-0 truncate"
+          [class.text-brandError]="hasError()"
+          [class.text-brandDarkBlue-300]="!hasError() && !selectedValue()"
+          >{{ selectedLabel() }}</span
+        >
+      </button>
+      @if (clearable() && selectedValue()) {
+        <button
+          type="button"
+          (click)="clearSelection($event)"
+          class="shrink-0 rounded p-0.5 transition-colors"
+          [class.text-brandError]="hasError()"
+          [class.text-brandDarkBlue-300]="!hasError()"
+          title="Clear selection"
+        >
+          <auts-icon name="x" [size]="14" />
+        </button>
+      }
+    </div>
+    <!-- Decorative click-target filler between the label and chevron buttons, both of
+    which are already independently keyboard-toggleable — aria-hidden and non-focusable,
+    so it is never reachable via the keyboard; the handler exists only to appease static
+    analysis, not to add a real interaction path. -->
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+    <div
+      class="min-w-0 flex-1 cursor-pointer self-stretch"
       aria-hidden="true"
-      class="shrink-0 transition-transform"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-300]="!hasError()"
-      [class.rotate-180]="dropdownOpen()"
-    />
-  </button>
+      (click)="toggleDropdown()"
+      (keydown.enter)="toggleDropdown()"
+      (keydown.space)="toggleDropdown()"
+    ></div>
+    <button
+      type="button"
+      (click)="toggleDropdown()"
+      class="flex shrink-0 items-center focus:outline-none"
+      aria-label="Toggle dropdown"
+    >
+      <auts-icon
+        name="chevron-down"
+        [size]="16"
+        aria-hidden="true"
+        class="shrink-0 transition-transform"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError()"
+        [class.rotate-180]="dropdownOpen()"
+      />
+    </button>
+  </div>
 
   @if (dropdownOpen()) {
     <div
       role="menu"
       [attr.aria-label]="placeholder() || 'Filter options'"
       [attr.title]="placeholder() || 'Filter options'"
-      class="absolute z-30 mt-1 flex w-full flex-col gap-2 rounded-lg bg-brandBase-50 p-4 shadow-lg"
+      class="absolute z-30 mt-1 flex w-full flex-col overflow-hidden rounded-lg bg-brandBase-50 py-1 shadow-lg"
       [class.max-h-52]="isScrollable()"
       [class.overflow-y-auto]="isScrollable()"
       [class.scrollbar-visible]="isScrollable()"
@@ -45,7 +83,7 @@
           role="menuitem"
           [attr.aria-checked]="selectedValue() === option.value"
           (click)="selectOption(option.value)"
-          class="w-full cursor-pointer text-left font-inter text-sm text-brandDarkBlue hover:text-brandDarkBlue-300"
+          class="w-full cursor-pointer px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
         >
           {{ option.label }}
         </button>

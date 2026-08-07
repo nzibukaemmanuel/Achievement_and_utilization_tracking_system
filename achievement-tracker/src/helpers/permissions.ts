@@ -13,6 +13,12 @@ export const ADMIN_DC_AND_STAFFING: readonly UserRole[] = [
   UserRole.StaffingTeam,
 ];
 export const FINANCE_ONLY: readonly UserRole[] = [UserRole.Finance];
+export const ADMIN_AND_FINANCE: readonly UserRole[] = [UserRole.Admin, UserRole.Finance];
+export const ADMIN_DELIVERY_COACH_AND_FINANCE: readonly UserRole[] = [
+  UserRole.Admin,
+  UserRole.DeliveryCoach,
+  UserRole.Finance,
+];
 export const ADMIN_STAFFING_AND_FINANCE: readonly UserRole[] = [
   UserRole.Admin,
   UserRole.StaffingTeam,
@@ -24,6 +30,7 @@ export const MANAGEMENT_ONLY: readonly UserRole[] = [
   UserRole.StaffingTeam,
   UserRole.Finance,
 ];
+export const STAKEHOLDER_ONLY: readonly UserRole[] = [UserRole.Stakeholder];
 
 export function hasRole(userRole: string, allowedRoles: readonly string[]): boolean {
   return allowedRoles.includes(userRole);

@@ -28,6 +28,7 @@ export class DropdownFilterComponent {
   public readonly width = input<string>('w-full sm:w-40');
   public readonly pill = input<boolean>(false);
   public readonly hasError = input<boolean>(false);
+  public readonly clearable = input<boolean>(false);
   public readonly selectedValue = model<string>('');
 
   protected readonly dropdownOpen = signal(false);
@@ -59,6 +60,12 @@ export class DropdownFilterComponent {
 
   protected selectOption(optionValue: string): void {
     this.selectedValue.set(optionValue);
+    this.dropdownOpen.set(false);
+  }
+
+  protected clearSelection(event: Event): void {
+    event.stopPropagation();
+    this.selectedValue.set('');
     this.dropdownOpen.set(false);
   }
 }

@@ -125,6 +125,16 @@ describe('PiObjectiveScoresStore', () => {
     it('third breadcrumb has no routerLink', () => {
       expect('routerLink' in store.breadcrumbItems()[2]).toBe(false);
     });
+
+    it('second breadcrumb defaults to the projects tab when no returnTab is given', async () => {
+      await store.init('pi-1', null);
+      expect(store.breadcrumbItems()[1].queryParams).toEqual({ tab: 'projects' });
+    });
+
+    it('second breadcrumb links back to the tab the user came from', async () => {
+      await store.init('pi-1', null, 'overview');
+      expect(store.breadcrumbItems()[1].queryParams).toEqual({ tab: 'overview' });
+    });
   });
 
   // ── init / loadObjectives ─────────────────────────────────────────────────

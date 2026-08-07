@@ -46,6 +46,10 @@ export class ConfigurationsShellComponent {
   protected readonly canAccessScoringFrameworks = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+  protected readonly canAccessFeedbackTemplates = computed(() =>
+    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  /** Finance can navigate directly to Audit Log, but the tab itself stays hidden — it's the only page they have, so a single-tab bar adds nothing. */
   protected readonly canAccessAuditLog = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
@@ -61,6 +65,10 @@ export class ConfigurationsShellComponent {
     this.activeUrl().includes('/scoring-frameworks'),
   );
 
+  protected readonly isFeedbackTemplates = computed(() =>
+    this.activeUrl().includes('/feedback-templates'),
+  );
+
   protected readonly isRoleManagement = computed(() =>
     this.activeUrl().includes('/role-management'),
   );
@@ -74,13 +82,16 @@ export class ConfigurationsShellComponent {
   protected readonly auditLogLoading = this.auditLogSvc.loading;
 
   protected onRefreshAuditLog(): void {
-    void this.auditLogSvc.loadAuditLogs(0, 500);
+    void this.auditLogSvc.refresh();
   }
 
   protected readonly tabs = computed<TabItem[]>(() =>
     CONFIGURATION_TABS.map((tab) => {
       if (tab.route === 'scoring-frameworks') {
         return { ...tab, visible: this.canAccessScoringFrameworks() };
+      }
+      if (tab.route === 'feedback-templates') {
+        return { ...tab, visible: this.canAccessFeedbackTemplates() };
       }
       if (tab.route === 'role-management') {
         return { ...tab, visible: this.canAccessStaffingTabs() };
@@ -93,5 +104,10 @@ export class ConfigurationsShellComponent {
       }
       return tab;
     }),
+  );
+
+  /** Hides the tab bar entirely when no tab is visible — e.g. Finance, who only reaches Audit Log directly. */
+  protected readonly hasVisibleTabs = computed(() =>
+    this.tabs().some((tab) => tab.visible !== false),
   );
 }

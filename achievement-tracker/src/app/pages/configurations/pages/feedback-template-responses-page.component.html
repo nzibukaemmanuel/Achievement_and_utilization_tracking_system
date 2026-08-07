@@ -1,0 +1,74 @@
+<section class="flex flex-col gap-6 bg-brandBase-200 p-4 sm:p-6">
+  <auts-breadcrumb [items]="breadcrumbs()" />
+
+  <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">{{ pageTitle() }}</h1>
+
+  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+    <label for="search-form-responses" class="sr-only">Search by stakeholder or project</label>
+    <auts-search-bar
+      inputId="search-form-responses"
+      placeholder="Search by stakeholder or project"
+      [value]="searchQuery()"
+      (searchChange)="onSearch($event)"
+      class="w-full sm:w-91"
+    />
+
+    <auts-dropdown-filter
+      [options]="piOptions()"
+      placeholder="Filter by PI period"
+      [selectedValue]="piFilter()"
+      (selectedValueChange)="onPiFilter($event)"
+    />
+  </div>
+
+  @if (svc.loading()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else if (hasResponses()) {
+    <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+      <auts-table
+        [items]="pagination.paginatedItems()"
+        [columns]="columns"
+        [clickable]="true"
+        (rowClick)="openDetail($event.id)"
+      />
+
+      <auts-pagination
+        [currentPage]="pagination.currentPage()"
+        [totalPages]="pagination.totalPages()"
+        [pageRangeEnd]="pagination.pageRangeEnd()"
+        [totalItems]="filteredResponses().length"
+        [pageSize]="10"
+        [pageNumbers]="pagination.pageNumbers()"
+        (prevClicked)="pagination.prev()"
+        (nextClicked)="pagination.next()"
+        (pageClicked)="pagination.goTo($event)"
+      />
+    </div>
+  } @else {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        title="No Responses Yet"
+        description="No stakeholder has submitted feedback for this template yet."
+        illustrationSrc="no-data-illustration.png"
+      />
+    </div>
+  }
+</section>
+
+@if (detailOpenId()) {
+  <auts-response-detail-modal
+    [stakeholderName]="svc.detail()?.stakeholderName ?? ''"
+    [projectName]="svc.detail()?.projectName ?? ''"
+    [piPeriodCode]="svc.detail()?.piPeriodCode ?? ''"
+    [submittedAt]="svc.detail()?.createdAt ?? null"
+    [overallScore]="svc.detail()?.overallScore ?? null"
+    [questions]="detailQuestions()"
+    [answers]="detailAnswers()"
+    [loading]="svc.detailLoading()"
+    (closed)="closeDetail()"
+  />
+}

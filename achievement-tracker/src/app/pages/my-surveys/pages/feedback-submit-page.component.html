@@ -1,0 +1,62 @@
+<div class="flex h-screen w-full flex-col bg-brandBase-50">
+  <auts-navbar [name]="userSvc.fullName()" [userRole]="formattedRole()" />
+
+  <main class="flex-1 overflow-y-auto bg-brandBase-200 p-4 sm:p-6">
+    <div class="mx-auto flex max-w-5xl flex-col gap-6">
+      @if (svc.detailLoading()) {
+        <div class="flex min-h-96 items-center justify-center">
+          <auts-spinner size="md" />
+        </div>
+      } @else if (submitted()) {
+        <div
+          class="flex min-h-96 flex-col items-center justify-center gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-8 text-center"
+        >
+          <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Thank you!</h1>
+          <p class="font-inter text-base text-brandDarkBlue-400">
+            Your feedback has been submitted successfully.
+          </p>
+          <auts-button label="Back to My Surveys" variant="primary" link="/my-surveys" />
+        </div>
+      } @else if (svc.detail(); as currentInvite) {
+        <auts-button
+          label="Back to My Surveys"
+          icon="chevron-left"
+          variant="link"
+          link="/my-surveys"
+        />
+
+        <div class="flex flex-col gap-1">
+          <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">
+            {{ currentInvite.formTemplateTitle }}
+          </h1>
+          <p class="font-inter text-sm text-brandDarkBlue-400">
+            {{ currentInvite.projectName }} · {{ currentInvite.piPeriodCode }}
+          </p>
+        </div>
+
+        <div class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 sm:p-6">
+          <auts-form-renderer [questions]="currentInvite.questions" mode="fill" />
+        </div>
+
+        <div class="flex justify-end">
+          <auts-button
+            label="Submit Survey"
+            variant="primary"
+            [disabled]="submitting()"
+            (clicked)="onSubmit()"
+          />
+        </div>
+      } @else {
+        <div
+          class="flex min-h-96 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+        >
+          <auts-empty-state
+            title="Survey not found"
+            description="This survey may have already been submitted or is no longer available."
+            illustrationSrc="no-data-illustration.png"
+          />
+        </div>
+      }
+    </div>
+  </main>
+</div>

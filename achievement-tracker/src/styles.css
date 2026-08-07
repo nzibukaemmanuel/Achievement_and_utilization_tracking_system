@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Poppins:wght@500;700&display=swap');
 @import 'tailwindcss';
 
 /* ============================================================
@@ -15,6 +15,7 @@
   /* ── Backgrounds ─────────────────────────────────────────── */
   --color-brandBase-50: #222220; /* #fdfdfd → dark card / panel  */
   --color-brandBase-200: #1a1a18; /* #f7f7f7 → dark page bg       */
+  --color-brandBase-300: #383835; /* #e6e6e6 → disabled button bg */
   --color-brandGray-50: #2c2b29; /* #ececeb → dark input surface  */
   --color-brandGray-100: #383835; /* #c3c3c2 → darker surface      */
 
@@ -35,6 +36,19 @@
   --color-brandDarkBlue-600: #e85200; /* #072436 → primary hover       */
   --color-lightBlue-100: #656461; /* #cde6fc → nav active bg       */
 
+  /* invert / invert-fg: dedicated pair for fills that should flip
+     light navy ↔ dark-mode white (e.g. secondary/outline button
+     hover) without touching the shared bg-brandDarkBlue overrides
+     above, which are pinned to orange for other consumers.        */
+  --color-invert: #fdfdfd;
+  --color-invert-fg: #222220;
+
+  /* Disabled-button border/text stays #b8b8b8 in dark mode too. */
+  --color-disabled-button: #b8b8b8;
+
+  /* Disabled-primary text: #b8b8b8 in light mode, #656461 in dark mode. */
+  --color-disabled-primary-text: #656461;
+
   /* ── Scrollbar ───────────────────────────────────────────── */
   scrollbar-color: #383835 transparent;
 
@@ -47,6 +61,8 @@
   --color-brandSuccess-700: #4ade80;
   --color-brandError-100: #2e0d0d;
   --color-brandError-700: #f87171;
+  --color-brandLavender-100: #3b3547;
+  --color-brandLavender-800: #d0c4e0;
 }
 
 .dark ::-webkit-scrollbar-thumb {
@@ -186,10 +202,26 @@
   color: var(--color-purple-50);
 }
 
+.dark .bg-purple-50 {
+  background-color: var(--color-purple-800);
+}
+.dark .border-purple-100 {
+  border-color: var(--color-purple);
+}
+.dark .text-purple-800 {
+  color: var(--color-purple-50);
+}
+
 .dark .border-brandGray-100 {
   border-color: var(--color-brandGray-400);
 }
 .dark .text-brandGray-800 {
+  color: #ececeb;
+}
+.dark .border-brandGray-200 {
+  border-color: var(--color-brandGray-400);
+}
+.dark .text-brandGray-600 {
   color: #ececeb;
 }
 
@@ -280,6 +312,15 @@
   body {
     height: 100%;
     overflow: hidden;
+  }
+
+  /* The app shell's <main> is the actual scrollable region (html/body never
+     scroll, see above). Reserving a stable gutter here stops a scrollbar
+     appearing/disappearing from shrinking its width — which would otherwise
+     resize every `responsive: true` chart.js chart inside it (e.g. when a
+     fixed-position tooltip briefly overflows the viewport on hover). */
+  #main-content {
+    scrollbar-gutter: stable;
   }
 
   /* ── Transition pre-declarations ──────────────────────────────
@@ -488,6 +529,9 @@
   --color-brandDarkBlue-800: #041620;
   --color-brandDarkBlue-900: #031119;
 
+  --color-invert: #08283b;
+  --color-invert-fg: #fdfdfd;
+
   --color-brandError-50: #fdf2f2;
   --color-brandError-100: #fde8e8;
   --color-brandError-200: #fbd5d5;
@@ -498,6 +542,11 @@
   --color-brandError-700: #c81e1e;
   --color-brandError-800: #9b1c1c;
   --color-brandError-900: #771d1d;
+
+  /* danger: pinned solid red for the danger BUTTON fill only, unaffected by
+     the brandError-700 dark-mode remap above (that remap lightens error TEXT
+     for readability on dark backgrounds — a filled button doesn't need it). */
+  --color-danger: #c81e1e;
 
   --color-brandWarning-50: #fff9e6;
   --color-brandWarning-100: #ffebb0;
@@ -576,6 +625,10 @@
   --color-purple-800: #5521b5;
   --color-purple-900: #4a1d96;
 
+  /* Stakeholder project chip — exact Figma spec, not part of the purple ramp above */
+  --color-brandLavender-100: #e8def8;
+  --color-brandLavender-800: #4a4459;
+
   --color-pink-50: #fdf2f8;
   --color-pink-100: #fce8f3;
   --color-pink-200: #fad1e8;
@@ -606,6 +659,12 @@
   --color-brandBase-400: #cfcfcf;
   --color-brandBase: #b8b8b8;
   --color-brandBase-600: #adadad;
+
+  /* Dedicated disabled-button border/text color — same #b8b8b8 in both
+     light and dark mode. Kept separate from brandBase so nothing else
+     that reuses brandBase can ever change how disabled buttons look. */
+  --color-disabled-button: #b8b8b8;
+  --color-disabled-primary-text: #b8b8b8;
   --color-brandBase-700: #8a8a8a;
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;
@@ -675,4 +734,26 @@
   min-width: 87px;
   width: auto;
   height: 45px;
+}
+
+/* Angular CDK drag-drop — recommended global styles for a smooth drag preview/animation. */
+.cdk-drag-preview {
+  box-sizing: border-box;
+  border-radius: 4px;
+  box-shadow:
+    0 5px 5px -3px rgba(0, 0, 0, 0.2),
+    0 8px 10px 1px rgba(0, 0, 0, 0.14),
+    0 3px 14px 2px rgba(0, 0, 0, 0.12);
+}
+
+.cdk-drag-placeholder {
+  opacity: 0;
+}
+
+.cdk-drag-animating {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform 250ms cubic-bezier(0, 0, 0.2, 1);
 }

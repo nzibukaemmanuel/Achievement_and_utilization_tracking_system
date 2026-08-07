@@ -1,0 +1,246 @@
+<auts-modal
+  [title]="isEditMode() ? 'Edit Question' : 'Add Question'"
+  confirmLabel="Save"
+  [confirmDisabled]="touched() && !canSave()"
+  (confirmed)="onConfirm()"
+  (cancelled)="onCancel()"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">Question type</span>
+      @if (isEditMode()) {
+        <p class="font-inter text-sm text-brandDarkBlue-400">
+          {{ typeOptions.find((o) => o.value === type())?.label }}
+        </p>
+      } @else {
+        <auts-dropdown-filter
+          [options]="typeOptions"
+          placeholder="Select a type"
+          width="w-full"
+          [selectedValue]="type()"
+          (selectedValueChange)="type.set($any($event))"
+        />
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="question-label" class="font-inter text-sm font-medium text-brandDarkBlue">
+        Question
+      </label>
+      <input
+        id="question-label"
+        type="text"
+        placeholder="Enter the question text"
+        [value]="label()"
+        [disabled]="isSatisfactionQuestion()"
+        (input)="label.set($any($event.target).value)"
+        class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+        [class.border-brandDarkBlue-100]="!(touched() && labelHasError())"
+        [class.border-brandError-700]="touched() && labelHasError()"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="question-help-text" class="font-inter text-sm font-medium text-brandDarkBlue">
+        Description (optional)
+      </label>
+      <textarea
+        id="question-help-text"
+        rows="4"
+        placeholder="Extra context shown below the question"
+        [value]="helpText()"
+        [disabled]="isSatisfactionQuestion()"
+        (input)="helpText.set($any($event.target).value)"
+        class="w-full resize-none rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-400 focus:outline-none disabled:cursor-not-allowed disabled:opacity-40"
+      ></textarea>
+    </div>
+
+    <label class="flex cursor-pointer items-center gap-2">
+      <input
+        type="checkbox"
+        class="h-4 w-4 cursor-pointer accent-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-40"
+        [checked]="required()"
+        [disabled]="structuralLocked() || isSatisfactionQuestion()"
+        (change)="required.set($any($event.target).checked)"
+      />
+      <span class="font-inter text-sm text-brandDarkBlue">Required</span>
+    </label>
+
+    @if (isSatisfactionQuestion()) {
+      <p class="font-inter text-xs text-brandDarkBlue-400">
+        This is the standard satisfaction question, automatically added to every template — it
+        cannot be edited, deleted, or moved.
+      </p>
+    } @else if (structuralLocked()) {
+      <p class="font-inter text-xs text-brandDarkBlue-400">
+        This template has been published — only the label and help text can be edited.
+      </p>
+    }
+
+    @if (
+      !structuralLocked() &&
+      !isSatisfactionQuestion() &&
+      (type() === 'DROPDOWN' || type() === 'SINGLE_CHOICE')
+    ) {
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Options</span>
+        @for (option of choiceOptions(); track $index) {
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              [placeholder]="'Option ' + ($index + 1)"
+              [value]="option"
+              (input)="setItem(choiceOptions, $index, $any($event.target).value)"
+              class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="removeItem(choiceOptions, $index)"
+              [disabled]="choiceOptions().length <= 1"
+              class="shrink-0 rounded p-1 text-brandDarkBlue-300 transition-colors hover:text-brandError disabled:opacity-40"
+              aria-label="Remove option"
+            >
+              <auts-icon name="x" [size]="16" />
+            </button>
+          </div>
+        }
+        <auts-button
+          label="Add option"
+          icon="plus"
+          variant="outline"
+          (clicked)="addItem(choiceOptions)"
+        />
+      </div>
+    }
+
+    @if (!structuralLocked() && !isSatisfactionQuestion() && type() === 'MATRIX') {
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Rows</span>
+        @for (row of matrixRows(); track $index) {
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              [placeholder]="'Row ' + ($index + 1)"
+              [value]="row"
+              (input)="setItem(matrixRows, $index, $any($event.target).value)"
+              class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="removeItem(matrixRows, $index)"
+              [disabled]="matrixRows().length <= 1"
+              class="shrink-0 rounded p-1 text-brandDarkBlue-300 transition-colors hover:text-brandError disabled:opacity-40"
+              aria-label="Remove row"
+            >
+              <auts-icon name="x" [size]="16" />
+            </button>
+          </div>
+        }
+        <auts-button
+          label="Add row"
+          icon="plus"
+          variant="outline"
+          (clicked)="addItem(matrixRows)"
+        />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Columns</span>
+        @for (column of matrixColumns(); track $index) {
+          <div class="flex items-center gap-2">
+            <input
+              type="text"
+              [placeholder]="'Column ' + ($index + 1)"
+              [value]="column"
+              (input)="setItem(matrixColumns, $index, $any($event.target).value)"
+              class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+            />
+            <button
+              type="button"
+              (click)="removeItem(matrixColumns, $index)"
+              [disabled]="matrixColumns().length <= 1"
+              class="shrink-0 rounded p-1 text-brandDarkBlue-300 transition-colors hover:text-brandError disabled:opacity-40"
+              aria-label="Remove column"
+            >
+              <auts-icon name="x" [size]="16" />
+            </button>
+          </div>
+        }
+        <auts-button
+          label="Add column"
+          icon="plus"
+          variant="outline"
+          (clicked)="addItem(matrixColumns)"
+        />
+      </div>
+    }
+
+    @if (!structuralLocked() && !isSatisfactionQuestion() && type() === 'NPS') {
+      <div class="grid grid-cols-2 gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="nps-min" class="font-inter text-sm font-medium text-brandDarkBlue">
+            Minimum
+          </label>
+          <input
+            id="nps-min"
+            type="number"
+            [value]="npsMin()"
+            (input)="npsMin.set($any($event.target).valueAsNumber)"
+            class="w-full rounded-lg border bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none"
+            [class.border-brandDarkBlue-100]="!(touched() && npsRangeHasError())"
+            [class.border-brandError-700]="touched() && npsRangeHasError()"
+          />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="nps-max" class="font-inter text-sm font-medium text-brandDarkBlue">
+            Maximum
+          </label>
+          <input
+            id="nps-max"
+            type="number"
+            [value]="npsMax()"
+            (input)="npsMax.set($any($event.target).valueAsNumber)"
+            class="w-full rounded-lg border bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue focus:outline-none"
+            [class.border-brandDarkBlue-100]="!(touched() && npsRangeHasError())"
+            [class.border-brandError-700]="touched() && npsRangeHasError()"
+          />
+        </div>
+        @if (touched() && npsRangeHasError()) {
+          <p class="col-span-2 -mt-2 font-inter text-xs text-brandError">
+            Minimum must be less than maximum.
+          </p>
+        }
+        <div class="flex flex-col gap-2">
+          <label for="nps-min-label" class="font-inter text-sm font-medium text-brandDarkBlue">
+            Minimum label (optional)
+          </label>
+          <input
+            id="nps-min-label"
+            type="text"
+            placeholder="e.g. Not likely"
+            [value]="npsMinLabel()"
+            (input)="npsMinLabel.set($any($event.target).value)"
+            class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+          />
+        </div>
+        <div class="flex flex-col gap-2">
+          <label for="nps-max-label" class="font-inter text-sm font-medium text-brandDarkBlue">
+            Maximum label (optional)
+          </label>
+          <input
+            id="nps-max-label"
+            type="text"
+            placeholder="e.g. Very likely"
+            [value]="npsMaxLabel()"
+            (input)="npsMaxLabel.set($any($event.target).value)"
+            class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2.5 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+          />
+        </div>
+      </div>
+    }
+
+    @if (touched() && error() && !npsRangeHasError()) {
+      <p class="font-inter text-xs text-brandError">{{ error() }}</p>
+    }
+  </div>
+</auts-modal>

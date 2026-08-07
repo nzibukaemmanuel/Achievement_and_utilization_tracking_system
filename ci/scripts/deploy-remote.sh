@@ -17,6 +17,12 @@
 #   CONTAINER        container name
 #   SERVER_NAME      public hostname for the site (e.g. auts-frontend.amalitech-dev.net)
 #   CERTBOT_EMAIL    email used for Let's Encrypt account + renewal notices
+# Optional env vars:
+#   SMOKE_TEST_PORT           loopback port for the pre-promotion smoke test container
+#                             (default APP_PORT+10000 — dev/staging share this host, so
+#                             deriving from each env's own APP_PORT keeps them collision-free)
+#   SMOKE_TEST_MAX_ATTEMPTS   health-check polls before giving up (default 30)
+#   SMOKE_TEST_SLEEP_SECONDS  delay in seconds between polls (default 5)
 #
 # Architecture:
 #   Internet ──443──> Host nginx (TLS termination) ──http──> 127.0.0.1:APP_PORT ──> container :8080
@@ -289,6 +295,62 @@ aws ecr get-login-password --region "$AWS_REGION" \
   | docker login --username AWS --password-stdin "$REGISTRY"
 
 docker pull "$DEPLOY_IMAGE"
+
+# ── Pre-promotion smoke test ──────────────────────────────────────────────
+# Boot the freshly-pulled image as a throwaway container on a private
+# loopback port BEFORE touching the running production container. A broken
+# image (bad build, corrupt nginx config template, crash on boot) fails here
+# and never reaches production — the currently-running container is left
+# completely untouched.
+SMOKE_CONTAINER="${CONTAINER}-smoketest"
+SMOKE_PORT="${SMOKE_TEST_PORT:-$((APP_PORT + 10000))}"
+SMOKE_MAX_ATTEMPTS="${SMOKE_TEST_MAX_ATTEMPTS:-30}"
+SMOKE_SLEEP_SECONDS="${SMOKE_TEST_SLEEP_SECONDS:-5}"
+
+docker rm -f "$SMOKE_CONTAINER" 2>/dev/null || true
+docker run -d --name "$SMOKE_CONTAINER" \
+  -e BACKEND_HOST="$BACKEND_HOST" \
+  -e BACKEND_PORT="$BACKEND_PORT" \
+  -e BACKEND_SERVER_NAME="$BACKEND_SERVER_NAME" \
+  -p 127.0.0.1:"${SMOKE_PORT}":8080 \
+  "$DEPLOY_IMAGE"
+
+echo "Smoke test: polling http://127.0.0.1:${SMOKE_PORT}/health (max ${SMOKE_MAX_ATTEMPTS} x ${SMOKE_SLEEP_SECONDS}s)..."
+attempt=0
+healthy=false
+status="000"
+while [ "$attempt" -lt "$SMOKE_MAX_ATTEMPTS" ]; do
+  attempt=$((attempt + 1))
+  status="$(curl -s -o /dev/null -w '%{http_code}' -m 5 "http://127.0.0.1:${SMOKE_PORT}/health" || echo "000")"
+  if [ "$status" = "200" ]; then
+    echo "Smoke test passed on attempt ${attempt}/${SMOKE_MAX_ATTEMPTS}."
+    healthy=true
+    break
+  fi
+  echo "Smoke test attempt ${attempt}/${SMOKE_MAX_ATTEMPTS}: not healthy yet (HTTP ${status}). Retrying in ${SMOKE_SLEEP_SECONDS}s..."
+  sleep "$SMOKE_SLEEP_SECONDS"
+done
+
+if [ "$healthy" != true ]; then
+  container_status="$(docker inspect --format='{{.State.Status}}' "$SMOKE_CONTAINER" 2>/dev/null || echo 'unknown')"
+  exit_code="$(docker inspect --format='{{.State.ExitCode}}' "$SMOKE_CONTAINER" 2>/dev/null || echo 'unknown')"
+  echo ""
+  echo "################################################################################"
+  echo "#                    PRE-PROMOTION SMOKE TEST FAILED                          #"
+  echo "################################################################################"
+  echo " Image        : ${DEPLOY_IMAGE}"
+  echo " Attempts     : ${attempt}/${SMOKE_MAX_ATTEMPTS}"
+  echo " Last HTTP    : ${status}"
+  echo " Container    : ${container_status} (exit code: ${exit_code})"
+  echo " Production was NOT touched. Full container logs follow:"
+  echo "################################################################################"
+  docker logs "$SMOKE_CONTAINER" || true
+  echo "################################################################################"
+  docker rm -f "$SMOKE_CONTAINER" 2>/dev/null || true
+  exit 1
+fi
+docker rm -f "$SMOKE_CONTAINER" 2>/dev/null || true
+
 docker rm -f "$CONTAINER" 2>/dev/null || true
 docker run -d --name "$CONTAINER" --restart unless-stopped \
   -e BACKEND_HOST="$BACKEND_HOST" \

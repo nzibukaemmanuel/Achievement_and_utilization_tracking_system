@@ -3,9 +3,9 @@ import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { PageMeta } from '@core/types/gql-page.types';
 import type {
-  AuditAction,
   AuditEntityType,
   AuditLogEntry,
+  AuditLogPageInput,
   ClockItSyncAfterState,
   EnrichedAuditEntry,
   GetAuditLogByEntityResponse,
@@ -20,6 +20,7 @@ import type {
   SyncState,
 } from '@core/types/audit-log.types';
 import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
+import { formatRoleLabel } from '@core/data/role-management.data';
 import {
   formatDateLong,
   formatDateShort,
@@ -47,6 +48,8 @@ export class AuditLogService {
     sonarSyncSummary: null,
   });
 
+  private _lastInput: AuditLogPageInput | null = null;
+
   private readonly apollo = inject(Apollo);
 
   public readonly entries = this._entries.asReadonly();
@@ -54,13 +57,18 @@ export class AuditLogService {
   public readonly meta = this._meta.asReadonly();
   public readonly syncState = this._syncState.asReadonly();
 
-  public async loadAuditLogs(page = 0, pageSize = 20): Promise<void> {
+  public async refresh(): Promise<void> {
+    if (this._lastInput) await this.loadAuditLogs(this._lastInput);
+  }
+
+  public async loadAuditLogs(input: AuditLogPageInput): Promise<void> {
+    this._lastInput = input;
     this._loading.set(true);
     try {
       const { data } = await firstValueFrom(
         this.apollo.query<GetAuditLogsResponse, GetAuditLogsVars>({
           query: GET_AUDIT_LOGS,
-          variables: { input: { page, pageSize, sortBy: 'performedAt', sortDirection: 'DESC' } },
+          variables: { input },
           fetchPolicy: 'network-only',
         }),
       );
@@ -142,35 +150,6 @@ export class AuditLogService {
     });
   }
 
-  public matchesFilters(
-    entry: ParsedAuditLogEntry,
-    search: string,
-    action: AuditAction | '',
-    entityType: AuditEntityType | '',
-    from: Date | null,
-    to: Date | null,
-  ): boolean {
-    if (search) {
-      const name = entry.actor?.fullName?.toLowerCase() ?? '';
-      const email = entry.actor?.email?.toLowerCase() ?? '';
-      if (!name.includes(search) && !email.includes(search)) return false;
-    }
-    if (action && entry.action !== action) return false;
-    if (entityType && entry.entityType !== entityType) return false;
-    return this.matchesDateRange(entry.performedAt, from, to);
-  }
-
-  public matchesDateRange(performedAtIso: string, from: Date | null, to: Date | null): boolean {
-    if (!from && !to) return true;
-    const performedAt = new Date(performedAtIso);
-    if (from && performedAt < from) return false;
-    if (to) {
-      const toEndOfDay = new Date(to.getFullYear(), to.getMonth(), to.getDate(), 23, 59, 59, 999);
-      if (performedAt > toEndOfDay) return false;
-    }
-    return true;
-  }
-
   public enrich(entry: ParsedAuditLogEntry): EnrichedAuditEntry {
     const diffFields = entry.stateDiff
       ? Object.entries(entry.stateDiff).map(([key, field]) => ({
@@ -195,8 +174,9 @@ export class AuditLogService {
       actionLabel: ACTION_LABELS[entry.action] ?? entry.action,
       entityTypeLabel: ENTITY_TYPE_LABELS[entry.entityType] ?? toTitleCase(entry.entityType),
       initials: toInitials(entry.actor?.fullName),
-      actorName: entry.actor?.fullName || 'System',
+      actorName: entry.actor?.fullName ?? 'System',
       actorEmail: entry.actor?.email ?? '',
+      actorRoleLabel: entry.actor?.role ? formatRoleLabel(entry.actor.role) : 'System',
       formattedDate: formatDateLong(entry.performedAt),
       diffFields,
       hasDiff: count > 0,

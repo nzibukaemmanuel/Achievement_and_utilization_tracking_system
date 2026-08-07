@@ -1,12 +1,15 @@
-import type { ProjectType } from '@core/enum/project-type.enum';
+import type { Stakeholder } from '@core/types/stakeholder.types';
 
 export type { ProjectType } from '@core/enum/project-type.enum';
-
-export type ProjectTypeFilter = ProjectType | '';
+export type { Stakeholder } from '@core/types/stakeholder.types';
 
 export type BonusEligibility = 'Client' | 'Internal Approved' | 'Client Non-Billable';
 
-export type ProjectStatus = 'Active' | 'Inactive';
+export enum ProjectStatus {
+  NOT_STARTED = 'NOT_STARTED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  COMPLETED = 'COMPLETED',
+}
 
 export type Project = {
   id: string;
@@ -26,6 +29,14 @@ export type PiProject = {
   type: string | null;
   bonusEligible: string;
 };
+
+export type ProjectPiHistoryItem = {
+  id: string;
+  code: string;
+  status: string;
+};
+
+export type ProjectDetailRow = ProjectPiHistoryItem | Stakeholder;
 
 export type ObjectiveScoreRow = {
   id: string;

@@ -1,0 +1,37 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+  <dialog
+    open
+    aria-modal="true"
+    aria-labelledby="response-detail-title"
+    class="relative flex max-h-[85vh] w-145 flex-col gap-6 overflow-hidden rounded-xl bg-brandBase-50 p-6 shadow-xl"
+  >
+    <div class="flex items-start justify-between gap-4">
+      <div class="flex flex-col gap-1">
+        <h2
+          id="response-detail-title"
+          class="font-poppins text-xl font-bold text-brandDarkBlue-800"
+        >
+          {{ stakeholderName() }}
+        </h2>
+        <p class="font-inter text-sm text-brandDarkBlue-400">
+          {{ projectName() }} · {{ piPeriodCode() }} · Submitted {{ formattedSubmittedAt() }}
+        </p>
+      </div>
+      <auts-badge [label]="'Score: ' + formattedScore()" color="lightBlue" class="shrink-0" />
+    </div>
+
+    @if (loading()) {
+      <div class="flex min-h-40 items-center justify-center">
+        <auts-spinner size="md" />
+      </div>
+    } @else {
+      <div class="overflow-y-auto scrollbar-hidden">
+        <auts-form-renderer [questions]="questions()" [initialAnswers]="answers()" mode="review" />
+      </div>
+    }
+
+    <div class="flex justify-end">
+      <auts-button label="Close" variant="secondary" (clicked)="onClose()" />
+    </div>
+  </dialog>
+</div>

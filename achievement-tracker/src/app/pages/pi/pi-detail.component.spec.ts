@@ -110,6 +110,61 @@ describe('PiDetailComponent', () => {
     await expect(create()).resolves.not.toThrow();
   });
 
+  it('hides the Survey Actions button on the Overview tab', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('overview');
+    const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
+    expect(button).toBeUndefined();
+  });
+
+  it('disables the Survey Actions button with a tooltip when the PI is Upcoming', async () => {
+    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'UPCOMING' });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('projects');
+    const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
+    expect(button?.disabled).toBe(true);
+    expect(button?.showTooltip).toBe(true);
+  });
+
+  it('disables the Survey Actions button with a tooltip when the PI is Completed', async () => {
+    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'COMPLETED' });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('projects');
+    const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
+    expect(button?.disabled).toBe(true);
+    expect(button?.showTooltip).toBe(true);
+  });
+
+  it('enables the Survey Actions button when the PI is neither Upcoming nor Completed', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('projects');
+    const button = comp['headerButtons']().find((b) => b.label === 'Survey Actions');
+    expect(button?.disabled).toBe(false);
+    expect(button?.showTooltip).toBe(false);
+  });
+
+  it('only shows the Add Project button on the Projects tab', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('overview');
+    expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeUndefined();
+    comp['store'].setTab('project-scores');
+    expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeUndefined();
+    comp['store'].setTab('projects');
+    expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeDefined();
+  });
+
+  it('uses the calculator icon for Compute Survey Score', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    const item = comp['surveyMenuItems'].find((i) => i.label === 'Compute Survey Score');
+    expect(item?.icon).toBe('calculator');
+  });
+
   it('initialises showUploadModal as false', async () => {
     const fixture = await create();
     expect(fixture.componentInstance['store'].showUploadModal()).toBe(false);
@@ -427,7 +482,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const action = comp['projectRowActions']().find((a) => a.label === 'Add Project Scores');
-    action?.handler({ id: 'p-99', name: 'Test', type: 'Client', bonusEligible: 'Client' });
+    action?.handler({ id: 'p-99', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(comp['store'].selectedProjectId()).toBe('p-99');
     expect(comp['store'].showAddScoresModal()).toBe(true);
   });
@@ -437,7 +492,7 @@ describe('PiDetailComponent', () => {
     const comp = fixture.componentInstance;
     vi.spyOn(comp['store'], 'openDeleteConfirm');
     const action = comp['projectRowActions']().find((a) => a.label === 'Remove Project');
-    action?.handler({ id: 'p-1', name: 'Test', type: 'Client', bonusEligible: 'Client' });
+    action?.handler({ id: 'p-1', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(comp['store'].openDeleteConfirm).toHaveBeenCalledWith('p-1');
   });
 
@@ -549,7 +604,7 @@ describe('PiDetailComponent', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture.componentInstance['store'].navigateToObjectiveScores('p-99');
     expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'objective-scores'], {
-      queryParams: { projectId: 'p-99' },
+      queryParams: { projectId: 'p-99', tab: 'overview' },
     });
   });
 
@@ -580,7 +635,7 @@ describe('PiDetailComponent', () => {
   it('projectColumns cell functions return correct values', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const proj = { id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Internal Approved' };
+    const proj = { id: 'p-1', name: 'AUTS', type: 'External', bonusEligible: 'Internal Approved' };
     expect((comp['projectColumns']()[0] as TextColumn<PiProject>).cell(proj)).toBe('AUTS');
     expect((comp['projectColumns']()[1] as TextColumn<PiProject>).cell(proj)).toBe('Client');
     expect((comp['projectColumns']()[2] as TextColumn<PiProject>).cell(proj)).toBe(
@@ -592,7 +647,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const actions = comp['projectRowActions']();
-    const dummyProj = { id: 'p-1', name: 'T', type: 'Client', bonusEligible: 'Client' };
+    const dummyProj = { id: 'p-1', name: 'T', type: 'External', bonusEligible: 'Client' };
     actions.forEach((a) => {
       if (a.show) expect(typeof a.show(dummyProj)).toBe('boolean');
     });
@@ -604,7 +659,7 @@ describe('PiDetailComponent', () => {
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
     const action = comp['projectRowActions']().find((a) => a.label === 'Add PI Objectives scores');
-    action?.handler({ id: 'p-5', name: 'Test', type: 'Client', bonusEligible: 'Client' });
+    action?.handler({ id: 'p-5', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(router.navigate).toHaveBeenCalled();
   });
 
@@ -613,7 +668,7 @@ describe('PiDetailComponent', () => {
     const comp = fixture.componentInstance;
     vi.spyOn(comp['store'], 'finalizeProject');
     const action = comp['projectRowActions']().find((a) => a.label === 'Compute Score');
-    action?.handler({ id: 'p-6', name: 'Test', type: 'Client', bonusEligible: 'Client' });
+    action?.handler({ id: 'p-6', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(comp['store'].finalizeProject).toHaveBeenCalledWith('p-6');
   });
 
@@ -677,7 +732,7 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     patchState(unprotected(store), {
-      projects: [{ id: 'p-del', name: 'Delete Me', type: 'Client', bonusEligible: 'Client' }],
+      projects: [{ id: 'p-del', name: 'Delete Me', type: 'External', bonusEligible: 'Client' }],
       pendingDeleteProjectId: 'p-del',
     });
     await store.removeProject();
@@ -788,7 +843,9 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const store = fixture.debugElement.injector.get(PiDetailStore);
     patchState(unprotected(store), {
-      allAvailableProjects: [{ id: 'p-1', name: 'AUTS', type: 'Client', bonusEligible: 'Client' }],
+      allAvailableProjects: [
+        { id: 'p-1', name: 'AUTS', type: 'Internal', bonusEligible: 'Internal Approved' },
+      ],
     });
     store.toggleProjectSelection('p-1');
     expect(store.selectedProjects().length).toBe(1);

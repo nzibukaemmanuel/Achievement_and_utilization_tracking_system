@@ -35,9 +35,17 @@ export class BonusExpenditureExportService {
   }
 
   private baseFilename(payload: BonusExportPayload): string {
-    const pi = payload.piPeriodCode.replace(/\s+/g, '-');
+    const period = payload.periodCode.replace(/\s+/g, '-');
     const country = payload.country.replace(/\s+/g, '-');
-    return `bonus-expenditure-${pi}-${country}`;
+    return `bonus-expenditure-${period}-${country}`;
+  }
+
+  private periodLabel(payload: BonusExportPayload): string {
+    return payload.periodKind === 'PI' ? 'PI Period' : 'Bonus Period';
+  }
+
+  private totalHeader(payload: BonusExportPayload): string {
+    return payload.periodKind === 'PI' ? 'PI TOTAL' : 'BP TOTAL';
   }
 
   public async exportAsExcel(payload: BonusExportPayload): Promise<void> {
@@ -50,13 +58,18 @@ export class BonusExpenditureExportService {
     for (const config of configs) {
       const ws = wb.addWorksheet(config.sheetName);
       const { detail, formatter } = config;
-      const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
+      const colHeaders = [
+        'Project Type',
+        'Position',
+        ...detail.monthHeaders,
+        this.totalHeader(payload),
+      ];
 
       const reportTitleRow = ws.addRow(['Bonus Expenditure Report']);
       reportTitleRow.font = { bold: true, size: 16 };
       const titleRow = ws.addRow([config.sectionTitle]);
       titleRow.font = { bold: true, size: 13 };
-      ws.addRow([`PI Period: ${payload.piPeriodCode} (${payload.period})`]);
+      ws.addRow([`${this.periodLabel(payload)}: ${payload.periodCode} (${payload.period})`]);
       ws.addRow([`Country: ${payload.country}`]);
       ws.addRow([`Generated: ${generatedAt}`]);
       ws.addRow([]);
@@ -125,7 +138,12 @@ export class BonusExpenditureExportService {
     for (let i = 0; i < configs.length; i++) {
       if (i > 0) doc.addPage();
       const { detail, formatter, sectionTitle } = configs[i];
-      const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
+      const colHeaders = [
+        'Project Type',
+        'Position',
+        ...detail.monthHeaders,
+        this.totalHeader(payload),
+      ];
 
       doc.setFontSize(15);
       doc.setFont('helvetica', 'bold');
@@ -137,7 +155,7 @@ export class BonusExpenditureExportService {
       doc.setFontSize(9);
       doc.setFont('helvetica', 'normal');
       doc.text(
-        `PI Period: ${payload.piPeriodCode} (${payload.period})   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
+        `${this.periodLabel(payload)}: ${payload.periodCode} (${payload.period})   |   Country: ${payload.country}   |   Generated: ${generatedAt}`,
         14,
         27,
       );
@@ -204,20 +222,28 @@ export class BonusExpenditureExportService {
     const configs = buildBonusExportSheetConfigs(payload);
     const lines: string[] = [];
 
-    const escape = (v: string | number) => `"${String(v).replace(/"/g, '""')}"`;
+    const escape = (v: string | number) => `"${String(v).replaceAll('"', '""')}"`;
 
     for (let i = 0; i < configs.length; i++) {
       if (i > 0) lines.push('', '');
       const { detail, formatter, sectionTitle } = configs[i];
-      const colHeaders = ['Project Type', 'Position', ...detail.monthHeaders, 'PI TOTAL'];
+      const colHeaders = [
+        'Project Type',
+        'Position',
+        ...detail.monthHeaders,
+        this.totalHeader(payload),
+      ];
 
-      lines.push(escape('Bonus Expenditure Report'));
-      lines.push(escape(sectionTitle));
-      lines.push(`${escape('PI Period')},${escape(`${payload.piPeriodCode} (${payload.period})`)}`);
-      lines.push(`${escape('Country')},${escape(payload.country)}`);
-      lines.push(`${escape('Generated')},${escape(generatedAt)}`);
-      lines.push('');
-      lines.push(colHeaders.map(escape).join(','));
+      const periodValueLabel = `${payload.periodCode} (${payload.period})`;
+      lines.push(
+        escape('Bonus Expenditure Report'),
+        escape(sectionTitle),
+        `${escape(this.periodLabel(payload))},${escape(periodValueLabel)}`,
+        `${escape('Country')},${escape(payload.country)}`,
+        `${escape('Generated')},${escape(generatedAt)}`,
+        '',
+        colHeaders.map(escape).join(','),
+      );
 
       for (const group of detail.groups) {
         lines.push([escape(group.categoryLabel), ...colHeaders.slice(1).map(() => '""')].join(','));

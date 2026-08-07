@@ -1,9 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
-import { signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { ToastService } from '@core/services/toast/toast.service';
-import { ProjectsService } from './projects.service';
 import { ClockItService } from './clock-it.service';
 
 const makeEntry = (id: string, employeeName: string, projectName: string) => ({
@@ -22,7 +20,6 @@ describe('ClockItService', () => {
     error: ReturnType<typeof vi.fn>;
     info: ReturnType<typeof vi.fn>;
   };
-  let mockProjectsService: { projects: ReturnType<typeof signal<{ id: string; name: string }[]>> };
 
   const setup = (
     clockItData: unknown = [],
@@ -38,13 +35,11 @@ describe('ClockItService', () => {
       mutate: vi.fn().mockReturnValue(of(mutateResult)),
     };
     mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-    mockProjectsService = { projects: signal([]) };
     TestBed.configureTestingModule({
       providers: [
         ClockItService,
         { provide: Apollo, useValue: mockApollo },
         { provide: ToastService, useValue: mockToast },
-        { provide: ProjectsService, useValue: mockProjectsService },
       ],
     });
     service = TestBed.inject(ClockItService);
@@ -105,13 +100,11 @@ describe('ClockItService', () => {
         mutate: vi.fn(),
       };
       mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-      mockProjectsService = { projects: signal([]) };
       TestBed.configureTestingModule({
         providers: [
           ClockItService,
           { provide: Apollo, useValue: mockApollo },
           { provide: ToastService, useValue: mockToast },
-          { provide: ProjectsService, useValue: mockProjectsService },
         ],
       });
       service = TestBed.inject(ClockItService);
@@ -141,13 +134,11 @@ describe('ClockItService', () => {
         mutate: vi.fn().mockReturnValue(of({ data: {} })),
       };
       mockToast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
-      mockProjectsService = { projects: signal([]) };
       TestBed.configureTestingModule({
         providers: [
           ClockItService,
           { provide: Apollo, useValue: mockApollo },
           { provide: ToastService, useValue: mockToast },
-          { provide: ProjectsService, useValue: mockProjectsService },
         ],
       });
       service = TestBed.inject(ClockItService);
@@ -169,13 +160,13 @@ describe('ClockItService', () => {
       service.onSearch('alice');
       expect(service.filteredEntries().length).toBe(1);
     });
-  });
 
-  describe('onProjectFilter', () => {
-    it('sets projectFilter and reloads', () => {
-      setup([], []);
-      service.onProjectFilter('p-1');
-      expect(service.projectFilter()).toBe('p-1');
+    it('filters entries by project name', async () => {
+      setup([makeEntry('e-1', 'Alice Smith', 'Alpha'), makeEntry('e-2', 'Bob Jones', 'Beta')]);
+      await service.load({});
+      service.onSearch('beta');
+      expect(service.filteredEntries().length).toBe(1);
+      expect(service.filteredEntries()[0].employeeName).toBe('Bob Jones');
     });
   });
 
@@ -213,20 +204,6 @@ describe('ClockItService', () => {
     it('returns a non-empty string', () => {
       setup();
       expect(service.getPageButtonClasses(1).length).toBeGreaterThan(0);
-    });
-  });
-
-  describe('projectOptions computed', () => {
-    it('starts with an "All projects" option', () => {
-      setup();
-      expect(service.projectOptions()[0]).toEqual({ value: '', label: 'All projects' });
-    });
-
-    it('includes project options from ProjectsService', () => {
-      setup();
-      mockProjectsService.projects.set([{ id: 'p-1', name: 'Alpha' } as never]);
-      expect(service.projectOptions().length).toBe(2);
-      expect(service.projectOptions()[1].label).toBe('Alpha');
     });
   });
 });

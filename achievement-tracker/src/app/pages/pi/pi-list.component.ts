@@ -20,6 +20,7 @@ import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 import { formatStartDate } from '@helpers/date.utils';
+import { predictPiCode } from '@helpers/pi.utils';
 
 type NullableDate = Date | null;
 
@@ -59,27 +60,12 @@ export class PiListComponent {
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
-  // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
-  private static readonly VALID_QUARTERS: readonly [number, number][] = [
-    [11, 1],
-    [2, 4],
-    [5, 7],
-    [8, 10],
-  ];
-
   protected readonly dateError = computed<string | null>(() => {
     const start = this.startDate();
     const end = this.endDate();
     if (!start || !end) return null;
     if (start.getTime() === end.getTime()) return 'Start date and end date cannot be the same.';
     if (start > end) return 'Start date must be before the end date.';
-    const startMonth = start.getMonth();
-    const endMonth = end.getMonth();
-    const isValidQuarter = PiListComponent.VALID_QUARTERS.some(
-      ([qs, qe]) => startMonth === qs && endMonth === qe,
-    );
-    if (!isValidQuarter)
-      return 'PI dates must align with a fixed quarter: Dec–Feb, Mar–May, Jun–Aug, or Sep–Nov.';
     return null;
   });
 
@@ -89,12 +75,24 @@ export class PiListComponent {
     return null;
   });
 
+  protected readonly codeError = computed<string | null>(() => {
+    const start = this.startDate();
+    if (!start || this.dateError()) return null;
+    const predictedCode = predictPiCode(start, this.store.piPeriods());
+    const alreadyExists = this.store.piPeriods().some((pi) => pi.code === predictedCode);
+    return alreadyExists ? `PI period with code '${predictedCode}' already exists` : null;
+  });
+
+  protected readonly periodError = computed<string | null>(
+    () => this.dateError() ?? this.codeError(),
+  );
+
   protected readonly isCreatePiValid = computed(
     () =>
       !!this.startDate() &&
       !!this.endDate() &&
       !!this.selectedFramework() &&
-      !this.dateError() &&
+      !this.periodError() &&
       !this.frameworkError(),
   );
 
@@ -138,7 +136,7 @@ export class PiListComponent {
     inactiveClasses: 'bg-brandGray-50 border-brandGray-100 text-brandGray-800',
     classesMap: {
       Ongoing: 'bg-brandSuccess-50 border-brandSuccess-100 text-brandSuccess-800',
-      Upcoming: 'bg-brandWarning-50 border-brandWarning-100 text-brandWarning-800',
+      Upcoming: 'bg-brandOrange-50 border-brandOrange-100 text-brandOrange-800',
       Computing: 'bg-lightBlue-50 border-lightBlue-100 text-lightBlue-800',
       Completed: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     },

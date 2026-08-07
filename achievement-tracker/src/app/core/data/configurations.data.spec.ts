@@ -11,8 +11,8 @@ type CellCol = { cell: (f: ScoringFramework) => string };
 
 describe('configurations.data', () => {
   describe('CONFIGURATION_TABS', () => {
-    it('has 4 tabs', () => {
-      expect(CONFIGURATION_TABS).toHaveLength(4);
+    it('has 5 tabs', () => {
+      expect(CONFIGURATION_TABS).toHaveLength(5);
     });
 
     it('first tab is Scoring Frameworks', () => {
@@ -43,7 +43,7 @@ describe('configurations.data', () => {
     it('every tab has a non-empty label and route', () => {
       for (const tab of CONFIGURATION_TABS) {
         expect(tab.label.length).toBeGreaterThan(0);
-        expect(tab.route.length).toBeGreaterThan(0);
+        expect(tab.route?.length).toBeGreaterThan(0);
       }
     });
   });

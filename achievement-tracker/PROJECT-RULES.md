@@ -2,7 +2,7 @@
 
 ## Project Architecture
 
-This project follows a feature-based Angular architecture.
+This project follows a feature-based Angular architecture. The route-level feature grouping folder is called `pages/` (not `features/`) — do not create a `features/` folder.
 
 Structure:
 
@@ -10,14 +10,16 @@ Structure:
 src/app/
 ├── core/
 ├── shared/
-└── features/
+├── store/
+└── pages/
 ```
 
 ### Rules
 
-- Features own their business logic.
+- Pages own route-level orchestration; business/domain logic (types, data, services) is centralized in `core/`, not nested per-page.
 - Shared contains reusable UI and utilities.
 - Core contains app-wide infrastructure.
+- Store contains all `@ngrx/signals` `signalStore`s, one per domain (flat, not nested under `pages/`).
 
 ## TESTING STRUCTURE RULE
 
@@ -56,7 +58,7 @@ Extract them properly.
 
 ## Required Extraction Rules
 
-### Extract into `types/`
+### Extract into `core/types/<domain>.types.ts`
 
 Move all:
 
@@ -77,7 +79,7 @@ Do NOT leave large type definitions inside components.
 
 ---
 
-### Extract into `data/`
+### Extract into `core/data/<domain>.data.ts`
 
 Move all:
 
@@ -114,7 +116,7 @@ Examples:
 - pagination
 - search bars
 
-Never duplicate reusable UI across features.
+Never duplicate reusable UI across pages.
 
 ---
 
@@ -132,15 +134,13 @@ Never duplicate reusable UI across features.
 public/icons/
 ```
 
-Icons must be SVG files.
-
-Usage example:
+Icons must be SVG files, rendered through the shared `IconComponent`:
 
 ```html
-<img src="/icons/search.svg" alt="Search icon" />
+<auts-icon name="search" [size]="24" />
 ```
 
-Do not inline SVG markup inside HTML templates.
+`name` is typed against the closed `IconName` union in `icon.component.ts` — add new icon names there when adding a new SVG. Do not inline raw `<svg>` markup, and do not use the older `<img src="/icons/...">` pattern for new code.
 
 ---
 

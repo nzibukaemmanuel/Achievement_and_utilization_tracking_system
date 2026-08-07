@@ -9,6 +9,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { ProjectDetailModalComponent } from '@pages/resources/components/project-detail-modal/project-detail-modal.component';
@@ -21,8 +22,10 @@ import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
   PROJECT_TYPE_FILTER_OPTIONS,
+  PROJECT_TYPE_LABELS,
 } from '@core/data/resource.data';
 import { BonusEligibility, Project } from '@core/types/project.types';
+import { PAGE_SIZE } from '@helpers/pagination.utils';
 
 @Component({
   selector: 'auts-projects-tab',
@@ -39,8 +42,10 @@ import { BonusEligibility, Project } from '@core/types/project.types';
 export class ProjectsTabComponent {
   protected readonly svc = inject(ProjectsService);
   protected readonly auditLogSvc = inject(AuditLogService);
+  private readonly _router = inject(Router);
   protected readonly bonusEligibilityOptions = BONUS_ELIGIBILITY_OPTIONS;
   protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS;
+  protected readonly pageSize = PAGE_SIZE;
 
   protected eligibilityOptionsFor(project: Project): BonusEligibility[] {
     return project.type === 'Internal'
@@ -54,22 +59,35 @@ export class ProjectsTabComponent {
     left: number;
   }>({ top: 0, bottom: null, left: 0 });
 
-  private readonly bonusCell = viewChild.required<TemplateRef<{ $implicit: Project }>>('bonusCell');
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly _bonusCell =
+    viewChild.required<TemplateRef<{ $implicit: Project }>>('bonusCell');
+  private readonly _destroyRef = inject(DestroyRef);
 
   constructor() {
     const onScroll = (): void => {
       if (this.svc.openMenuProjectId() !== null) this.svc.openMenuProjectId.set(null);
     };
     document.addEventListener('scroll', onScroll, { capture: true, passive: true });
-    this.destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+    this._destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
   }
 
   protected readonly columns = computed((): TableColumn<Project>[] => [
     { kind: 'text', header: 'Project', cell: (p) => p.name },
-    { kind: 'text', header: 'Project Type', cell: (p) => p.type ?? '—' },
-    { kind: 'template', header: 'Bonus Eligible', templateRef: this.bonusCell() },
+    {
+      kind: 'text',
+      header: 'Project Type',
+      cell: (p) => (p.type ? (PROJECT_TYPE_LABELS[p.type] ?? p.type) : '—'),
+    },
+    { kind: 'template', header: 'Bonus Eligible', templateRef: this._bonusCell() },
   ]);
+
+  protected viewProject(project: Project): void {
+    if (project.type !== 'Internal') {
+      this.svc.openProjectDetail(project);
+      return;
+    }
+    void this._router.navigate(['/resources/projects', project.id]);
+  }
 
   protected onBonusMenuToggle(projectId: string, event: MouseEvent): void {
     event.stopPropagation();

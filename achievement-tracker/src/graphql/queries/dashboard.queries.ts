@@ -3,14 +3,14 @@ import type {
   GetDashboardSummaryResponse,
   GetDashboardPiListResponse,
   GetDashboardPiListVars,
-  GetDashboardProjectsResponse,
-  GetDashboardProjectsVars,
   GetTopPerformingProjectsResponse,
   GetTopPerformingProjectsVars,
   GetWorkforceTrendResponse,
   GetWorkforceTrendVars,
   GetBonusExpenditureReportResponse,
   GetBonusExpenditureReportVars,
+  GetPiCompositionResponse,
+  GetPiCompositionVars,
 } from '@core/types/dashboard.types';
 
 export const GET_DASHBOARD_SUMMARY = gql<GetDashboardSummaryResponse, Record<string, never>>`
@@ -18,7 +18,6 @@ export const GET_DASHBOARD_SUMMARY = gql<GetDashboardSummaryResponse, Record<str
     dashboardSummary {
       activePiCode
       totalProjects
-      totalScoringFrameworks
       totalPis
     }
   }
@@ -34,22 +33,6 @@ export const GET_DASHBOARD_PI_LIST = gql<GetDashboardPiListResponse, GetDashboar
         endDate
         status
         createdAt
-      }
-      meta {
-        totalElements
-      }
-    }
-  }
-`;
-
-export const GET_DASHBOARD_PROJECTS = gql<GetDashboardProjectsResponse, GetDashboardProjectsVars>`
-  query GetDashboardProjects($input: ProjectPageInput!) {
-    projects(input: $input) {
-      content {
-        id
-        name
-        type
-        bonusEligibility
       }
       meta {
         totalElements
@@ -112,6 +95,19 @@ export const GET_BONUS_EXPENDITURE_REPORT = gql<
       }
       grandTotal
       bonusFteTotal
+    }
+  }
+`;
+
+export const GET_PI_COMPOSITION = gql<GetPiCompositionResponse, GetPiCompositionVars>`
+  query GetPiComposition($piPeriodId: ID, $country: String) {
+    piComposition(piPeriodId: $piPeriodId, country: $country) {
+      piPeriodId
+      slices {
+        projectCategory
+        headcount
+        percentage
+      }
     }
   }
 `;

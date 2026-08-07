@@ -1,0 +1,105 @@
+<div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+  @if (questions().length === 0) {
+    <div class="px-4 py-8 text-center font-inter text-base text-brandDarkBlue-400">
+      No questions yet — use 'Add Question' to add one.
+    </div>
+  } @else {
+    <div class="flex border-b border-brandDarkBlue-50 bg-brandDarkBlue-50 py-4 pr-4">
+      <div class="w-[82px] shrink-0"></div>
+      <div class="grid flex-1 grid-cols-12 gap-x-4">
+        <span class="col-span-6 font-poppins text-base font-medium text-brandDarkBlue-400">
+          Question
+        </span>
+        <span class="col-span-3 font-poppins text-base font-medium text-brandDarkBlue-400">
+          Type
+        </span>
+        <span class="col-span-3 font-poppins text-base font-medium text-brandDarkBlue-400">
+          Actions
+        </span>
+      </div>
+    </div>
+
+    <div cdkDropList (cdkDropListDropped)="onDrop($event)">
+      @for (question of reorderableQuestions(); track question.id) {
+        <div cdkDrag class="flex items-center border-b border-brandDarkBlue-50 py-2 pr-4">
+          <div class="flex w-[82px] shrink-0 items-center justify-center">
+            <span
+              cdkDragHandle
+              class="flex h-14 w-14 cursor-grab items-center justify-center rounded-lg text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+              [attr.aria-label]="'Drag to reorder ' + question.label"
+            >
+              <auts-icon name="grip-vertical" [size]="32" aria-hidden="true" />
+            </span>
+          </div>
+          <div class="grid flex-1 grid-cols-12 items-center gap-x-4 gap-y-1 py-2">
+            <div class="col-span-6 flex min-w-0 flex-col gap-0.5">
+              <span class="break-words font-inter text-sm font-medium text-brandDarkBlue">
+                {{ question.label }}
+                @if (question.required) {
+                  <span class="text-brandError" aria-hidden="true">*</span>
+                }
+              </span>
+              @if (question.helpText) {
+                <span class="break-words font-inter text-xs text-brandDarkBlue-400">{{
+                  question.helpText
+                }}</span>
+              }
+            </div>
+            <div class="col-span-3">
+              <auts-badge
+                [label]="questionTypeLabel(question.type)"
+                [color]="typeBadgeColor[question.type]"
+              />
+            </div>
+            <div class="col-span-3 flex items-center gap-1">
+              <auts-button
+                variant="icon"
+                icon="pencil"
+                [iconSize]="16"
+                [attr.aria-label]="'Edit ' + question.label"
+                (clicked)="editRequest.emit(question.id)"
+              />
+              @if (!locked()) {
+                <auts-button
+                  variant="icon"
+                  icon="trash-2"
+                  [iconSize]="16"
+                  [attr.aria-label]="'Delete ' + question.label"
+                  (clicked)="deleteRequest.emit(question.id)"
+                />
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+
+    @if (satisfactionQuestion(); as question) {
+      <div class="flex items-center py-2 pr-4">
+        <div class="w-[82px] shrink-0"></div>
+        <div class="grid flex-1 grid-cols-12 items-center gap-x-4 gap-y-1 py-2">
+          <div class="col-span-6 flex min-w-0 flex-col gap-0.5">
+            <span class="break-words font-inter text-sm font-medium text-brandDarkBlue">
+              {{ question.label }}
+              @if (question.required) {
+                <span class="text-brandError" aria-hidden="true">*</span>
+              }
+            </span>
+            @if (question.helpText) {
+              <span class="break-words font-inter text-xs text-brandDarkBlue-400">{{
+                question.helpText
+              }}</span>
+            }
+          </div>
+          <div class="col-span-3">
+            <auts-badge
+              [label]="questionTypeLabel(question.type)"
+              [color]="typeBadgeColor[question.type]"
+            />
+          </div>
+          <div class="col-span-3"></div>
+        </div>
+      </div>
+    }
+  }
+</div>

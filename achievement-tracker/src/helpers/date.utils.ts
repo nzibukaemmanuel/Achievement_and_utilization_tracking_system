@@ -7,6 +7,14 @@ export const formatStartDate = (iso: string): string => {
   });
 };
 
+export const formatMonthYear = (iso: string): string => {
+  const [year, month] = iso.split('T')[0].split('-').map(Number);
+  return new Date(year, month - 1, 1).toLocaleDateString('en-GB', {
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
 export const shortMonth = (iso: string): string => {
   const [y, m, d] = iso.split('T')[0].split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString('en-GB', { month: 'short' });

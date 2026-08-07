@@ -9,11 +9,12 @@ const ITEMS = [
 ];
 
 describe('CheckboxDropdownComponent', () => {
-  const create = (selected: Set<string> = new Set()) => {
+  const create = (selected: Set<string> = new Set(), searchable = false) => {
     const fixture = TestBed.createComponent(CheckboxDropdownComponent);
     fixture.componentRef.setInput('triggerLabel', 'Add Metrics');
     fixture.componentRef.setInput('items', ITEMS);
     fixture.componentRef.setInput('selected', selected);
+    fixture.componentRef.setInput('searchable', searchable);
     fixture.detectChanges();
     return fixture;
   };
@@ -49,6 +50,17 @@ describe('CheckboxDropdownComponent', () => {
       fixture.componentInstance['toggle']();
       // draft should still hold m-2 (not reset on close)
       expect(fixture.componentInstance['draft']().has('m-2')).toBe(true);
+    });
+
+    it('emits openChange with the new open state', () => {
+      const fixture = create();
+      const emitted: boolean[] = [];
+      fixture.componentInstance.openChange.subscribe((v) => emitted.push(v));
+
+      fixture.componentInstance['toggle'](); // open
+      fixture.componentInstance['toggle'](); // close
+
+      expect(emitted).toEqual([true, false]);
     });
   });
 
@@ -108,6 +120,17 @@ describe('CheckboxDropdownComponent', () => {
       expect(emitted[0]).toEqual(new Set(['m-1', 'm-3']));
       expect(fixture.componentInstance['isOpen']()).toBe(false);
     });
+
+    it('emits openChange(false)', () => {
+      const fixture = create();
+      const emitted: boolean[] = [];
+      fixture.componentInstance.openChange.subscribe((v) => emitted.push(v));
+
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.componentInstance['applyChanges']();
+
+      expect(emitted).toEqual([false]);
+    });
   });
 
   describe('allSelected computed', () => {
@@ -142,16 +165,88 @@ describe('CheckboxDropdownComponent', () => {
     });
   });
 
+  describe('search (default off)', () => {
+    it('does not render a search input when searchable is false', () => {
+      const fixture = create();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('input[type="text"]')).toBeNull();
+    });
+
+    it('toggleAll still selects every item when searchable is false', () => {
+      const fixture = create();
+      fixture.componentInstance['toggleAll']();
+      expect(fixture.componentInstance['draft']().size).toBe(3);
+    });
+  });
+
+  describe('search (searchable=true)', () => {
+    it('renders a search input', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('input[type="text"]')).not.toBeNull();
+    });
+
+    it('filteredItems returns everything when the query is empty', () => {
+      const fixture = create(new Set(), true);
+      expect(fixture.componentInstance['filteredItems']()).toEqual(ITEMS);
+    });
+
+    it('filteredItems filters by name case-insensitively', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['setSearchQuery']('deliv');
+      expect(fixture.componentInstance['filteredItems']()).toEqual([
+        { id: 'm-2', name: 'Delivery' },
+      ]);
+    });
+
+    it('resets the search query when the dropdown is reopened', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['toggle'](); // open
+      fixture.componentInstance['setSearchQuery']('quality');
+      fixture.componentInstance['toggle'](); // close
+      fixture.componentInstance['toggle'](); // reopen
+      expect(fixture.componentInstance['searchQuery']()).toBe('');
+    });
+
+    it('allSelected only considers the currently-filtered items', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['setSearchQuery']('deliv');
+      fixture.componentInstance['draft'].set(new Set(['m-2']));
+      expect(fixture.componentInstance['allSelected']()).toBe(true);
+    });
+
+    it('toggleAll only selects the currently-filtered items, leaving others untouched', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['draft'].set(new Set(['m-1']));
+      fixture.componentInstance['setSearchQuery']('deliv');
+      fixture.componentInstance['toggleAll']();
+      expect(fixture.componentInstance['draft']()).toEqual(new Set(['m-1', 'm-2']));
+    });
+
+    it('toggleAll only clears the currently-filtered items, leaving others untouched', () => {
+      const fixture = create(new Set(), true);
+      fixture.componentInstance['draft'].set(new Set(['m-1', 'm-2']));
+      fixture.componentInstance['setSearchQuery']('deliv');
+      fixture.componentInstance['toggleAll']();
+      expect(fixture.componentInstance['draft']()).toEqual(new Set(['m-1']));
+    });
+  });
+
   describe('onDocumentClick()', () => {
     it('closes the dropdown when clicking outside', () => {
       const fixture = create();
       fixture.componentInstance['isOpen'].set(true);
+      const emitted: boolean[] = [];
+      fixture.componentInstance.openChange.subscribe((v) => emitted.push(v));
       const outside = document.createElement('div');
       document.body.appendChild(outside);
       const event = new MouseEvent('click');
       Object.defineProperty(event, 'target', { value: outside, writable: false });
       fixture.componentInstance['onDocumentClick'](event);
       expect(fixture.componentInstance['isOpen']()).toBe(false);
+      expect(emitted).toEqual([false]);
       document.body.removeChild(outside);
     });
 

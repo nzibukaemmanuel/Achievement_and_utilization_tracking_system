@@ -5,7 +5,8 @@ import { UserService } from '@core/services/user/user.service';
 import { hasRole } from '@helpers/permissions';
 
 function getHomeRoute(role: string): string {
-  if (role === UserRole.StaffingTeam) return '/bonus-calculator';
+  if (role === UserRole.Stakeholder) return '/my-surveys';
+  if (role === UserRole.Employee) return '/welcome';
   return '/dashboard';
 }
 

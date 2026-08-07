@@ -1,31 +1,28 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080">
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
   <dialog
     open
     aria-modal="true"
     aria-labelledby="confirm-delete-title"
     class="relative flex w-96 flex-col items-center gap-4 rounded-xl bg-brandBase-50 p-6 shadow-xl"
   >
-    <!-- Close button -->
     <auts-button
       variant="icon-sm"
       icon="x"
-      [attr.aria-label]="'Close'"
+      [iconSize]="18"
+      [attr.aria-label]="'Close modal'"
       class="absolute right-4 top-4"
       (clicked)="cancel()"
     />
 
-    <!-- Info icon -->
-    <auts-icon name="info" [size]="40" class="text-brandDarkBlue-600" />
+    <auts-icon name="info" [size]="40" class="text-brandDarkBlue" />
 
-    <!-- Message -->
     <p id="confirm-delete-title" class="text-center font-inter text-base text-brandDarkBlue">
       Are you sure you want to {{ action() }} this<br />{{ message() }}
     </p>
 
-    <!-- Actions -->
     <div class="flex w-full justify-center gap-3">
       <auts-button label="Yes, I'm sure" variant="danger" (clicked)="confirm()" />
-      <auts-button label="No, Cancel" variant="secondary" (clicked)="cancel()" />
+      <auts-button label="No, Cancel" variant="secondary" [compact]="true" (clicked)="cancel()" />
     </div>
   </dialog>
 </div>

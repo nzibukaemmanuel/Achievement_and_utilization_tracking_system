@@ -10,12 +10,21 @@ import {
 } from '@core/types/utilization-bonus.types';
 import { firstValueFrom } from 'rxjs';
 import { UTILIZATION_BONUS_EXPORT_HEADERS } from '@core/data/utilization-bonus.data';
+import { BonusPeriodListItem } from '@core/types/bonus-period.types';
 
 @Injectable({ providedIn: 'root' })
 export class UtilizationBonusExportService {
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
-  public async export(piPeriodId: string): Promise<void> {
+  public createWorkbook(): ExcelJS.Workbook {
+    return new ExcelJS.Workbook();
+  }
+
+  public saveFile(blob: Blob, filename: string): void {
+    saveAs(blob, filename);
+  }
+
+  public async export(bonusPeriod: BonusPeriodListItem): Promise<void> {
     const pageSize = 250;
     const all: UtilizationBonusExportItem[] = [];
     let page = 0;
@@ -24,13 +33,13 @@ export class UtilizationBonusExportService {
     while (!isLast) {
       const vars: UtilizationBonusExportVars = {
         input: {
-          piPeriodId,
+          bonusPeriodId: bonusPeriod.id,
           page: { page, pageSize },
         },
       };
 
       const result = (await firstValueFrom(
-        this.apollo.query<UtilizationBonusExportResponse, UtilizationBonusExportVars>({
+        this._apollo.query<UtilizationBonusExportResponse, UtilizationBonusExportVars>({
           query: UTILIZATION_BONUS_EXPORT,
           variables: vars,
           fetchPolicy: 'network-only',
@@ -43,11 +52,14 @@ export class UtilizationBonusExportService {
       page += 1;
     }
 
-    await this.buildAndSaveWorkbook(all, piPeriodId);
+    await this.buildAndSaveWorkbook(all, bonusPeriod);
   }
 
-  private async buildAndSaveWorkbook(items: UtilizationBonusExportItem[], piPeriodId: string) {
-    const wb = new ExcelJS.Workbook();
+  private async buildAndSaveWorkbook(
+    items: UtilizationBonusExportItem[],
+    bonusPeriod: BonusPeriodListItem,
+  ) {
+    const wb = this.createWorkbook();
     wb.creator = 'Achievement Tracker';
 
     const ws = wb.addWorksheet('Utilization bonus');
@@ -76,6 +88,6 @@ export class UtilizationBonusExportService {
     const blob = new Blob([buf], {
       type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
     });
-    saveAs(blob, `utilization-bonus-${piPeriodId}.xlsx`);
+    this.saveFile(blob, `utilization-bonus-${bonusPeriod.code}.xlsx`);
   }
 }

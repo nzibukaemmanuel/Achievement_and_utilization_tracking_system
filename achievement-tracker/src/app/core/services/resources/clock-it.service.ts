@@ -8,10 +8,8 @@ import { GET_CLOCK_IT_ENTRIES, GET_PI_PERIODS } from '@graphql/queries/resource.
 import { toInitials } from '@helpers/string.utils';
 import { SYNC_CLOCK_IT_ENTRIES } from '@graphql/mutations/resource.mutations';
 import type { GetClockItEntriesResponse, SyncClockItEntriesVars } from '@core/types/resource.types';
-import type { FilterOption } from '@core/types/filter-option.types';
 import { MONTH_NAMES } from '@core/data/date.data';
 import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
-import { ProjectsService } from './projects.service';
 import { PiStatus } from '@core/types/pi.types';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
@@ -23,7 +21,6 @@ export class ClockItService {
 
   // UI state
   public readonly searchQuery = signal('');
-  public readonly projectFilter = signal('');
   public readonly periodFilter = signal('');
 
   private readonly _entries = signal<readonly ClockItEntry[]>([]);
@@ -33,16 +30,13 @@ export class ClockItService {
 
   private readonly apollo = inject(Apollo);
   private readonly toast = inject(ToastService);
-  private readonly projectsSvc = inject(ProjectsService);
-
-  public readonly projectOptions = computed((): FilterOption[] => [
-    { value: '', label: 'All projects' },
-    ...this.projectsSvc.projects().map((p) => ({ value: p.id, label: p.name })),
-  ]);
 
   public readonly filteredEntries = computed(() => {
     const q = this.searchQuery().toLowerCase();
-    return this.entries().filter((e) => !q || e.employeeName.toLowerCase().includes(q));
+    return this.entries().filter(
+      (e) =>
+        !q || e.employeeName.toLowerCase().includes(q) || e.projectName.toLowerCase().includes(q),
+    );
   });
 
   public readonly pagination = usePagination(this.filteredEntries);
@@ -114,12 +108,6 @@ export class ClockItService {
     this.pagination.reset();
   }
 
-  public onProjectFilter(projectId: string): void {
-    this.projectFilter.set(projectId);
-    this.pagination.reset();
-    void this.load({ projectId, month: this.month, year: this.year });
-  }
-
   public onPeriodFilter(period: string): void {
     this.periodFilter.set(period);
     this.pagination.reset();
@@ -131,7 +119,7 @@ export class ClockItService {
       this.month = null;
       this.year = null;
     }
-    void this.load({ projectId: this.projectFilter(), month: this.month, year: this.year });
+    void this.load({ month: this.month, year: this.year });
   }
 
   public navigateToPage(pageNumber: number | '...'): void {

@@ -2,82 +2,86 @@ import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { BonusScoresStore } from './bonus-scores.store';
 import { BonusScoresService } from '@core/services/bonus-scores/bonus-scores.service';
-import { PiService } from '@core/services/pi/pi.service';
+import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import type { PiEarnedBonusItem } from '@core/types/bonus-scores.types';
-import type { Pi } from '@core/types/pi.types';
+import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
+import type { BonusPeriodListItem } from '@core/types/bonus-period.types';
 import type { PageMeta } from '@core/types/gql-page.types';
 
-const makeBonus = (overrides: Partial<PiEarnedBonusItem> = {}): PiEarnedBonusItem => ({
+const makeBonus = (overrides: Partial<EarnedBonusItem> = {}): EarnedBonusItem => ({
   id: 'b-1',
-  employee: { id: 'emp-1', fullName: 'John Doe' },
+  employee: { id: 'emp-1', fullName: 'John Doe', country: 'GHANA' },
   score: 85,
   amount: 1000,
+  maxBonus: 2000,
+  maxPercentOfSalary: 12.5,
   ...overrides,
 });
 
-const makePi = (overrides: Partial<Pi> = {}): Pi => ({
-  id: 'pi-1',
-  code: 'PI-25.1',
+const makeBonusPeriod = (overrides: Partial<BonusPeriodListItem> = {}): BonusPeriodListItem => ({
+  id: 'bp-1',
+  code: 'BP-25.1',
   startDate: '2025-01-01',
   endDate: '2025-03-31',
-  status: 'ONGOING',
+  status: 'ACTIVE',
+  createdAt: null,
+  updatedAt: null,
   ...overrides,
 });
 
 describe('BonusScoresStore', () => {
   let store: InstanceType<typeof BonusScoresStore>;
-  let piBonusesSignal: ReturnType<typeof signal<PiEarnedBonusItem[]>>;
-  let piPeriodsSignal: ReturnType<typeof signal<Pi[]>>;
-  let piMetaSignal: ReturnType<typeof signal<PageMeta>>;
+  let bonusesSignal: ReturnType<typeof signal<EarnedBonusItem[]>>;
+  let bonusPeriodsSignal: ReturnType<typeof signal<BonusPeriodListItem[]>>;
+  let bonusesMetaSignal: ReturnType<typeof signal<PageMeta>>;
   let seniorityMapSignal: ReturnType<typeof signal<Map<string, string>>>;
   let projectMapSignal: ReturnType<typeof signal<Map<string, string>>>;
   let mockBonusScoresService: {
-    piBonuses: ReturnType<typeof signal<PiEarnedBonusItem[]>>;
-    piLoading: ReturnType<typeof signal<boolean>>;
+    bonuses: ReturnType<typeof signal<EarnedBonusItem[]>>;
+    bonusesLoading: ReturnType<typeof signal<boolean>>;
     computing: ReturnType<typeof signal<boolean>>;
     monthlyLoading: ReturnType<typeof signal<boolean>>;
-    monthlyGroups: ReturnType<typeof signal<unknown[]>>;
+    monthlyEarnedBonuses: ReturnType<typeof signal<unknown[]>>;
     seniorityMap: ReturnType<typeof signal<Map<string, string>>>;
     projectMap: ReturnType<typeof signal<Map<string, string>>>;
     lastComputedAt: ReturnType<typeof signal<string | null>>;
-    piMeta: ReturnType<typeof signal<PageMeta>>;
-    loadPiBonuses: ReturnType<typeof vi.fn>;
+    bonusesMeta: ReturnType<typeof signal<PageMeta>>;
+    loadEarnedBonuses: ReturnType<typeof vi.fn>;
     computeScores: ReturnType<typeof vi.fn>;
     loadEnrichmentData: ReturnType<typeof vi.fn>;
-    loadMonthlyGroups: ReturnType<typeof vi.fn>;
+    loadMonthlyEarnedBonuses: ReturnType<typeof vi.fn>;
   };
-  let mockPiService: {
-    piPeriods: ReturnType<typeof signal<Pi[]>>;
+  let mockBonusPeriodService: {
+    bonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
     load: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    piBonusesSignal = signal<PiEarnedBonusItem[]>([]);
-    piPeriodsSignal = signal<Pi[]>([]);
-    piMetaSignal = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+    bonusesSignal = signal<EarnedBonusItem[]>([]);
+    bonusPeriodsSignal = signal<BonusPeriodListItem[]>([]);
+    bonusesMetaSignal = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
     seniorityMapSignal = signal<Map<string, string>>(new Map());
     projectMapSignal = signal<Map<string, string>>(new Map());
 
     mockBonusScoresService = {
-      piBonuses: piBonusesSignal,
-      piLoading: signal(false),
+      bonuses: bonusesSignal,
+      bonusesLoading: signal(false),
       computing: signal(false),
       monthlyLoading: signal(false),
-      monthlyGroups: signal([]),
+      monthlyEarnedBonuses: signal([]),
       seniorityMap: seniorityMapSignal,
       projectMap: projectMapSignal,
       lastComputedAt: signal(null),
-      piMeta: piMetaSignal,
-      loadPiBonuses: vi.fn().mockResolvedValue(undefined),
+      bonusesMeta: bonusesMetaSignal,
+      loadEarnedBonuses: vi.fn().mockResolvedValue(undefined),
       computeScores: vi.fn().mockResolvedValue(undefined),
       loadEnrichmentData: vi.fn().mockResolvedValue(undefined),
-      loadMonthlyGroups: vi.fn().mockResolvedValue(undefined),
+      loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
     };
 
-    mockPiService = {
-      piPeriods: piPeriodsSignal,
+    mockBonusPeriodService = {
+      bonusPeriods: bonusPeriodsSignal,
       load: vi.fn().mockResolvedValue(undefined),
     };
 
@@ -87,7 +91,7 @@ describe('BonusScoresStore', () => {
       providers: [
         BonusScoresStore,
         { provide: BonusScoresService, useValue: mockBonusScoresService },
-        { provide: PiService, useValue: mockPiService },
+        { provide: BonusPeriodService, useValue: mockBonusPeriodService },
         { provide: ToastService, useValue: mockToast },
       ],
     });
@@ -99,14 +103,14 @@ describe('BonusScoresStore', () => {
 
   // ── onInit hook ──────────────────────────────────────────────────────────
 
-  it('calls piService.load on initialisation', () => {
-    expect(mockPiService.load).toHaveBeenCalledTimes(1);
+  it('calls bonusPeriodService.load on initialisation', () => {
+    expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
   });
 
   // ── Initial state ────────────────────────────────────────────────────────
 
-  it('initialises piPeriodId as null', () => {
-    expect(store.piPeriodId()).toBeNull();
+  it('initialises bonusPeriodId as null', () => {
+    expect(store.bonusPeriodId()).toBeNull();
   });
 
   it('initialises currentPage as 1', () => {
@@ -127,10 +131,10 @@ describe('BonusScoresStore', () => {
 
   // ── computed: loading ────────────────────────────────────────────────────
 
-  it('loading reflects service.piLoading', () => {
-    mockBonusScoresService.piLoading.set(true);
+  it('loading reflects service.bonusesLoading', () => {
+    mockBonusScoresService.bonusesLoading.set(true);
     expect(store.loading()).toBe(true);
-    mockBonusScoresService.piLoading.set(false);
+    mockBonusScoresService.bonusesLoading.set(false);
     expect(store.loading()).toBe(false);
   });
 
@@ -138,9 +142,15 @@ describe('BonusScoresStore', () => {
 
   describe('filteredBonuses', () => {
     beforeEach(() => {
-      piBonusesSignal.set([
-        makeBonus({ id: 'b-1', employee: { id: 'emp-1', fullName: 'Alice Smith' } }),
-        makeBonus({ id: 'b-2', employee: { id: 'emp-2', fullName: 'Bob Jones' } }),
+      bonusesSignal.set([
+        makeBonus({
+          id: 'b-1',
+          employee: { id: 'emp-1', fullName: 'Alice Smith', country: 'GHANA' },
+        }),
+        makeBonus({
+          id: 'b-2',
+          employee: { id: 'emp-2', fullName: 'Bob Jones', country: 'RWANDA' },
+        }),
       ]);
     });
 
@@ -185,11 +195,11 @@ describe('BonusScoresStore', () => {
       expect(store.filteredBonuses()[0]?.employee.id).toBe('emp-2');
     });
 
-    it('searchBonuses calls loadPiBonuses with trimmed search term and resets to page 1', async () => {
+    it('searchBonuses calls loadEarnedBonuses with trimmed search term and resets to page 1', async () => {
       await store.searchBonuses('alice');
       expect(store.search()).toBe('alice');
       expect(store.currentPage()).toBe(1);
-      expect(mockBonusScoresService.loadPiBonuses).toHaveBeenCalledWith(
+      expect(mockBonusScoresService.loadEarnedBonuses).toHaveBeenCalledWith(
         expect.objectContaining({ search: 'alice' }),
       );
     });
@@ -215,33 +225,38 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── computed: piPeriodOptions ────────────────────────────────────────────
+  // ── computed: bonusPeriodOptions ─────────────────────────────────────────
 
-  describe('piPeriodOptions', () => {
-    it('always includes "All PI Periods" as the first option', () => {
-      expect(store.piPeriodOptions()[0]).toEqual({ value: '', label: 'All PI Periods' });
+  describe('bonusPeriodOptions', () => {
+    it('always includes "All Bonus Periods" as the first option', () => {
+      expect(store.bonusPeriodOptions()[0]).toEqual({ value: '', label: 'All Bonus Periods' });
     });
 
-    it('maps piPeriods to value/label options', () => {
-      piPeriodsSignal.set([makePi({ id: 'pi-1', code: 'PI-25.1' })]);
-      expect(store.piPeriodOptions()).toHaveLength(2);
-      expect(store.piPeriodOptions()[1]).toEqual({ value: 'pi-1', label: 'PI-25.1' });
+    it('maps bonusPeriods to value/label options', () => {
+      bonusPeriodsSignal.set([makeBonusPeriod({ id: 'bp-1', code: 'BP-25.1' })]);
+      expect(store.bonusPeriodOptions()).toHaveLength(2);
+      expect(store.bonusPeriodOptions()[1]).toEqual({ value: 'bp-1', label: 'BP-25.1' });
     });
   });
 
-  // ── computed: piPeriodLabel ──────────────────────────────────────────────
+  // ── computed: bonusPeriodLabel ────────────────────────────────────────────
 
-  describe('piPeriodLabel', () => {
-    it('returns null when no piPeriodId is selected', () => {
-      expect(store.piPeriodLabel()).toBeNull();
+  describe('bonusPeriodLabel', () => {
+    it('returns null when no bonusPeriodId is selected', () => {
+      expect(store.bonusPeriodLabel()).toBeNull();
     });
 
-    it('returns a formatted label when a PI period is selected', async () => {
-      piPeriodsSignal.set([
-        makePi({ id: 'pi-1', code: 'PI-25.1', startDate: '2025-01-01', endDate: '2025-03-31' }),
+    it('returns a formatted label when a Bonus Period is selected', async () => {
+      bonusPeriodsSignal.set([
+        makeBonusPeriod({
+          id: 'bp-1',
+          code: 'BP-25.1',
+          startDate: '2025-01-01',
+          endDate: '2025-03-31',
+        }),
       ]);
-      await store.initialize('pi-1');
-      expect(store.piPeriodLabel()).toMatch(/PI-25\.1/);
+      await store.initialize('bp-1');
+      expect(store.bonusPeriodLabel()).toMatch(/BP-25\.1/);
     });
   });
 
@@ -276,36 +291,36 @@ describe('BonusScoresStore', () => {
   // ── initialize ───────────────────────────────────────────────────────────
 
   describe('initialize', () => {
-    it('sets piPeriodId', async () => {
-      await store.initialize('pi-1');
-      expect(store.piPeriodId()).toBe('pi-1');
+    it('sets bonusPeriodId', async () => {
+      await store.initialize('bp-1');
+      expect(store.bonusPeriodId()).toBe('bp-1');
     });
 
-    it('calls loadPiBonuses and loadEnrichmentData', async () => {
-      await store.initialize('pi-1');
-      expect(mockBonusScoresService.loadPiBonuses).toHaveBeenCalled();
+    it('calls loadEarnedBonuses and loadEnrichmentData', async () => {
+      await store.initialize('bp-1');
+      expect(mockBonusScoresService.loadEarnedBonuses).toHaveBeenCalled();
       expect(mockBonusScoresService.loadEnrichmentData).toHaveBeenCalled();
     });
   });
 
-  // ── selectPiPeriod ───────────────────────────────────────────────────────
+  // ── selectBonusPeriod ────────────────────────────────────────────────────
 
-  describe('selectPiPeriod', () => {
-    it('sets piPeriodId and resets page to 1', async () => {
+  describe('selectBonusPeriod', () => {
+    it('sets bonusPeriodId and resets page to 1', async () => {
       await store.goToPage(3);
-      await store.selectPiPeriod('pi-2');
-      expect(store.piPeriodId()).toBe('pi-2');
+      await store.selectBonusPeriod('bp-2');
+      expect(store.bonusPeriodId()).toBe('bp-2');
       expect(store.currentPage()).toBe(1);
     });
 
     it('converts empty string to null', async () => {
-      await store.selectPiPeriod('');
-      expect(store.piPeriodId()).toBeNull();
+      await store.selectBonusPeriod('');
+      expect(store.bonusPeriodId()).toBeNull();
     });
 
     it('clears selectedEmployee', async () => {
       await store.selectEmployee(makeBonus());
-      await store.selectPiPeriod('pi-1');
+      await store.selectBonusPeriod('bp-1');
       expect(store.selectedEmployee()).toBeNull();
     });
   });
@@ -316,20 +331,20 @@ describe('BonusScoresStore', () => {
     it('sets currentPage and reloads bonuses', async () => {
       await store.goToPage(3);
       expect(store.currentPage()).toBe(3);
-      expect(mockBonusScoresService.loadPiBonuses).toHaveBeenCalled();
+      expect(mockBonusScoresService.loadEarnedBonuses).toHaveBeenCalled();
     });
   });
 
   describe('nextPage', () => {
     it('increments currentPage when below totalPages', async () => {
-      piMetaSignal.set({ totalElements: 20, totalPages: 3, currentPage: 0 });
+      bonusesMetaSignal.set({ totalElements: 20, totalPages: 3, currentPage: 0 });
       await store.goToPage(1);
       await store.nextPage();
       expect(store.currentPage()).toBe(2);
     });
 
     it('does not exceed totalPages', async () => {
-      piMetaSignal.set({ totalElements: 5, totalPages: 1, currentPage: 0 });
+      bonusesMetaSignal.set({ totalElements: 5, totalPages: 1, currentPage: 0 });
       await store.nextPage();
       expect(store.currentPage()).toBe(1);
     });
@@ -351,25 +366,25 @@ describe('BonusScoresStore', () => {
   // ── computeScores ────────────────────────────────────────────────────────
 
   describe('computeScores', () => {
-    it('does nothing when piPeriodId is null', async () => {
+    it('does nothing when bonusPeriodId is null', async () => {
       await store.computeScores();
       expect(mockBonusScoresService.computeScores).not.toHaveBeenCalled();
     });
 
-    it('calls service.computeScores with the piPeriodId', async () => {
-      await store.initialize('pi-1');
+    it('calls service.computeScores with the bonusPeriodId', async () => {
+      await store.initialize('bp-1');
       await store.computeScores();
-      expect(mockBonusScoresService.computeScores).toHaveBeenCalledWith('pi-1');
+      expect(mockBonusScoresService.computeScores).toHaveBeenCalledWith('bp-1');
     });
 
     it('shows success toast after computing', async () => {
-      await store.initialize('pi-1');
+      await store.initialize('bp-1');
       await store.computeScores();
       expect(mockToast.success).toHaveBeenCalledWith('Bonus scores calculated successfully.');
     });
 
     it('shows error toast when computeScores throws', async () => {
-      await store.initialize('pi-1');
+      await store.initialize('bp-1');
       mockBonusScoresService.computeScores.mockRejectedValue(new Error('Network error'));
       await store.computeScores();
       expect(mockToast.error).toHaveBeenCalledWith('Failed to calculate bonus scores.');
@@ -391,27 +406,27 @@ describe('BonusScoresStore', () => {
       expect(store.selectedEmployee()?.seniorityLevel).toBe('—');
     });
 
-    it('calls service.loadMonthlyGroups', async () => {
+    it('calls service.loadMonthlyEarnedBonuses', async () => {
       await store.selectEmployee(makeBonus());
-      expect(mockBonusScoresService.loadMonthlyGroups).toHaveBeenCalled();
+      expect(mockBonusScoresService.loadMonthlyEarnedBonuses).toHaveBeenCalled();
     });
   });
 
   // ── computed: pagination ─────────────────────────────────────────────────
 
   describe('totalPages / totalElements / pageRangeEnd', () => {
-    it('totalPages reflects service.piMeta', () => {
-      piMetaSignal.set({ totalElements: 25, totalPages: 3, currentPage: 0 });
+    it('totalPages reflects service.bonusesMeta', () => {
+      bonusesMetaSignal.set({ totalElements: 25, totalPages: 3, currentPage: 0 });
       expect(store.totalPages()).toBe(3);
     });
 
-    it('totalElements reflects service.piMeta', () => {
-      piMetaSignal.set({ totalElements: 25, totalPages: 3, currentPage: 0 });
+    it('totalElements reflects service.bonusesMeta', () => {
+      bonusesMetaSignal.set({ totalElements: 25, totalPages: 3, currentPage: 0 });
       expect(store.totalElements()).toBe(25);
     });
 
     it('pageRangeEnd is capped at totalElements on the last page', async () => {
-      piMetaSignal.set({ totalElements: 25, totalPages: 3, currentPage: 0 });
+      bonusesMetaSignal.set({ totalElements: 25, totalPages: 3, currentPage: 0 });
       await store.goToPage(3);
       expect(store.pageRangeEnd()).toBe(25);
     });

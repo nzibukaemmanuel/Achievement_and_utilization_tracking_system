@@ -7,11 +7,33 @@ import type { ObjectiveScoreRow } from '@core/types/project.types';
 import type { PiObjectiveScoresState } from '@core/types/store.types';
 import { createObjectiveScoreRow } from '@core/data/project.data';
 
+type RowError = { objectiveScore?: string; businessValue?: string };
+
+function computeRowError(row: ObjectiveScoreRow): RowError {
+  const rowError: RowError = {};
+  if (row.objectiveScore !== '') {
+    const score = Number(row.objectiveScore.replace('%', ''));
+    if (!Number.isNaN(score)) {
+      if (score <= 0) rowError.objectiveScore = 'Score must be greater than 0';
+      else if (score > 100) rowError.objectiveScore = 'Score must not exceed 100';
+    }
+  }
+  if (row.businessValue !== '') {
+    const bv = Number(row.businessValue);
+    if (!Number.isNaN(bv)) {
+      if (bv <= 0) rowError.businessValue = 'Business value must be greater than 0';
+      else if (bv > 10) rowError.businessValue = 'Business value must not exceed 10';
+    }
+  }
+  return rowError;
+}
+
 export const PiObjectiveScoresStore = signalStore(
   withState<PiObjectiveScoresState>({
     piId: '',
     projectId: null,
     piCode: '',
+    returnTab: 'projects',
     rows: [],
     loading: false,
     saving: false,
@@ -20,44 +42,24 @@ export const PiObjectiveScoresStore = signalStore(
   withComputed((store) => ({
     breadcrumbItems: computed(() => [
       { label: 'Program Increments', routerLink: '/pi' },
-      { label: store.piCode() || store.piId(), routerLink: `/pi/${store.piId()}` },
+      {
+        label: store.piCode() || store.piId(),
+        routerLink: `/pi/${store.piId()}`,
+        queryParams: { tab: store.returnTab() },
+      },
       { label: 'PI Objective Scores' },
     ]),
     rowErrors: computed(() => {
-      const errors: Record<string, { objectiveScore?: string; businessValue?: string }> = {};
+      const errors: Record<string, RowError> = {};
       for (const row of store.rows()) {
-        const rowError: { objectiveScore?: string; businessValue?: string } = {};
-        if (row.objectiveScore !== '') {
-          const score = Number(row.objectiveScore.replace('%', ''));
-          if (!Number.isNaN(score)) {
-            if (score <= 0) rowError.objectiveScore = 'Score must be greater than 0';
-            else if (score > 100) rowError.objectiveScore = 'Score must not exceed 100';
-          }
-        }
-        if (row.businessValue !== '') {
-          const bv = Number(row.businessValue);
-          if (!Number.isNaN(bv)) {
-            if (bv <= 0) rowError.businessValue = 'Business value must be greater than 0';
-            else if (bv > 10) rowError.businessValue = 'Business value must not exceed 10';
-          }
-        }
+        const rowError = computeRowError(row);
         if (Object.keys(rowError).length > 0) errors[row.id] = rowError;
       }
       return errors;
     }),
-    hasErrors: computed(() => {
-      for (const row of store.rows()) {
-        if (row.objectiveScore !== '') {
-          const score = Number(row.objectiveScore.replace('%', ''));
-          if (!Number.isNaN(score) && (score <= 0 || score > 100)) return true;
-        }
-        if (row.businessValue !== '') {
-          const bv = Number(row.businessValue);
-          if (!Number.isNaN(bv) && (bv <= 0 || bv > 10)) return true;
-        }
-      }
-      return false;
-    }),
+    hasErrors: computed(() =>
+      store.rows().some((row) => Object.keys(computeRowError(row)).length > 0),
+    ),
     allRowsFilled: computed(
       () =>
         store.rows().length > 0 &&
@@ -116,8 +118,8 @@ export const PiObjectiveScoresStore = signalStore(
     };
 
     return {
-      async init(piId: string, projectId: string | null): Promise<void> {
-        patchState(store, { piId, projectId });
+      async init(piId: string, projectId: string | null, returnTab = 'projects'): Promise<void> {
+        patchState(store, { piId, projectId, returnTab });
         if (piId) {
           piService
             .getById(piId)
@@ -210,7 +212,7 @@ export const PiObjectiveScoresStore = signalStore(
         try {
           await piService.submitProjectPiObjectiveScores(projectId, piId, objectives);
           toast.success('Objective scores saved successfully.');
-          void router.navigate(['/pi', piId], { queryParams: { tab: 'projects' } });
+          void router.navigate(['/pi', piId], { queryParams: { tab: store.returnTab() } });
         } catch {
           // Apollo errorLink handles the toast
         } finally {

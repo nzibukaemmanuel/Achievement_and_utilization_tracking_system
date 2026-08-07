@@ -1,14 +1,24 @@
 import { FrameworkMetricRow, PerformanceMetric } from '@core/types/configuration.types';
+import type { FormTemplate, TemplateStatus } from '@core/types/form-template.types';
 import type {
   ObjectiveScoreRow,
   PiProject,
+  Project,
   ProjectScore,
-  ProjectTypeFilter,
 } from '@core/types/project.types';
+import type {
+  BonusCapOverrideEntry,
+  BonusPeriod,
+  BonusPeriodListItem,
+  BonusPeriodProjectScore,
+} from './bonus-period.types';
+import type { PageMeta } from './gql-page.types';
 import { Pi } from './pi.types';
 import { ResourcePageTab } from './resource.types';
 import { SonarProject } from './sonar-project.types';
 import type { UploadedByUser } from './user.types';
+import { StaffingView } from '@core/enums/staffing-view.enum';
+import type { ViewMode } from '@core/types/bonus-calculator.types';
 
 type NullableString = string | null;
 
@@ -31,6 +41,41 @@ export type PiState = {
   openMenuId: NullableString;
   currentPage: number;
   pendingDeletePi: Pi | null;
+};
+
+export type BonusPeriodState = {
+  searchQuery: string;
+  statusFilter: string;
+  dateRangeStart: NullableString;
+  dateRangeEnd: NullableString;
+  showCreateModal: boolean;
+  openMenuId: NullableString;
+  currentPage: number;
+  pendingDeleteBonusPeriod: BonusPeriodListItem | null;
+};
+
+export type BonusPeriodDetailTab = 'client' | 'internal' | 'cap-history';
+
+export type BonusPeriodDetailState = {
+  bonusPeriodId: NullableString;
+  detailedBonusPeriod: BonusPeriod | null;
+  activeTab: BonusPeriodDetailTab;
+  clientCurrentPage: number;
+  internalCurrentPage: number;
+  clientProjectScores: BonusPeriodProjectScore[];
+  internalProjectScores: BonusPeriodProjectScore[];
+  detailLoading: boolean;
+  showAddProjectModal: boolean;
+  selectedProjectIds: string[];
+  projectSearchQuery: string;
+  addProjectDropdownOpen: boolean;
+  availableClientProjects: Project[];
+  availableProjectsLoading: boolean;
+  capHistoryItems: BonusCapOverrideEntry[];
+  capHistoryPage: number;
+  capHistoryMeta: PageMeta;
+  capHistorySearch: string;
+  historyLoading: boolean;
 };
 export type GlobalMetricsState = {
   searchQuery: string;
@@ -63,7 +108,6 @@ export type ConfigurationsPageState = {
 export type UploadScoresType = 'project-scores' | 'pi-objectives';
 
 export type PiDetailStateExtended = PiDetailState & {
-  projectTypeFilter: ProjectTypeFilter;
   detailedPi: Pi | null;
   pendingDeleteProjectId: NullableString;
   showUploadModal: boolean;
@@ -110,6 +154,7 @@ export type PiObjectiveScoresState = {
   piId: string;
   projectId: NullableString;
   piCode: string;
+  returnTab: string;
   rows: ObjectiveScoreRow[];
   loading: boolean;
   saving: boolean;
@@ -117,21 +162,47 @@ export type PiObjectiveScoresState = {
 };
 
 export type BonusCalculatorState = {
-  piPeriodId: NullableString;
+  bonusPeriodId: NullableString;
+  viewMode: ViewMode;
   employeeSearch: string;
   selectedMonth: string;
   currentPage: number;
+  selectedEmployee: BonusScoresSelectedEmployee | null;
+  isEditingSalary: boolean;
+  salaryEdits: Record<string, string>;
+  salaryEditErrors: Record<string, string>;
+  savingSalary: boolean;
+  maxPercentFilter: 'all' | 'pending' | 'filled';
+  countryFilter: string;
+  staffingView: StaffingView;
+  isEditingCap: boolean;
+  capEdits: Record<string, string>;
+  capEditErrors: Record<string, string>;
+  savingCap: boolean;
+  finalizingBonusPeriod: boolean;
+  finalizingCaps: boolean;
+  isConfirmingFinalizeBonusPeriod: boolean;
+  isConfirmingFinalizeCaps: boolean;
+  finalizedByName: NullableString;
+  finalizedAt: NullableString;
 };
 
 export type DashboardTab = 'overview' | 'allocation-trends' | 'bonus-expenditure';
 export type AllocationViewMode = 'project' | 'team';
 export type BonusViewMode = 'headcount' | 'bonus-fte' | 'max-amount';
+export type OverviewTableMode = 'pi' | 'bonus-period';
 
 export type DashboardState = {
   openMenuId: NullableString;
   activeTab: DashboardTab;
   allocationViewMode: AllocationViewMode;
   bonusViewMode: BonusViewMode;
+  selectedBonusPeriod: string;
+  resolvedBonusPeriodPiId: string | null;
+  selectedBonusCountry: string;
+  exporting: boolean;
+  exportDropdownOpen: boolean;
+  exportMenuPosition: { top: number; left: number };
 };
 
 export type BonusScoresSelectedEmployee = {
@@ -142,11 +213,12 @@ export type BonusScoresSelectedEmployee = {
 };
 
 export type BonusScoresState = {
-  piPeriodId: string | null;
+  bonusPeriodId: string | null;
   currentPage: number;
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
   projectFilter: string;
+  countryFilter: string;
 };
 
 export type ViewFrameworkModalState = {
@@ -163,9 +235,35 @@ export type ViewFrameworkModalState = {
   editMetrics: FrameworkMetricRow[];
 };
 
+export type FormTemplatesState = {
+  searchQuery: string;
+  selectedStatus: TemplateStatus | '';
+  currentPage: number;
+  currentTemplateId: NullableString;
+  currentTemplate: FormTemplate | null;
+  detailLoading: boolean;
+  openMenuId: NullableString;
+  pendingDeleteTemplateId: NullableString;
+  questionModalOpen: boolean;
+  editingQuestionId: NullableString;
+  pendingDeleteQuestionId: NullableString;
+  previewingTemplateId: NullableString;
+  pendingPublishTemplateId: NullableString;
+  pendingActivateTemplateId: NullableString;
+};
+
 export type ResourcesState = {
   clockItMonth: number | null;
   clockItYear: number | null;
   clockItProjectId: string;
   tabsLoaded: Record<ResourcePageTab, boolean>;
+};
+
+export type ProjectDetailTab = 'programIncrement' | 'stakeholders';
+
+export type ProjectDetailState = {
+  projectId: NullableString;
+  activeTab: ProjectDetailTab;
+  stakeholdersModalOpen: boolean;
+  currentPage: number;
 };

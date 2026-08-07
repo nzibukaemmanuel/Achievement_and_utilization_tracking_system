@@ -1,5 +1,6 @@
 import type { GqlPage, PageInput } from './gql-page.types';
 import type { SeniorityLevel } from './seniority-level.types';
+import type { BonusPeriodListItem } from './bonus-period.types';
 
 export type BarTooltipState = {
   visible: boolean;
@@ -31,18 +32,33 @@ export type DashboardPiItem = {
 
 export type DashboardPiRow = Omit<DashboardPiItem, 'endDate'>;
 
-export type DashboardProjectItem = {
+export type OverviewTableRow = {
   id: string;
-  name: string;
-  type: string;
-  bonusEligibility: string | null;
+  code: string;
+  startDate: string;
+  createdAt: string | null;
+  status: string;
 };
 
 export type DashboardSummaryData = {
   activePiCode: string | null;
   totalProjects: number;
-  totalScoringFrameworks: number;
   totalPis: number;
+};
+
+export type DashboardPiSummary = {
+  active: { id: string; code: string } | null;
+  totalProjects: number;
+  totalInactivePis: number;
+  recentPis: DashboardPiRow[];
+  allPiPeriods: DashboardPiItem[];
+  topProjects: TopProject[];
+};
+
+export type DashboardBonusPeriodSummary = {
+  active: { id: string; code: string } | null;
+  allBonusPeriods: BonusPeriodListItem[];
+  projectTypeSlices: ProjectTypeSlice[];
 };
 
 export type TopPerformingProjectItem = {
@@ -64,19 +80,6 @@ export type GetDashboardPiListVars = {
     name?: string | null;
     status?: string | null;
     page: PageInput;
-  };
-};
-
-export type GetDashboardProjectsResponse = {
-  projects: GqlPage<DashboardProjectItem>;
-};
-
-export type GetDashboardProjectsVars = {
-  input: {
-    page: PageInput;
-    type?: string;
-    status?: string;
-    filter?: { periodId?: string | null };
   };
 };
 
@@ -200,10 +203,31 @@ export type GetBonusExpenditureReportVars = {
   };
 };
 
+export type PiCompositionSlice = {
+  projectCategory: string;
+  headcount: number;
+  percentage: number;
+};
+
+export type PiCompositionData = {
+  piPeriodId: string;
+  slices: PiCompositionSlice[];
+};
+
+export type GetPiCompositionResponse = {
+  piComposition: PiCompositionData;
+};
+
+export type GetPiCompositionVars = {
+  piPeriodId?: string | null;
+  country?: string | null;
+};
+
 export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {
-  piPeriodCode: string;
+  periodKind: 'PI' | 'BP';
+  periodCode: string;
   period: string;
   country: string;
   headcountDetail: BonusExpenditureDetail;

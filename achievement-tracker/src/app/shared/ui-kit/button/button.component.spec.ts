@@ -33,6 +33,89 @@ describe('ButtonComponent', () => {
     expect(fixture.componentInstance.classes).toContain('w-full');
   });
 
+  it('classes swaps px-4 for px-3 when compact is true', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'secondary');
+    fixture.componentRef.setInput('compact', true);
+    expect(fixture.componentInstance.classes).toContain('px-3');
+    expect(fixture.componentInstance.classes).not.toContain('px-4');
+  });
+
+  it('classes keeps border-invert alongside disabled:border-disabled-button when outline is disabled', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'outline');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).toContain('border-invert');
+    expect(fixture.componentInstance.classes).toContain('disabled:border-disabled-button');
+  });
+
+  it('classes keeps border-invert when not disabled', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'outline');
+    expect(fixture.componentInstance.classes).toContain('border-invert');
+  });
+
+  it('classes drops bg-brandDarkBlue when primary is disabled, to avoid the .dark override winning', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'primary');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).not.toContain('bg-brandDarkBlue ');
+    expect(fixture.componentInstance.classes).toContain('disabled:bg-brandBase-300');
+  });
+
+  it('classes keeps bg-danger for danger when disabled, since it has no disabled bg override', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'danger');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).toContain('bg-danger');
+  });
+
+  it('classes drops hover:bg-brandDarkBlue-800 when primary is disabled', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'primary');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).not.toContain('hover:bg-brandDarkBlue-800');
+    expect(fixture.componentInstance.classes).toContain('disabled:hover:bg-brandBase-300');
+  });
+
+  it('classes drops hover:bg-brandDarkBlue-800 when filled is disabled too', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'filled');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).not.toContain('hover:bg-brandDarkBlue-800');
+    expect(fixture.componentInstance.classes).toContain('disabled:hover:bg-brandBase-300');
+  });
+
+  it('classes keeps hover:bg-brandError-800 for danger when disabled', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'danger');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).toContain('hover:bg-brandError-800');
+  });
+
+  it('classes drops text-brandBase-50 when primary is disabled, to avoid the .dark override winning', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'primary');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).not.toContain('text-brandBase-50');
+    expect(fixture.componentInstance.classes).toContain('disabled:text-disabled-primary-text');
+  });
+
+  it('classes drops text-brandBase-50 when filled is disabled too', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'filled');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).not.toContain('text-brandBase-50');
+    expect(fixture.componentInstance.classes).toContain('disabled:text-disabled-primary-text');
+  });
+
+  it('classes keeps text-brandBase-50 for danger when disabled, since it has no disabled text override', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('variant', 'danger');
+    fixture.componentRef.setInput('disabled', true);
+    expect(fixture.componentInstance.classes).toContain('text-brandBase-50');
+  });
+
   it('iconName returns the icon input as IconName', () => {
     const fixture = create();
     fixture.componentRef.setInput('icon', 'plus');

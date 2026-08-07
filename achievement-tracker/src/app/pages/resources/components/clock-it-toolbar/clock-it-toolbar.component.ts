@@ -1,8 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { DatePickerComponent } from '@shared/ui-kit/date-picker/date-picker.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
-import type { FilterOption } from '@core/types/filter-option.types';
 
 const MONTH_NAMES = [
   'January',
@@ -21,18 +19,15 @@ const MONTH_NAMES = [
 
 @Component({
   selector: 'auts-clock-it-toolbar',
-  imports: [SearchBarComponent, DropdownFilterComponent, DatePickerComponent],
+  imports: [SearchBarComponent, DatePickerComponent],
   templateUrl: './clock-it-toolbar.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClockItToolbarComponent {
   public readonly searchQuery = input('');
-  public readonly projectFilterOptions = input.required<FilterOption[]>();
-  public readonly selectedProjectFilter = input('');
   public readonly lastSyncedDate = input('');
 
   public readonly searchChange = output<string>();
-  public readonly projectFilterChange = output<string>();
   public readonly periodChange = output<string>();
 
   protected readonly selectedPickerDate = signal<Date | null>(null);

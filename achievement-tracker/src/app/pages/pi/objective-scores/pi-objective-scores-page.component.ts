@@ -40,9 +40,10 @@ export class PiObjectiveScoresPageComponent implements OnInit {
 
   private readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
   private readonly projectId = this.route.snapshot.queryParamMap.get('projectId');
+  private readonly returnTab = this.route.snapshot.queryParamMap.get('tab') ?? 'projects';
 
   public ngOnInit(): void {
-    void this.store.init(this.piId, this.projectId);
+    void this.store.init(this.piId, this.projectId, this.returnTab);
   }
 
   protected onScoreInput(

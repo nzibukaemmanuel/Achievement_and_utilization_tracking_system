@@ -16,11 +16,8 @@
 <div class="flex flex-col gap-4 p-6">
   <auts-clock-it-toolbar
     [searchQuery]="svc.searchQuery()"
-    [projectFilterOptions]="svc.projectOptions()"
-    [selectedProjectFilter]="svc.projectFilter()"
     [lastSyncedDate]="auditLogSvc.syncState().lastClockItSyncDate ?? 'Never'"
     (searchChange)="svc.onSearch($event)"
-    (projectFilterChange)="svc.onProjectFilter($event)"
     (periodChange)="svc.onPeriodFilter($event)"
   />
 

@@ -1,16 +1,23 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
+  effect,
   inject,
   input,
   signal,
+  viewChild,
 } from '@angular/core';
 
 export type TooltipPosition = 'top' | 'bottom' | 'left' | 'right';
 
 const GAP = 16;
+/** Minimum gap kept between the tooltip box and the viewport edge when clamping. */
+const VIEWPORT_MARGIN = 8;
 
 @Component({
   selector: 'auts-tooltip',
@@ -59,16 +66,28 @@ export class TooltipComponent {
     return arrows[this.position()];
   });
 
-  // Arrow renders after the box for top/left; before the box for bottom/right
   protected readonly arrowAfter = computed(
     () => this.position() === 'top' || this.position() === 'left',
   );
 
-  private readonly el = inject(ElementRef);
+  private readonly _el = inject(ElementRef);
+  private readonly _injector = inject(Injector);
+  private readonly _boxEl = viewChild<ElementRef<HTMLElement>>('tooltipBox');
 
-  protected show(): void {
-    if (this.externalVisible() !== undefined) return;
-    const rect = (this.el.nativeElement as HTMLElement).getBoundingClientRect();
+  constructor() {
+    const onScroll = () => this.hoverVisible.set(false);
+    document.addEventListener('scroll', onScroll, true);
+    inject(DestroyRef).onDestroy(() => document.removeEventListener('scroll', onScroll, true));
+
+    effect(() => {
+      if (this.resolvedVisible() && this.externalPosition() === undefined) {
+        this.updatePosition();
+      }
+    });
+  }
+
+  private updatePosition(): void {
+    const rect = (this._el.nativeElement as HTMLElement).getBoundingClientRect();
     let top: number;
     let left: number;
     switch (this.position()) {
@@ -89,6 +108,37 @@ export class TooltipComponent {
         left = rect.left + rect.width / 2;
     }
     this.hoverPosition.set({ top, left });
+  }
+
+  protected show(): void {
+    if (this.externalVisible() !== undefined) return;
+    this.updatePosition();
     this.hoverVisible.set(true);
+
+    afterNextRender(() => this.clampToViewport(), { injector: this._injector });
+  }
+
+  private clampToViewport(): void {
+    const box = this._boxEl()?.nativeElement;
+    if (!box) return;
+    const rect = box.getBoundingClientRect();
+
+    let deltaX = 0;
+    if (rect.left < VIEWPORT_MARGIN) {
+      deltaX = VIEWPORT_MARGIN - rect.left;
+    } else if (rect.right > window.innerWidth - VIEWPORT_MARGIN) {
+      deltaX = window.innerWidth - VIEWPORT_MARGIN - rect.right;
+    }
+
+    let deltaY = 0;
+    if (rect.top < VIEWPORT_MARGIN) {
+      deltaY = VIEWPORT_MARGIN - rect.top;
+    } else if (rect.bottom > window.innerHeight - VIEWPORT_MARGIN) {
+      deltaY = window.innerHeight - VIEWPORT_MARGIN - rect.bottom;
+    }
+
+    if (deltaX !== 0 || deltaY !== 0) {
+      this.hoverPosition.update((pos) => ({ top: pos.top + deltaY, left: pos.left + deltaX }));
+    }
   }
 }

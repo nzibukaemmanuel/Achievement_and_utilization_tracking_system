@@ -29,6 +29,10 @@ RUN set -eux; \
     # Fix for CVE-2026-6732: libxml2 vulnerability (v2.13.9-r1 is the fixed version).
     # We pull from edge as the fix may not have reached the stable v3.21 yet.
     apk add --no-cache 'libxml2>=2.13.9-r1' --repository=http://dl-cdn.alpinelinux.org/alpine/edge/main; \
+    # Fix for CVE-2026-2100 (p11-kit) and CVE-2026-56403..56412 (expat): both
+    # fixes have landed in the stable v3.21 repo, so pin the minimum patched
+    # versions to fail the build loudly if a future base image regresses.
+    apk add --no-cache 'p11-kit>=0.26.2-r0' 'expat>=2.8.2-r0'; \
     OUTPUT_DIR=$(find /tmp/dist -name "index.html" -type f | head -1 | xargs dirname); \
     echo "Angular output located at: $OUTPUT_DIR"; \
     mkdir -p /usr/share/nginx/html; \

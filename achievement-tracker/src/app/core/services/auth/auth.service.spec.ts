@@ -252,6 +252,19 @@ describe('AuthService', () => {
     });
   });
 
+  describe('postLoginRedirect', () => {
+    it('returns null when nothing has been stashed', () => {
+      expect(service.consumePostLoginRedirect()).toBeNull();
+    });
+
+    it('returns the stashed url and clears it', () => {
+      service.setPostLoginRedirect('/configurations');
+
+      expect(service.consumePostLoginRedirect()).toBe('/configurations');
+      expect(service.consumePostLoginRedirect()).toBeNull();
+    });
+  });
+
   describe('logout', () => {
     it('clears cookies and navigates to /logout with the login-hint and a default redirect-url', () => {
       cookieJar['app-token'] = 'a';
