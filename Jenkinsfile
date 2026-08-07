@@ -703,11 +703,15 @@ def getTargetEnv() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helper: AWS Auth wrapper (IAM Role AssumeRole -> Legacy creds -> Ambient agent AWS creds)
+// Helper: AWS Auth wrapper (IAM Role AssumeRole -> Default Role ARN fallback -> Legacy creds)
 // ─────────────────────────────────────────────────────────────────────────────
 def withAwsAuth(String targetEnv, Closure body) {
     def roleCredsId   = "auts-${targetEnv}-deployment-role-arn"
     def legacyCredsId = "aws-${targetEnv}-creds"
+    def defaultRoles  = [
+        'dev':     'arn:aws:iam::054367266266:role/JenkinsAutsDevPipelineRole',
+        'staging': 'arn:aws:iam::054367266266:role/JenkinsAutsStagingPipelineRole'
+    ]
     def roleArn       = null
 
     try {
@@ -715,7 +719,11 @@ def withAwsAuth(String targetEnv, Closure body) {
             roleArn = env.ROLE_ARN_TMP
         }
     } catch (Exception e) {
-        // Ignore: role credential not configured in Jenkins
+        // Fall back to default Role ARN if available
+        roleArn = defaultRoles[targetEnv]
+        if (roleArn) {
+            echo "Credential '${roleCredsId}' not found in Jenkins store. Using default IAM Role ARN: ${roleArn}"
+        }
     }
 
     if (roleArn) {
@@ -731,10 +739,9 @@ def withAwsAuth(String targetEnv, Closure body) {
             }
         } catch (Exception e) {
             if (!bodyExecuted) {
-                echo "Neither '${roleCredsId}' nor '${legacyCredsId}' found in Jenkins credentials store. Falling back to ambient agent AWS credentials..."
-                withAWS() {
-                    body()
-                }
+                error "Missing AWS credentials in Jenkins store for '${targetEnv}' environment.\n" +
+                      "Please add a Secret Text credential with ID '${roleCredsId}' containing the role ARN\n" +
+                      "or an AWS Credential with ID '${legacyCredsId}'. See ci/aws-iam/README.md for setup instructions."
             } else {
                 throw e
             }
