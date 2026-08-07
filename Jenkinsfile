@@ -342,6 +342,13 @@ pipeline {
             steps {
                 script {
                     def scannerHome = tool 'SonarScanner'
+                    // Fix relative file paths in lcov.info so SonarQube resolves source files correctly
+                    sh '''
+                        LCOV_FILE="achievement-tracker/coverage/achievement-tracker/lcov.info"
+                        if [ -f "$LCOV_FILE" ]; then
+                            sed -i 's|^SF:src/|SF:achievement-tracker/src/|g' "$LCOV_FILE" || true
+                        fi
+                    '''
                     withSonarQubeEnv() {
                         sh "${scannerHome}/bin/sonar-scanner " +
                            "-Dsonar.projectKey=Amali-Tech_achievement-utilization-tracking-frontend_863e5093-b6ca-4a21-93a4-6b8cc3e24092 " +
@@ -399,26 +406,22 @@ pipeline {
             steps {
                 script {
                     def targetEnv = getTargetEnv()
-                    def credsId   = "auts-${targetEnv}-deployment-role-arn"
                     def project   = env.SSM_PROJECT
 
-                    withCredentials([string(credentialsId: credsId, variable: 'DEPLOYMENT_ROLE_ARN')]) {
-                        withAWS(role: env.DEPLOYMENT_ROLE_ARN, roleSessionName: "jenkins-auts-${targetEnv}") {
+                    withAwsAuth(targetEnv) {
+                        echo "Fetching backend connection details from SSM (/${project}/${targetEnv}/)..."
 
-                            echo "Fetching backend connection details from SSM (/${project}/${targetEnv}/)..."
+                        env.BACKEND_HOST = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_private_ip --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true
+                        ).trim()
 
-                            env.BACKEND_HOST = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_private_ip --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true
-                            ).trim()
+                        env.BACKEND_PORT = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true
+                        ).trim()
 
-                            env.BACKEND_PORT = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/backend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true
-                            ).trim()
-
-                            echo "nginx will proxy /api/* to ${env.BACKEND_HOST}:${env.BACKEND_PORT}"
-                        }
+                        echo "nginx will proxy /api/* to ${env.BACKEND_HOST}:${env.BACKEND_PORT}"
                     }
                 }
             }
@@ -461,37 +464,33 @@ pipeline {
             steps {
                 script {
                     def targetEnv = getTargetEnv()
-                    def credsId   = "auts-${targetEnv}-deployment-role-arn"
 
-                    withCredentials([string(credentialsId: credsId, variable: 'DEPLOYMENT_ROLE_ARN')]) {
-                        withAWS(role: env.DEPLOYMENT_ROLE_ARN, roleSessionName: "jenkins-auts-${targetEnv}") {
+                    withAwsAuth(targetEnv) {
+                        def registry  = sh(script: "aws sts get-caller-identity --query Account --output text",
+                                           returnStdout: true).trim() +
+                                        ".dkr.ecr.${env.AWS_DEFAULT_REGION}.amazonaws.com"
+                        def imageName = "${registry}/${env.ECR_REPO_BASE}-${targetEnv}"
+                        // env.GIT_COMMIT is not always populated when
+                        // skipDefaultCheckout(true) is combined with `checkout scm`,
+                        // so read the SHA directly from the workspace's git index.
+                        def tag       = sh(script: 'git rev-parse --short=7 HEAD',
+                                           returnStdout: true).trim()
 
-                            def registry  = sh(script: "aws sts get-caller-identity --query Account --output text",
-                                               returnStdout: true).trim() +
-                                            ".dkr.ecr.${env.AWS_DEFAULT_REGION}.amazonaws.com"
-                            def imageName = "${registry}/${env.ECR_REPO_BASE}-${targetEnv}"
-                            // env.GIT_COMMIT is not always populated when
-                            // skipDefaultCheckout(true) is combined with `checkout scm`,
-                            // so read the SHA directly from the workspace's git index.
-                            def tag       = sh(script: 'git rev-parse --short=7 HEAD',
-                                               returnStdout: true).trim()
+                        sh "aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${registry}"
 
-                            sh "aws ecr get-login-password --region ${env.AWS_DEFAULT_REGION} | docker login --username AWS --password-stdin ${registry}"
+                        sh "docker build -t ${imageName}:${tag} ."
 
-                            sh "docker build -t ${imageName}:${tag} ."
+                        // ── Trivy Image Scan ──────────────────────────────────
+                        // Scan the built image for vulnerabilities before pushing.
+                        sh "bash ci/scripts/trivy-scan.sh image ${imageName}:${tag}"
 
-                            // ── Trivy Image Scan ──────────────────────────────────
-                            // Scan the built image for vulnerabilities before pushing.
-                            sh "bash ci/scripts/trivy-scan.sh image ${imageName}:${tag}"
+                        sh "docker tag  ${imageName}:${tag} ${imageName}:latest"
 
-                            sh "docker tag  ${imageName}:${tag} ${imageName}:latest"
+                        sh "docker push ${imageName}:${tag}"
+                        sh "docker push ${imageName}:latest"
 
-                            sh "docker push ${imageName}:${tag}"
-                            sh "docker push ${imageName}:latest"
-
-                            env.DEPLOY_IMAGE = "${imageName}:${tag}"
-                            echo "Image pushed: ${env.DEPLOY_IMAGE}"
-                        }
+                        env.DEPLOY_IMAGE = "${imageName}:${tag}"
+                        echo "Image pushed: ${env.DEPLOY_IMAGE}"
                     }
                 }
             }
@@ -518,7 +517,6 @@ pipeline {
             steps {
                 script {
                     def targetEnv = getTargetEnv()
-                    def credsId   = "auts-${targetEnv}-deployment-role-arn"
                     def project   = env.SSM_PROJECT
 
                     // Package the observability directory for the remote host.
@@ -528,44 +526,42 @@ pipeline {
                         returnStdout: true
                     ).trim()
 
-                    withCredentials([string(credentialsId: credsId, variable: 'DEPLOYMENT_ROLE_ARN')]) {
-                        withAWS(role: env.DEPLOYMENT_ROLE_ARN, roleSessionName: "jenkins-auts-${targetEnv}") {
+                    withAwsAuth(targetEnv) {
+                        def instanceId = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_ec2_instance_id --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            def instanceId = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_ec2_instance_id --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        def appPort = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            def appPort = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_app_port --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        def serverName = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_server_name --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            def serverName = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_server_name --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        def certbotEmail = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_certbot_email --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            def certbotEmail = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_certbot_email --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        // Central Loki push credentials (SecureString). Fetched here
+                        // because the EC2 instance role can't decrypt SSM SecureStrings.
+                        def lokiUsername = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_username --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            // Central Loki push credentials (SecureString). Fetched here
-                            // because the EC2 instance role can't decrypt SSM SecureStrings.
-                            def lokiUsername = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_username --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        def lokiPassword = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_password --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            def lokiPassword = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/loki_password --with-decryption --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        def registry  = env.DEPLOY_IMAGE.split('/')[0]
+                        def container = "auts-frontend-${targetEnv}"
 
-                            def registry  = env.DEPLOY_IMAGE.split('/')[0]
-                            def container = "auts-frontend-${targetEnv}"
-
-                            // Prepend env exports, then the remote script body. The body
-                            // is checked in at ci/scripts/deploy-remote.sh and reads these
-                            // variables to deploy the observability stack and the app
-                            // container on the EC2 host via SSM.
-                            def remoteBody = readFile('ci/scripts/deploy-remote.sh')
-                            def remoteScript = """\
+                        // Prepend env exports, then the remote script body. The body
+                        // is checked in at ci/scripts/deploy-remote.sh and reads these
+                        // variables to deploy the observability stack and the app
+                        // container on the EC2 host via SSM.
+                        def remoteBody = readFile('ci/scripts/deploy-remote.sh')
+                        def remoteScript = """\
 export OBS_BUNDLE='${obsBundle}'
 export LOKI_USERNAME='${lokiUsername}'
 export LOKI_PASSWORD='${lokiPassword}'
@@ -580,40 +576,39 @@ export SERVER_NAME='${serverName}'
 export CERTBOT_EMAIL='${certbotEmail}'
 """ + remoteBody
 
-                            // Pass the script as a JSON file to avoid shell-quoting hell
-                            writeFile file: 'ssm-params.json',
-                                      text: groovy.json.JsonOutput.toJson([commands: [remoteScript]])
+                        // Pass the script as a JSON file to avoid shell-quoting hell
+                        writeFile file: 'ssm-params.json',
+                                  text: groovy.json.JsonOutput.toJson([commands: [remoteScript]])
 
-                            def cmdId = sh(
-                                script: """
-                                    aws ssm send-command \\
-                                      --region ${env.AWS_DEFAULT_REGION} \\
-                                      --instance-ids ${instanceId} \\
-                                      --document-name AWS-RunShellScript \\
-                                      --comment "Deploy ${env.DEPLOY_IMAGE} + Obs Stack" \\
-                                      --parameters file://ssm-params.json \\
-                                      --query Command.CommandId --output text
-                                """, returnStdout: true).trim()
-
-                            echo "SSM command dispatched: ${cmdId} → ${instanceId}"
-
-                            sh "aws ssm wait command-executed --region ${env.AWS_DEFAULT_REGION} --command-id ${cmdId} --instance-id ${instanceId}"
-
-                            sh """
-                                echo '─── stdout ───'
-                                aws ssm get-command-invocation \\
+                        def cmdId = sh(
+                            script: """
+                                aws ssm send-command \\
                                   --region ${env.AWS_DEFAULT_REGION} \\
-                                  --command-id ${cmdId} \\
-                                  --instance-id ${instanceId} \\
-                                  --query StandardOutputContent --output text
-                                echo '─── stderr ───'
-                                aws ssm get-command-invocation \\
-                                  --region ${env.AWS_DEFAULT_REGION} \\
-                                  --command-id ${cmdId} \\
-                                  --instance-id ${instanceId} \\
-                                  --query StandardErrorContent --output text
-                            """
-                        }
+                                  --instance-ids ${instanceId} \\
+                                  --document-name AWS-RunShellScript \\
+                                  --comment "Deploy ${env.DEPLOY_IMAGE} + Obs Stack" \\
+                                  --parameters file://ssm-params.json \\
+                                  --query Command.CommandId --output text
+                            """, returnStdout: true).trim()
+
+                        echo "SSM command dispatched: ${cmdId} → ${instanceId}"
+
+                        sh "aws ssm wait command-executed --region ${env.AWS_DEFAULT_REGION} --command-id ${cmdId} --instance-id ${instanceId}"
+
+                        sh """
+                            echo '─── stdout ───'
+                            aws ssm get-command-invocation \\
+                              --region ${env.AWS_DEFAULT_REGION} \\
+                              --command-id ${cmdId} \\
+                              --instance-id ${instanceId} \\
+                              --query StandardOutputContent --output text
+                            echo '─── stderr ───'
+                            aws ssm get-command-invocation \\
+                              --region ${env.AWS_DEFAULT_REGION} \\
+                              --command-id ${cmdId} \\
+                              --instance-id ${instanceId} \\
+                              --query StandardErrorContent --output text
+                        """
                     }
                 }
             }
@@ -640,36 +635,32 @@ export CERTBOT_EMAIL='${certbotEmail}'
             steps {
                 script {
                     def targetEnv = getTargetEnv()
-                    def credsId   = "auts-${targetEnv}-deployment-role-arn"
                     def project   = env.SSM_PROJECT
 
-                    withCredentials([string(credentialsId: credsId, variable: 'DEPLOYMENT_ROLE_ARN')]) {
-                        withAWS(role: env.DEPLOYMENT_ROLE_ARN, roleSessionName: "jenkins-auts-${targetEnv}") {
+                    withAwsAuth(targetEnv) {
+                        def rawUrl = sh(
+                            script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_url --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
+                            returnStdout: true).trim()
 
-                            def rawUrl = sh(
-                                script: "aws ssm get-parameter --name /${project}/${targetEnv}/frontend_url --query Parameter.Value --output text --region ${env.AWS_DEFAULT_REGION}",
-                                returnStdout: true).trim()
+                        // SSM may store a comma-separated list (e.g. for CORS allowlists).
+                        // The first entry is the public URL we smoke-test against.
+                        def baseUrl = rawUrl.split(',')[0].trim()
 
-                            // SSM may store a comma-separated list (e.g. for CORS allowlists).
-                            // The first entry is the public URL we smoke-test against.
-                            def baseUrl = rawUrl.split(',')[0].trim()
+                        echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl} (from: ${rawUrl})..."
 
-                            echo "Post-deployment smoke tests for ${targetEnv} at ${baseUrl} (from: ${rawUrl})..."
-
-                            retry(10) {
-                                timeout(time: 5, unit: 'MINUTES') {
-                                    sleep(30)
-                                    echo "Checking: ${baseUrl}/health"
-                                    sh """
-                                        STATUS=\$(curl -s -o /dev/null -w "%{http_code}" ${baseUrl}/health || echo "000")
-                                        if [ "\$STATUS" -eq 200 ]; then
-                                            echo "Health check PASSED."
-                                        else
-                                            echo "Health check FAILED with status \$STATUS — service may still be starting."
-                                            exit 1
-                                        fi
-                                    """
-                                }
+                        retry(10) {
+                            timeout(time: 5, unit: 'MINUTES') {
+                                sleep(30)
+                                echo "Checking: ${baseUrl}/health"
+                                sh """
+                                    STATUS=\$(curl -s -o /dev/null -w "%{http_code}" ${baseUrl}/health || echo "000")
+                                    if [ "\$STATUS" -eq 200 ]; then
+                                        echo "Health check PASSED."
+                                    else
+                                        echo "Health check FAILED with status \$STATUS — service may still be starting."
+                                        exit 1
+                                    fi
+                                """
                             }
                         }
                     }
@@ -709,4 +700,31 @@ def getTargetEnv() {
     if (env.BRANCH_NAME == 'main')    return 'prod'
     if (env.BRANCH_NAME == 'staging') return 'staging'
     return 'dev'
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Helper: AWS Auth wrapper (IAM Role AssumeRole with legacy creds fallback)
+// ─────────────────────────────────────────────────────────────────────────────
+def withAwsAuth(String targetEnv, Closure body) {
+    def roleCredsId   = "auts-${targetEnv}-deployment-role-arn"
+    def legacyCredsId = "aws-${targetEnv}-creds"
+    def roleArn       = null
+
+    try {
+        withCredentials([string(credentialsId: roleCredsId, variable: 'ROLE_ARN_TMP')]) {
+            roleArn = env.ROLE_ARN_TMP
+        }
+    } catch (Exception e) {
+        echo "IAM Role credential '${roleCredsId}' not found in Jenkins credentials store. Falling back to legacy AWS credentials '${legacyCredsId}'..."
+    }
+
+    if (roleArn) {
+        withAWS(role: roleArn, roleSessionName: "jenkins-auts-${targetEnv}") {
+            body()
+        }
+    } else {
+        withAWS(credentials: legacyCredsId) {
+            body()
+        }
+    }
 }
