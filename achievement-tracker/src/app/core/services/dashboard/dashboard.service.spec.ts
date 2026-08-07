@@ -9,6 +9,7 @@ import {
   GET_TOP_PERFORMING_PROJECTS,
   GET_WORKFORCE_TREND,
   GET_BONUS_EXPENDITURE_REPORT,
+  GET_PI_COMPOSITION,
 } from '@graphql/queries/dashboard.queries';
 import {
   GET_BONUS_PERIOD,
@@ -44,7 +45,7 @@ const PI_CONTENT = [
     startDate: '2025-10-01',
     endDate: '2025-12-31',
     status: 'FINALIZED',
-    createdAt: null, // exercises the createdAt ?? startDate fallback in toPiRow
+    createdAt: null,
   },
 ];
 
@@ -97,15 +98,21 @@ const BONUS_PERIOD_DETAIL = {
     endDate: '2026-04-30',
     status: 'ACTIVE',
     piPeriod: null,
-    clientProjects: [
-      { id: 'p1', name: 'Alpha', type: 'CLIENT', bonusEligibility: 'CLIENT' },
-      { id: 'p2', name: 'Beta', type: 'CLIENT', bonusEligibility: 'CLIENT' },
-      { id: 'p3', name: 'Gamma', type: 'INTERNAL', bonusEligibility: 'CLIENT_NON_BILLABLE' },
-      { id: 'p4', name: 'Delta', type: 'INTERNAL', bonusEligibility: 'INTERNAL_APPROVED' },
-    ],
+    clientProjects: [],
     createdBy: { id: 'u1', fullName: 'Jane Doe', email: 'jane@example.com' },
     createdAt: '2026-01-01',
     updatedAt: '2026-01-01',
+  },
+};
+
+const PI_COMPOSITION_RESPONSE = {
+  piComposition: {
+    piPeriodId: 'bp-1',
+    slices: [
+      { projectCategory: 'CLIENT', headcount: 2, percentage: 50 },
+      { projectCategory: 'CLIENT_NON_BILLABLE', headcount: 1, percentage: 25 },
+      { projectCategory: 'INTERNAL_APPROVED', headcount: 1, percentage: 25 },
+    ],
   },
 };
 
@@ -117,7 +124,7 @@ const TOP_PROJECTS = {
     { id: 't4', name: 'P4', taScore: 60 },
     { id: 't5', name: 'P5', taScore: 50 },
     { id: 't6', name: 'P6', taScore: 40 },
-    { id: 't7', name: 'P7', taScore: 150 }, // 7th item: dropped by slice(0, 6)
+    { id: 't7', name: 'P7', taScore: 150 },
   ],
 };
 
@@ -160,6 +167,8 @@ describe('DashboardService', () => {
         return of({ data: BONUS_EXPENDITURE_REPORT });
       case GET_BONUS_PERIOD:
         return of({ data: BONUS_PERIOD_DETAIL });
+      case GET_PI_COMPOSITION:
+        return of({ data: PI_COMPOSITION_RESPONSE });
       case JUST_ENDED_BONUS_PERIOD:
         return of({ data: JUST_ENDED_BONUS_PERIOD_RESPONSE });
       default:
@@ -256,7 +265,6 @@ describe('DashboardService', () => {
     it('resolves the just-ended Bonus Period id/code and full list', async () => {
       await service.load();
       expect(service.bonusPeriod().active).toEqual({ id: 'bp-1', code: 'BP-26.1' });
-      // bp-2 is UPCOMING and filtered out, matching fetchAllPiPeriods' behavior for PI periods.
       expect(service.bonusPeriod().allBonusPeriods.map((bp) => bp.id)).toEqual(['bp-1', 'bp-0']);
     });
 
@@ -428,16 +436,24 @@ describe('DashboardService', () => {
       expect(service.overviewLoading()).toBe(false);
     });
 
-    it('ignores client projects whose eligibility/type is not in PIE_CHART_LABEL_ORDER', async () => {
+    it('queries piComposition with the Bonus Period id as piPeriodId', async () => {
+      await service.fetchOverviewByBonusPeriod('bp-1');
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          query: GET_PI_COMPOSITION,
+          variables: { piPeriodId: 'bp-1' },
+        }),
+      );
+    });
+
+    it('ignores composition slices whose category is not in PIE_CHART_LABEL_ORDER', async () => {
       setup((args) =>
-        args.query === GET_BONUS_PERIOD
+        args.query === GET_PI_COMPOSITION
           ? of({
               data: {
-                bonusPeriod: {
-                  ...BONUS_PERIOD_DETAIL.bonusPeriod,
-                  clientProjects: [
-                    { id: 'p1', name: 'X', type: 'UNKNOWN_TYPE', bonusEligibility: null },
-                  ],
+                piComposition: {
+                  piPeriodId: 'bp-1',
+                  slices: [{ projectCategory: 'UNKNOWN_CATEGORY', headcount: 1, percentage: 100 }],
                 },
               },
             })

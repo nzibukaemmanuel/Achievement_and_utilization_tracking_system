@@ -9,6 +9,8 @@ import type {
   GetWorkforceTrendVars,
   GetBonusExpenditureReportResponse,
   GetBonusExpenditureReportVars,
+  GetPiCompositionResponse,
+  GetPiCompositionVars,
 } from '@core/types/dashboard.types';
 
 export const GET_DASHBOARD_SUMMARY = gql<GetDashboardSummaryResponse, Record<string, never>>`
@@ -93,6 +95,19 @@ export const GET_BONUS_EXPENDITURE_REPORT = gql<
       }
       grandTotal
       bonusFteTotal
+    }
+  }
+`;
+
+export const GET_PI_COMPOSITION = gql<GetPiCompositionResponse, GetPiCompositionVars>`
+  query GetPiComposition($piPeriodId: ID, $country: String) {
+    piComposition(piPeriodId: $piPeriodId, country: $country) {
+      piPeriodId
+      slices {
+        projectCategory
+        headcount
+        percentage
+      }
     }
   }
 `;
