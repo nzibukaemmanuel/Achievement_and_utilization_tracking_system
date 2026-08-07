@@ -15,6 +15,7 @@
   /* ── Backgrounds ─────────────────────────────────────────── */
   --color-brandBase-50: #222220; /* #fdfdfd → dark card / panel  */
   --color-brandBase-200: #1a1a18; /* #f7f7f7 → dark page bg       */
+  --color-brandBase-300: #383835; /* #e6e6e6 → disabled button bg */
   --color-brandGray-50: #2c2b29; /* #ececeb → dark input surface  */
   --color-brandGray-100: #383835; /* #c3c3c2 → darker surface      */
 
@@ -34,6 +35,19 @@
   --color-brandDarkBlue: #fdfdfd; /* #08283b → white (text uses)   */
   --color-brandDarkBlue-600: #e85200; /* #072436 → primary hover       */
   --color-lightBlue-100: #656461; /* #cde6fc → nav active bg       */
+
+  /* invert / invert-fg: dedicated pair for fills that should flip
+     light navy ↔ dark-mode white (e.g. secondary/outline button
+     hover) without touching the shared bg-brandDarkBlue overrides
+     above, which are pinned to orange for other consumers.        */
+  --color-invert: #fdfdfd;
+  --color-invert-fg: #222220;
+
+  /* Disabled-button border/text stays #b8b8b8 in dark mode too. */
+  --color-disabled-button: #b8b8b8;
+
+  /* Disabled-primary text: #b8b8b8 in light mode, #656461 in dark mode. */
+  --color-disabled-primary-text: #656461;
 
   /* ── Scrollbar ───────────────────────────────────────────── */
   scrollbar-color: #383835 transparent;
@@ -209,16 +223,6 @@
 }
 .dark .text-brandGray-600 {
   color: #ececeb;
-}
-
-.dark .bg-pink-50 {
-  background-color: var(--color-pink-800);
-}
-.dark .border-pink-100 {
-  border-color: var(--color-pink);
-}
-.dark .text-pink-800 {
-  color: var(--color-pink-50);
 }
 
 .dark .bg-green-50 {
@@ -525,6 +529,9 @@
   --color-brandDarkBlue-800: #041620;
   --color-brandDarkBlue-900: #031119;
 
+  --color-invert: #08283b;
+  --color-invert-fg: #fdfdfd;
+
   --color-brandError-50: #fdf2f2;
   --color-brandError-100: #fde8e8;
   --color-brandError-200: #fbd5d5;
@@ -535,6 +542,11 @@
   --color-brandError-700: #c81e1e;
   --color-brandError-800: #9b1c1c;
   --color-brandError-900: #771d1d;
+
+  /* danger: pinned solid red for the danger BUTTON fill only, unaffected by
+     the brandError-700 dark-mode remap above (that remap lightens error TEXT
+     for readability on dark backgrounds — a filled button doesn't need it). */
+  --color-danger: #c81e1e;
 
   --color-brandWarning-50: #fff9e6;
   --color-brandWarning-100: #ffebb0;
@@ -647,6 +659,12 @@
   --color-brandBase-400: #cfcfcf;
   --color-brandBase: #b8b8b8;
   --color-brandBase-600: #adadad;
+
+  /* Dedicated disabled-button border/text color — same #b8b8b8 in both
+     light and dark mode. Kept separate from brandBase so nothing else
+     that reuses brandBase can ever change how disabled buttons look. */
+  --color-disabled-button: #b8b8b8;
+  --color-disabled-primary-text: #b8b8b8;
   --color-brandBase-700: #8a8a8a;
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;
