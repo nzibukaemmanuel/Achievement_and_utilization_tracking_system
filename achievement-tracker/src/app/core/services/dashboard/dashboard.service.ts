@@ -71,9 +71,6 @@ export class DashboardService {
     topProjects: [],
   });
 
-  // `active` here holds the just-ended Bonus Period (resolved by the backend
-  // `justEndedBonusPeriod` query), mirroring how `pi.active` really means
-  // "just-ended PI".
   public readonly bonusPeriod = signal<DashboardBonusPeriodSummary>({
     active: null,
     allBonusPeriods: [],
@@ -93,9 +90,6 @@ export class DashboardService {
       const allPiPeriods = await this.fetchAllPiPeriods();
       this.pi.update((s) => ({ ...s, allPiPeriods }));
 
-      // Bonus Period data backs Allocation Trends' and Bonus Expenditure's BP
-      // filters, so every role that reaches the dashboard needs it — unlike
-      // the Overview-only fields below, which only Admin/Delivery Coach see.
       const [justEndedBonusPeriod, allBonusPeriods] = await Promise.all([
         this.getJustEndedBonusPeriod(),
         this.fetchAllBonusPeriods(),

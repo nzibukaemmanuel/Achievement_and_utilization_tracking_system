@@ -70,8 +70,8 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PiDetailComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
-  private readonly userService = inject(UserService);
+  private readonly _route = inject(ActivatedRoute);
+  private readonly _userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly templateService = inject(FormTemplateService);
   protected readonly tabs = TABS;
@@ -157,25 +157,25 @@ export class PiDetailComponent implements OnInit {
     return type === 'Internal' ? INTERNAL_BONUS_ELIGIBILITY_OPTIONS : BONUS_ELIGIBILITY_OPTIONS;
   }
 
-  private readonly isCompleted = computed(() => this.store.pi()?.status === 'COMPLETED');
+  private readonly _isCompleted = computed(() => this.store.pi()?.status === 'COMPLETED');
 
-  private readonly isDeliveryCoach = computed(() =>
-    hasRole(this.userService.role(), DELIVERY_COACH_ONLY),
+  private readonly _isDeliveryCoach = computed(() =>
+    hasRole(this._userService.role(), DELIVERY_COACH_ONLY),
   );
-  private readonly canManagePi = computed(() =>
-    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  private readonly _canManagePi = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
-  private readonly piStatus = computed(() => this.store.pi()?.status);
+  private readonly _piStatus = computed(() => this.store.pi()?.status);
 
   protected readonly piStatusLabel = computed(() => {
-    const status = this.piStatus();
+    const status = this._piStatus();
     return status ? (PI_STATUS_LABELS[status] ?? status) : '';
   });
 
-  protected readonly isCompletedPi = computed(() => this.piStatus() === PiStatus.Completed);
+  protected readonly isCompletedPi = computed(() => this._piStatus() === PiStatus.Completed);
 
-  protected readonly isUpcomingPi = computed(() => this.piStatus() === PiStatus.Upcoming);
+  protected readonly isUpcomingPi = computed(() => this._piStatus() === PiStatus.Upcoming);
 
   protected readonly computeAllTooltipText = computed(() =>
     this.isCompletedPi()
@@ -193,7 +193,7 @@ export class PiDetailComponent implements OnInit {
     const completedTooltip = 'Not available for a completed PI';
     const buttons: HeaderButtonConfig[] = [];
 
-    if (this.canManagePi() && activeTab === 'projects') {
+    if (this._canManagePi() && activeTab === 'projects') {
       buttons.push({
         label: 'Add Project',
         icon: 'plus',
@@ -207,7 +207,7 @@ export class PiDetailComponent implements OnInit {
       });
     }
 
-    if (this.canManagePi() && activeTab !== 'overview') {
+    if (this._canManagePi() && activeTab !== 'overview') {
       const surveyActionsDisabled = isUpcoming || isCompleted;
       buttons.push({
         label: 'Survey Actions',
@@ -225,7 +225,7 @@ export class PiDetailComponent implements OnInit {
       });
     }
 
-    if (this.isDeliveryCoach() && activeTab === 'project-scores') {
+    if (this._isDeliveryCoach() && activeTab === 'project-scores') {
       if (isEditing) {
         buttons.push({
           label: 'Cancel',
@@ -250,7 +250,7 @@ export class PiDetailComponent implements OnInit {
       }
     }
 
-    if (this.isDeliveryCoach()) {
+    if (this._isDeliveryCoach()) {
       if (isEditing) {
         buttons.push({
           label: 'Save Scores',
@@ -287,7 +287,7 @@ export class PiDetailComponent implements OnInit {
       [PiStatus.Completed]: 'bg-brandDarkBlue-50 border-brandDarkBlue-100 text-brandDarkBlue-800',
     };
     return (
-      classes[this.piStatus() ?? ''] ?? 'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
+      classes[this._piStatus() ?? ''] ?? 'bg-brandGray-50 border-brandGray-100 text-brandGray-800'
     );
   });
 
@@ -302,7 +302,7 @@ export class PiDetailComponent implements OnInit {
       header: 'Project Type',
       cell: (p) => (p.type ? (PROJECT_TYPE_LABELS[p.type] ?? p.type) : '—'),
     },
-    this.canManagePi() && !this.isCompletedPi()
+    this._canManagePi() && !this.isCompletedPi()
       ? {
           kind: 'icon-text',
           header: 'Bonus Eligible',
@@ -326,28 +326,28 @@ export class PiDetailComponent implements OnInit {
   ]);
 
   protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
-    if (!this.canManagePi()) return [];
-    const action = this.isCompleted() ? 'View ' : 'Add ';
+    if (!this._canManagePi()) return [];
+    const action = this._isCompleted() ? 'View ' : 'Add ';
     return [
       {
         label: action + 'Project Scores',
         handler: (p) => this.store.openAddScoresModal(p.id),
-        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
+        show: (p) => this._isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
       },
       {
         label: action + 'PI Objectives scores',
         handler: (p) => this.store.navigateToObjectiveScores(p.id),
-        show: (p) => this.isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
+        show: (p) => this._isDeliveryCoach() && p.bonusEligible === 'Internal Approved',
       },
       {
         label: 'Compute Score',
         handler: (p) => void this.store.finalizeProject(p.id),
-        show: () => !this.isCompleted() && this.isDeliveryCoach(),
+        show: () => !this._isCompleted() && this._isDeliveryCoach(),
       },
       {
         label: 'Remove Project',
         handler: (p) => this.store.openDeleteConfirm(p.id),
-        show: () => !this.isCompleted() && this.canManagePi(),
+        show: () => !this._isCompleted() && this._canManagePi(),
       },
     ];
   });
@@ -378,10 +378,10 @@ export class PiDetailComponent implements OnInit {
   }
 
   public ngOnInit(): void {
-    const id = this.route.snapshot.paramMap.get('id') ?? '';
+    const id = this._route.snapshot.paramMap.get('id') ?? '';
     void this.store.load(id);
     this.templateService.load();
-    const params = this.route.snapshot.queryParamMap;
+    const params = this._route.snapshot.queryParamMap;
     const openUpload = params.get('openUpload') as 'project-scores' | 'pi-objectives' | null;
     if (openUpload) this.store.openUploadScores(openUpload);
     const tab = params.get('tab') as 'overview' | 'projects' | 'project-scores' | null;

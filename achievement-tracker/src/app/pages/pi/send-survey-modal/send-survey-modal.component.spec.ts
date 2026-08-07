@@ -185,7 +185,7 @@ describe('SendSurveyModalComponent', () => {
       const emitted: void[] = [];
       fixture.componentInstance.closed.subscribe(() => emitted.push(undefined));
 
-      await fixture.componentInstance['onSend']();
+      await expect(fixture.componentInstance['onSend']()).rejects.toThrow('boom');
 
       expect(emitted).toHaveLength(0);
     });

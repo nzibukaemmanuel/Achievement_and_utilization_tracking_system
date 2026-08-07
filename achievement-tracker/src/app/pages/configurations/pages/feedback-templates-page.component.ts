@@ -46,8 +46,8 @@ import { FormTemplateService } from '@core/services/form-templates/form-template
 })
 export class FeedbackTemplatesPageComponent implements OnInit {
   protected readonly store = inject(FormTemplatesStore);
-  private readonly templateService = inject(FormTemplateService);
-  private readonly router = inject(Router);
+  private readonly _templateService = inject(FormTemplateService);
+  private readonly _router = inject(Router);
 
   protected readonly statusOptions = FEEDBACK_TEMPLATE_STATUS_OPTIONS;
   protected readonly columns = FEEDBACK_TEMPLATE_COLUMNS;
@@ -55,7 +55,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   protected readonly publishConfirmMessage = PUBLISH_TEMPLATE_CONFIRM_MESSAGE;
 
   public ngOnInit(): void {
-    this.templateService.load();
+    this._templateService.load();
   }
 
   protected readonly rowActions = computed((): TableRowAction<FormTemplate>[] => [
@@ -63,12 +63,12 @@ export class FeedbackTemplatesPageComponent implements OnInit {
     {
       label: 'View Responses',
       handler: (t) =>
-        void this.router.navigate(['/configurations/feedback-templates', t.id, 'responses']),
+        void this._router.navigate(['/configurations/feedback-templates', t.id, 'responses']),
       show: (t) => t.status !== 'DRAFT',
     },
     {
       label: 'Edit',
-      handler: (t) => void this.router.navigate(['/configurations/feedback-templates', t.id]),
+      handler: (t) => void this._router.navigate(['/configurations/feedback-templates', t.id]),
     },
     {
       label: 'Publish',
@@ -104,7 +104,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   private async createNewVersion(id: string): Promise<void> {
     const created = await this.store.createVersion(id);
     if (created) {
-      await this.router.navigate(['/configurations/feedback-templates', created.id]);
+      await this._router.navigate(['/configurations/feedback-templates', created.id]);
     }
   }
 

@@ -38,8 +38,8 @@ export class SendSurveyModalComponent implements OnInit {
 
   protected readonly templateService = inject(FormTemplateService);
   protected readonly stakeholdersSvc = inject(StakeholdersService);
-  private readonly apollo = inject(Apollo);
-  private readonly toast = inject(ToastService);
+  private readonly _apollo = inject(Apollo);
+  private readonly _toast = inject(ToastService);
 
   protected readonly sending = signal(false);
   protected readonly touched = signal(false);
@@ -82,7 +82,7 @@ export class SendSurveyModalComponent implements OnInit {
     this.sending.set(true);
     try {
       const result = await firstValueFrom(
-        this.apollo.mutate<SendFeedbackSurveyResponse, SendFeedbackSurveyVars>({
+        this._apollo.mutate<SendFeedbackSurveyResponse, SendFeedbackSurveyVars>({
           mutation: SEND_FEEDBACK_SURVEY,
           variables: {
             input: { piPeriodId: this.piPeriodId(), formTemplateId: template.id },
@@ -91,15 +91,13 @@ export class SendSurveyModalComponent implements OnInit {
       );
       if (result.data?.sendFeedbackSurvey) {
         const { message } = result.data.sendFeedbackSurvey;
-        if (/^Sent 0 /.test(message)) {
-          this.toast.info(message);
+        if (message.startsWith('Sent 0 ')) {
+          this._toast.info(message);
         } else {
-          this.toast.success(message);
+          this._toast.success(message);
         }
         this.closed.emit();
       }
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this.sending.set(false);
     }

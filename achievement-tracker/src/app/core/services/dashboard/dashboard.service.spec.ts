@@ -45,7 +45,7 @@ const PI_CONTENT = [
     startDate: '2025-10-01',
     endDate: '2025-12-31',
     status: 'FINALIZED',
-    createdAt: null, // exercises the createdAt ?? startDate fallback in toPiRow
+    createdAt: null,
   },
 ];
 
@@ -124,7 +124,7 @@ const TOP_PROJECTS = {
     { id: 't4', name: 'P4', taScore: 60 },
     { id: 't5', name: 'P5', taScore: 50 },
     { id: 't6', name: 'P6', taScore: 40 },
-    { id: 't7', name: 'P7', taScore: 150 }, // 7th item: dropped by slice(0, 6)
+    { id: 't7', name: 'P7', taScore: 150 },
   ],
 };
 
@@ -265,7 +265,6 @@ describe('DashboardService', () => {
     it('resolves the just-ended Bonus Period id/code and full list', async () => {
       await service.load();
       expect(service.bonusPeriod().active).toEqual({ id: 'bp-1', code: 'BP-26.1' });
-      // bp-2 is UPCOMING and filtered out, matching fetchAllPiPeriods' behavior for PI periods.
       expect(service.bonusPeriod().allBonusPeriods.map((bp) => bp.id)).toEqual(['bp-1', 'bp-0']);
     });
 

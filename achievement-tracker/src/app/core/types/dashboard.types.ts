@@ -32,7 +32,6 @@ export type DashboardPiItem = {
 
 export type DashboardPiRow = Omit<DashboardPiItem, 'endDate'>;
 
-/** Shared shape for the overview's PI / Bonus Period recent-periods table, rendered by a single auts-table. */
 export type OverviewTableRow = {
   id: string;
   code: string;
@@ -47,7 +46,6 @@ export type DashboardSummaryData = {
   totalPis: number;
 };
 
-/** All PI-domain dashboard state, grouped since these fields are always read/set together. */
 export type DashboardPiSummary = {
   active: { id: string; code: string } | null;
   totalProjects: number;
@@ -57,7 +55,6 @@ export type DashboardPiSummary = {
   topProjects: TopProject[];
 };
 
-/** All Bonus-Period-domain dashboard state, grouped since these fields are always read/set together. */
 export type DashboardBonusPeriodSummary = {
   active: { id: string; code: string } | null;
   allBonusPeriods: BonusPeriodListItem[];
@@ -229,7 +226,6 @@ export type GetPiCompositionVars = {
 export type BonusExportFormat = 'excel' | 'pdf' | 'csv';
 
 export interface BonusExportPayload {
-  /** Whether periodCode/period refer to a PI or a Bonus Period — drives the "PI Period"/"Bonus Period" label and "PI TOTAL"/"BP TOTAL" column header in the exported file. */
   periodKind: 'PI' | 'BP';
   periodCode: string;
   period: string;
