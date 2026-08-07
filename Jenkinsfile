@@ -703,7 +703,7 @@ def getTargetEnv() {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Helper: AWS Auth wrapper (IAM Role AssumeRole -> Default Role ARN fallback -> Legacy creds)
+// Helper: AWS Auth wrapper (IAM Role AssumeRole -> Default Role ARN -> Legacy creds)
 // ─────────────────────────────────────────────────────────────────────────────
 def withAwsAuth(String targetEnv, Closure body) {
     def roleCredsId   = "auts-${targetEnv}-deployment-role-arn"
@@ -719,18 +719,29 @@ def withAwsAuth(String targetEnv, Closure body) {
             roleArn = env.ROLE_ARN_TMP
         }
     } catch (Exception e) {
-        // Fall back to default Role ARN if available
         roleArn = defaultRoles[targetEnv]
         if (roleArn) {
-            echo "Credential '${roleCredsId}' not found in Jenkins store. Using default IAM Role ARN: ${roleArn}"
+            echo "Credential '${roleCredsId}' not found in Jenkins store. Trying default IAM Role ARN: ${roleArn}"
         }
     }
 
+    def roleAssumed = false
     if (roleArn) {
-        withAWS(role: roleArn, roleSessionName: "jenkins-auts-${targetEnv}") {
-            body()
+        try {
+            withAWS(role: roleArn, roleSessionName: "jenkins-auts-${targetEnv}") {
+                roleAssumed = true
+                body()
+            }
+        } catch (Exception e) {
+            if (!roleAssumed) {
+                echo "Unable to assume IAM Role '${roleArn}': ${e.message}"
+            } else {
+                throw e
+            }
         }
-    } else {
+    }
+
+    if (!roleAssumed) {
         def bodyExecuted = false
         try {
             withAWS(credentials: legacyCredsId) {
@@ -739,9 +750,9 @@ def withAwsAuth(String targetEnv, Closure body) {
             }
         } catch (Exception e) {
             if (!bodyExecuted) {
-                error "Missing AWS credentials in Jenkins store for '${targetEnv}' environment.\n" +
-                      "Please add a Secret Text credential with ID '${roleCredsId}' containing the role ARN\n" +
-                      "or an AWS Credential with ID '${legacyCredsId}'. See ci/aws-iam/README.md for setup instructions."
+                error "AWS authentication failed for '${targetEnv}' environment.\n" +
+                      "1. Role assume failed for '${roleArn}'. Ensure the Jenkins agent role (arn:aws:iam::816069128355:role/jenkins-util-role) has sts:AssumeRole permission on ${roleArn}.\n" +
+                      "2. Alternatively, configure credential ID '${roleCredsId}' (Secret text) or '${legacyCredsId}' in Jenkins. See ci/aws-iam/README.md."
             } else {
                 throw e
             }
