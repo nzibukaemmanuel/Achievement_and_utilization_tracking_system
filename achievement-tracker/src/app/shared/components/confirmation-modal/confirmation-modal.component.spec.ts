@@ -50,7 +50,7 @@ describe('ConfirmationModalComponent', () => {
     expect(iconSpan.style.maskImage).toContain('lock.svg');
     const buttons = Array.from(nativeElement.querySelectorAll('dialog button'));
     const confirmButton = buttons.find((button) => button.textContent?.includes('Finalize Data'));
-    expect(confirmButton?.className).toContain('bg-brandError-700');
+    expect(confirmButton?.className).toContain('bg-danger');
     expect(buttons.some((button) => button.textContent?.includes('No, Cancel'))).toBe(true);
   });
 
