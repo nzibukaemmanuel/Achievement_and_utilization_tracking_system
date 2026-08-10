@@ -221,6 +221,26 @@
   color: var(--color-purple-50);
 }
 
+.dark .bg-pink-50 {
+  background-color: var(--color-pink-800);
+}
+.dark .border-pink-100 {
+  border-color: var(--color-pink);
+}
+.dark .text-pink-800 {
+  color: var(--color-pink-50);
+}
+
+.dark .bg-teal-50 {
+  background-color: var(--color-teal-800);
+}
+.dark .border-teal-100 {
+  border-color: var(--color-teal);
+}
+.dark .text-teal-800 {
+  color: var(--color-teal-50);
+}
+
 .dark .border-brandGray-100 {
   border-color: var(--color-brandGray-400);
 }
