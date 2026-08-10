@@ -6,8 +6,6 @@ import { SeniorityLevelService } from './seniority-level.service';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { ToastService } from '@core/services/toast/toast.service';
 
-// ── BonusConfigurationActionsService ─────────────────────────────────────────
-
 describe('BonusConfigurationActionsService', () => {
   let svc: BonusConfigurationActionsService;
 
@@ -60,9 +58,22 @@ describe('BonusConfigurationActionsService', () => {
     svc.hasChanges.set(false);
     expect(svc.hasChanges()).toBe(false);
   });
-});
 
-// ── SeniorityLevelService ─────────────────────────────────────────────────────
+  it('editing starts as false', () => {
+    expect(svc.editing()).toBe(false);
+  });
+
+  it('editing can be set to true', () => {
+    svc.editing.set(true);
+    expect(svc.editing()).toBe(true);
+  });
+
+  it('editing can be toggled back to false', () => {
+    svc.editing.set(true);
+    svc.editing.set(false);
+    expect(svc.editing()).toBe(false);
+  });
+});
 
 const makeGqlLevel = (overrides = {}) => ({
   id: 'sl-1',
@@ -191,8 +202,6 @@ describe('SeniorityLevelService', () => {
     });
   });
 });
-
-// ── BonusConfigurationStore ───────────────────────────────────────────────────
 
 const makeEntry = (overrides = {}) => ({
   id: 'sl-1',

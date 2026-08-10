@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6">
+<div class="flex flex-col gap-6 p-4 sm:p-6">
   @if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">
       <auts-spinner size="md" />
@@ -11,6 +11,14 @@
         width="w-48"
         [(selectedValue)]="selectedCountry"
       />
+      @if (canEditAmounts() && !isEditing()) {
+        <auts-button
+          label="Edit Amounts"
+          icon="pencil"
+          variant="primary"
+          (clicked)="startEditing()"
+        />
+      }
     </div>
 
     @if (!isReadOnly()) {
@@ -42,18 +50,17 @@
   }
 </div>
 
-<!-- Editable amount cell templates -->
 <ng-template #billableCell let-entry>
   <div class="flex flex-col gap-1 w-full">
     <div
-      class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      [class]="amountCellWrapperClass()"
       [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientBillable)"
     >
       @if (getCurrencyCode(entry.country); as code) {
-        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+        <span [class]="currencyCodeClass()">{{ code }}</span>
       }
       @if (isReadOnly()) {
-        <span class="font-inter text-sm text-brandDarkBlue">{{
+        <span class="w-20 h-6 flex-none font-inter text-base font-normal text-brandDarkBlue">{{
           getFormValue(entry.id, AmountField.ClientBillable) || '—'
         }}</span>
       } @else {
@@ -78,14 +85,14 @@
 <ng-template #nonBillableCell let-entry>
   <div class="flex flex-col gap-1 w-full">
     <div
-      class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      [class]="amountCellWrapperClass()"
       [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.ClientNonBillable)"
     >
       @if (getCurrencyCode(entry.country); as code) {
-        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+        <span [class]="currencyCodeClass()">{{ code }}</span>
       }
       @if (isReadOnly()) {
-        <span class="font-inter text-sm text-brandDarkBlue">{{
+        <span class="w-20 h-6 flex-none font-inter text-base font-normal text-brandDarkBlue">{{
           getFormValue(entry.id, AmountField.ClientNonBillable) || '—'
         }}</span>
       } @else {
@@ -110,14 +117,14 @@
 <ng-template #internalCell let-entry>
   <div class="flex flex-col gap-1 w-full">
     <div
-      class="flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+      [class]="amountCellWrapperClass()"
       [class.border-brandError-700]="!!getFieldError(entry.id, AmountField.InternalApproved)"
     >
       @if (getCurrencyCode(entry.country); as code) {
-        <span class="shrink-0 font-inter text-sm text-brandDarkBlue-300">{{ code }}</span>
+        <span [class]="currencyCodeClass()">{{ code }}</span>
       }
       @if (isReadOnly()) {
-        <span class="font-inter text-sm text-brandDarkBlue">{{
+        <span class="w-20 h-6 flex-none font-inter text-base font-normal text-brandDarkBlue">{{
           getFormValue(entry.id, AmountField.InternalApproved) || '—'
         }}</span>
       } @else {
