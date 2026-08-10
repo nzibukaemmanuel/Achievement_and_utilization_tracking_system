@@ -36,6 +36,7 @@ const mockRoleManagementActions = {
 const mockBonusConfigActions = {
   saving: signal(false).asReadonly(),
   hasChanges: signal(false).asReadonly(),
+  editing: signal(false).asReadonly(),
   saveCounter: signal(0).asReadonly(),
   cancelCounter: signal(0).asReadonly(),
   requestSave: vi.fn(),
@@ -49,6 +50,7 @@ describe('ConfigurationsShellComponent', () => {
     mockAuditLogSvc.loading = signal(false).asReadonly();
     mockBonusConfigActions.saving = signal(false).asReadonly();
     mockBonusConfigActions.hasChanges = signal(false).asReadonly();
+    mockBonusConfigActions.editing = signal(false).asReadonly();
     TestBed.configureTestingModule({
       imports: [ConfigurationsShellComponent],
       providers: [
@@ -59,7 +61,6 @@ describe('ConfigurationsShellComponent', () => {
         { provide: BonusConfigurationActionsService, useValue: mockBonusConfigActions },
       ],
     });
-    // Minimal template — avoids RouterOutlet and other child-component dependency issues.
     TestBed.overrideComponent(ConfigurationsShellComponent, {
       set: { template: '<div></div>' },
     });
@@ -218,21 +219,6 @@ describe('ConfigurationsShellComponent', () => {
     });
   });
 
-  // ─── Real template rendering ──────────────────────────────────────────────
-  // No TestBed.overrideComponent here — the actual HTML renders so its
-  // @if branches, tab list and router-outlet are exercised for coverage.
-  // Each block resets the TestBed (to discard the outer beforeEach's
-  // stubbed-template override) and wires up a REAL Router via provideRouter
-  // so RouterLink/RouterLinkActive inside auts-tab-nav resolve correctly,
-  // then navigates it to the URL under test.
-
-  // The shell's tabs use RouterLink with a route relative to "configurations"
-  // (e.g. "scoring-frameworks"), so the component must actually be activated
-  // under a "configurations/**" path for RouterLinkActive to resolve the
-  // absolute URL correctly. RouterTestingHarness drives real navigation; we
-  // then read the routed ConfigurationsShellComponent off of it directly so
-  // tests can use the same nativeElement/componentInstance/detectChanges
-  // shape as a plain ComponentFixture.
   const configureReal = async (url: string) => {
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -336,8 +322,6 @@ describe('ConfigurationsShellComponent', () => {
     });
 
     it('highlights the Scoring Frameworks tab as active', async () => {
-      // The Scoring Frameworks tab itself is only visible to
-      // admin/delivery-coach roles, so it must be granted here too.
       const fixture = await setup(UserRole.Admin);
       fixture.detectChanges();
       const activeLink = Array.from(fixture.nativeElement.querySelectorAll('auts-tab-nav a')).find(
@@ -418,8 +402,16 @@ describe('ConfigurationsShellComponent', () => {
       expect(fixture.nativeElement.textContent).not.toContain('Save changes');
     });
 
-    it('renders Save/Cancel actions when the user can edit bonus config', async () => {
+    it('does not render Save/Cancel actions until edit mode is active', async () => {
       mockUserService.role.mockReturnValue(UserRole.Admin);
+      const fixture = await setup();
+      expect(fixture.nativeElement.textContent).not.toContain('Save changes');
+      expect(fixture.nativeElement.textContent).not.toContain('Cancel');
+    });
+
+    it('renders Save/Cancel actions once the user is editing bonus config', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.editing = signal(true).asReadonly();
       const fixture = await setup();
       expect(fixture.nativeElement.textContent).toContain('Save changes');
       expect(fixture.nativeElement.textContent).toContain('Cancel');
@@ -427,16 +419,33 @@ describe('ConfigurationsShellComponent', () => {
 
     it('disables Save/Cancel while saving', async () => {
       mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.editing = signal(true).asReadonly();
       mockBonusConfigActions.saving = signal(true).asReadonly();
       const fixture = await setup();
       const saveButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
         (el) => (el as HTMLElement).textContent?.trim() === 'Save changes',
       ) as HTMLElement;
+      const cancelButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Cancel',
+      ) as HTMLElement;
       expect(saveButton.querySelector('button')?.disabled).toBe(true);
+      expect(cancelButton.querySelector('button')?.disabled).toBe(true);
+    });
+
+    it('keeps Cancel enabled even when there are no changes to save', async () => {
+      mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.editing = signal(true).asReadonly();
+      mockBonusConfigActions.hasChanges = signal(false).asReadonly();
+      const fixture = await setup();
+      const cancelButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
+        (el) => (el as HTMLElement).textContent?.trim() === 'Cancel',
+      ) as HTMLElement;
+      expect(cancelButton.querySelector('button')?.disabled).toBe(false);
     });
 
     it('clicking "Save changes" invokes bonusConfigActions.requestSave()', async () => {
       mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.editing = signal(true).asReadonly();
       mockBonusConfigActions.hasChanges = signal(true).asReadonly();
       const fixture = await setup();
       const saveButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
@@ -449,6 +458,7 @@ describe('ConfigurationsShellComponent', () => {
 
     it('clicking "Cancel" invokes bonusConfigActions.requestCancel()', async () => {
       mockUserService.role.mockReturnValue(UserRole.Admin);
+      mockBonusConfigActions.editing = signal(true).asReadonly();
       mockBonusConfigActions.hasChanges = signal(true).asReadonly();
       const fixture = await setup();
       const cancelButton = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find(
