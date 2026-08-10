@@ -341,7 +341,7 @@ describe('ConfigurationsShellComponent', () => {
       const fixture = await setup(UserRole.Admin);
       fixture.detectChanges();
       const activeLink = Array.from(fixture.nativeElement.querySelectorAll('auts-tab-nav a')).find(
-        (a) => (a as HTMLAnchorElement).classList.contains('border-brandDarkBlue'),
+        (a) => (a as HTMLAnchorElement).classList.contains('text-tab-active'),
       ) as HTMLAnchorElement | undefined;
       expect(activeLink?.textContent?.trim()).toBe('Scoring Frameworks');
     });
