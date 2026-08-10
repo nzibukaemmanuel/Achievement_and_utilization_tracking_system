@@ -98,7 +98,7 @@
     (confirmed)="store.confirmActivate()"
     (cancelled)="store.cancelActivateConfirm()"
   >
-    <p class="font-inter text-base text-brandDarkBlue-600">
+    <p class="font-inter text-base text-brandDarkBlue">
       Only one feedback template can be active at a time.
       @if (store.activeTemplate(); as active) {
         This will deactivate "{{ active.title }}" and make this template the one used for new

@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-6 px-6 py-6">
-  <!-- Filter row -->
   @if (canViewBonusPeriodData()) {
     <div class="flex items-center gap-3">
       <auts-dropdown-filter
@@ -20,7 +19,15 @@
     </div>
   }
 
-  <!-- Stat cards -->
+  @if (noJustEndedPeriodMessage(); as message) {
+    <div
+      class="flex w-full items-center rounded-md border font-semibold border-lightBlue-300 bg-lightBlue-50 px-4 py-4 text-sm text-lightBlue-800"
+    >
+      <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-lightBlue-800" />
+      <span>{{ message }}</span>
+    </div>
+  }
+
   <div
     class="grid gap-3"
     [class.grid-cols-4]="visibleStatCards().length === 4"
@@ -31,9 +38,7 @@
     }
   </div>
 
-  <!-- Charts row -->
   <div class="grid grid-cols-5 gap-6">
-    <!-- Bar chart -->
     <div
       class="flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
       [class.col-span-3]="canViewBonusPeriodData()"
@@ -55,7 +60,6 @@
             [externalPosition]="{ top: barTooltipState().top, left: barTooltipState().left }"
           />
         </div>
-        <!-- Custom legend -->
         <div class="flex shrink-0 gap-1.5 overflow-x-auto pl-3">
           @for (item of store.barLegendItems(); track item.name) {
             <div class="flex shrink-0 items-center gap-1">
@@ -80,7 +84,6 @@
       }
     </div>
 
-    <!-- Pie chart -->
     @if (canViewBonusPeriodData()) {
       <div
         class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
@@ -139,7 +142,6 @@
     }
   </div>
 
-  <!-- Program Increment / Bonus Period toggle -->
   @if (tableModes().length > 1) {
     <div class="flex justify-end">
       <div class="flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
@@ -163,12 +165,12 @@
     </div>
   }
 
-  <!-- Recent PIs / Bonus Periods table -->
   <auts-table
     [title]="tableTitle()"
     [items]="tableItems()"
     [columns]="columns"
     [statusConfig]="tableStatusConfig()"
+    [emptyMessage]="tableEmptyMessage()"
     [clickable]="true"
     [showChevron]="true"
     (rowClick)="onTableRowClick($event)"
