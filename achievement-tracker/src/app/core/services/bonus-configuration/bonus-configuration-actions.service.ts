@@ -8,6 +8,7 @@ export class BonusConfigurationActionsService {
   public readonly cancelCounter = this._cancelCounter.asReadonly();
   public readonly saving = signal(false);
   public readonly hasChanges = signal(false);
+  public readonly editing = signal(false);
 
   public requestSave(): void {
     this._saveCounter.update((n) => n + 1);

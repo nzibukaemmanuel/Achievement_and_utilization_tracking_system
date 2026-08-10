@@ -1,5 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { vi } from 'vitest';
 import { BonusConfigurationPageComponent } from './bonus-configuration-page.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
@@ -30,6 +31,7 @@ describe('BonusConfigurationPageComponent', () => {
     hasChanges: ReturnType<typeof signal<boolean>>;
     saveCounter: ReturnType<typeof signal<number>>;
     cancelCounter: ReturnType<typeof signal<number>>;
+    editing: ReturnType<typeof signal<boolean>>;
   };
 
   beforeEach(() => {
@@ -44,6 +46,7 @@ describe('BonusConfigurationPageComponent', () => {
       hasChanges: signal(false),
       saveCounter: signal(0),
       cancelCounter: signal(0),
+      editing: signal(false),
     };
 
     TestBed.configureTestingModule({
@@ -51,6 +54,7 @@ describe('BonusConfigurationPageComponent', () => {
       providers: [
         { provide: BonusConfigurationActionsService, useValue: mockActions },
         { provide: UserService, useValue: { role: signal('ADMIN') } },
+        { provide: ActivatedRoute, useValue: {} },
       ],
     });
     TestBed.overrideComponent(BonusConfigurationPageComponent, {
@@ -348,6 +352,7 @@ describe('BonusConfigurationPageComponent - real template', () => {
     hasChanges: ReturnType<typeof signal<boolean>>;
     saveCounter: ReturnType<typeof signal<number>>;
     cancelCounter: ReturnType<typeof signal<number>>;
+    editing: ReturnType<typeof signal<boolean>>;
   };
 
   function setup(role: string | null = 'ADMIN'): ComponentFixture<BonusConfigurationPageComponent> {
@@ -356,12 +361,12 @@ describe('BonusConfigurationPageComponent - real template', () => {
       providers: [
         { provide: BonusConfigurationActionsService, useValue: mockActions },
         { provide: UserService, useValue: { role: signal(role) } },
+        { provide: ActivatedRoute, useValue: {} },
       ],
     });
     TestBed.overrideComponent(BonusConfigurationPageComponent, {
       set: { providers: [{ provide: BonusConfigurationStore, useValue: mockStore }] },
     });
-    // No template override here — the real templateUrl HTML is rendered.
     return TestBed.createComponent(BonusConfigurationPageComponent);
   }
 
@@ -377,6 +382,7 @@ describe('BonusConfigurationPageComponent - real template', () => {
       hasChanges: signal(false),
       saveCounter: signal(0),
       cancelCounter: signal(0),
+      editing: signal(false),
     };
   });
 
@@ -414,12 +420,51 @@ describe('BonusConfigurationPageComponent - real template', () => {
     expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
   });
 
-  it('shows the editing warning banner for admins (not read-only)', () => {
+  it('renders read-only values by default for admins, before entering edit mode', () => {
     mockStore.entries.set([GHANA_ENTRY]);
     const fixture = setup('ADMIN');
     fixture.detectChanges();
 
+    expect(fixture.nativeElement.textContent).not.toContain('Editing bonus amounts');
+    expect(fixture.nativeElement.querySelector('input[type="number"]')).toBeNull();
+    expect(fixture.nativeElement.textContent).toContain('100');
+  });
+
+  it('shows an "Edit Amounts" button for admins when not editing', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    const button = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find((el) =>
+      (el as HTMLElement).textContent?.includes('Edit Amounts'),
+    );
+    expect(button).toBeTruthy();
+  });
+
+  it('hides the "Edit Amounts" button for non-admin roles', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('DELIVERY_COACH');
+    fixture.detectChanges();
+
+    const button = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find((el) =>
+      (el as HTMLElement).textContent?.includes('Edit Amounts'),
+    );
+    expect(button).toBeUndefined();
+  });
+
+  it('clicking "Edit Amounts" shows the editing warning banner and hides the button itself', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+
+    fixture.componentInstance['startEditing']();
+    fixture.detectChanges();
+
     expect(fixture.nativeElement.textContent).toContain('Editing bonus amounts');
+    const button = Array.from(fixture.nativeElement.querySelectorAll('auts-button')).find((el) =>
+      (el as HTMLElement).textContent?.includes('Edit Amounts'),
+    );
+    expect(button).toBeUndefined();
   });
 
   it('hides the editing warning banner and renders read-only values for non-admin roles', () => {
@@ -428,14 +473,15 @@ describe('BonusConfigurationPageComponent - real template', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).not.toContain('Editing bonus amounts');
-    // Read-only cells render as plain text, not editable inputs.
     expect(fixture.nativeElement.querySelector('input[type="number"]')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('100');
   });
 
-  it('renders editable inputs with currency codes for admins', () => {
+  it('renders editable inputs with currency codes for admins once editing starts', () => {
     mockStore.entries.set([GHANA_ENTRY]);
     const fixture = setup('ADMIN');
+    fixture.detectChanges();
+    fixture.componentInstance['startEditing']();
     fixture.detectChanges();
 
     const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
@@ -448,6 +494,8 @@ describe('BonusConfigurationPageComponent - real template', () => {
     mockStore.entries.set([RWANDA_ENTRY]);
     const fixture = setup('ADMIN');
     fixture.detectChanges();
+    fixture.componentInstance['startEditing']();
+    fixture.detectChanges();
 
     const inputs = fixture.nativeElement.querySelectorAll('input[type="number"]');
     expect(inputs.length).toBe(3);
@@ -456,6 +504,8 @@ describe('BonusConfigurationPageComponent - real template', () => {
   it('updates the billable amount via user input and reflects the new value', () => {
     mockStore.entries.set([GHANA_ENTRY]);
     const fixture = setup('ADMIN');
+    fixture.detectChanges();
+    fixture.componentInstance['startEditing']();
     fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement;
@@ -473,6 +523,8 @@ describe('BonusConfigurationPageComponent - real template', () => {
     mockStore.entries.set([GHANA_ENTRY]);
     const fixture = setup('ADMIN');
     fixture.detectChanges();
+    fixture.componentInstance['startEditing']();
+    fixture.detectChanges();
 
     const input = fixture.nativeElement.querySelector('input[type="number"]') as HTMLInputElement;
     input.value = '-5';
@@ -480,6 +532,36 @@ describe('BonusConfigurationPageComponent - real template', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.textContent).toContain('Amount cannot be negative');
+  });
+
+  it('exits edit mode after a successful save', async () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+    const comp = fixture.componentInstance;
+    comp['startEditing']();
+    fixture.detectChanges();
+    comp['updateAmountField']('lvl-ghana', AmountField.ClientBillable, {
+      target: { value: '250' },
+    } as unknown as Event);
+    mockActions.saveCounter.set(1);
+    fixture.detectChanges();
+    await Promise.resolve();
+
+    expect(mockActions.editing()).toBe(false);
+  });
+
+  it('exits edit mode when cancelled', () => {
+    mockStore.entries.set([GHANA_ENTRY]);
+    const fixture = setup('ADMIN');
+    fixture.detectChanges();
+    fixture.componentInstance['startEditing']();
+    fixture.detectChanges();
+
+    mockActions.cancelCounter.set(1);
+    fixture.detectChanges();
+
+    expect(mockActions.editing()).toBe(false);
   });
 
   it('filters tables down to the selected country', () => {

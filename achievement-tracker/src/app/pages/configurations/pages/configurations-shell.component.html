@@ -1,5 +1,5 @@
-<section class="flex flex-col gap-6 p-4 sm:p-6">
-  <div class="flex items-center justify-between">
+<div class="flex flex-col">
+  <div class="flex items-center justify-between p-4 pb-0 sm:p-6 sm:pb-0">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Configurations</h1>
 
     @if (isScoringFrameworks()) {
@@ -49,12 +49,12 @@
       />
     }
 
-    @if (isBonusConfiguration() && canEditBonusConfig()) {
+    @if (isBonusConfiguration() && canEditBonusConfig() && bonusConfigActions.editing()) {
       <div class="flex items-center gap-2">
         <auts-button
           label="Cancel"
           variant="outline"
-          [disabled]="bonusConfigActions.saving() || !bonusConfigActions.hasChanges()"
+          [disabled]="bonusConfigActions.saving()"
           (clicked)="bonusConfigActions.requestCancel()"
         />
         <auts-button
@@ -69,9 +69,10 @@
   </div>
 
   @if (hasVisibleTabs()) {
-    <auts-tab-nav [tabs]="tabs()" />
+    <div class="mt-4 px-4 sm:px-6">
+      <auts-tab-nav [tabs]="tabs()" />
+    </div>
   }
 
-  <!-- Active tab content -->
   <router-outlet />
-</section>
+</div>
