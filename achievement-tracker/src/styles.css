@@ -49,6 +49,15 @@
   /* Disabled-primary text: #b8b8b8 in light mode, #656461 in dark mode. */
   --color-disabled-primary-text: #656461;
 
+  /* Tab-nav inactive-tab hover underline: #fdfdfd in dark mode. */
+  --color-tab-inactive-hover: #fdfdfd;
+
+  /* Tab-nav active-tab border/text: #c3c3c2 in dark mode, not the shared
+     brandDarkBlue → white remap (that remap is shared by many other text
+     uses — sidebar brand, nav labels, navbar user text — so it can't be
+     changed just for tabs without affecting all of those). */
+  --color-tab-active: #c3c3c2;
+
   /* ── Scrollbar ───────────────────────────────────────────── */
   scrollbar-color: #383835 transparent;
 
@@ -210,6 +219,26 @@
 }
 .dark .text-purple-800 {
   color: var(--color-purple-50);
+}
+
+.dark .bg-pink-50 {
+  background-color: var(--color-pink-800);
+}
+.dark .border-pink-100 {
+  border-color: var(--color-pink);
+}
+.dark .text-pink-800 {
+  color: var(--color-pink-50);
+}
+
+.dark .bg-teal-50 {
+  background-color: var(--color-teal-800);
+}
+.dark .border-teal-100 {
+  border-color: var(--color-teal);
+}
+.dark .text-teal-800 {
+  color: var(--color-teal-50);
 }
 
 .dark .border-brandGray-100 {
@@ -665,6 +694,12 @@
      that reuses brandBase can ever change how disabled buttons look. */
   --color-disabled-button: #b8b8b8;
   --color-disabled-primary-text: #b8b8b8;
+
+  /* Tab-nav inactive-tab hover underline — #e6eaeb light / #fdfdfd dark. */
+  --color-tab-inactive-hover: #e6eaeb;
+
+  /* Tab-nav active-tab border/text — #08283b light / #c3c3c2 dark. */
+  --color-tab-active: #08283b;
   --color-brandBase-700: #8a8a8a;
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;

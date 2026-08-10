@@ -35,7 +35,7 @@ export const apolloClient = () => {
     return forward(operation);
   });
 
-  const NO_ACTIVE_PERIOD_RE = /no active.{0,10}period/i;
+  const NO_ACTIVE_PERIOD_RE = /no (active|just.ended).{0,20}(period|pi)\b/i;
 
   const errorLink = new ErrorLink(({ error, operation }) => {
     if (CombinedGraphQLErrors.is(error)) {

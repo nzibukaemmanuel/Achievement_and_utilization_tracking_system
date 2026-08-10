@@ -1,5 +1,4 @@
-<div class="flex flex-col gap-6 px-6 py-6">
-  <!-- Filter row -->
+<section class="flex flex-col gap-6 px-6 py-6">
   @if (canViewBonusPeriodData()) {
     <div class="flex items-center gap-3">
       <auts-dropdown-filter
@@ -20,20 +19,28 @@
     </div>
   }
 
-  <!-- Stat cards -->
-  <div
+  @if (noJustEndedPeriodMessage(); as message) {
+    <div
+      class="flex w-full items-center rounded-md border font-semibold border-lightBlue-300 bg-lightBlue-50 px-4 py-4 text-sm text-lightBlue-800"
+    >
+      <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-lightBlue-800" />
+      <span>{{ message }}</span>
+    </div>
+  }
+
+  <ul
     class="grid gap-3"
     [class.grid-cols-4]="visibleStatCards().length === 4"
     [class.grid-cols-3]="visibleStatCards().length === 3"
   >
     @for (card of visibleStatCards(); track card.label) {
-      <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+      <li>
+        <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+      </li>
     }
-  </div>
+  </ul>
 
-  <!-- Charts row -->
   <div class="grid grid-cols-5 gap-6">
-    <!-- Bar chart -->
     <div
       class="flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
       [class.col-span-3]="canViewBonusPeriodData()"
@@ -55,10 +62,9 @@
             [externalPosition]="{ top: barTooltipState().top, left: barTooltipState().left }"
           />
         </div>
-        <!-- Custom legend -->
-        <div class="flex shrink-0 gap-1.5 overflow-x-auto pl-3">
+        <ul class="flex shrink-0 gap-1.5 overflow-x-auto pl-3">
           @for (item of store.barLegendItems(); track item.name) {
-            <div class="flex shrink-0 items-center gap-1">
+            <li class="flex shrink-0 items-center gap-1">
               <span
                 class="size-5 shrink-0 rounded-full"
                 [style.background-color]="item.color"
@@ -66,9 +72,9 @@
               <span class="font-inter text-2xs font-normal text-brandDarkBlue">{{
                 item.name
               }}</span>
-            </div>
+            </li>
           }
-        </div>
+        </ul>
       } @else if (store.activePiCode()) {
         <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
           No project scores available for the current PI period.
@@ -80,7 +86,6 @@
       }
     </div>
 
-    <!-- Pie chart -->
     @if (canViewBonusPeriodData()) {
       <div
         class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
@@ -117,9 +122,9 @@
               [externalPosition]="{ top: pieTooltipState().top, left: pieTooltipState().left }"
             />
           </div>
-          <div class="flex flex-wrap justify-center gap-4">
+          <ul class="flex flex-wrap justify-center gap-4">
             @for (label of store.pieLabels(); track label; let i = $index) {
-              <div class="flex items-center gap-1.5">
+              <li class="flex items-center gap-1.5">
                 <span
                   class="size-2 shrink-0 rounded-full"
                   [style.background-color]="store.pieColors()[i]"
@@ -127,9 +132,9 @@
                 <span class="font-inter text-xs font-medium text-brandDarkBlue-900">
                   {{ label }}
                 </span>
-              </div>
+              </li>
             }
-          </div>
+          </ul>
         } @else {
           <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
             No project data available for the selected Bonus Period.
@@ -139,7 +144,6 @@
     }
   </div>
 
-  <!-- Program Increment / Bonus Period toggle -->
   @if (tableModes().length > 1) {
     <div class="flex justify-end">
       <div class="flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
@@ -163,12 +167,12 @@
     </div>
   }
 
-  <!-- Recent PIs / Bonus Periods table -->
   <auts-table
     [title]="tableTitle()"
     [items]="tableItems()"
     [columns]="columns"
     [statusConfig]="tableStatusConfig()"
+    [emptyMessage]="tableEmptyMessage()"
     [clickable]="true"
     [showChevron]="true"
     (rowClick)="onTableRowClick($event)"
@@ -183,4 +187,4 @@
       <auts-icon name="arrow-right" [size]="18" />
     </button>
   </auts-table>
-</div>
+</section>
