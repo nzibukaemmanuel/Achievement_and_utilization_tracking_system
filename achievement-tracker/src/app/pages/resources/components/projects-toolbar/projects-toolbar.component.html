@@ -1,9 +1,9 @@
-<div class="flex items-center gap-3">
+<search class="flex flex-wrap items-center gap-3">
   <auts-search-bar
     placeholder="Search by name"
     [value]="projectSearchQuery()"
     (searchChange)="projectSearchChange.emit($event)"
-    class="max-w-sm flex-1"
+    class="max-w-sm flex-1 basis-full sm:basis-auto"
   />
 
   <auts-dropdown-filter
@@ -21,4 +21,4 @@
       </span>
     </div>
   }
-</div>
+</search>
