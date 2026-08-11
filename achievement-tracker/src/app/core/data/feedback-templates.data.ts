@@ -32,6 +32,12 @@ export const FEEDBACK_TEMPLATE_STATUS_OPTIONS: FilterOption[] = [
   { value: 'PUBLISHED', label: 'Published' },
 ];
 
+export const FEEDBACK_TEMPLATE_AVAILABILITY_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'INACTIVE', label: 'Inactive' },
+];
+
 export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
   { header: 'Template Title', cell: (t) => t.title },
   { header: 'Version', cell: (t) => `v${t.version}` },

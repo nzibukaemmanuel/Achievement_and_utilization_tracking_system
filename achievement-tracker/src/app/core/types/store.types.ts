@@ -238,6 +238,7 @@ export type ViewFrameworkModalState = {
 export type FormTemplatesState = {
   searchQuery: string;
   selectedStatus: TemplateStatus | '';
+  selectedAvailability: 'ACTIVE' | 'INACTIVE' | '';
   currentPage: number;
   currentTemplateId: NullableString;
   currentTemplate: FormTemplate | null;
