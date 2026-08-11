@@ -13,6 +13,7 @@ export const FormTemplatesStore = signalStore(
   withState<FormTemplatesState>({
     searchQuery: '',
     selectedStatus: '',
+    selectedAvailability: '',
     currentPage: 1,
     currentTemplateId: null,
     currentTemplate: null,
@@ -195,6 +196,10 @@ export const FormTemplatesStore = signalStore(
       },
       filterByStatus(value: FormTemplatesState['selectedStatus']): void {
         patchState(store, { selectedStatus: value, currentPage: 1 });
+      },
+      filterByAvailability(value: FormTemplatesState['selectedAvailability']): void {
+        patchState(store, { selectedAvailability: value, currentPage: 1 });
+        templateService.load({ isActive: value === '' ? undefined : value === 'ACTIVE' });
       },
       goToPage(n: number): void {
         patchState(store, { currentPage: n });

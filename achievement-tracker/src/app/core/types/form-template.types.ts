@@ -67,6 +67,7 @@ export type GqlFormTemplate = {
 export type FormTemplatePageInput = {
   title?: string;
   status?: TemplateStatus;
+  isActive?: boolean;
   page?: PageInput;
 };
 

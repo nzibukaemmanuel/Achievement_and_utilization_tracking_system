@@ -47,12 +47,17 @@ export class FormTemplateService {
     this.load();
   }
 
-  public load(): void {
+  public load(filters: { isActive?: boolean } = {}): void {
     this._loading.set(true);
     firstValueFrom(
       this.apollo.query<GetFormTemplatesResponse, GetFormTemplatesVars>({
         query: GET_FORM_TEMPLATES,
-        variables: { input: { page: { page: 0, pageSize: LOAD_ALL_PAGE_SIZE } } },
+        variables: {
+          input: {
+            isActive: filters.isActive,
+            page: { page: 0, pageSize: LOAD_ALL_PAGE_SIZE },
+          },
+        },
         fetchPolicy: 'network-only',
         context: { silentForbidden: true },
       }),

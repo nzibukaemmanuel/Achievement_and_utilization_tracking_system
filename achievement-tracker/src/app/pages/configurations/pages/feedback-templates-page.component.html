@@ -10,6 +10,13 @@
     />
 
     <auts-dropdown-filter
+      [options]="availabilityOptions"
+      placeholder="Filter by availability"
+      [selectedValue]="store.selectedAvailability()"
+      (selectedValueChange)="onAvailabilityFilter($event)"
+    />
+
+    <auts-dropdown-filter
       [options]="statusOptions"
       placeholder="Filter by status"
       [selectedValue]="store.selectedStatus()"
