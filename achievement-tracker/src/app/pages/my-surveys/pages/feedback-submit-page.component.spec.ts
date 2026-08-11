@@ -24,6 +24,8 @@ const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => 
   id: 'invite-1',
   projectName: 'Zebrabox',
   piPeriodCode: 'PI-2026-1',
+  piPeriodStartDate: '2026-03-01',
+  piPeriodEndDate: '2026-05-31',
   formTemplateId: 'ft-1',
   formTemplateTitle: 'End of PI Survey',
   status: 'PENDING',
@@ -96,6 +98,14 @@ describe('FeedbackSubmitPageComponent', () => {
     expect(content).toContain('End of PI Survey');
     expect(content).toContain('Zebrabox');
     expect(fixture.nativeElement.querySelector('auts-form-renderer')).toBeTruthy();
+  });
+
+  it('shows the PI period month range and a period-scope instruction', async () => {
+    const fixture = await setup(makeInvite());
+    const content = fixture.nativeElement.textContent;
+    expect(content).toContain('March 2026');
+    expect(content).toContain('May 2026');
+    expect(content).toContain('Please base your feedback only on your experience');
   });
 
   describe('onSubmit()', () => {

@@ -35,6 +35,17 @@ const matrixQuestion: Question = {
   isSatisfactionQuestion: false,
 };
 
+const satisfactionQuestion: Question = {
+  id: 'q4',
+  type: 'NPS',
+  label: 'How satisfied are you overall?',
+  helpText: null,
+  required: true,
+  position: 3,
+  config: '{"min":0,"max":10}',
+  isSatisfactionQuestion: true,
+};
+
 describe('FormRendererComponent', () => {
   const create = (questions: Question[]) => {
     const fixture = TestBed.createComponent(FormRendererComponent);
@@ -65,6 +76,20 @@ describe('FormRendererComponent', () => {
       expect(fixture.componentInstance.isValid()).toBe(false);
       fixture.componentInstance['setValue'](matrixQuestion, 'Great', 'Delivery');
       expect(fixture.componentInstance.isValid()).toBe(true);
+    });
+  });
+
+  describe('satisfaction question note', () => {
+    it('shows the clarifying note next to the fixed satisfaction question', () => {
+      const fixture = create([satisfactionQuestion]);
+      const content = fixture.nativeElement.textContent;
+      expect(content).toContain('overall satisfaction rating for the team');
+    });
+
+    it('does not show the note for a regular question', () => {
+      const fixture = create([shortTextQuestion]);
+      const content = fixture.nativeElement.textContent;
+      expect(content).not.toContain('overall satisfaction rating for the team');
     });
   });
 

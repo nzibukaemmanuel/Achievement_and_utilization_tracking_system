@@ -8,6 +8,7 @@ import {
   parseMatrixConfig,
   parseNpsConfig,
 } from '@helpers/question-config.utils';
+import { SATISFACTION_QUESTION_NOTE } from '@core/data/feedback-templates.data';
 
 export type FormRendererMode = 'fill' | 'preview' | 'review';
 
@@ -34,6 +35,8 @@ export class FormRendererComponent {
   );
 
   protected readonly disabled = computed(() => this.mode() !== 'fill');
+
+  protected readonly satisfactionQuestionNote = SATISFACTION_QUESTION_NOTE;
 
   private readonly seedValues = computed<Record<string, string>>(() =>
     Object.fromEntries(
