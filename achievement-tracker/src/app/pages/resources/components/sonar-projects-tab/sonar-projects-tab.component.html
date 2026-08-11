@@ -1,10 +1,10 @@
 @if (svc.isLinking()) {
   <auts-link-project />
 } @else {
-  <div class="flex flex-col gap-4 p-6">
+  <section class="flex flex-col gap-4 p-6">
     @if (svc.pendingLinkProjectName() && canWrite()) {
       <div
-        class="flex w-4xl items-start justify-between gap-3 rounded-lg border border-lightBlue-100 bg-lightBlue-50 px-4 py-3"
+        class="flex w-full items-start justify-between gap-3 rounded-lg border border-lightBlue-100 bg-lightBlue-50 px-4 py-3"
       >
         <div class="flex items-start gap-2">
           <auts-icon name="info" [size]="16" class="mt-0.5 shrink-0 text-lightBlue-800" />
@@ -23,13 +23,12 @@
       </div>
     }
 
-    <!-- Toolbar -->
-    <div class="flex items-center gap-4">
+    <search class="flex flex-wrap items-center gap-4">
       <auts-search-bar
         placeholder="Search by sonar project"
         [value]="svc.searchQuery()"
         (searchChange)="svc.onSearchSubmit($event)"
-        class="w-96"
+        class="w-full sm:w-96"
       />
 
       <auts-dropdown-filter
@@ -54,7 +53,7 @@
           </span>
         </div>
       }
-    </div>
+    </search>
 
     @if (svc.filteredProjects().length === 0) {
       <div
@@ -102,5 +101,5 @@
         />
       </auts-table>
     }
-  </div>
+  </section>
 }

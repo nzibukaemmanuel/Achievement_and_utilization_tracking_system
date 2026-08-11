@@ -29,9 +29,9 @@
   }
 
   <ul
-    class="grid gap-3"
-    [class.grid-cols-4]="visibleStatCards().length === 4"
-    [class.grid-cols-3]="visibleStatCards().length === 3"
+    class="grid grid-cols-2 gap-3"
+    [class.lg:grid-cols-4]="visibleStatCards().length === 4"
+    [class.lg:grid-cols-3]="visibleStatCards().length === 3"
   >
     @for (card of visibleStatCards(); track card.label) {
       <li>
@@ -40,11 +40,11 @@
     }
   </ul>
 
-  <div class="grid grid-cols-5 gap-6">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
     <div
       class="flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4"
-      [class.col-span-3]="canViewBonusPeriodData()"
-      [class.col-span-5]="!canViewBonusPeriodData()"
+      [class.lg:col-span-3]="canViewBonusPeriodData()"
+      [class.lg:col-span-5]="!canViewBonusPeriodData()"
     >
       <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">
         Top {{ topProjectsLimit() }} Performing Projects{{
@@ -88,7 +88,7 @@
 
     @if (canViewBonusPeriodData()) {
       <div
-        class="col-span-2 flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6"
+        class="flex flex-col gap-6 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-6 lg:col-span-2"
       >
         <div class="flex flex-col gap-0.5">
           <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">

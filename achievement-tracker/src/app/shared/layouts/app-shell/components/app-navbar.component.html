@@ -25,7 +25,6 @@
       <span class="sr-only">Theme: {{ theme.preference() }}</span>
     </auts-button>
 
-    <!-- User dropdown trigger + panel -->
     <div class="relative" data-dropdown>
       <auts-button
         variant="avatar-trigger"
@@ -48,6 +47,14 @@
           <span class="font-inter text-base text-brandDarkBlue">{{ name() }}</span>
           <span class="font-inter text-sm text-brandDarkBlue-400">{{ userRole() }}</span>
         </div>
+
+        <auts-icon
+          name="chevron-down"
+          [size]="16"
+          aria-hidden="true"
+          class="shrink-0 text-brandDarkBlue-400 transition-transform duration-200"
+          [class.rotate-180]="dropdownOpen()"
+        />
       </auts-button>
 
       @if (dropdownOpen()) {

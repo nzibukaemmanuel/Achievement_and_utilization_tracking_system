@@ -27,9 +27,9 @@ export class MetricsTableComponent {
   public readonly weightChange = output<{ id: string; event: Event }>();
   public readonly deleteRequest = output<string>();
 
-  private readonly weightCellTpl =
+  private readonly _weightCellTpl =
     viewChild.required<TemplateRef<{ $implicit: PerformanceMetric }>>('weightCell');
-  private readonly actionCellTpl =
+  private readonly _actionCellTpl =
     viewChild.required<TemplateRef<{ $implicit: PerformanceMetric }>>('actionCell');
 
   protected readonly columns = computed((): TableColumn<PerformanceMetric>[] => [
@@ -42,14 +42,14 @@ export class MetricsTableComponent {
     {
       kind: 'template',
       header: 'Weight',
-      templateRef: this.weightCellTpl(),
-      colWidth: 'w-5/12',
+      templateRef: this._weightCellTpl(),
+      colWidth: 'w-4/12',
     },
     {
       kind: 'template',
       header: 'Actions',
-      templateRef: this.actionCellTpl(),
-      colWidth: 'w-1/12',
+      templateRef: this._actionCellTpl(),
+      colWidth: 'w-2/12',
     },
   ]);
 

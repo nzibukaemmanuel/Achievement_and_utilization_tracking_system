@@ -6,9 +6,8 @@
   [class.lg:w-20]="ui.collapsed()"
   [class.lg:w-75]="!ui.collapsed()"
 >
-  <!-- Brand row -->
   <div
-    class="flex h-20 items-center border-b border-brandDarkBlue-50 px-5"
+    class="flex h-20 items-center px-5"
     [class.lg:justify-center]="ui.collapsed()"
     [class.lg:px-2]="ui.collapsed()"
   >
@@ -20,7 +19,6 @@
       {{ brand() }}
     </span>
 
-    <!-- Close button: mobile drawer only -->
     <auts-button
       variant="icon"
       icon="x"
@@ -30,48 +28,51 @@
     />
   </div>
 
-  <!-- Nav list -->
+  <div class="mx-5 border-b border-brandDarkBlue-50" [class.lg:mx-2]="ui.collapsed()"></div>
+
   <nav
     aria-label="Main navigation"
-    class="flex flex-1 flex-col gap-1 overflow-y-auto overflow-x-hidden px-3 py-2"
+    class="flex flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 py-2"
   >
-    @for (item of items(); track item.route) {
-      <a
-        [routerLink]="item.route"
-        routerLinkActive="bg-lightBlue-100 font-medium"
-        ariaCurrentWhenActive="page"
-        [attr.title]="ui.collapsed() ? item.label : null"
-        class="flex items-center gap-2 rounded-lg px-3 py-2 font-inter text-base text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-        [class.lg:justify-center]="ui.collapsed()"
-      >
-        <span class="flex h-6 w-6 shrink-0 items-center justify-center">
-          @if (item.iconSrc) {
-            <img
-              [src]="item.iconSrc"
-              alt=""
-              width="24"
-              height="24"
-              class="block max-w-none"
-              aria-hidden="true"
-            />
-          } @else if (item.iconName) {
-            <auts-icon
-              [name]="item.iconName"
-              [size]="24"
-              aria-hidden="true"
-              class="text-brandDarkBlue"
-            />
-          }
-        </span>
-        <!-- Label stays in DOM for screen readers; visually hidden only when collapsed on desktop -->
-        <span class="truncate" [class.lg:sr-only]="ui.collapsed()">
-          {{ item.label }}
-        </span>
-      </a>
-    }
+    <ul class="flex flex-1 flex-col gap-1">
+      @for (item of items(); track item.route) {
+        <li>
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="bg-lightBlue-100 font-medium"
+            ariaCurrentWhenActive="page"
+            [attr.title]="ui.collapsed() ? item.label : null"
+            class="flex items-center gap-2 rounded-lg px-3 py-2 font-inter text-base text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+            [class.lg:justify-center]="ui.collapsed()"
+          >
+            <span class="flex h-6 w-6 shrink-0 items-center justify-center">
+              @if (item.iconSrc) {
+                <img
+                  [src]="item.iconSrc"
+                  alt=""
+                  width="24"
+                  height="24"
+                  class="block max-w-none"
+                  aria-hidden="true"
+                />
+              } @else if (item.iconName) {
+                <auts-icon
+                  [name]="item.iconName"
+                  [size]="24"
+                  aria-hidden="true"
+                  class="text-brandDarkBlue"
+                />
+              }
+            </span>
+            <span class="truncate" [class.lg:sr-only]="ui.collapsed()">
+              {{ item.label }}
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
   </nav>
 
-  <!-- Collapse toggle: desktop only -->
   <button
     type="button"
     (click)="ui.toggle('collapsed')"
