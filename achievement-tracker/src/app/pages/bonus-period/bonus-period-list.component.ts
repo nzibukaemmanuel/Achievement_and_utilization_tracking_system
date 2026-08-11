@@ -68,6 +68,11 @@ export class BonusPeriodListComponent {
     this.editingBonusPeriod() ? 'Edit Utilization Period' : 'Create new Utilization Period',
   );
 
+  protected readonly datesLocked = computed(() => {
+    const editing = this.editingBonusPeriod();
+    return !!editing && editing.status !== 'UPCOMING';
+  });
+
   private readonly _canFinalizeStaffingCaps = computed(() =>
     hasRole(this._userService.role(), ADMIN_AND_STAFFING),
   );
@@ -76,7 +81,6 @@ export class BonusPeriodListComponent {
     hasRole(this._userService.role(), ADMIN_AND_FINANCE),
   );
 
-  // Valid quarter pairs [startMonth, endMonth] (0-indexed): Dec–Feb, Mar–May, Jun–Aug, Sep–Nov
   private static readonly _VALID_QUARTERS: readonly [number, number][] = [
     [11, 1],
     [2, 4],
@@ -186,7 +190,9 @@ export class BonusPeriodListComponent {
     this.piError.set(null);
 
     if (editing) {
-      await this.store.updateBonusPeriod(editing.id, { startDate, endDate }, piAssignmentChanged);
+      if (!this.datesLocked()) {
+        await this.store.updateBonusPeriod(editing.id, { startDate, endDate }, piAssignmentChanged);
+      }
       if (piAssignmentChanged) {
         try {
           if (piId) {
