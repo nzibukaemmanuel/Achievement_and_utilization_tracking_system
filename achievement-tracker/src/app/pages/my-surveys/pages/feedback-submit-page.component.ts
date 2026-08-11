@@ -12,10 +12,12 @@ import { AppNavbarComponent } from '@shared/layouts/app-shell/components/app-nav
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
+import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { FormRendererComponent } from '@shared/components/form-renderer/form-renderer.component';
 import { MyFeedbackInvitesService } from '@core/services/feedback-invites/my-feedback-invites.service';
 import { UserService } from '@core/services/user/user.service';
 import { formatRoleLabel } from '@core/data/role-management.data';
+import { formatMonthYear } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-feedback-submit-page',
@@ -24,6 +26,7 @@ import { formatRoleLabel } from '@core/data/role-management.data';
     SpinnerComponent,
     EmptyStateComponent,
     ButtonComponent,
+    IconComponent,
     FormRendererComponent,
   ],
   templateUrl: './feedback-submit-page.component.html',
@@ -35,6 +38,12 @@ export class FeedbackSubmitPageComponent implements OnInit {
   protected readonly userSvc = inject(UserService);
 
   protected readonly formattedRole = computed(() => formatRoleLabel(this.userSvc.role()));
+
+  protected readonly periodRange = computed(() => {
+    const currentInvite = this.svc.detail();
+    if (!currentInvite) return '';
+    return `${formatMonthYear(currentInvite.piPeriodStartDate)} – ${formatMonthYear(currentInvite.piPeriodEndDate)}`;
+  });
 
   protected readonly inviteId = signal('');
   protected readonly submitted = signal(false);

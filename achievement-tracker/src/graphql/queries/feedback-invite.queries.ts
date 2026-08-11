@@ -16,6 +16,8 @@ export const GET_MY_FEEDBACK_INVITES = gql<GetMyFeedbackInvitesResponse, undefin
       piPeriod {
         id
         code
+        startDate
+        endDate
       }
       formTemplate {
         id
@@ -38,6 +40,8 @@ export const GET_MY_FEEDBACK_INVITE = gql<GetMyFeedbackInviteResponse, GetMyFeed
       piPeriod {
         id
         code
+        startDate
+        endDate
       }
       formTemplate {
         id
@@ -50,6 +54,7 @@ export const GET_MY_FEEDBACK_INVITE = gql<GetMyFeedbackInviteResponse, GetMyFeed
           required
           position
           config
+          isSatisfactionQuestion
         }
       }
       status

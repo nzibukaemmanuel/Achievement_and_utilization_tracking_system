@@ -12,6 +12,8 @@ const makeInvite = (overrides: Partial<FeedbackInvite> = {}): FeedbackInvite => 
   id: 'invite-1',
   projectName: 'Zebrabox',
   piPeriodCode: 'PI-2026-1',
+  piPeriodStartDate: '2026-03-01',
+  piPeriodEndDate: '2026-05-31',
   formTemplateId: 'ft-1',
   formTemplateTitle: 'End of PI Survey',
   status: 'PENDING',

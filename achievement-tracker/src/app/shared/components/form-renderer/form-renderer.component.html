@@ -6,6 +6,9 @@
         @if (question.required) {
           <span class="text-brandError" aria-hidden="true">*</span>
         }
+        @if (question.isSatisfactionQuestion) {
+          <span class="text-brandDarkBlue-300">{{ satisfactionQuestionNote }}</span>
+        }
       </label>
 
       @if (question.helpText) {

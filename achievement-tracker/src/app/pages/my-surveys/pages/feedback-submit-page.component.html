@@ -30,7 +30,19 @@
             {{ currentInvite.formTemplateTitle }}
           </h1>
           <p class="font-inter text-sm text-brandDarkBlue-400">
-            {{ currentInvite.projectName }} · {{ currentInvite.piPeriodCode }}
+            {{ currentInvite.projectName }} · {{ currentInvite.piPeriodCode }} ·
+            {{ periodRange() }}
+          </p>
+        </div>
+
+        <div
+          class="flex items-start gap-2 rounded-lg border border-lightBlue-200 bg-lightBlue-50 p-4 font-inter text-sm text-brandDarkBlue"
+        >
+          <auts-icon name="info" [size]="18" class="mt-0.5 shrink-0 text-lightBlue-600" />
+          <p>
+            Please base your feedback only on your experience with this project or team during
+            <span class="font-medium">{{ currentInvite.piPeriodCode }} ({{ periodRange() }})</span>.
+            Do not include experiences from outside this period.
           </p>
         </div>
 

@@ -9,6 +9,8 @@ export type FeedbackInvite = {
   id: string;
   projectName: string;
   piPeriodCode: string;
+  piPeriodStartDate: string;
+  piPeriodEndDate: string;
   formTemplateId: string;
   formTemplateTitle: string;
   status: FeedbackInviteStatus;
@@ -21,7 +23,7 @@ export type FeedbackInvite = {
 export type GqlFeedbackInvite = {
   id: string;
   project: { id: string; name: string };
-  piPeriod: { id: string; code: string };
+  piPeriod: { id: string; code: string; startDate: string; endDate: string };
   formTemplate: { id: string; title: string; questions?: Question[] };
   status: FeedbackInviteStatus;
   sentAt: string | null;
