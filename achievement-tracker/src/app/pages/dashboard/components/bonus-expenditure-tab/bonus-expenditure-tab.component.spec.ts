@@ -309,7 +309,7 @@ describe('BonusExpenditureTabComponent', () => {
   });
 
   describe('stat cards grid', () => {
-    it('spans grid-cols-3 when all countries are shown', () => {
+    it('spans lg:grid-cols-3 when all countries are shown', () => {
       mockService.bonusCountryReports.set([
         { country: 'GHANA', grandTotal: 100 },
         { country: 'RWANDA', grandTotal: 200 },
@@ -323,11 +323,10 @@ describe('BonusExpenditureTabComponent', () => {
       });
       const el: HTMLElement = create().nativeElement;
       const grid = el.querySelector('.grid.gap-3');
-      expect(grid?.className).toContain('grid-cols-3');
-      expect(grid?.className).not.toContain('grid-cols-2');
+      expect(grid?.className).toContain('lg:grid-cols-3');
     });
 
-    it('spans grid-cols-2 (not grid-cols-3) when a single country is filtered', () => {
+    it('does not span lg:grid-cols-3 when a single country is filtered', () => {
       mockService.bonusExpenditureReport.set({
         piPeriodId: 'pi-1',
         grandTotal: 100,
@@ -338,7 +337,7 @@ describe('BonusExpenditureTabComponent', () => {
       const el: HTMLElement = create().nativeElement;
       const grid = el.querySelector('.grid.gap-3');
       expect(grid?.className).toContain('grid-cols-2');
-      expect(grid?.className).not.toContain('grid-cols-3');
+      expect(grid?.className).not.toContain('lg:grid-cols-3');
     });
   });
 
