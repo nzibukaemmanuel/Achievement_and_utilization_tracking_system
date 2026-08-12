@@ -74,8 +74,7 @@ export const BonusCalculatorStore = signalStore(
 
     const isFinanceRole = computed(() => hasRole(userService.role(), FINANCE_ONLY));
     const isAdminRole = computed(() => hasRole(userService.role(), ADMIN_ONLY));
-    // An Admin can preview the Finance experience via the view-mode switcher
-    // (`/bonus-calculator/finance`) without actually holding the Finance role.
+
     const isFinanceView = computed(
       () => isFinanceRole() || (isAdminRole() && store.viewMode() === 'finance'),
     );
@@ -576,7 +575,7 @@ export const BonusCalculatorStore = signalStore(
 
       effect(() => {
         const bonusPeriod = store.selectedBonusPeriod();
-        if (bonusPeriod?.status !== BonusStatus.Finalized) {
+        if (bonusPeriod?.status !== BonusStatus.Finalized || !store.isFinanceView()) {
           patchState(store, { finalizedByName: null, finalizedAt: null });
           return;
         }
