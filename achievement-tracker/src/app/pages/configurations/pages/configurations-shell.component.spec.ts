@@ -101,11 +101,11 @@ describe('ConfigurationsShellComponent', () => {
       expect(asAny(fixture.componentInstance).canAccessAuditLog()).toBe(false);
     });
 
-    it('canAccessAuditLog is false for Finance (tab stays hidden even though the route is reachable)', () => {
+    it('canAccessAuditLog is true for Finance (audit log tab is now visible to all management roles)', () => {
       mockUserService.role.mockReturnValue(UserRole.Finance);
       const fixture = TestBed.createComponent(ConfigurationsShellComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).canAccessAuditLog()).toBe(false);
+      expect(asAny(fixture.componentInstance).canAccessAuditLog()).toBe(true);
     });
 
     it('canAccessStaffingTabs is false', () => {
@@ -195,11 +195,11 @@ describe('ConfigurationsShellComponent', () => {
   });
 
   describe('hasVisibleTabs', () => {
-    it('is false for Finance, who has no visible tabs', () => {
+    it('is true for Finance, who can see the Audit Log tab', () => {
       mockUserService.role.mockReturnValue(UserRole.Finance);
       const fixture = TestBed.createComponent(ConfigurationsShellComponent);
       fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).hasVisibleTabs()).toBe(false);
+      expect(asAny(fixture.componentInstance).hasVisibleTabs()).toBe(true);
     });
 
     it('is true for a role with at least one visible tab', () => {
@@ -270,10 +270,10 @@ describe('ConfigurationsShellComponent', () => {
       expect(fixture.nativeElement.querySelector('router-outlet')).toBeTruthy();
     });
 
-    it('does not render the tab bar for Finance, who has no visible tabs', async () => {
+    it('renders the tab bar for Finance, who can see the Audit Log tab', async () => {
       mockUserService.role.mockReturnValue(UserRole.Finance);
       const fixture = await setup();
-      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeFalsy();
+      expect(fixture.nativeElement.querySelector('auts-tab-nav')).toBeTruthy();
     });
 
     it('does not render the scoring-frameworks header actions', async () => {
