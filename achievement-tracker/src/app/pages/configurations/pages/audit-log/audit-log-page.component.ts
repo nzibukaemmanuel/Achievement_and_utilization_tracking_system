@@ -18,8 +18,7 @@ import type {
   EnrichedAuditEntry,
 } from '@core/types/audit-log.types';
 import type { TableColumn } from '@core/types/table.types';
-import { UserRole } from '@core/types/user.types';
-import { ACTION_OPTIONS, ENTITY_TYPE_LABELS, ENTITY_TYPE_OPTIONS } from '@core/data/audit-log.data';
+import { ACTION_OPTIONS, getEntityTypeOptions } from '@core/data/audit-log.data';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -51,11 +50,9 @@ export class AuditLogPageComponent {
 
   protected readonly loading = this._auditLogSvc.loading;
 
-  protected readonly isFinance = computed(() => this._userService.role() === UserRole.Finance);
-
   protected readonly actorSearch = signal('');
   protected readonly actionFilter = signal('');
-  protected readonly entityTypeFilter = signal(this.isFinance() ? 'MAX_SALARY' : '');
+  protected readonly entityTypeFilter = signal('');
   protected readonly fromDate = signal<Date | null>(null);
   protected readonly toDate = signal<Date | null>(null);
   protected readonly currentPage = signal(1);
@@ -65,9 +62,7 @@ export class AuditLogPageComponent {
 
   protected readonly actionOptions = ACTION_OPTIONS;
   protected readonly entityTypeOptions = computed(() =>
-    this.isFinance()
-      ? [{ value: 'MAX_SALARY', label: ENTITY_TYPE_LABELS.MAX_SALARY }]
-      : ENTITY_TYPE_OPTIONS,
+    getEntityTypeOptions(this._userService.role()),
   );
 
   private readonly _actionCellTpl =

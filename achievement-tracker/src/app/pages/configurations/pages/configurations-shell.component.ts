@@ -8,6 +8,7 @@ import {
   ADMIN_AND_STAFFING,
   ADMIN_DC_AND_STAFFING,
   ADMIN_ONLY,
+  MANAGEMENT_ONLY,
   hasRole,
 } from '@helpers/permissions';
 import { CONFIGURATION_TABS } from '@core/data/configurations.data';
@@ -49,9 +50,8 @@ export class ConfigurationsShellComponent {
   protected readonly canAccessFeedbackTemplates = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
-  /** Finance can navigate directly to Audit Log, but the tab itself stays hidden — it's the only page they have, so a single-tab bar adds nothing. */
   protected readonly canAccessAuditLog = computed(() =>
-    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+    hasRole(this.userService.role(), MANAGEMENT_ONLY),
   );
   protected readonly canAccessStaffingTabs = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_STAFFING),
