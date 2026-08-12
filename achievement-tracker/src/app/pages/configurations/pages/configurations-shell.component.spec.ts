@@ -121,6 +121,15 @@ describe('ConfigurationsShellComponent', () => {
     });
   });
 
+  describe('role-based computeds — Delivery Coach', () => {
+    it('canSeeBonusTab is false — Delivery Coach no longer sees the Bonus tab', () => {
+      mockUserService.role.mockReturnValue(UserRole.DeliveryCoach);
+      const fixture = TestBed.createComponent(ConfigurationsShellComponent);
+      fixture.detectChanges();
+      expect(asAny(fixture.componentInstance).canSeeBonusTab()).toBe(false);
+    });
+  });
+
   describe('URL-based computeds — /configurations', () => {
     it('isScoringFrameworks is false', () => {
       const fixture = TestBed.createComponent(ConfigurationsShellComponent);

@@ -116,7 +116,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
         path: 'bonus-configuration',
         title: 'Bonus Configuration – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        data: { allowedRoles: ADMIN_AND_STAFFING },
         loadComponent: () =>
           import('@pages/configurations/pages/bonus-configuration/bonus-configuration-page.component').then(
             (m) => m.BonusConfigurationPageComponent,
