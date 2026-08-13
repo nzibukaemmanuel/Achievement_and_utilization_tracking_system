@@ -51,7 +51,11 @@
   </div>
 
   @if (isOpen() && !disabled()) {
-    <div class="absolute left-0 top-full z-20 mt-1 flex min-w-64 flex-col gap-2">
+    <div
+      class="absolute left-0 top-full z-20 mt-1 flex min-w-64 flex-col gap-2"
+      animate.enter="animate-dropdown-in"
+      animate.leave="animate-dropdown-out"
+    >
       <div class="rounded-lg bg-brandBase-50 shadow-dropdown">
         @if (mode() === 'month') {
           <div class="flex items-center justify-between border-b border-brandDarkBlue-50 p-4">
@@ -133,7 +137,7 @@
                   <button
                     type="button"
                     (click)="selectDay(day)"
-                    class="flex w-9 items-center justify-center rounded-lg px-1 py-2 font-inter text-xs transition-colors hover:bg-brandBase-200"
+                    class="flex w-9 items-center justify-center rounded-lg px-1 py-2 font-inter text-xs transition-colors hover:bg-brandDarkBlue-100"
                     [class.bg-brandDarkBlue]="day.isSelected"
                     [class.border]="day.isSelected || day.isToday"
                     [class.border-brandDarkBlue-50]="day.isSelected"
