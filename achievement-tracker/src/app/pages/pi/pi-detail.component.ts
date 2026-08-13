@@ -236,15 +236,16 @@ export class PiDetailComponent implements OnInit {
           click: () => this.store.cancelEditScores(),
         });
       } else {
+        const hasNoProjectScores = this.store.projectScores().length === 0;
         buttons.push({
           label: 'Edit Scores',
           icon: 'pencil',
           iconPosition: 'left',
           iconSize: 14,
           variant: 'outline',
-          disabled: isCompleted,
-          tooltip: completedTooltip,
-          showTooltip: isCompleted,
+          disabled: isCompleted || hasNoProjectScores,
+          tooltip: isCompleted ? completedTooltip : 'No project scores available for this PI.',
+          showTooltip: isCompleted || hasNoProjectScores,
           click: () => this.store.enterEditScores(),
         });
       }

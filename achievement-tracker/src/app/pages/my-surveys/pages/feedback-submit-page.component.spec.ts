@@ -6,6 +6,7 @@ import { FeedbackSubmitPageComponent } from './feedback-submit-page.component';
 import { FormRendererComponent } from '@shared/components/form-renderer/form-renderer.component';
 import { MyFeedbackInvitesService } from '@core/services/feedback-invites/my-feedback-invites.service';
 import { AuthService } from '@core/services/auth/auth.service';
+import { UserService } from '@core/services/user/user.service';
 import type { FeedbackInvite } from '@core/types/feedback-invite.types';
 import type { Question } from '@core/types/form-template.types';
 
@@ -43,7 +44,11 @@ describe('FeedbackSubmitPageComponent', () => {
     submit: ReturnType<typeof vi.fn>;
   };
 
-  const setup = async (invite: FeedbackInvite | undefined, loading = false) => {
+  const setup = async (
+    invite: FeedbackInvite | undefined,
+    loading = false,
+    role = 'STAKEHOLDER',
+  ) => {
     mockInvitesSvc = {
       detail: signal(invite ?? null),
       detailLoading: signal(loading),
@@ -59,6 +64,7 @@ describe('FeedbackSubmitPageComponent', () => {
         { provide: MyFeedbackInvitesService, useValue: mockInvitesSvc },
         { provide: Apollo, useValue: { query: vi.fn(), mutate: vi.fn() } },
         { provide: AuthService, useValue: { logout: vi.fn() } },
+        { provide: UserService, useValue: { fullName: signal(''), role: signal(role) } },
         {
           provide: ActivatedRoute,
           useValue: { snapshot: { paramMap: { get: () => invite?.id ?? 'invite-1' } } },
@@ -117,7 +123,7 @@ describe('FeedbackSubmitPageComponent', () => {
 
     it('submits the answers and shows the thank-you screen on success', async () => {
       const fixture = await setup(makeInvite());
-      const renderer = fixture.componentInstance['formRenderer']() as FormRendererComponent;
+      const renderer = fixture.componentInstance['_formRenderer']() as FormRendererComponent;
       renderer['setValue'](requiredQuestion, 'Great teamwork');
 
       await fixture.componentInstance['onSubmit']();
@@ -127,12 +133,35 @@ describe('FeedbackSubmitPageComponent', () => {
         { questionId: 'q-1', rowKey: null, value: 'Great teamwork' },
       ]);
       expect(fixture.nativeElement.textContent).toContain('Thank you');
+      expect(fixture.nativeElement.textContent).toContain('Done');
+    });
+
+    it("routes the Done button to the current role's home route", async () => {
+      const fixture = await setup(makeInvite(), false, 'DELIVERY_COACH');
+      const renderer = fixture.componentInstance['_formRenderer']() as FormRendererComponent;
+      renderer['setValue'](requiredQuestion, 'Great teamwork');
+
+      await fixture.componentInstance['onSubmit']();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance['homeRoute']()).toBe('/dashboard');
+    });
+
+    it('routes the Done button to /my-surveys for a Stakeholder', async () => {
+      const fixture = await setup(makeInvite(), false, 'STAKEHOLDER');
+      const renderer = fixture.componentInstance['_formRenderer']() as FormRendererComponent;
+      renderer['setValue'](requiredQuestion, 'Great teamwork');
+
+      await fixture.componentInstance['onSubmit']();
+      fixture.detectChanges();
+
+      expect(fixture.componentInstance['homeRoute']()).toBe('/my-surveys');
     });
 
     it('does not show the thank-you screen when submission fails', async () => {
       const fixture = await setup(makeInvite());
       mockInvitesSvc.submit.mockResolvedValue(false);
-      const renderer = fixture.componentInstance['formRenderer']() as FormRendererComponent;
+      const renderer = fixture.componentInstance['_formRenderer']() as FormRendererComponent;
       renderer['setValue'](requiredQuestion, 'Great teamwork');
 
       await fixture.componentInstance['onSubmit']();
