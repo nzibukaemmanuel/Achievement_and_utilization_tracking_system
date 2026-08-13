@@ -316,6 +316,13 @@ describe('TableComponent', () => {
       const fixture = create();
       expect(fixture.componentInstance['trackById'](0, makeRow({ id: 'row-42' }))).toBe('row-42');
     });
+
+    it('returns the index as a string when trackRowsByIndex is true', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('trackRowsByIndex', true);
+      fixture.detectChanges();
+      expect(fixture.componentInstance['trackById'](3, makeRow({ id: 'row-42' }))).toBe('3');
+    });
   });
 
   // ── onRowClick ────────────────────────────────────────────────────────────────
