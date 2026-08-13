@@ -5,7 +5,6 @@ import { UserService } from '@core/services/user/user.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
-  ADMIN_DC_AND_STAFFING,
   FINANCE_ONLY,
   MANAGEMENT_ONLY,
   hasRole,
