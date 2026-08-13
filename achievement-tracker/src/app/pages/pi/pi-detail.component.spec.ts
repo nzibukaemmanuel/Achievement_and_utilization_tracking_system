@@ -158,6 +158,36 @@ describe('PiDetailComponent', () => {
     expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeDefined();
   });
 
+  it('disables the Edit Scores button with a tooltip when there are no project scores', async () => {
+    mockUserService.role.set('DELIVERY_COACH');
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('project-scores');
+    const button = comp['headerButtons']().find((b) => b.label === 'Edit Scores');
+    expect(button?.disabled).toBe(true);
+    expect(button?.showTooltip).toBe(true);
+    mockUserService.role.set('ADMIN');
+  });
+
+  it('enables the Edit Scores button when project scores exist', async () => {
+    mockUserService.role.set('DELIVERY_COACH');
+    mockPiService.getProjectScores.mockResolvedValue({
+      projectScores: [
+        { project: { id: 'p-1', name: 'Test' }, targetAchievement: 80, metricScores: [] },
+      ],
+      metricColumns: [],
+    });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('project-scores');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = comp['headerButtons']().find((b) => b.label === 'Edit Scores');
+    expect(button?.disabled).toBe(false);
+    expect(button?.showTooltip).toBe(false);
+    mockUserService.role.set('ADMIN');
+  });
+
   it('uses the calculator icon for Compute Survey Score', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;

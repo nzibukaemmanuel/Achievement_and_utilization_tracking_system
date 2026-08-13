@@ -35,3 +35,9 @@ export const STAKEHOLDER_ONLY: readonly UserRole[] = [UserRole.Stakeholder];
 export function hasRole(userRole: string, allowedRoles: readonly string[]): boolean {
   return allowedRoles.includes(userRole);
 }
+
+export function getHomeRoute(role: string): string {
+  if (role === UserRole.Stakeholder) return '/my-surveys';
+  if (role === UserRole.Employee) return '/welcome';
+  return '/dashboard';
+}
