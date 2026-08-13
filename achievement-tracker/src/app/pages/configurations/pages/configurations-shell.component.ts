@@ -7,6 +7,7 @@ import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
   ADMIN_ONLY,
+  MANAGEMENT_ONLY,
   hasRole,
 } from '@helpers/permissions';
 import { CONFIGURATION_TABS } from '@core/data/configurations.data';
@@ -48,9 +49,8 @@ export class ConfigurationsShellComponent {
   protected readonly canAccessFeedbackTemplates = computed(() =>
     hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
-
   protected readonly canAccessAuditLog = computed(() =>
-    hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
+    hasRole(this._userService.role(), MANAGEMENT_ONLY),
   );
   protected readonly canAccessStaffingTabs = computed(() =>
     hasRole(this._userService.role(), ADMIN_AND_STAFFING),
