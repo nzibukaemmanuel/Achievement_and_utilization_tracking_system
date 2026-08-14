@@ -191,94 +191,119 @@ export class PiDetailComponent implements OnInit {
     const isUpcoming = this.isUpcomingPi();
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
-    const buttons: HeaderButtonConfig[] = [];
 
-    if (this._canManagePi() && activeTab === 'projects') {
-      buttons.push({
-        label: 'Add Project',
-        icon: 'plus',
-        iconPosition: 'left',
-        iconSize: 14,
-        variant: 'outline',
-        disabled: isCompleted,
-        tooltip: completedTooltip,
-        showTooltip: isCompleted,
-        click: () => this.store.openAddProjectModal(),
-      });
-    }
-
-    if (this._canManagePi() && activeTab !== 'overview') {
-      const surveyActionsDisabled = isUpcoming || isCompleted;
-      buttons.push({
-        label: 'Survey Actions',
-        icon: 'chevron-down',
-        iconPosition: 'right',
-        iconSize: 14,
-        variant: 'outline',
-        disabled: surveyActionsDisabled,
-        tooltip: isCompleted
-          ? completedTooltip
-          : 'Surveys cannot be sent or scored while the PI is Upcoming',
-        showTooltip: surveyActionsDisabled,
-        isSurveyDropdownTrigger: true,
-        click: () => {},
-      });
-    }
-
-    if (this._isDeliveryCoach() && activeTab === 'project-scores') {
-      if (isEditing) {
-        buttons.push({
-          label: 'Cancel',
-          variant: 'outline',
-          disabled: false,
-          tooltip: '',
-          showTooltip: false,
-          click: () => this.store.cancelEditScores(),
-        });
-      } else {
-        const hasNoProjectScores = this.store.projectScores().length === 0;
-        buttons.push({
-          label: 'Edit Scores',
-          icon: 'pencil',
-          iconPosition: 'left',
-          iconSize: 14,
-          variant: 'outline',
-          disabled: isCompleted || hasNoProjectScores,
-          tooltip: isCompleted ? completedTooltip : 'No project scores available for this PI.',
-          showTooltip: isCompleted || hasNoProjectScores,
-          click: () => this.store.enterEditScores(),
-        });
-      }
-    }
-
-    if (this._isDeliveryCoach()) {
-      if (isEditing) {
-        buttons.push({
-          label: 'Save Scores',
-          variant: 'filled',
-          disabled: this.store.isSavingScores(),
-          tooltip: '',
-          showTooltip: false,
-          click: () => void this.store.saveAllScores(),
-        });
-      } else {
-        buttons.push({
-          label: 'Submit Scores',
-          icon: 'chevron-down',
-          iconPosition: 'right',
-          iconSize: 14,
-          variant: 'filled',
-          disabled: isCompleted || this.store.projects().length === 0,
-          tooltip: completedTooltip,
-          showTooltip: isCompleted,
-          isDropdownTrigger: true,
-          click: () => {},
-        });
-      }
-    }
-
-    return buttons;
+    return [
+      this._canManagePi() && activeTab === 'projects'
+        ? this._buildAddProjectButton(isCompleted, completedTooltip)
+        : null,
+      this._canManagePi() && activeTab !== 'overview'
+        ? this._buildSurveyActionsButton(isUpcoming, isCompleted, completedTooltip)
+        : null,
+      this._isDeliveryCoach() && activeTab === 'project-scores'
+        ? this._buildProjectScoresButton(isEditing, isCompleted, completedTooltip)
+        : null,
+      this._isDeliveryCoach()
+        ? this._buildScoresActionButton(isEditing, isCompleted, completedTooltip)
+        : null,
+    ].filter((button): button is HeaderButtonConfig => button !== null);
   });
+
+  private _buildAddProjectButton(
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    return {
+      label: 'Add Project',
+      icon: 'plus',
+      iconPosition: 'left',
+      iconSize: 14,
+      variant: 'outline',
+      disabled: isCompleted,
+      tooltip: completedTooltip,
+      showTooltip: isCompleted,
+      click: () => this.store.openAddProjectModal(),
+    };
+  }
+
+  private _buildSurveyActionsButton(
+    isUpcoming: boolean,
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    const surveyActionsDisabled = isUpcoming || isCompleted;
+    return {
+      label: 'Survey Actions',
+      icon: 'chevron-down',
+      iconPosition: 'right',
+      iconSize: 14,
+      variant: 'outline',
+      disabled: surveyActionsDisabled,
+      tooltip: isCompleted
+        ? completedTooltip
+        : 'Surveys cannot be sent or scored while the PI is Upcoming',
+      showTooltip: surveyActionsDisabled,
+      isSurveyDropdownTrigger: true,
+      click: () => {},
+    };
+  }
+
+  private _buildProjectScoresButton(
+    isEditing: boolean,
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    if (isEditing) {
+      return {
+        label: 'Cancel',
+        variant: 'outline',
+        disabled: false,
+        tooltip: '',
+        showTooltip: false,
+        click: () => this.store.cancelEditScores(),
+      };
+    }
+    const hasNoProjectScores = this.store.projectScores().length === 0;
+    return {
+      label: 'Edit Scores',
+      icon: 'pencil',
+      iconPosition: 'left',
+      iconSize: 14,
+      variant: 'outline',
+      disabled: isCompleted || hasNoProjectScores,
+      tooltip: isCompleted ? completedTooltip : 'No project scores available for this PI.',
+      showTooltip: isCompleted || hasNoProjectScores,
+      click: () => this.store.enterEditScores(),
+    };
+  }
+
+  private _buildScoresActionButton(
+    isEditing: boolean,
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    if (isEditing) {
+      return {
+        label: 'Save Scores',
+        variant: 'filled',
+        disabled: this.store.isSavingScores(),
+        tooltip: '',
+        showTooltip: false,
+        click: () => void this.store.saveAllScores(),
+      };
+    }
+    return {
+      label: 'Submit Scores',
+      icon: 'chevron-down',
+      iconPosition: 'right',
+      iconSize: 14,
+      variant: 'filled',
+      disabled: isCompleted || this.store.projects().length === 0,
+      tooltip: completedTooltip,
+      showTooltip: isCompleted,
+      isDropdownTrigger: true,
+      click: () => {},
+    };
+  }
 
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
