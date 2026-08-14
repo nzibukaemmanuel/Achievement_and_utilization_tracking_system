@@ -120,8 +120,8 @@ export class PiService {
           query: LIST_PI_PERIODS,
           variables: {
             input: {
-              name: params.name || '',
-              status: params.status || null,
+              name: params.name ?? '',
+              status: params.status ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
                 pageSize: 1000,
