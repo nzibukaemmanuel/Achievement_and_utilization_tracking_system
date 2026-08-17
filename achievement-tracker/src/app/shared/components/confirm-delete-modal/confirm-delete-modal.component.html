@@ -1,9 +1,15 @@
-<div class="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+<div
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/50"
+  animate.enter="animate-fade-in"
+  animate.leave="animate-fade-out"
+>
   <dialog
     open
     aria-modal="true"
     aria-labelledby="confirm-delete-title"
     class="relative flex w-96 flex-col items-center gap-4 rounded-xl bg-brandBase-50 p-6 shadow-xl"
+    animate.enter="animate-fade-scale-in"
+    animate.leave="animate-fade-scale-out"
   >
     <auts-button
       variant="icon-sm"
@@ -11,6 +17,7 @@
       [iconSize]="18"
       [attr.aria-label]="'Close modal'"
       class="absolute right-4 top-4"
+      [disabled]="loading()"
       (clicked)="cancel()"
     />
 
@@ -21,8 +28,19 @@
     </p>
 
     <div class="flex w-full justify-center gap-3">
-      <auts-button label="Yes, I'm sure" variant="danger" (clicked)="confirm()" />
-      <auts-button label="No, Cancel" variant="secondary" [compact]="true" (clicked)="cancel()" />
+      <auts-button
+        [label]="loading() ? 'Deleting…' : 'Yes, I\'m sure'"
+        variant="danger"
+        [disabled]="loading()"
+        (clicked)="confirm()"
+      />
+      <auts-button
+        label="No, Cancel"
+        variant="secondary"
+        [compact]="true"
+        [disabled]="loading()"
+        (clicked)="cancel()"
+      />
     </div>
   </dialog>
 </div>

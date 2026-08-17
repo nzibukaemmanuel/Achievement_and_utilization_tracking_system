@@ -72,4 +72,41 @@ describe('ConfirmDeleteModalComponent', () => {
 
     expect(callCount).toBe(1);
   });
+
+  describe('loading', () => {
+    it('does not emit confirmed while loading', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+      let callCount = 0;
+      fixture.componentInstance.confirmed.subscribe(() => callCount++);
+
+      fixture.componentInstance.confirm();
+
+      expect(callCount).toBe(0);
+    });
+
+    it('does not emit cancelled while loading', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+      let callCount = 0;
+      fixture.componentInstance.cancelled.subscribe(() => callCount++);
+
+      fixture.componentInstance.cancel();
+
+      expect(callCount).toBe(0);
+    });
+
+    it('disables the confirm and cancel buttons', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('loading', true);
+      fixture.detectChanges();
+
+      const buttons = (fixture.nativeElement as HTMLElement).querySelectorAll('button');
+      const disabledStates = Array.from(buttons).map((button) => button.disabled);
+
+      expect(disabledStates.every(Boolean)).toBe(true);
+    });
+  });
 });
