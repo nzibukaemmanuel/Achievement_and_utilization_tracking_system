@@ -5,4 +5,5 @@ export * from './coming-soon/coming-soon.component';
 export * from './confirm-delete-modal/confirm-delete-modal.component';
 export * from './confirmation-modal/confirmation-modal.component';
 export * from './empty-state/empty-state.component';
+export * from './route-progress-bar/route-progress-bar.component';
 export * from './search-bar/search-bar.component';

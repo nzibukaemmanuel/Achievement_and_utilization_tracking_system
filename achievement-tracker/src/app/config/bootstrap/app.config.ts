@@ -5,7 +5,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter, Router, withViewTransitions } from '@angular/router';
 import { provideApollo } from 'apollo-angular';
 
 import { routes } from '@routes/app.routes';
@@ -17,7 +17,7 @@ import { apolloClient } from '@config/graphql-provider/apollo.client';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    provideRouter(routes, withViewTransitions()),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
     provideApollo(apolloClient),
     provideAppInitializer(() => {
