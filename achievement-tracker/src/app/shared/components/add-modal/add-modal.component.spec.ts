@@ -196,6 +196,75 @@ describe('AddModalComponent', () => {
     expect(emitted).toEqual(['ConfirmMe']);
   });
 
+  it('pressing Enter in the input saves, same as clicking Confirm', () => {
+    const fixture = create();
+    const emitted: string[] = [];
+    fixture.componentInstance.confirmed.subscribe((v: string) => emitted.push(v));
+
+    const input = fixture.nativeElement.querySelector('#add-modal-input') as HTMLInputElement;
+    input.value = 'Quality';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(emitted).toEqual(['Quality']);
+  });
+
+  it('pressing Enter with an empty input does not save', () => {
+    const fixture = create();
+    const emitted: string[] = [];
+    fixture.componentInstance.confirmed.subscribe((v: string) => emitted.push(v));
+
+    const input = fixture.nativeElement.querySelector('#add-modal-input') as HTMLInputElement;
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+    expect(emitted).toHaveLength(0);
+    expect(fixture.componentInstance['touched']()).toBe(true);
+  });
+
+  describe('add-user variant', () => {
+    const createAddUser = () => {
+      const fixture = TestBed.createComponent(AddModalComponent);
+      fixture.componentRef.setInput('title', 'Add User');
+      fixture.componentRef.setInput('variant', 'add-user');
+      fixture.componentRef.setInput('roleOptions', [
+        { value: '', label: 'All' },
+        { value: 'ADMIN', label: 'Admin' },
+      ]);
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    it('pressing Enter in the email field saves once email and role are both valid', () => {
+      const fixture = createAddUser();
+      const emitted: string[] = [];
+      fixture.componentInstance.confirmed.subscribe((v: string) => emitted.push(v));
+      fixture.componentInstance.selectedRole.set('ADMIN');
+
+      const input = fixture.nativeElement.querySelector('#add-modal-email') as HTMLInputElement;
+      input.value = 'john@amalitech.com';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(emitted).toEqual(['john@amalitech.com']);
+    });
+
+    it('pressing Enter without a selected role does not save', () => {
+      const fixture = createAddUser();
+      const emitted: string[] = [];
+      fixture.componentInstance.confirmed.subscribe((v: string) => emitted.push(v));
+
+      const input = fixture.nativeElement.querySelector('#add-modal-email') as HTMLInputElement;
+      input.value = 'john@amalitech.com';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(emitted).toHaveLength(0);
+    });
+  });
+
   describe('role-assignment variant', () => {
     const createRoleAssignment = () => {
       const fixture = TestBed.createComponent(AddModalComponent);

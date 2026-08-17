@@ -95,12 +95,14 @@
 
   @if (isOpen() && panelPlacement() === 'anchor') {
     <div
-      class="absolute right-0 z-50 flex w-137 flex-col gap-1 overflow-hidden rounded-lg bg-brandBase-50 p-4 shadow-xl"
+      class="absolute right-0 z-50 flex w-96 flex-col gap-1 overflow-hidden rounded-lg bg-brandBase-50 p-4 shadow-xl"
       [class.top-full]="!openUpward()"
       [class.mt-2]="!openUpward()"
       [class.bottom-full]="openUpward()"
       [class.mb-2]="openUpward()"
       [style.maxHeight.px]="panelMaxHeight()"
+      animate.enter="animate-dropdown-in"
+      animate.leave="animate-dropdown-out"
     >
       <ng-container [ngTemplateOutlet]="panelBodyTpl" />
     </div>
