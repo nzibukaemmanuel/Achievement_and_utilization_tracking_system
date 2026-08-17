@@ -11,9 +11,6 @@
     />
   </div>
 
-  <!-- Toolbar renders immediately so the page structure is available right away — only the
-  results region below overlays a spinner while loading, instead of swapping the whole page
-  out and back in. -->
   <search class="flex items-center gap-4">
     <auts-search-bar
       placeholder="Search by Utilization Period name"
@@ -45,8 +42,6 @@
   </search>
 
   <div class="relative flex flex-1 flex-col">
-    <!-- Table or empty state — the table (not the empty-state illustration) stays mounted
-    while loading, so the loading overlay below doesn't hide a structural swap underneath it. -->
     @if (!store.loading() && store.filteredBonusPeriods().length === 0) {
       <div
         class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"

@@ -26,7 +26,6 @@
 </ng-template>
 
 <div class="flex flex-col gap-3 p-6">
-  <!-- Breadcrumb -->
   <auts-breadcrumb
     [items]="[
       { label: 'Utilization Periods', routerLink: '/utilization-period' },
@@ -34,7 +33,6 @@
     ]"
   />
 
-  <!-- Page header -->
   <div class="flex items-center justify-between">
     <div class="flex items-center gap-3">
       <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
@@ -76,9 +74,6 @@
     </div>
   </div>
 
-  <!-- Tabs render immediately so the page structure is available right away — the cards and
-  table below are wrapped together in one overlay so they reveal in a single smooth pass
-  instead of the cards popping in first and the table catching up behind a separate spinner. -->
   <auts-tab-nav
     animate.enter="animate-fade-in"
     [tabs]="tabs()"
@@ -153,8 +148,6 @@
           />
         </div>
       } @else {
-        <!-- Table shape is known ahead of data, so it stays mounted at all times — a refetch
-          (search) only overlays a spinner instead of swapping the table out and back in. -->
         <div class="relative" animate.enter="animate-fade-in">
           <auts-table [items]="capHistoryItems()" [columns]="capHistoryColumns()">
             <ng-container

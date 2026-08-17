@@ -65,11 +65,6 @@ export class BonusPeriodService {
   private readonly _apollo = inject(Apollo);
   private readonly _hasLoadedAll = signal(false);
 
-  /** Fetches the unfiltered Bonus Period list only if it hasn't already been loaded — avoids
-   *  re-flashing the list page's loading spinner on every revisit (its store is destroyed
-   *  and recreated on each navigation, but this service is a root singleton, so its data
-   *  should persist for the session). Status-filtered calls always go through `load()`
-   *  directly and don't affect this flag. */
   public loadIfNeeded(): void {
     if (this._hasLoadedAll()) return;
     void this.load();

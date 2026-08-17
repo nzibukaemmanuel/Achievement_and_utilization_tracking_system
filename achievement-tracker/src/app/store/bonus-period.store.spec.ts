@@ -104,8 +104,6 @@ describe('BonusPeriodStore', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  // ── onInit hook ───────────────────────────────────────────────────────────
-
   it('calls bonusPeriodService.loadIfNeeded on initialisation', () => {
     expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
@@ -113,8 +111,6 @@ describe('BonusPeriodStore', () => {
   it('loads only completed PI periods on initialisation', () => {
     expect(mockPiService.load).toHaveBeenCalledWith({ status: 'COMPLETED' });
   });
-
-  // ── Initial state ─────────────────────────────────────────────────────────
 
   it('initialises with empty searchQuery', () => {
     expect(store.searchQuery()).toBe('');
@@ -140,16 +136,12 @@ describe('BonusPeriodStore', () => {
     expect(store.pendingDeleteBonusPeriod()).toBeNull();
   });
 
-  // ── loading computed ──────────────────────────────────────────────────────
-
   it('loading reflects bonusPeriodService.loading', () => {
     loadingSignal.set(true);
     expect(store.loading()).toBe(true);
     loadingSignal.set(false);
     expect(store.loading()).toBe(false);
   });
-
-  // ── setSearchQuery ────────────────────────────────────────────────────────
 
   describe('setSearchQuery', () => {
     it('sets searchQuery without triggering a load', () => {
@@ -166,8 +158,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── filterByStatus ────────────────────────────────────────────────────────
-
   describe('filterByStatus', () => {
     it('sets statusFilter', () => {
       store.filterByStatus('ACTIVE');
@@ -180,8 +170,6 @@ describe('BonusPeriodStore', () => {
       expect(store.currentPage()).toBe(1);
     });
   });
-
-  // ── date range filter ─────────────────────────────────────────────────────
 
   describe('setDateRangeStart / setDateRangeEnd', () => {
     beforeEach(() => {
@@ -236,8 +224,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── pagination ────────────────────────────────────────────────────────────
-
   describe('goToPage', () => {
     it('sets currentPage', () => {
       store.goToPage(5);
@@ -280,8 +266,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── create modal ──────────────────────────────────────────────────────────
-
   describe('openCreateModal / closeCreateModal', () => {
     it('openCreateModal sets showCreateModal to true', () => {
       store.openCreateModal();
@@ -294,8 +278,6 @@ describe('BonusPeriodStore', () => {
       expect(store.showCreateModal()).toBe(false);
     });
   });
-
-  // ── menu ──────────────────────────────────────────────────────────────────
 
   describe('toggleMenu', () => {
     it('opens menu for the given id', () => {
@@ -324,8 +306,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── createBonusPeriod ─────────────────────────────────────────────────────
-
   describe('createBonusPeriod', () => {
     it('calls bonusPeriodService.create with the input', async () => {
       const input = makeCreateInput();
@@ -344,8 +324,6 @@ describe('BonusPeriodStore', () => {
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
-
-  // ── updateBonusPeriod ─────────────────────────────────────────────────────
 
   describe('updateBonusPeriod', () => {
     it('calls bonusPeriodService.update with the id and input', async () => {
@@ -395,8 +373,6 @@ describe('BonusPeriodStore', () => {
     );
   });
 
-  // ── assignPiPeriod ────────────────────────────────────────────────────────
-
   describe('assignPiPeriod', () => {
     it('calls bonusPeriodService.assignPiPeriod with the ids', async () => {
       await store.assignPiPeriod('bp-1', 'pi-1');
@@ -414,8 +390,6 @@ describe('BonusPeriodStore', () => {
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
-
-  // ── unassignPiPeriod ──────────────────────────────────────────────────────
 
   describe('unassignPiPeriod', () => {
     it('calls bonusPeriodService.unassignPiPeriod with the id', async () => {
@@ -435,8 +409,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── getAssignedPiPeriodId ─────────────────────────────────────────────────
-
   describe('getAssignedPiPeriodId', () => {
     it('returns the assigned PI period id', async () => {
       mockBonusPeriodService.getById.mockResolvedValue({
@@ -451,8 +423,6 @@ describe('BonusPeriodStore', () => {
       await expect(store.getAssignedPiPeriodId('bp-1')).resolves.toBeNull();
     });
   });
-
-  // ── activate ──────────────────────────────────────────────────────────────
 
   describe('activate', () => {
     it('calls bonusPeriodService.activate with the id', async () => {
@@ -474,8 +444,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── openDeleteConfirm / cancelDelete ─────────────────────────────────────
-
   describe('openDeleteConfirm / cancelDelete', () => {
     it('openDeleteConfirm sets pendingDeleteBonusPeriod', () => {
       const bonusPeriod = makeBonusPeriod();
@@ -489,8 +457,6 @@ describe('BonusPeriodStore', () => {
       expect(store.pendingDeleteBonusPeriod()).toBeNull();
     });
   });
-
-  // ── confirmDelete ─────────────────────────────────────────────────────────
 
   describe('confirmDelete', () => {
     it('clears pendingDeleteBonusPeriod immediately', async () => {
@@ -525,8 +491,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── computed: piOptions ───────────────────────────────────────────────────
-
   describe('piOptions', () => {
     it('maps completed PI periods to value/label pairs', () => {
       piPeriodsSignal.set([
@@ -549,8 +513,6 @@ describe('BonusPeriodStore', () => {
       expect(store.piOptions()).toEqual([]);
     });
   });
-
-  // ── computed: filteredBonusPeriods ────────────────────────────────────────
 
   describe('filteredBonusPeriods', () => {
     beforeEach(() => {
@@ -589,8 +551,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── computed: totalElements ───────────────────────────────────────────────
-
   describe('totalElements', () => {
     it('reflects the count of filtered bonus periods', () => {
       bonusPeriodsSignal.set([makeBonusPeriod(), makeBonusPeriod({ id: 'bp-2', code: 'BP-25.2' })]);
@@ -601,8 +561,6 @@ describe('BonusPeriodStore', () => {
       expect(store.totalElements()).toBe(0);
     });
   });
-
-  // ── computed: totalPages / paginatedBonusPeriods ─────────────────────────
 
   describe('paginatedBonusPeriods', () => {
     it('totalPages is 1 when list is empty', () => {
@@ -625,8 +583,6 @@ describe('BonusPeriodStore', () => {
     });
   });
 
-  // ── computed: pageRangeEnd ────────────────────────────────────────────────
-
   describe('pageRangeEnd', () => {
     it('is 0 when list is empty', () => {
       expect(store.pageRangeEnd()).toBe(0);
@@ -647,8 +603,6 @@ describe('BonusPeriodStore', () => {
       expect(store.pageRangeEnd()).toBe(11);
     });
   });
-
-  // ── computed: pageNumbers ─────────────────────────────────────────────────
 
   describe('pageNumbers', () => {
     it('returns [1] when only one page exists', () => {
