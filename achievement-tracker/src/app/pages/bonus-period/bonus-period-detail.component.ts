@@ -10,6 +10,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
@@ -42,7 +43,6 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { formatDateLong, formatMonthYear, shortMonth } from '@helpers/date.utils';
 import { toInitials } from '@helpers/string.utils';
 
-/** Shared Tailwind classes for the old/new value badges in the cap override history table — only the color palette differs between them. */
 function diffBadgeClasses(tone: 'error' | 'success'): string {
   const palette =
     tone === 'error'
@@ -56,6 +56,7 @@ function diffBadgeClasses(tone: 'error' | 'success'): string {
   imports: [
     NgTemplateOutlet,
     BreadcrumbComponent,
+    EmptyStateComponent,
     SearchBarComponent,
     CardComponent,
     IconComponent,
@@ -85,7 +86,6 @@ export class BonusPeriodDetailComponent implements OnInit {
   private readonly _employeeCellTpl =
     viewChild.required<TemplateRef<{ $implicit: BonusCapOverrideEntry }>>('employeeCellTpl');
 
-  /** Tabs filtered by role — e.g. Cap Override History is hidden from Finance. */
   protected readonly tabs = computed<TabItem[]>(() =>
     BONUS_PERIOD_DETAIL_TABS.map((tab) => ({
       value: tab.value,
@@ -138,7 +138,6 @@ export class BonusPeriodDetailComponent implements OnInit {
     return `${piPeriod.code} (${range})`;
   });
 
-  /** Drives the summary card's info rows so the four near-identical icon/label/value rows render from one @for instead of duplicated markup. */
   protected readonly summaryInfoItems = computed(() => [
     {
       icon: 'calendar' as const,
@@ -161,7 +160,6 @@ export class BonusPeriodDetailComponent implements OnInit {
     { header: 'Target Achievement', cell: (p) => String(p.targetAchievement) },
   ];
 
-  /** Client and Internal Projects tabs render the same columns, differing only in data source. */
   protected readonly projectItems = computed(() =>
     this.store.activeTab() === 'client'
       ? this.store.paginatedClientProjects()
@@ -174,7 +172,10 @@ export class BonusPeriodDetailComponent implements OnInit {
       : 'No internal project scores found for this utilization period.',
   );
 
-  /** View model for the projects table's pagination bar — shares one <auts-pagination> template with the history tables. */
+  protected readonly projectEmptyTitle = computed(() =>
+    this.store.activeTab() === 'client' ? 'No Client Projects' : 'No Internal Projects',
+  );
+
   protected readonly projectsPaginationVm = computed(() => ({
     currentPage: this.store.currentPage(),
     totalPages: this.store.totalPages(),
@@ -193,7 +194,6 @@ export class BonusPeriodDetailComponent implements OnInit {
   protected readonly historyEmptyMessage =
     'No cap override history found for this utilization period.';
 
-  /** View model for the history table's pagination bar — shares one <auts-pagination> template with the projects table. */
   protected readonly historyPaginationVm = computed(() => ({
     currentPage: this.store.capHistoryPage(),
     totalPages: this.store.capHistoryMeta().totalPages,

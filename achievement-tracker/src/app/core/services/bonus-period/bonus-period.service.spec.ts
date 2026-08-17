@@ -98,6 +98,36 @@ describe('BonusPeriodService', () => {
     });
   });
 
+  describe('loadIfNeeded()', () => {
+    it('does not refetch once an unfiltered load has already completed', async () => {
+      setup();
+      await service.load();
+      mockApollo.query.mockClear();
+
+      service.loadIfNeeded();
+      await Promise.resolve();
+
+      expect(mockApollo.query).not.toHaveBeenCalled();
+    });
+
+    it('fetches when called before any load has completed', () => {
+      setup();
+      service.loadIfNeeded();
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('still fetches after a filtered load, since only unfiltered loads mark it as loaded', async () => {
+      setup();
+      await service.load({ status: 'ACTIVE' });
+      mockApollo.query.mockClear();
+
+      service.loadIfNeeded();
+      await Promise.resolve();
+
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+  });
+
   describe('getJustEndedBonusPeriod()', () => {
     it('returns the just-ended bonus period from the response', async () => {
       const gqlBonusPeriod = makeGqlBonusPeriod({ id: '9', status: 'FINALIZED' });
