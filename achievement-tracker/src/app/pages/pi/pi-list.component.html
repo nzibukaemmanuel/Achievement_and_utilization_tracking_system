@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-6 p-6">
-  <!-- Page header -->
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Program Increments</h1>
     <auts-button
@@ -12,9 +11,6 @@
     />
   </div>
 
-  <!-- Toolbar renders immediately so the page structure is available right away — only the
-  results region below overlays a spinner while loading, instead of swapping the whole page
-  out and back in. -->
   <div class="flex items-center gap-4">
     <auts-search-bar
       placeholder="Search by PI name"
@@ -31,8 +27,6 @@
   </div>
 
   <div class="relative flex flex-1 flex-col">
-    <!-- Table or empty state — the table (not the empty-state illustration) stays mounted
-    while loading, so the loading overlay above doesn't hide a structural swap underneath it. -->
     @if (!store.loading() && store.filteredPis().length === 0) {
       <div
         class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
@@ -79,7 +73,6 @@
   </div>
 </div>
 
-<!-- Delete PI confirmation modal -->
 @if (store.pendingDeletePi()) {
   <auts-confirm-delete-modal
     [message]="
@@ -92,7 +85,6 @@
   />
 }
 
-<!-- Create PI modal (AdminAndDeliveryCoach only) -->
 @if (store.showCreateModal()) {
   <auts-add-modal
     custom
@@ -102,13 +94,10 @@
     (confirmed)="onCreatePiConfirmed()"
     (cancelled)="store.closeCreateModal()"
   >
-    <!-- Content group: subtitle + fields -->
     <div class="flex flex-col gap-4">
       <p class="font-inter text-base text-brandDarkBlue-400">Fill in the details to add a new PI</p>
 
-      <!-- Fields -->
       <div class="flex flex-col gap-3">
-        <!-- PI period -->
         <div class="flex flex-col gap-2">
           <p class="font-inter text-sm font-medium text-brandDarkBlue">PI period (Start-End)</p>
           <div class="flex items-center gap-2">
@@ -139,7 +128,6 @@
           }
         </div>
 
-        <!-- Scoring framework -->
         <div class="flex flex-col gap-2">
           <p class="font-inter text-sm font-medium text-brandDarkBlue">Scoring framework</p>
           <auts-dropdown-filter

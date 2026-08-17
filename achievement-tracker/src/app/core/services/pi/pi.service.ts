@@ -86,10 +86,9 @@ export class PiService {
   public readonly loading = signal(false);
   public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   public readonly justEndedPi = signal<Pi | null>(null);
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
   private readonly _hasLoadedAll = signal(false);
 
-  /** The one PI period currently in COMPUTING status, or null if none is (the backend enforces at most one). */
   public readonly computingPeriod = computed(() => {
     const computing = this.piPeriods().filter((p) => p.status === 'COMPUTING');
     return computing.length === 1 ? computing[0] : null;
@@ -98,7 +97,7 @@ export class PiService {
   public async loadJustEndedPi(): Promise<Pi | null> {
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<GetJustEndedPiResponse, Record<string, never>>({
+        this._apollo.query<GetJustEndedPiResponse, Record<string, never>>({
           query: GET_JUST_ENDED_PI,
           variables: {},
           fetchPolicy: 'network-only',
@@ -113,11 +112,6 @@ export class PiService {
     }
   }
 
-  /** Fetches the unfiltered PI list only if it hasn't already been loaded — avoids
-   *  re-flashing the list page's loading spinner on every revisit (its store is destroyed
-   *  and recreated on each navigation, but this service is a root singleton, so its data
-   *  should persist for the session). Search/status-filtered calls always go through
-   *  `load()` directly and don't affect this flag. */
   public loadIfNeeded(): void {
     if (this._hasLoadedAll()) return;
     void this.load();
@@ -127,7 +121,7 @@ export class PiService {
     this.loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
+        this._apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
           query: LIST_PI_PERIODS,
           variables: {
             input: {
@@ -148,8 +142,6 @@ export class PiService {
         this.piPeriods.set(data.piPeriods.content);
         this.meta.set(data.piPeriods.meta);
       }
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this.loading.set(false);
       if (!params.name && !params.status) this._hasLoadedAll.set(true);
@@ -158,7 +150,7 @@ export class PiService {
 
   public async getById(id: string): Promise<Pi> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetPiPeriodResponse, GetPiPeriodVars>({
+      this._apollo.query<GetPiPeriodResponse, GetPiPeriodVars>({
         query: GET_PI_PERIOD,
         variables: { id },
         fetchPolicy: 'network-only',
@@ -174,7 +166,7 @@ export class PiService {
     GetProjectScoresWithTargetAchievementResponse['getProjectScoresWithTargetAchievement']
   > {
     const { data } = await firstValueFrom(
-      this.apollo.query<
+      this._apollo.query<
         GetProjectScoresWithTargetAchievementResponse,
         GetProjectScoresWithTargetAchievementVars
       >({
@@ -192,7 +184,7 @@ export class PiService {
   public async create(input: CreatePiInput): Promise<void> {
     if (!input.startDate || !input.endDate) throw new Error('Start and end dates are required.');
     const result = await firstValueFrom(
-      this.apollo.mutate<CreatePiPeriodResponse, CreatePiPeriodVars>({
+      this._apollo.mutate<CreatePiPeriodResponse, CreatePiPeriodVars>({
         mutation: CREATE_PI_PERIOD,
         variables: {
           input: {
@@ -217,7 +209,7 @@ export class PiService {
 
   public async finalize(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<FinalizePiPeriodResponse, FinalizePiPeriodVars>({
+      this._apollo.mutate<FinalizePiPeriodResponse, FinalizePiPeriodVars>({
         mutation: FINALIZE_PI_PERIOD,
         variables: { id },
       }),
@@ -230,7 +222,7 @@ export class PiService {
 
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<DeletePiPeriodResponse, DeletePiPeriodVars>({
+      this._apollo.mutate<DeletePiPeriodResponse, DeletePiPeriodVars>({
         mutation: DELETE_PI_PERIOD,
         variables: { id: Number.parseInt(id, 10) },
       }),
@@ -241,10 +233,12 @@ export class PiService {
   public async unassignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
     try {
       await firstValueFrom(
-        this.apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>({
-          mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
-          variables: { piPeriodId, projectIds },
-        }),
+        this._apollo.mutate<UnassignProjectsFromPiPeriodResponse, UnassignProjectsFromPiPeriodVars>(
+          {
+            mutation: UNASSIGN_PROJECTS_FROM_PI_PERIOD,
+            variables: { piPeriodId, projectIds },
+          },
+        ),
       );
     } catch {
       throw new Error('Failed to unassign projects from PI.');
@@ -254,7 +248,7 @@ export class PiService {
   public async assignProjects(piPeriodId: string, projectIds: string[]): Promise<void> {
     try {
       await firstValueFrom(
-        this.apollo.mutate<AssignProjectsToPiPeriodResponse, AssignProjectsToPiPeriodVars>({
+        this._apollo.mutate<AssignProjectsToPiPeriodResponse, AssignProjectsToPiPeriodVars>({
           mutation: ASSIGN_PROJECTS_TO_PI_PERIOD,
           variables: { piPeriodId, projectIds },
         }),
@@ -270,7 +264,7 @@ export class PiService {
   ): Promise<void> {
     try {
       await firstValueFrom(
-        this.apollo.mutate<
+        this._apollo.mutate<
           SubmitProjectPiObjectiveScoresResponse,
           SubmitProjectPiObjectiveScoresVars
         >({
@@ -288,7 +282,7 @@ export class PiService {
     periodId: string,
   ): Promise<ProjectPiObjective[]> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetProjectPiObjectivesResponse, GetProjectPiObjectivesVars>({
+      this._apollo.query<GetProjectPiObjectivesResponse, GetProjectPiObjectivesVars>({
         query: GET_PROJECT_PI_OBJECTIVES,
         variables: {
           input: {
@@ -304,7 +298,7 @@ export class PiService {
 
   public async deletePiObjectiveScore(id: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<DeletePiObjectiveScoreResponse, DeletePiObjectiveScoreVars>({
+      this._apollo.mutate<DeletePiObjectiveScoreResponse, DeletePiObjectiveScoreVars>({
         mutation: DELETE_PI_OBJECTIVE_SCORE,
         variables: { id },
       }),
@@ -313,7 +307,7 @@ export class PiService {
 
   public async computeTargetAchievement(projectId: string, piPeriodId: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>({
+      this._apollo.mutate<FinalizeProjectScoresResponse, FinalizeProjectScoresVars>({
         mutation: FINALIZE_PROJECT_SCORES,
         variables: { projectId, piPeriodId },
       }),
@@ -322,7 +316,7 @@ export class PiService {
 
   public async computePiTargetAchievement(piPeriodId: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<FinalizeAllProjectScoresResponse, FinalizeAllProjectScoresVars>({
+      this._apollo.mutate<FinalizeAllProjectScoresResponse, FinalizeAllProjectScoresVars>({
         mutation: FINALIZE_ALL_PROJECT_SCORES,
         variables: { piPeriodId },
       }),
@@ -331,7 +325,7 @@ export class PiService {
 
   public async computeProjectFeedbackScores(piPeriodId: string): Promise<ProjectFeedbackScore[]> {
     const result = await firstValueFrom(
-      this.apollo.mutate<ComputeProjectFeedbackScoresResponse, ComputeProjectFeedbackScoresVars>({
+      this._apollo.mutate<ComputeProjectFeedbackScoresResponse, ComputeProjectFeedbackScoresVars>({
         mutation: COMPUTE_PROJECT_FEEDBACK_SCORES,
         variables: { piPeriodId },
       }),
@@ -343,7 +337,7 @@ export class PiService {
     piPeriodId: string,
   ): Promise<PiTargetAchievementExportData> {
     const { data } = await firstValueFrom(
-      this.apollo.query<
+      this._apollo.query<
         GetPiTargetAchievementExportDataResponse,
         GetPiTargetAchievementExportDataVars
       >({
@@ -364,7 +358,7 @@ export class PiService {
     scores: ProjectMetricScoreInput[],
   ): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<SubmitProjectMetricScoresResponse, SubmitProjectMetricScoresVars>({
+      this._apollo.mutate<SubmitProjectMetricScoresResponse, SubmitProjectMetricScoresVars>({
         mutation: SUBMIT_PROJECT_METRIC_SCORES,
         variables: { periodId, input: { projectId, scores } },
       }),
@@ -378,7 +372,7 @@ export class PiService {
     force?: boolean,
   ): Promise<BatchMetricScoreImportResult> {
     const result = await firstValueFrom(
-      this.apollo.mutate<
+      this._apollo.mutate<
         SubmitBatchProjectMetricScoresResponse,
         SubmitBatchProjectMetricScoresVars
       >({
@@ -395,7 +389,7 @@ export class PiService {
     force?: boolean,
   ): Promise<BatchPiObjectiveImportResult> {
     const result = await firstValueFrom(
-      this.apollo.mutate<
+      this._apollo.mutate<
         SubmitBatchProjectPiObjectiveScoresResponse,
         SubmitBatchProjectPiObjectiveScoresVars
       >({
@@ -408,7 +402,7 @@ export class PiService {
 
   private async setStatus(id: string, status: PiStatus): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<UpdatePiPeriodResponse, UpdatePiPeriodVars>({
+      this._apollo.mutate<UpdatePiPeriodResponse, UpdatePiPeriodVars>({
         mutation: UPDATE_PI_PERIOD,
         variables: { id: Number.parseInt(id, 10), input: { status } },
       }),

@@ -384,7 +384,7 @@ describe('PiService', () => {
       setup();
       mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
 
-      await service.load();
+      await expect(service.load()).rejects.toThrow('network error');
 
       expect(service.loading()).toBe(false);
       expect(service.piPeriods()).toHaveLength(0);

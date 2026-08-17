@@ -224,7 +224,6 @@ describe('PiListComponent', () => {
     const event = new MouseEvent('click');
     Object.defineProperty(event, 'target', { value: document.body });
     comp['onDocumentClick'](event);
-    // Just verifies it doesn't throw
     expect(true).toBe(true);
   });
 });

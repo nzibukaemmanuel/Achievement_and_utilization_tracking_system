@@ -54,7 +54,6 @@ describe('PiPageComponent', () => {
     load: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
-  // Apollo mock is required by transitive deps
   const mockApollo = {
     query: vi.fn().mockReturnValue(of({ data: null })),
     mutate: vi.fn().mockReturnValue(of({ data: null })),
@@ -146,7 +145,6 @@ describe('PiPageComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     const s = getStore(fixture);
 
-    // Modal should not be rendered initially
     expect(el.querySelector('auts-add-modal')).toBeFalsy();
 
     s.openCreateModal();
@@ -160,13 +158,11 @@ describe('PiPageComponent', () => {
     const fixture = createFixture();
     const s = getStore(fixture);
 
-    // Open the modal first
     patchState(unprotected(s), { showCreateModal: true });
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('auts-add-modal')).toBeTruthy();
 
-    // Close it
     s.closeCreateModal();
     fixture.detectChanges();
 
