@@ -6,7 +6,7 @@ import { MyFeedbackInvitesService } from './my-feedback-invites.service';
 const makeGqlInvite = (overrides: Record<string, unknown> = {}) => ({
   id: 'invite-1',
   project: { id: 'p-1', name: 'Zebrabox' },
-  piPeriod: { id: 'pi-1', code: 'PI-2026-1' },
+  piPeriod: { id: 'pi-1', code: 'PI-2026-1', startDate: '2026-03-01', endDate: '2026-05-31' },
   formTemplate: { id: 'ft-1', title: 'End of PI Survey', questions: [] },
   status: 'PENDING',
   sentAt: '2026-07-01T00:00:00Z',
@@ -47,6 +47,8 @@ describe('MyFeedbackInvitesService', () => {
       id: 'invite-1',
       projectName: 'Zebrabox',
       piPeriodCode: 'PI-2026-1',
+      piPeriodStartDate: '2026-03-01',
+      piPeriodEndDate: '2026-05-31',
       formTemplateId: 'ft-1',
       formTemplateTitle: 'End of PI Survey',
       status: 'PENDING',

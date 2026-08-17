@@ -66,12 +66,10 @@ export class OverviewTabComponent {
   private readonly _destroyRef = inject(DestroyRef);
   private readonly _userService = inject(UserService);
 
-  /** Bonus Period figures (composition chart, BP filter/table, BP stat card) are Finance/Admin data — Delivery Coach only sees PI data. */
   protected readonly canViewBonusPeriodData = computed(() =>
     hasRole(this._userService.role(), ADMIN_ONLY),
   );
 
-  /** Delivery Coach gets a PI filter on the bar chart in place of the Admin-only BP filter. */
   protected readonly canFilterByPi = computed(
     () => this._userService.role() === UserRole.DeliveryCoach,
   );
@@ -81,8 +79,6 @@ export class OverviewTabComponent {
   protected readonly overviewTableMode = signal<OverviewTableMode>('pi');
 
   constructor() {
-    // 'scroll' doesn't bubble, but a capture-phase listener on `document` still
-    // catches it from the dashboard's scrollable ancestor (app-shell's <main>).
     const onScroll = () => this.onWindowScroll();
     document.addEventListener('scroll', onScroll, true);
     this._destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
@@ -164,7 +160,16 @@ export class OverviewTabComponent {
       : this.store.statCards().filter((card) => card.label !== 'JUST ENDED BONUS PERIOD'),
   );
 
-  // ── Bar chart ──────────────────────────────────────────────────────────────
+  protected readonly noJustEndedPeriodMessage = computed((): string | null => {
+    if (this.store.loading()) return null;
+    if (this.canFilterByPi()) {
+      return this.store.activePiId() ? null : 'No just-ended PI found yet.';
+    }
+    if (this.canViewBonusPeriodData()) {
+      return this.store.justEndedBonusPeriodId() ? null : 'No just-ended Bonus Period found yet.';
+    }
+    return null;
+  });
 
   protected readonly barTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
 
@@ -207,8 +212,6 @@ export class OverviewTabComponent {
     });
   }
 
-  // ── Pie chart ──────────────────────────────────────────────────────────────
-
   protected readonly pieTooltipState = signal<BarTooltipState>(INITIAL_BAR_TOOLTIP_STATE);
   protected readonly pieTooltipPosition = signal<'left' | 'right'>('right');
 
@@ -242,8 +245,6 @@ export class OverviewTabComponent {
     const dp = tooltip.dataPoints?.[0];
     if (!dp) return;
     const rect = chart.canvas.getBoundingClientRect();
-    // Anchor just past the slice's own label (centered overlay for a single 100%
-    // slice, or the in-slice datalabel otherwise) instead of sitting on top of it.
     const arc = dp.element as unknown as { x: number; y: number; outerRadius?: number };
     const singleCategory = this.pieSingleCategory();
     const nudge = 10;
@@ -273,9 +274,6 @@ export class OverviewTabComponent {
     });
   }
 
-  // ── PI / Bonus Period table ───────────────────────────────────────────────────
-  // Both modes share one auts-table: only the items/title/status-label mapping switch.
-
   protected readonly columns = OVERVIEW_TABLE_COLUMNS;
 
   protected readonly tableTitle = computed(() =>
@@ -288,6 +286,12 @@ export class OverviewTabComponent {
 
   protected readonly tableStatusConfig = computed<TableStatusConfig<OverviewTableRow>>(() =>
     this.overviewTableMode() === 'pi' ? PI_TABLE_STATUS_CONFIG : BP_TABLE_STATUS_CONFIG,
+  );
+
+  protected readonly tableEmptyMessage = computed(() =>
+    this.overviewTableMode() === 'pi'
+      ? 'No recent Program Increments to display.'
+      : 'No recent Bonus Periods to display.',
   );
 
   protected onWindowScroll(): void {

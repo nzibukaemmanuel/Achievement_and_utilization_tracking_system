@@ -1045,7 +1045,8 @@ describe('BonusCalculatorStore', () => {
       expect(store.finalizingBonusPeriod()).toBe(false);
     });
 
-    it('records who finalized the period and when, sourced from the audit log', async () => {
+    it('records who finalized the period and when, sourced from the audit log (finance view)', async () => {
+      mockUserService.role.mockReturnValue('FINANCE');
       await store.selectBonusPeriod('bp-1');
       expect(store.finalizedByName()).toBeNull();
       expect(store.finalizedAt()).toBeNull();
@@ -1056,6 +1057,18 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusPeriodService.getFinanceApprovalLog).toHaveBeenCalledWith('bp-1');
       expect(store.finalizedByName()).toBe('Augustin');
       expect(store.finalizedAt()).toBe('2026-07-29T10:00:00Z');
+    });
+
+    it('does not fetch the finance approval log for Staffing — the banner never renders in their view, and the endpoint is finance-only', async () => {
+      mockUserService.role.mockReturnValue('STAFFING_TEAM');
+      await store.selectBonusPeriod('bp-1');
+      await store.finalizeBonusPeriod();
+      TestBed.tick();
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(mockBonusPeriodService.getFinanceApprovalLog).not.toHaveBeenCalled();
+      expect(store.finalizedByName()).toBeNull();
+      expect(store.finalizedAt()).toBeNull();
     });
 
     it('does not record finalizer info when finalizing is rejected', async () => {

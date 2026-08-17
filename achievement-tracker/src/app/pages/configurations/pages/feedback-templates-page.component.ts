@@ -18,6 +18,7 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { TableRowAction } from '@core/types/table.types';
 import {
+  FEEDBACK_TEMPLATE_AVAILABILITY_OPTIONS,
   FEEDBACK_TEMPLATE_COLUMNS,
   FEEDBACK_TEMPLATE_STATUS_CONFIG,
   FEEDBACK_TEMPLATE_STATUS_OPTIONS,
@@ -50,6 +51,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   private readonly _router = inject(Router);
 
   protected readonly statusOptions = FEEDBACK_TEMPLATE_STATUS_OPTIONS;
+  protected readonly availabilityOptions = FEEDBACK_TEMPLATE_AVAILABILITY_OPTIONS;
   protected readonly columns = FEEDBACK_TEMPLATE_COLUMNS;
   protected readonly statusConfig = FEEDBACK_TEMPLATE_STATUS_CONFIG;
   protected readonly publishConfirmMessage = PUBLISH_TEMPLATE_CONFIRM_MESSAGE;
@@ -99,6 +101,10 @@ export class FeedbackTemplatesPageComponent implements OnInit {
 
   protected onStatusFilter(value: string): void {
     this.store.filterByStatus(value as TemplateStatus | '');
+  }
+
+  protected onAvailabilityFilter(value: string): void {
+    this.store.filterByAvailability(value as 'ACTIVE' | 'INACTIVE' | '');
   }
 
   private async createNewVersion(id: string): Promise<void> {

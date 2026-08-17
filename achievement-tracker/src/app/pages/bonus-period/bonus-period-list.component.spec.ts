@@ -462,6 +462,53 @@ describe('BonusPeriodListComponent', () => {
     expect(mockToast.success).toHaveBeenCalledWith('PI period assigned successfully.');
   });
 
+  describe('datesLocked', () => {
+    it('is false in create mode', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      expect(comp['datesLocked']()).toBe(false);
+    });
+
+    it('is false when editing a bonus period with status UPCOMING', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['onEditBonusPeriod'](makeBonusPeriod({ status: 'UPCOMING' }));
+      expect(comp['datesLocked']()).toBe(false);
+    });
+
+    it.each(['ACTIVE', 'COMPUTING', 'FINALIZED'] as const)(
+      'is true when editing a bonus period with status %s',
+      (status) => {
+        const fixture = create();
+        const comp = fixture.componentInstance;
+        comp['onEditBonusPeriod'](makeBonusPeriod({ status }));
+        expect(comp['datesLocked']()).toBe(true);
+      },
+    );
+  });
+
+  it('onCreateBonusPeriodConfirmed does not call store.updateBonusPeriod when dates are locked', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1', status: 'ACTIVE' }));
+
+    await comp['onCreateBonusPeriodConfirmed']();
+
+    expect(mockBonusPeriodService.update).not.toHaveBeenCalled();
+  });
+
+  it('onCreateBonusPeriodConfirmed still assigns the PI when dates are locked', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    await comp['onEditBonusPeriod'](makeBonusPeriod({ id: 'bp-1', status: 'ACTIVE' }));
+    comp['selectedPi'].set('pi-1');
+
+    await comp['onCreateBonusPeriodConfirmed']();
+
+    expect(mockBonusPeriodService.update).not.toHaveBeenCalled();
+    expect(mockBonusPeriodService.assignPiPeriod).toHaveBeenCalledWith('bp-1', 'pi-1');
+  });
+
   it('onCancelModal closes the modal and clears the editing state', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
@@ -479,11 +526,8 @@ describe('BonusPeriodListComponent', () => {
     const event = new MouseEvent('click');
     Object.defineProperty(event, 'target', { value: document.body });
     comp['onDocumentClick'](event);
-    // Just verifies it doesn't throw
     expect(true).toBe(true);
   });
-
-  // ── role-based access: Admin and Staffing have full CRUD, Finance is read-only ──
 
   describe('role-based row actions', () => {
     const upcoming = makeBonusPeriod({ status: 'UPCOMING' });

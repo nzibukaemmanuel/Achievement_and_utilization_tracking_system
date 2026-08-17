@@ -49,6 +49,15 @@
   /* Disabled-primary text: #b8b8b8 in light mode, #656461 in dark mode. */
   --color-disabled-primary-text: #656461;
 
+  /* Tab-nav inactive-tab hover underline: #fdfdfd in dark mode. */
+  --color-tab-inactive-hover: #fdfdfd;
+
+  /* Tab-nav active-tab border/text: #c3c3c2 in dark mode, not the shared
+     brandDarkBlue → white remap (that remap is shared by many other text
+     uses — sidebar brand, nav labels, navbar user text — so it can't be
+     changed just for tabs without affecting all of those). */
+  --color-tab-active: #c3c3c2;
+
   /* ── Scrollbar ───────────────────────────────────────────── */
   scrollbar-color: #383835 transparent;
 
@@ -210,6 +219,26 @@
 }
 .dark .text-purple-800 {
   color: var(--color-purple-50);
+}
+
+.dark .bg-pink-50 {
+  background-color: var(--color-pink-800);
+}
+.dark .border-pink-100 {
+  border-color: var(--color-pink);
+}
+.dark .text-pink-800 {
+  color: var(--color-pink-50);
+}
+
+.dark .bg-teal-50 {
+  background-color: var(--color-teal-800);
+}
+.dark .border-teal-100 {
+  border-color: var(--color-teal);
+}
+.dark .text-teal-800 {
+  color: var(--color-teal-50);
 }
 
 .dark .border-brandGray-100 {
@@ -461,10 +490,110 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+
+    /* Router view-transition pseudo-elements (withViewTransitions()) live in the
+       top layer, outside the regular DOM tree, so the universal selector above
+       never reaches them — they need their own reduced-motion override. */
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      animation: none !important;
+    }
+  }
+}
+
+/* ── Enter/exit animations ────────────────────────────────────
+   Used via Angular's native `animate.enter` / `animate.leave`
+   template bindings (no @angular/animations dependency needed).
+   Already covered by the global prefers-reduced-motion guard
+   above, which zeroes out animation-duration for every element. */
+@keyframes auts-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes auts-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes auts-fade-scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes auts-fade-scale-out {
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+@keyframes auts-dropdown-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@keyframes auts-dropdown-out {
+  to {
+    opacity: 0;
+    transform: scale(0.96) translateY(-4px);
+  }
+}
+@keyframes auts-slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+@keyframes auts-slide-out-right {
+  to {
+    opacity: 0;
+    transform: translateX(1rem);
+  }
+}
+@keyframes auts-progress-indeterminate {
+  0% {
+    transform: translateX(-100%) scaleX(0.4);
+  }
+  50% {
+    transform: translateX(20%) scaleX(0.6);
+  }
+  100% {
+    transform: translateX(100%) scaleX(0.4);
   }
 }
 
 @layer utilities {
+  .animate-fade-in {
+    animation: auts-fade-in var(--duration-standard) ease-out;
+  }
+  .animate-fade-out {
+    animation: auts-fade-out var(--duration-fast) ease-in;
+  }
+  .animate-fade-scale-in {
+    animation: auts-fade-scale-in 180ms var(--ease-emphasized);
+  }
+  .animate-fade-scale-out {
+    animation: auts-fade-scale-out var(--duration-fast) ease-in;
+  }
+  .animate-dropdown-in {
+    animation: auts-dropdown-in 140ms var(--ease-emphasized);
+  }
+  .animate-dropdown-out {
+    animation: auts-dropdown-out 100ms ease-in;
+  }
+  .animate-slide-in-right {
+    animation: auts-slide-in-right 200ms var(--ease-emphasized);
+  }
+  .animate-slide-out-right {
+    animation: auts-slide-out-right var(--duration-standard) ease-in;
+  }
+  .animate-progress-indeterminate {
+    animation: auts-progress-indeterminate 1.2s ease-in-out infinite;
+  }
+
   .scrollbar-hidden {
     scrollbar-width: none;
   }
@@ -499,6 +628,12 @@
 @theme {
   --font-inter: 'Inter', sans-serif;
   --font-poppins: 'Poppins', sans-serif;
+
+  /* Motion tokens — shared by the enter/exit @keyframes below.
+     Reuse these for any new animation before adding a new literal. */
+  --duration-fast: 120ms;
+  --duration-standard: 150ms;
+  --ease-emphasized: cubic-bezier(0.16, 1, 0.3, 1);
 
   --text-2xs: 0.625rem;
   --text-2xs--line-height: 1rem;
@@ -665,6 +800,12 @@
      that reuses brandBase can ever change how disabled buttons look. */
   --color-disabled-button: #b8b8b8;
   --color-disabled-primary-text: #b8b8b8;
+
+  /* Tab-nav inactive-tab hover underline — #e6eaeb light / #fdfdfd dark. */
+  --color-tab-inactive-hover: #e6eaeb;
+
+  /* Tab-nav active-tab border/text — #08283b light / #c3c3c2 dark. */
+  --color-tab-active: #08283b;
   --color-brandBase-700: #8a8a8a;
   --color-brandBase-800: #676767;
   --color-brandBase-900: #515151;

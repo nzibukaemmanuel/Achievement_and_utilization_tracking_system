@@ -23,15 +23,18 @@ export class ConfirmDeleteModalComponent {
   private readonly _elementRef = inject(ElementRef<HTMLElement>);
   public readonly message = input.required<string>();
   public readonly action = input<string>('delete');
+  public readonly loading = input<boolean>(false);
 
   public readonly confirmed = output<void>();
   public readonly cancelled = output<void>();
 
   public confirm(): void {
+    if (this.loading()) return;
     this.confirmed.emit();
   }
 
   public cancel(): void {
+    if (this.loading()) return;
     this.cancelled.emit();
   }
 

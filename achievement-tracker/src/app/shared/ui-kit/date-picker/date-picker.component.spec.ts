@@ -31,13 +31,13 @@ describe('DatePickerComponent', () => {
     });
 
     it('formats a selected date in day mode', () => {
-      const date = new Date(2025, 0, 15); // Jan 15, 2025
+      const date = new Date(2025, 0, 15);
       const fixture = create(date, 'day');
       expect(fixture.componentInstance['label']()).toMatch(/Jan\s*15,?\s*2025/);
     });
 
     it('formats a selected date in month mode', () => {
-      const date = new Date(2025, 2, 1); // March 2025
+      const date = new Date(2025, 2, 1);
       const fixture = create(date, 'month');
       expect(fixture.componentInstance['label']()).toBe('Mar 2025');
     });
@@ -46,7 +46,7 @@ describe('DatePickerComponent', () => {
   describe('monthLabel computed', () => {
     it('returns the month name and year of the view date', () => {
       const fixture = create();
-      fixture.componentInstance['viewDate'].set(new Date(2025, 3, 1)); // April 2025
+      fixture.componentInstance['viewDate'].set(new Date(2025, 3, 1));
       expect(fixture.componentInstance['monthLabel']()).toBe('April 2025');
     });
   });
@@ -94,16 +94,16 @@ describe('DatePickerComponent', () => {
   describe('prevMonth() / nextMonth()', () => {
     it('prevMonth decrements the month', () => {
       const fixture = create();
-      fixture.componentInstance['viewDate'].set(new Date(2025, 5, 1)); // June 2025
+      fixture.componentInstance['viewDate'].set(new Date(2025, 5, 1));
       fixture.componentInstance['prevMonth']();
-      expect(fixture.componentInstance['viewDate']().getMonth()).toBe(4); // May
+      expect(fixture.componentInstance['viewDate']().getMonth()).toBe(4);
     });
 
     it('nextMonth increments the month', () => {
       const fixture = create();
       fixture.componentInstance['viewDate'].set(new Date(2025, 5, 1));
       fixture.componentInstance['nextMonth']();
-      expect(fixture.componentInstance['viewDate']().getMonth()).toBe(6); // July
+      expect(fixture.componentInstance['viewDate']().getMonth()).toBe(6);
     });
 
     it('prevMonth wraps from January to December of previous year', () => {
@@ -230,12 +230,41 @@ describe('DatePickerComponent', () => {
     });
 
     it('marks the selected month as isSelected', () => {
-      const date = new Date(2025, 2, 1); // March 2025
+      const date = new Date(2025, 2, 1);
       const fixture = create(date, 'month');
       fixture.componentInstance['viewDate'].set(new Date(2025, 0, 1));
       const allMonths = fixture.componentInstance['calendarMonthRows']().flat();
       const selected = allMonths.find((m) => m.isSelected);
       expect(selected?.monthIndex).toBe(2);
+    });
+  });
+
+  describe('disabled', () => {
+    it('toggleOpen() does not open the picker when disabled', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('disabled', true);
+      fixture.componentInstance['toggleOpen']();
+      expect(fixture.componentInstance['isOpen']()).toBe(false);
+    });
+
+    it('clearDate() does not emit when disabled', () => {
+      const date = new Date(2025, 0, 15);
+      const fixture = create(date);
+      fixture.componentRef.setInput('disabled', true);
+      const emitted: (Date | null)[] = [];
+      fixture.componentInstance.selectedDateChange.subscribe((d: Date | null) => emitted.push(d));
+
+      const event = new MouseEvent('click');
+      fixture.componentInstance['clearDate'](event);
+
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('toggleOpen() still works when not disabled', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('disabled', false);
+      fixture.componentInstance['toggleOpen']();
+      expect(fixture.componentInstance['isOpen']()).toBe(true);
     });
   });
 

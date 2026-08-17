@@ -3,8 +3,7 @@
 
   <auts-breadcrumb [items]="breadcrumbs" />
 
-  <!-- Toolbar: search + filter + create -->
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+  <search class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center">
     <label for="search-global-metrics" class="sr-only">Search by metric name</label>
     <auts-search-bar
       inputId="search-global-metrics"
@@ -25,7 +24,7 @@
       class="ml-auto shrink-0"
       (clicked)="store.openAddModal()"
     />
-  </div>
+  </search>
 
   @if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">

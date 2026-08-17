@@ -25,6 +25,7 @@ export class DatePickerComponent {
   public readonly selectedDate = input<Date | null>(null);
   public readonly mode = input<'day' | 'month'>('day');
   public readonly hasError = input<boolean>(false);
+  public readonly disabled = input<boolean>(false);
 
   public readonly selectedDateChange = output<Date | null>();
 
@@ -111,16 +112,17 @@ export class DatePickerComponent {
     return weeks;
   });
 
-  private readonly elementRef = inject(ElementRef);
+  private readonly _elementRef = inject(ElementRef);
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
-    if (!this.elementRef.nativeElement.contains(event.target)) {
+    if (!this._elementRef.nativeElement.contains(event.target)) {
       this.isOpen.set(false);
     }
   }
 
   protected toggleOpen(): void {
+    if (this.disabled()) return;
     if (!this.isOpen()) {
       const current = this.selectedDate();
       this.viewDate.set(current ? new Date(current) : new Date());
@@ -130,6 +132,7 @@ export class DatePickerComponent {
 
   protected clearDate(event: Event): void {
     event.stopPropagation();
+    if (this.disabled()) return;
     this.selectedDateChange.emit(null);
   }
 

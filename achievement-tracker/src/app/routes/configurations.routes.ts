@@ -5,9 +5,8 @@ import { UserService } from '@core/services/user/user.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
-  ADMIN_DC_AND_STAFFING,
-  ADMIN_DELIVERY_COACH_AND_FINANCE,
   FINANCE_ONLY,
+  MANAGEMENT_ONLY,
   hasRole,
 } from '@helpers/permissions';
 
@@ -116,7 +115,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
         path: 'bonus-configuration',
         title: 'Bonus Configuration – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DC_AND_STAFFING },
+        data: { allowedRoles: ADMIN_AND_STAFFING },
         loadComponent: () =>
           import('@pages/configurations/pages/bonus-configuration/bonus-configuration-page.component').then(
             (m) => m.BonusConfigurationPageComponent,
@@ -126,7 +125,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
         path: 'audit-log',
         title: 'Audit Log – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DELIVERY_COACH_AND_FINANCE },
+        data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
           import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
             (m) => m.AuditLogPageComponent,

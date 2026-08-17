@@ -1,6 +1,5 @@
-<div class="flex flex-col gap-6">
-  <!-- Toolbar: search + status filter -->
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+<div class="flex flex-col gap-6 p-4 sm:p-6">
+  <search class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-feedback-templates" class="sr-only">Search by template title</label>
     <auts-search-bar
       inputId="search-feedback-templates"
@@ -11,12 +10,19 @@
     />
 
     <auts-dropdown-filter
+      [options]="availabilityOptions"
+      placeholder="Filter by availability"
+      [selectedValue]="store.selectedAvailability()"
+      (selectedValueChange)="onAvailabilityFilter($event)"
+    />
+
+    <auts-dropdown-filter
       [options]="statusOptions"
       placeholder="Filter by status"
       [selectedValue]="store.selectedStatus()"
       (selectedValueChange)="onStatusFilter($event)"
     />
-  </div>
+  </search>
 
   @if (store.loading()) {
     <div class="flex min-h-96 items-center justify-center">
@@ -98,7 +104,7 @@
     (confirmed)="store.confirmActivate()"
     (cancelled)="store.cancelActivateConfirm()"
   >
-    <p class="font-inter text-base text-brandDarkBlue-600">
+    <p class="font-inter text-base text-brandDarkBlue">
       Only one feedback template can be active at a time.
       @if (store.activeTemplate(); as active) {
         This will deactivate "{{ active.title }}" and make this template the one used for new

@@ -15,6 +15,7 @@ import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { BonusConfigurationStore } from '@store/bonus-configuration.store';
 import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
 import { UserService } from '@core/services/user/user.service';
@@ -43,27 +44,42 @@ import {
     EmptyStateComponent,
     IconComponent,
     DropdownFilterComponent,
+    ButtonComponent,
   ],
   providers: [BonusConfigurationStore],
   templateUrl: './bonus-configuration-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BonusConfigurationPageComponent implements OnInit {
-  private readonly billableCellTpl =
+  private readonly _billableCellTpl =
     viewChild.required<TemplateRef<{ $implicit: BonusConfigEntry }>>('billableCell');
-  private readonly nonBillableCellTpl =
+  private readonly _nonBillableCellTpl =
     viewChild.required<TemplateRef<{ $implicit: BonusConfigEntry }>>('nonBillableCell');
-  private readonly internalCellTpl =
+  private readonly _internalCellTpl =
     viewChild.required<TemplateRef<{ $implicit: BonusConfigEntry }>>('internalCell');
 
   protected readonly AmountField = AmountField;
 
   protected readonly store = inject(BonusConfigurationStore);
-  private readonly actions = inject(BonusConfigurationActionsService);
-  private readonly userService = inject(UserService);
+  private readonly _actions = inject(BonusConfigurationActionsService);
+  private readonly _userService = inject(UserService);
 
-  protected readonly isReadOnly = computed(
-    () => !hasRole(this.userService.role(), ADMIN_AND_STAFFING),
+  protected readonly canEditAmounts = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_STAFFING),
+  );
+  protected readonly isEditing = this._actions.editing;
+  protected readonly isReadOnly = computed(() => !this.canEditAmounts() || !this.isEditing());
+
+  protected readonly amountCellWrapperClass = computed(() =>
+    this.isReadOnly()
+      ? 'flex items-center gap-1.5 w-full'
+      : 'flex items-center gap-1.5 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2',
+  );
+
+  protected readonly currencyCodeClass = computed(() =>
+    this.isReadOnly()
+      ? 'shrink-0 font-inter text-base font-normal text-brandDarkBlue'
+      : 'shrink-0 font-inter text-sm text-brandDarkBlue-300',
   );
 
   protected readonly pageSize = BONUS_CONFIG_PAGE_SIZE;
@@ -79,13 +95,14 @@ export class BonusConfigurationPageComponent implements OnInit {
     groupEntriesByCountry(this.store.entries(), this.selectedCountry()),
   );
 
-  protected readonly tableColumns = computed((): TableColumn<BonusConfigEntry>[] =>
-    createBonusConfigColumns(
-      this.billableCellTpl(),
-      this.nonBillableCellTpl(),
-      this.internalCellTpl(),
-    ),
-  );
+  protected readonly tableColumns = computed((): TableColumn<BonusConfigEntry>[] => {
+    this.isReadOnly();
+    return createBonusConfigColumns(
+      this._billableCellTpl(),
+      this._nonBillableCellTpl(),
+      this._internalCellTpl(),
+    );
+  });
 
   protected readonly totalItems = computed(() => this.store.entries().length);
   protected readonly totalPages = computed(() =>
@@ -103,12 +120,12 @@ export class BonusConfigurationPageComponent implements OnInit {
   });
   protected readonly hasEntries = computed(() => this.store.entries().length > 0);
 
-  private readonly hasErrors = computed(() => {
+  private readonly _hasErrors = computed(() => {
     const errors = this.formErrors();
     return Object.values(errors).some((row) => Object.values(row).some(Boolean));
   });
 
-  private readonly dirtyChanges = computed((): SeniorityLevelUpdate[] => {
+  private readonly _dirtyChanges = computed((): SeniorityLevelUpdate[] => {
     const form = this.formValues();
     return this.store
       .entries()
@@ -136,9 +153,8 @@ export class BonusConfigurationPageComponent implements OnInit {
   });
 
   constructor() {
-    // Reinitialise form whenever entries load or refresh after save
     effect(() => {
-      if (this.actions.saving()) return;
+      if (this._actions.saving()) return;
       const entries = this.store.entries();
       const form: Record<string, FormRow> = {};
       for (const e of entries) {
@@ -152,37 +168,43 @@ export class BonusConfigurationPageComponent implements OnInit {
       this.formErrors.set({});
     });
 
-    // Keep shell Save button state in sync — disabled when there are validation errors
     effect(() => {
-      this.actions.hasChanges.set(this.dirtyChanges().length > 0 && !this.hasErrors());
+      this._actions.hasChanges.set(this._dirtyChanges().length > 0 && !this._hasErrors());
     });
 
-    // Respond to shell Save button clicks
     effect(() => {
-      const counter = this.actions.saveCounter();
+      const counter = this._actions.saveCounter();
       if (counter > 0) {
         untracked(() => this.handleSave().catch(() => {}));
       }
     });
 
-    // Respond to shell Cancel button clicks — reset form to last saved values
     effect(() => {
-      const counter = this.actions.cancelCounter();
+      const counter = this._actions.cancelCounter();
       if (counter > 0) {
-        untracked(() => this.resetForm());
+        untracked(() => {
+          this.resetForm();
+          this._actions.editing.set(false);
+        });
       }
     });
   }
 
   public ngOnInit(): void {
+    this._actions.editing.set(false);
     this.store.load().catch(() => {});
   }
 
+  protected startEditing(): void {
+    this._actions.editing.set(true);
+  }
+
   private async handleSave(): Promise<void> {
-    const changes = this.dirtyChanges();
+    const changes = this._dirtyChanges();
     if (!changes.length) return;
-    if (!this.validateDirtyRows(changes) || this.hasErrors()) return;
+    if (!this.validateDirtyRows(changes) || this._hasErrors()) return;
     await this.store.saveAll(changes);
+    this._actions.editing.set(false);
   }
 
   private validateDirtyRows(changes: SeniorityLevelUpdate[]): boolean {

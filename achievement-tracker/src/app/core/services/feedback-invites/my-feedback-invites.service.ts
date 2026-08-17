@@ -105,6 +105,8 @@ export class MyFeedbackInvitesService {
       id: gql.id,
       projectName: gql.project.name,
       piPeriodCode: gql.piPeriod.code,
+      piPeriodStartDate: gql.piPeriod.startDate,
+      piPeriodEndDate: gql.piPeriod.endDate,
       formTemplateId: gql.formTemplate.id,
       formTemplateTitle: gql.formTemplate.title,
       status: gql.status,

@@ -38,6 +38,7 @@ describe('FormTemplatesStore', () => {
   let mockTemplateService: {
     templates: ReturnType<typeof signal<FormTemplate[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
     getById: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
@@ -59,6 +60,7 @@ describe('FormTemplatesStore', () => {
     mockTemplateService = {
       templates: signal<FormTemplate[]>([]),
       loading: signal(false),
+      load: vi.fn(),
       getById: vi.fn().mockResolvedValue(makeTemplate()),
       create: vi.fn().mockResolvedValue(makeTemplate()),
       update: vi.fn().mockResolvedValue(makeTemplate()),
@@ -109,6 +111,24 @@ describe('FormTemplatesStore', () => {
     store.filterByStatus('PUBLISHED');
     expect(store.filteredTemplates()).toHaveLength(1);
     expect(store.filteredTemplates()[0].id).toBe('ft-2');
+  });
+
+  it('filterByAvailability updates selectedAvailability, resets currentPage, and reloads with isActive: true', () => {
+    store.goToPage(3);
+    store.filterByAvailability('ACTIVE');
+    expect(store.selectedAvailability()).toBe('ACTIVE');
+    expect(store.currentPage()).toBe(1);
+    expect(mockTemplateService.load).toHaveBeenCalledWith({ isActive: true });
+  });
+
+  it('filterByAvailability reloads with isActive: false for INACTIVE', () => {
+    store.filterByAvailability('INACTIVE');
+    expect(mockTemplateService.load).toHaveBeenCalledWith({ isActive: false });
+  });
+
+  it('filterByAvailability reloads with isActive: undefined when cleared', () => {
+    store.filterByAvailability('');
+    expect(mockTemplateService.load).toHaveBeenCalledWith({ isActive: undefined });
   });
 
   it('totalPages accounts for filtering', () => {

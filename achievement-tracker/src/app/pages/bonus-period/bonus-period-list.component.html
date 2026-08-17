@@ -1,5 +1,4 @@
-<div class="flex flex-col gap-6 p-6">
-  <!-- Page header -->
+<section class="flex flex-col gap-6 p-6">
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Utilization Periods</h1>
     <auts-button
@@ -17,8 +16,7 @@
       <auts-spinner size="md" />
     </div>
   } @else {
-    <!-- Toolbar -->
-    <div class="flex items-center gap-4">
+    <search class="flex items-center gap-4">
       <auts-search-bar
         placeholder="Search by Utilization Period name"
         [value]="store.searchQuery()"
@@ -46,9 +44,8 @@
           (selectedDateChange)="onFilterEndDateChange($event)"
         />
       </div>
-    </div>
+    </search>
 
-    <!-- Table or empty state -->
     @if (store.filteredBonusPeriods().length === 0) {
       <div
         class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
@@ -83,9 +80,8 @@
       </auts-table>
     }
   }
-</div>
+</section>
 
-<!-- Delete Utilization Period confirmation modal -->
 @if (store.pendingDeleteBonusPeriod()) {
   <auts-confirm-delete-modal
     [message]="
@@ -98,7 +94,6 @@
   />
 }
 
-<!-- Create Utilization Period modal (Admin/Staffing/Finance only) -->
 @if (store.showCreateModal()) {
   <auts-add-modal
     custom
@@ -108,7 +103,6 @@
     (confirmed)="onCreateBonusPeriodConfirmed()"
     (cancelled)="onCancelModal()"
   >
-    <!-- Content group: subtitle + fields -->
     <div class="flex flex-col gap-4">
       <p class="font-inter text-base text-brandDarkBlue-400">
         @if (editingBonusPeriod()) {
@@ -118,9 +112,7 @@
         }
       </p>
 
-      <!-- Fields -->
       <div class="flex flex-col gap-3">
-        <!-- Utilization period range -->
         <div class="flex flex-col gap-2">
           <div class="flex items-baseline gap-2">
             <p class="font-inter text-sm font-medium text-brandDarkBlue">
@@ -137,6 +129,7 @@
               [mode]="'month'"
               [selectedDate]="startDate()"
               [hasError]="!!dateError()"
+              [disabled]="datesLocked()"
               (selectedDateChange)="onStartDateChange($event)"
             />
             <auts-icon
@@ -152,15 +145,19 @@
               [mode]="'month'"
               [selectedDate]="endDate()"
               [hasError]="!!dateError()"
+              [disabled]="datesLocked()"
               (selectedDateChange)="onEndDateChange($event)"
             />
           </div>
           @if (dateError()) {
             <p class="font-inter text-xs text-brandError">{{ dateError() }}</p>
+          } @else if (datesLocked()) {
+            <p class="font-inter text-xs text-brandDarkBlue-300">
+              Dates can only be edited while the utilization period is Upcoming.
+            </p>
           }
         </div>
 
-        <!-- PI (edit only) -->
         @if (editingBonusPeriod()) {
           <div class="flex flex-col gap-2">
             <p class="font-inter text-sm font-medium text-brandDarkBlue">PI</p>

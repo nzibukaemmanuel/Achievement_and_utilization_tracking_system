@@ -1,4 +1,4 @@
-<div class="border-b border-brandDarkBlue-50">
+<div class="border-b border-brandDarkBlue-100">
   <div class="-mb-px flex" [ngClass]="navClass()" role="tablist" aria-label="Tab navigation">
     @for (tab of tabs(); track tab.route ?? tabValue(tab)) {
       @if (tab.visible !== false) {
@@ -10,31 +10,49 @@
             #rl="routerLinkActive"
             role="tab"
             [attr.aria-selected]="rl.isActive"
-            class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+            class="group relative flex flex-1 justify-center border-b-2 border-transparent pb-3 font-inter text-sm font-medium transition-colors"
             [ngClass]="[
-              rl.isActive
-                ? 'border-brandDarkBlue text-brandDarkBlue'
-                : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600',
+              rl.isActive ? 'text-tab-active' : 'text-brandDarkBlue-400',
               tab.extraClass ?? '',
             ]"
           >
             {{ tab.label }}
+            @if (rl.isActive) {
+              <span
+                class="absolute inset-x-0 -bottom-px h-0.5 bg-tab-active"
+                aria-hidden="true"
+              ></span>
+            } @else {
+              <span
+                class="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-tab-inactive-hover transition-transform duration-300 group-hover:scale-x-100"
+                aria-hidden="true"
+              ></span>
+            }
           </a>
         } @else {
           <button
             type="button"
             role="tab"
             [attr.aria-selected]="activeValue() === tabValue(tab)"
-            class="flex flex-1 justify-center border-b-2 pb-3 font-inter text-sm font-medium transition-colors"
+            class="group relative flex flex-1 justify-center border-b-2 border-transparent pb-3 font-inter text-sm font-medium transition-colors"
             [ngClass]="[
-              activeValue() === tabValue(tab)
-                ? 'border-brandDarkBlue text-brandDarkBlue'
-                : 'border-transparent text-brandDarkBlue-400 hover:text-brandDarkBlue-600',
+              activeValue() === tabValue(tab) ? 'text-tab-active' : 'text-brandDarkBlue-400',
               tab.extraClass ?? '',
             ]"
             (click)="onTabClick(tab)"
           >
             {{ tab.label }}
+            @if (activeValue() === tabValue(tab)) {
+              <span
+                class="absolute inset-x-0 -bottom-px h-0.5 bg-tab-active"
+                aria-hidden="true"
+              ></span>
+            } @else {
+              <span
+                class="absolute inset-x-0 -bottom-px h-0.5 origin-left scale-x-0 bg-tab-inactive-hover transition-transform duration-300 group-hover:scale-x-100"
+                aria-hidden="true"
+              ></span>
+            }
           </button>
         }
       }

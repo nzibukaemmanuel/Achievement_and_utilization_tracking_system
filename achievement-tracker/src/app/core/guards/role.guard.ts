@@ -1,14 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { UserRole } from '@core/enums/user-role.enum';
 import { UserService } from '@core/services/user/user.service';
-import { hasRole } from '@helpers/permissions';
-
-function getHomeRoute(role: string): string {
-  if (role === UserRole.Stakeholder) return '/my-surveys';
-  if (role === UserRole.Employee) return '/welcome';
-  return '/dashboard';
-}
+import { getHomeRoute, hasRole } from '@helpers/permissions';
 
 export const roleGuard: CanActivateFn = async (route) => {
   const user = inject(UserService);

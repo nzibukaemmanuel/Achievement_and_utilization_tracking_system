@@ -1,14 +1,17 @@
 <div class="relative">
-  <!-- Trigger -->
   <div
     class="flex h-11 w-full items-center gap-2.5 rounded-lg border bg-brandGray-50 px-4 font-inter text-sm"
     [class.border-brandError]="hasError()"
     [class.border-brandDarkBlue-100]="!hasError()"
+    [class.opacity-50]="disabled()"
   >
     <button
       type="button"
       (click)="toggleOpen()"
-      class="min-w-0 cursor-pointer truncate text-left font-inter text-sm focus:outline-none"
+      [disabled]="disabled()"
+      class="min-w-0 truncate text-left font-inter text-sm focus:outline-none"
+      [class.cursor-pointer]="!disabled()"
+      [class.cursor-not-allowed]="disabled()"
       [class.text-brandError]="hasError()"
       [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
       [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
@@ -19,6 +22,7 @@
       <button
         type="button"
         (click)="clearDate($event)"
+        [disabled]="disabled()"
         class="shrink-0 rounded p-0.5 transition-colors"
         [class.text-brandError]="hasError()"
         [class.text-brandDarkBlue-300]="!hasError()"
@@ -30,7 +34,10 @@
     <button
       type="button"
       (click)="toggleOpen()"
-      class="ml-auto flex shrink-0 cursor-pointer items-center focus:outline-none"
+      [disabled]="disabled()"
+      class="ml-auto flex shrink-0 items-center focus:outline-none"
+      [class.cursor-pointer]="!disabled()"
+      [class.cursor-not-allowed]="disabled()"
       aria-label="Open date picker"
     >
       <auts-icon
@@ -43,13 +50,14 @@
     </button>
   </div>
 
-  <!-- Dropdown -->
-  @if (isOpen()) {
-    <div class="absolute left-0 top-full z-20 mt-1 flex min-w-64 flex-col gap-2">
-      <!-- Calendar card -->
+  @if (isOpen() && !disabled()) {
+    <div
+      class="absolute left-0 top-full z-20 mt-1 flex min-w-64 flex-col gap-2"
+      animate.enter="animate-dropdown-in"
+      animate.leave="animate-dropdown-out"
+    >
       <div class="rounded-lg bg-brandBase-50 shadow-dropdown">
         @if (mode() === 'month') {
-          <!-- Month-picker header: < 2021 > -->
           <div class="flex items-center justify-between border-b border-brandDarkBlue-50 p-4">
             <button
               type="button"
@@ -72,7 +80,6 @@
             </button>
           </div>
 
-          <!-- Month grid: 4 rows × 3 cols -->
           <div class="px-2 pb-2 pt-1">
             @for (row of calendarMonthRows(); track $index) {
               <div class="flex">
@@ -93,7 +100,6 @@
             }
           </div>
         } @else {
-          <!-- Day-picker header: < June 2021 > -->
           <div class="flex items-center justify-between border-b border-brandDarkBlue-50 p-4">
             <button
               type="button"
@@ -116,9 +122,7 @@
             </button>
           </div>
 
-          <!-- Body -->
           <div class="px-2 pb-2">
-            <!-- Day-of-week headers -->
             <div class="flex">
               @for (header of DAY_HEADERS; track header) {
                 <div class="flex w-9 justify-center px-1 py-2">
@@ -127,14 +131,13 @@
               }
             </div>
 
-            <!-- Weeks -->
             @for (week of calendarWeeks(); track $index) {
               <div class="flex">
                 @for (day of week; track day.date.getTime()) {
                   <button
                     type="button"
                     (click)="selectDay(day)"
-                    class="flex w-9 items-center justify-center rounded-lg px-1 py-2 font-inter text-xs transition-colors hover:bg-brandBase-200"
+                    class="flex w-9 items-center justify-center rounded-lg px-1 py-2 font-inter text-xs transition-colors hover:bg-brandDarkBlue-100"
                     [class.bg-brandDarkBlue]="day.isSelected"
                     [class.border]="day.isSelected || day.isToday"
                     [class.border-brandDarkBlue-50]="day.isSelected"

@@ -1,9 +1,9 @@
-<div class="flex items-center gap-4">
+<search class="flex flex-wrap items-center gap-4">
   <auts-search-bar
     placeholder="Search by employee name"
     [value]="searchQuery()"
     (searchChange)="searchChange.emit($event)"
-    class="w-96"
+    class="w-full sm:w-96"
   />
 
   <auts-dropdown-filter
@@ -28,4 +28,4 @@
       </span>
     </div>
   }
-</div>
+</search>

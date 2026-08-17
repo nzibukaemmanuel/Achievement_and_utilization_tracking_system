@@ -76,6 +76,8 @@
       [class.max-h-52]="isScrollable()"
       [class.overflow-y-auto]="isScrollable()"
       [class.scrollbar-visible]="isScrollable()"
+      animate.enter="animate-dropdown-in"
+      animate.leave="animate-dropdown-out"
     >
       @for (option of options(); track option.value) {
         <button

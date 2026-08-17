@@ -32,6 +32,12 @@ export const FEEDBACK_TEMPLATE_STATUS_OPTIONS: FilterOption[] = [
   { value: 'PUBLISHED', label: 'Published' },
 ];
 
+export const FEEDBACK_TEMPLATE_AVAILABILITY_OPTIONS: FilterOption[] = [
+  { value: '', label: 'All' },
+  { value: 'ACTIVE', label: 'Active' },
+  { value: 'INACTIVE', label: 'Inactive' },
+];
+
 export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
   { header: 'Template Title', cell: (t) => t.title },
   { header: 'Version', cell: (t) => `v${t.version}` },
@@ -48,6 +54,9 @@ export const FEEDBACK_TEMPLATE_COLUMNS: TableColumn<FormTemplate>[] = [
   { header: 'Created By', cell: (t) => t.createdBy },
   { header: 'Created At', cell: (t) => formatDateLong(t.createdAt) },
 ];
+
+export const SATISFACTION_QUESTION_NOTE =
+  '(Your answer will be used as the overall satisfaction rating for the team in this PI period.)';
 
 export const PUBLISH_TEMPLATE_CONFIRM_MESSAGE = `This will make the template available to send to stakeholders.
 Afterward, questions can no longer be added, deleted or reconfigured.
