@@ -61,6 +61,7 @@ export class DashboardService {
 
   public readonly loading = signal(false);
   public readonly overviewLoading = signal(false);
+  private readonly _hasLoaded = signal(false);
 
   public readonly pi = signal<DashboardPiSummary>({
     active: null,
@@ -83,6 +84,15 @@ export class DashboardService {
   public readonly bonusExpenditureReport = signal<BonusExpenditureReportData | null>(null);
   public readonly bonusCountryReports = signal<{ country: string; grandTotal: number }[]>([]);
   public readonly bonusExpenditureLoading = signal(false);
+
+  /** Fetches only if a previous load hasn't already populated the summary — avoids
+   *  refetching (and re-flashing the loading spinner) every time the dashboard page is
+   *  revisited (its store is destroyed and recreated on each navigation, but this service
+   *  is a root singleton, so its data should persist for the session). */
+  public loadIfNeeded(): void {
+    if (this._hasLoaded()) return;
+    void this.load();
+  }
 
   public async load(): Promise<void> {
     this.loading.set(true);
@@ -132,6 +142,7 @@ export class DashboardService {
       }
     } finally {
       this.loading.set(false);
+      this._hasLoaded.set(true);
     }
   }
 

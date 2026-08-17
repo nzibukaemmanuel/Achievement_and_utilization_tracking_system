@@ -18,6 +18,8 @@
           class="fixed z-50 w-56 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
           [style.top.px]="store.exportMenuPosition().top"
           [style.left.px]="store.exportMenuPosition().left"
+          animate.enter="animate-dropdown-in"
+          animate.leave="animate-dropdown-out"
         >
           <auts-button
             variant="menu-item"
@@ -51,11 +53,18 @@
     </div>
   }
 
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner />
-    </div>
-  } @else {
+  <!-- The outlet stays mounted at all times — a revisit or refetch only overlays a spinner
+  instead of swapping the whole tab content out and back in. -->
+  <div class="relative min-h-96">
     <router-outlet />
-  }
+    @if (store.loading()) {
+      <div
+        class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+        animate.enter="animate-fade-in"
+        animate.leave="animate-fade-out"
+      >
+        <auts-spinner />
+      </div>
+    }
+  </div>
 </div>

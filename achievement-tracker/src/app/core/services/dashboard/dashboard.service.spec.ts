@@ -365,6 +365,23 @@ describe('DashboardService', () => {
     });
   });
 
+  describe('loadIfNeeded()', () => {
+    it('does not refetch once the initial load has already completed', async () => {
+      await service.load();
+      mockApollo.query.mockClear();
+
+      service.loadIfNeeded();
+      await Promise.resolve();
+
+      expect(mockApollo.query).not.toHaveBeenCalled();
+    });
+
+    it('fetches when called before any load has completed', () => {
+      service.loadIfNeeded();
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+  });
+
   describe('load() for roles without Overview access (Staffing Team, Finance)', () => {
     it.each(['STAFFING_TEAM', 'FINANCE'])(
       '%s still loads Bonus Period data needed by Allocation Trends/Bonus Expenditure',

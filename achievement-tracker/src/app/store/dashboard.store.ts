@@ -415,7 +415,7 @@ export const DashboardStore = signalStore(
   }),
   withHooks({
     onInit() {
-      void inject(DashboardService).load();
+      inject(DashboardService).loadIfNeeded();
     },
   }),
 );

@@ -49,6 +49,7 @@ describe('DashboardStore', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
     fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
@@ -100,6 +101,7 @@ describe('DashboardStore', () => {
       bonusCountryReports: signal<{ country: string; grandTotal: number }[]>([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
       fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
@@ -114,9 +116,9 @@ describe('DashboardStore', () => {
     TestBed.resetTestingModule();
   });
 
-  it('calls service.load() on init', () => {
+  it('calls service.loadIfNeeded() on init', () => {
     create();
-    expect(mockService.load).toHaveBeenCalledTimes(1);
+    expect(mockService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
 
   describe('summary selectors', () => {
