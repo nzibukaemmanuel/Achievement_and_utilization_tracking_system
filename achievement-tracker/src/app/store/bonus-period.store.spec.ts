@@ -50,6 +50,7 @@ describe('BonusPeriodStore', () => {
     bonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
@@ -74,6 +75,7 @@ describe('BonusPeriodStore', () => {
       bonusPeriods: bonusPeriodsSignal,
       loading: loadingSignal,
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       create: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
@@ -104,8 +106,8 @@ describe('BonusPeriodStore', () => {
 
   // ── onInit hook ───────────────────────────────────────────────────────────
 
-  it('calls bonusPeriodService.load on initialisation', () => {
-    expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
+  it('calls bonusPeriodService.loadIfNeeded on initialisation', () => {
+    expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
 
   it('loads only completed PI periods on initialisation', () => {

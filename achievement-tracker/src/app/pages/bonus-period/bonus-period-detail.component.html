@@ -76,19 +76,17 @@
     </div>
   </div>
 
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else {
-    <!-- Tabs -->
-    <auts-tab-nav
-      [tabs]="tabs()"
-      [activeValue]="store.activeTab()"
-      (tabSelected)="onTabSelect($event)"
-    />
+  <!-- Tabs render immediately so the page structure is available right away — the cards and
+  table below are wrapped together in one overlay so they reveal in a single smooth pass
+  instead of the cards popping in first and the table catching up behind a separate spinner. -->
+  <auts-tab-nav
+    animate.enter="animate-fade-in"
+    [tabs]="tabs()"
+    [activeValue]="store.activeTab()"
+    (tabSelected)="onTabSelect($event)"
+  />
 
-    <!-- Summary cards -->
+  <div class="relative flex flex-col gap-3">
     <div class="flex items-stretch gap-3">
       <auts-card variant="detail">
         <div class="flex flex-col gap-0.5">
@@ -117,17 +115,25 @@
       </auts-card>
     </div>
 
-    <!-- Projects / History table -->
     @if (store.activeTab() === 'client' || store.activeTab() === 'internal') {
-      <auts-table
-        [items]="projectItems()"
-        [columns]="projectColumns"
-        [emptyMessage]="projectEmptyMessage()"
-      >
-        <ng-container
-          *ngTemplateOutlet="paginationBar; context: { $implicit: projectsPaginationVm() }"
-        />
-      </auts-table>
+      @if (!store.loading() && projectItems().length === 0) {
+        <div
+          class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+          animate.enter="animate-fade-in"
+        >
+          <auts-empty-state
+            [title]="projectEmptyTitle()"
+            [description]="projectEmptyMessage()"
+            illustrationSrc="no-data-illustration.png"
+          />
+        </div>
+      } @else {
+        <auts-table [items]="projectItems()" [columns]="projectColumns">
+          <ng-container
+            *ngTemplateOutlet="paginationBar; context: { $implicit: projectsPaginationVm() }"
+          />
+        </auts-table>
+      }
     } @else if (store.activeTab() === 'cap-history' && canViewTab('cap-history')) {
       <auts-search-bar
         placeholder="Search by employee name..."
@@ -135,23 +141,49 @@
         (searchChange)="onCapHistorySearchChange($event)"
         class="h-11 w-full sm:w-72"
       />
-      @if (store.historyLoading()) {
-        <div class="flex min-h-48 items-center justify-center">
-          <auts-spinner size="md" />
+      @if (!store.historyLoading() && capHistoryItems().length === 0) {
+        <div
+          class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+          animate.enter="animate-fade-in"
+        >
+          <auts-empty-state
+            title="No Cap Override History"
+            [description]="historyEmptyMessage"
+            illustrationSrc="no-data-illustration.png"
+          />
         </div>
       } @else {
-        <auts-table
-          [items]="capHistoryItems()"
-          [columns]="capHistoryColumns()"
-          [emptyMessage]="historyEmptyMessage"
-        >
-          <ng-container
-            *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"
-          />
-        </auts-table>
+        <!-- Table shape is known ahead of data, so it stays mounted at all times — a refetch
+          (search) only overlays a spinner instead of swapping the table out and back in. -->
+        <div class="relative" animate.enter="animate-fade-in">
+          <auts-table [items]="capHistoryItems()" [columns]="capHistoryColumns()">
+            <ng-container
+              *ngTemplateOutlet="paginationBar; context: { $implicit: historyPaginationVm() }"
+            />
+          </auts-table>
+          @if (store.historyLoading()) {
+            <div
+              class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-12"
+              animate.enter="animate-fade-in"
+              animate.leave="animate-fade-out"
+            >
+              <auts-spinner size="md" />
+            </div>
+          }
+        </div>
       }
     }
-  }
+
+    @if (store.loading()) {
+      <div
+        class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+        animate.enter="animate-fade-in"
+        animate.leave="animate-fade-out"
+      >
+        <auts-spinner size="md" />
+      </div>
+    }
+  </div>
 </div>
 
 @if (store.showAddProjectModal()) {
@@ -179,7 +211,11 @@
         </auts-button>
 
         @if (store.addProjectDropdownOpen()) {
-          <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
+          <div
+            class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
+            animate.enter="animate-dropdown-in"
+            animate.leave="animate-dropdown-out"
+          >
             <div class="p-2">
               <auts-search-bar
                 placeholder="Search projects..."

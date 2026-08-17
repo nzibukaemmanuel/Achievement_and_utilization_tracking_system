@@ -32,6 +32,7 @@ describe('BonusPeriodListComponent', () => {
       typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
     >;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
@@ -58,6 +59,7 @@ describe('BonusPeriodListComponent', () => {
       loading: signal(false),
       meta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       create: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),

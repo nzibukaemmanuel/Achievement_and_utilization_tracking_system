@@ -10,6 +10,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
@@ -56,6 +57,7 @@ function diffBadgeClasses(tone: 'error' | 'success'): string {
   imports: [
     NgTemplateOutlet,
     BreadcrumbComponent,
+    EmptyStateComponent,
     SearchBarComponent,
     CardComponent,
     IconComponent,
@@ -172,6 +174,10 @@ export class BonusPeriodDetailComponent implements OnInit {
     this.store.activeTab() === 'client'
       ? 'No client projects found for this utilization period.'
       : 'No internal project scores found for this utilization period.',
+  );
+
+  protected readonly projectEmptyTitle = computed(() =>
+    this.store.activeTab() === 'client' ? 'No Client Projects' : 'No Internal Projects',
   );
 
   /** View model for the projects table's pagination bar — shares one <auts-pagination> template with the history tables. */

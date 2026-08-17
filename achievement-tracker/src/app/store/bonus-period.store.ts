@@ -175,7 +175,7 @@ export const BonusPeriodStore = signalStore(
   }),
   withHooks({
     onInit() {
-      void inject(BonusPeriodService).load();
+      inject(BonusPeriodService).loadIfNeeded();
       void inject(PiService).load({ status: 'COMPLETED' });
     },
   }),
