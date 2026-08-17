@@ -48,10 +48,9 @@ describe('StakeholdersService', () => {
     expect(svc.loading()).toBe(false);
   });
 
-  it('starts with no open menu, modal closed, no editing stakeholder', () => {
+  it('starts with no open menu and modal closed', () => {
     expect(svc.openMenuId()).toBeNull();
     expect(svc.showModal()).toBe(false);
-    expect(svc.editingStakeholder()).toBeNull();
   });
 
   describe('load()', () => {
@@ -103,25 +102,6 @@ describe('StakeholdersService', () => {
         throw new Error('boom');
       });
       const result = await svc.create('jane.client@amalitech.com');
-      expect(result).toBe(false);
-    });
-  });
-
-  describe('update()', () => {
-    it('replaces the matching stakeholder and returns true', async () => {
-      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
-      await svc.load();
-      mockApollo.mutate.mockReturnValue(
-        of({ data: { updateStakeholder: makeRaw({ name: 'Jane Updated' }) } }),
-      );
-      const result = await svc.update('s-1', 'jane.updated@amalitech.com');
-      expect(result).toBe(true);
-      expect(svc.stakeholders()[0].name).toBe('Jane Updated');
-    });
-
-    it('returns false when mutation returns null data', async () => {
-      mockApollo.mutate.mockReturnValue(of({ data: { updateStakeholder: null } }));
-      const result = await svc.update('s-1', 'jane.client@amalitech.com');
       expect(result).toBe(false);
     });
   });
@@ -228,50 +208,31 @@ describe('StakeholdersService', () => {
       await svc.load();
       expect(svc.emailValidator()('taken@client.com')).not.toBeNull();
     });
-
-    it('excludes the stakeholder currently being edited', async () => {
-      mockApollo.query.mockReturnValue(
-        makeQueryResult([makeRaw({ id: 's-1', email: 'jane@client.com' })]),
-      );
-      await svc.load();
-      svc.openEditModal(svc.stakeholders()[0]);
-      expect(svc.emailValidator()('jane@client.com')).toBeNull();
-    });
   });
 
-  describe('openAddModal() / openEditModal() / closeModal()', () => {
-    it('openAddModal opens the modal with no editing stakeholder', () => {
-      svc.openEditModal(makeRaw() as never);
+  describe('openAddModal() / closeModal()', () => {
+    it('openAddModal opens the modal', () => {
       svc.openAddModal();
       expect(svc.showModal()).toBe(true);
-      expect(svc.editingStakeholder()).toBeNull();
-    });
-
-    it('openEditModal sets the editing stakeholder', () => {
-      const stakeholder = makeRaw() as never;
-      svc.openEditModal(stakeholder);
-      expect(svc.showModal()).toBe(true);
-      expect(svc.editingStakeholder()).toBe(stakeholder);
     });
 
     it('closeModal resets modal state', () => {
-      svc.openEditModal(makeRaw() as never);
+      svc.openAddModal();
       svc.closeModal();
       expect(svc.showModal()).toBe(false);
-      expect(svc.editingStakeholder()).toBeNull();
     });
   });
 
   describe('save()', () => {
-    it('calls create when not editing', async () => {
+    it('creates the stakeholder and closes the modal on success', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: makeRaw() } }));
       await svc.save('jane.client@amalitech.com');
       expect(svc.showModal()).toBe(false);
     });
 
-    it('calls update when editing and keeps modal open on failure', async () => {
-      svc.openEditModal(makeRaw() as never);
-      mockApollo.mutate.mockReturnValue(of({ data: { updateStakeholder: null } }));
+    it('keeps the modal open on failure', async () => {
+      svc.openAddModal();
+      mockApollo.mutate.mockReturnValue(of({ data: { createStakeholder: null } }));
       await svc.save('jane.client@amalitech.com');
       expect(svc.showModal()).toBe(true);
     });

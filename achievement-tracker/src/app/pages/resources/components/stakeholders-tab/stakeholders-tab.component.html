@@ -49,7 +49,6 @@
 
 @if (svc.showModal()) {
   <auts-stakeholder-modal
-    [stakeholder]="svc.editingStakeholder()"
     [emailValidator]="svc.emailValidator()"
     (saved)="onSaved($event)"
     (cancelled)="svc.closeModal()"
