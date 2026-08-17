@@ -57,6 +57,7 @@ describe('DashboardPageComponent', () => {
     bonusCountryReports: ReturnType<typeof signal<{ country: string; grandTotal: number }[]>>;
     bonusExpenditureLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     fetchOverviewByBonusPeriod: ReturnType<typeof vi.fn>;
     fetchWorkforceTrend: ReturnType<typeof vi.fn>;
     fetchBonusExpenditure: ReturnType<typeof vi.fn>;
@@ -86,6 +87,7 @@ describe('DashboardPageComponent', () => {
       bonusCountryReports: signal([]),
       bonusExpenditureLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       fetchOverviewByBonusPeriod: vi.fn().mockResolvedValue(undefined),
       fetchWorkforceTrend: vi.fn().mockResolvedValue(undefined),
       fetchBonusExpenditure: vi.fn().mockResolvedValue(undefined),
@@ -128,23 +130,23 @@ describe('DashboardPageComponent', () => {
     expect(create().nativeElement.querySelector('h1')?.textContent?.trim()).toBe('Dashboard');
   });
 
-  it('shows the loading spinner while data is loading', () => {
+  it('shows the loading spinner overlay while data is loading, without unmounting the outlet', () => {
     mockService.loading.set(true);
     const fixture = create();
     expect(fixture.nativeElement.querySelector('auts-spinner')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('router-outlet')).toBeFalsy();
+    expect(fixture.nativeElement.querySelector('router-outlet')).toBeTruthy();
   });
 
-  it('hides the spinner and shows router-outlet when not loading', () => {
+  it('hides the spinner while the outlet stays mounted when not loading', () => {
     mockService.loading.set(false);
     const fixture = create();
     expect(fixture.nativeElement.querySelector('auts-spinner')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('router-outlet')).toBeTruthy();
   });
 
-  it('calls DashboardService.load() on init via the store hook', () => {
+  it('calls DashboardService.loadIfNeeded() on init via the store hook', () => {
     create();
-    expect(mockService.load).toHaveBeenCalledOnce();
+    expect(mockService.loadIfNeeded).toHaveBeenCalledOnce();
   });
 
   describe('menu toggle', () => {
