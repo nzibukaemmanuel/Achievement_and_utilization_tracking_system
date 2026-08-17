@@ -1,22 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { StakeholderModalComponent } from './stakeholder-modal.component';
-import type { Stakeholder } from '@core/types/stakeholder.types';
-
-const stakeholder: Stakeholder = {
-  id: 's-1',
-  name: 'Jane Client',
-  email: 'jane.client@amalitech.com',
-  projectIds: [],
-};
 
 describe('StakeholderModalComponent', () => {
-  const create = (
-    input: Stakeholder | null = null,
-    emailValidator: (email: string) => string | null = () => null,
-  ) => {
+  const create = (emailValidator: (email: string) => string | null = () => null) => {
     const fixture = TestBed.createComponent(StakeholderModalComponent);
-    fixture.componentRef.setInput('stakeholder', input);
     fixture.componentRef.setInput('emailValidator', emailValidator);
     fixture.detectChanges();
     return fixture;
@@ -49,7 +37,7 @@ describe('StakeholderModalComponent', () => {
     });
 
     it('rejects an email flagged by the custom validator', () => {
-      const fixture = create(null, () => 'Email already exists.');
+      const fixture = create(() => 'Email already exists.');
       fixture.componentInstance['email'].set('jane.client@amalitech.com');
       expect(fixture.componentInstance['canSave']()).toBe(false);
     });
@@ -69,14 +57,6 @@ describe('StakeholderModalComponent', () => {
       fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
       fixture.componentInstance['onConfirm']();
       expect(emitted).toHaveLength(0);
-    });
-  });
-
-  describe('edit mode', () => {
-    it('seeds the email field from the existing stakeholder', () => {
-      const fixture = create(stakeholder);
-      expect(fixture.componentInstance['email']()).toBe('jane.client@amalitech.com');
-      expect(fixture.componentInstance['isEditMode']()).toBe(true);
     });
   });
 });
