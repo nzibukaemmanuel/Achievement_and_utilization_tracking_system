@@ -141,7 +141,7 @@ export const PiStore = signalStore(
   withHooks({
     onInit() {
       const piService = inject(PiService);
-      void piService.load();
+      piService.loadIfNeeded();
       void piService.loadJustEndedPi();
     },
   }),

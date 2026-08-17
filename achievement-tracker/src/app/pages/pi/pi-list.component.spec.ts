@@ -27,6 +27,7 @@ describe('PiListComponent', () => {
       typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
     >;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
@@ -63,6 +64,7 @@ describe('PiListComponent', () => {
       justEndedPi: signal<Pi | null>(null),
       meta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),

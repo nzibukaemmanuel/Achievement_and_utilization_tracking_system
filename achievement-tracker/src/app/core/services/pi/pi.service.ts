@@ -87,6 +87,7 @@ export class PiService {
   public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   public readonly justEndedPi = signal<Pi | null>(null);
   private readonly apollo = inject(Apollo);
+  private readonly _hasLoadedAll = signal(false);
 
   /** The one PI period currently in COMPUTING status, or null if none is (the backend enforces at most one). */
   public readonly computingPeriod = computed(() => {
@@ -110,6 +111,16 @@ export class PiService {
       this.justEndedPi.set(null);
       return null;
     }
+  }
+
+  /** Fetches the unfiltered PI list only if it hasn't already been loaded — avoids
+   *  re-flashing the list page's loading spinner on every revisit (its store is destroyed
+   *  and recreated on each navigation, but this service is a root singleton, so its data
+   *  should persist for the session). Search/status-filtered calls always go through
+   *  `load()` directly and don't affect this flag. */
+  public loadIfNeeded(): void {
+    if (this._hasLoadedAll()) return;
+    void this.load();
   }
 
   public async load(params: PiLoadParams = {}): Promise<void> {
@@ -141,6 +152,7 @@ export class PiService {
       // Apollo errorLink handles the toast
     } finally {
       this.loading.set(false);
+      if (!params.name && !params.status) this._hasLoadedAll.set(true);
     }
   }
 

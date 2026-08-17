@@ -43,6 +43,7 @@ describe('PiStore', () => {
     loading: ReturnType<typeof signal<boolean>>;
     justEndedPi: ReturnType<typeof signal<Pi | null>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
@@ -69,6 +70,7 @@ describe('PiStore', () => {
       loading: loadingSignal,
       justEndedPi: signal<Pi | null>(null),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
@@ -101,8 +103,8 @@ describe('PiStore', () => {
 
   // ── onInit hook ───────────────────────────────────────────────────────────
 
-  it('calls piService.load on initialisation', () => {
-    expect(mockPiService.load).toHaveBeenCalledTimes(1);
+  it('calls piService.loadIfNeeded on initialisation', () => {
+    expect(mockPiService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
 
   // ── Initial state ─────────────────────────────────────────────────────────
