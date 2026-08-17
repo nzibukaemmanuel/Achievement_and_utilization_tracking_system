@@ -43,6 +43,7 @@ describe('PiStore', () => {
     loading: ReturnType<typeof signal<boolean>>;
     justEndedPi: ReturnType<typeof signal<Pi | null>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
@@ -69,6 +70,7 @@ describe('PiStore', () => {
       loading: loadingSignal,
       justEndedPi: signal<Pi | null>(null),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
@@ -99,13 +101,9 @@ describe('PiStore', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  // ── onInit hook ───────────────────────────────────────────────────────────
-
-  it('calls piService.load on initialisation', () => {
-    expect(mockPiService.load).toHaveBeenCalledTimes(1);
+  it('calls piService.loadIfNeeded on initialisation', () => {
+    expect(mockPiService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
-
-  // ── Initial state ─────────────────────────────────────────────────────────
 
   it('initialises with empty searchQuery', () => {
     expect(store.searchQuery()).toBe('');
@@ -131,16 +129,12 @@ describe('PiStore', () => {
     expect(store.pendingDeletePi()).toBeNull();
   });
 
-  // ── loading computed ──────────────────────────────────────────────────────
-
   it('loading reflects piService.loading', () => {
     loadingSignal.set(true);
     expect(store.loading()).toBe(true);
     loadingSignal.set(false);
     expect(store.loading()).toBe(false);
   });
-
-  // ── setSearchQuery ────────────────────────────────────────────────────────
 
   describe('setSearchQuery', () => {
     it('sets searchQuery without triggering a load', () => {
@@ -156,8 +150,6 @@ describe('PiStore', () => {
       expect(store.currentPage()).toBe(1);
     });
   });
-
-  // ── search ────────────────────────────────────────────────────────────────
 
   describe('search', () => {
     it('sets searchQuery', async () => {
@@ -185,8 +177,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── filterByStatus ────────────────────────────────────────────────────────
-
   describe('filterByStatus', () => {
     it('sets statusFilter', async () => {
       await store.filterByStatus('ONGOING');
@@ -213,8 +203,6 @@ describe('PiStore', () => {
       );
     });
   });
-
-  // ── pagination ────────────────────────────────────────────────────────────
 
   describe('goToPage', () => {
     it('sets currentPage', () => {
@@ -258,8 +246,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── create modal ──────────────────────────────────────────────────────────
-
   describe('openCreateModal / closeCreateModal', () => {
     it('openCreateModal sets showCreateModal to true', () => {
       store.openCreateModal();
@@ -272,8 +258,6 @@ describe('PiStore', () => {
       expect(store.showCreateModal()).toBe(false);
     });
   });
-
-  // ── menu ──────────────────────────────────────────────────────────────────
 
   describe('toggleMenu', () => {
     it('opens menu for the given id', () => {
@@ -301,8 +285,6 @@ describe('PiStore', () => {
       expect(store.openMenuId()).toBeNull();
     });
   });
-
-  // ── createPi ──────────────────────────────────────────────────────────────
 
   describe('createPi', () => {
     it('closes modal before the network call', async () => {
@@ -334,8 +316,6 @@ describe('PiStore', () => {
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });
-
-  // ── activate ──────────────────────────────────────────────────────────────
 
   describe('activate', () => {
     it('calls piService.activate with pi.id', async () => {
@@ -383,8 +363,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── deactivate ────────────────────────────────────────────────────────────
-
   describe('deactivate', () => {
     it('calls piService.deactivate with pi.id', async () => {
       const pi = makePi({ id: 'pi-2', code: 'PI-25.2' });
@@ -427,8 +405,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── finalize ──────────────────────────────────────────────────────────────
-
   describe('finalize', () => {
     it('calls piService.finalize with pi.id', async () => {
       const pi = makePi({ id: 'pi-3', code: 'PI-25.3' });
@@ -454,8 +430,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── openDeleteConfirm / cancelDelete ─────────────────────────────────────
-
   describe('openDeleteConfirm / cancelDelete', () => {
     it('openDeleteConfirm sets pendingDeletePi', () => {
       const pi = makePi();
@@ -469,8 +443,6 @@ describe('PiStore', () => {
       expect(store.pendingDeletePi()).toBeNull();
     });
   });
-
-  // ── confirmDelete ─────────────────────────────────────────────────────────
 
   describe('confirmDelete', () => {
     it('clears pendingDeletePi immediately', async () => {
@@ -511,8 +483,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── computed: frameworkOptions ────────────────────────────────────────────
-
   describe('frameworkOptions', () => {
     it('maps frameworks to value/label pairs', () => {
       frameworksSignal.set([
@@ -530,8 +500,6 @@ describe('PiStore', () => {
       expect(store.frameworkOptions()).toEqual([]);
     });
   });
-
-  // ── computed: filteredPis ─────────────────────────────────────────────────
 
   describe('filteredPis', () => {
     beforeEach(() => {
@@ -570,8 +538,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── computed: totalElements ───────────────────────────────────────────────
-
   describe('totalElements', () => {
     it('reflects the count of filtered PIs', () => {
       piPeriodsSignal.set([makePi(), makePi({ id: 'pi-2', code: 'PI-25.2' })]);
@@ -582,8 +548,6 @@ describe('PiStore', () => {
       expect(store.totalElements()).toBe(0);
     });
   });
-
-  // ── computed: totalPages / paginatedPis ──────────────────────────────────
 
   describe('paginatedPis', () => {
     it('totalPages is 1 when list is empty', () => {
@@ -606,8 +570,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── computed: pageRangeEnd ────────────────────────────────────────────────
-
   describe('pageRangeEnd', () => {
     it('is 0 when list is empty', () => {
       expect(store.pageRangeEnd()).toBe(0);
@@ -628,8 +590,6 @@ describe('PiStore', () => {
       expect(store.pageRangeEnd()).toBe(11);
     });
   });
-
-  // ── computed: pageNumbers ─────────────────────────────────────────────────
 
   describe('pageNumbers', () => {
     it('returns [1] when only one page exists', () => {

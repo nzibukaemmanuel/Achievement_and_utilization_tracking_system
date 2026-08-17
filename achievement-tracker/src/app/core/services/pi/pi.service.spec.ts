@@ -104,6 +104,36 @@ describe('PiService', () => {
     });
   });
 
+  describe('loadIfNeeded()', () => {
+    it('does not refetch once an unfiltered load has already completed', async () => {
+      setup();
+      await service.load();
+      mockApollo.query.mockClear();
+
+      service.loadIfNeeded();
+      await Promise.resolve();
+
+      expect(mockApollo.query).not.toHaveBeenCalled();
+    });
+
+    it('fetches when called before any load has completed', () => {
+      setup();
+      service.loadIfNeeded();
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+
+    it('still fetches after a filtered load, since only unfiltered loads mark it as loaded', async () => {
+      setup();
+      await service.load({ name: 'PI-25' });
+      mockApollo.query.mockClear();
+
+      service.loadIfNeeded();
+      await Promise.resolve();
+
+      expect(mockApollo.query).toHaveBeenCalled();
+    });
+  });
+
   describe('create()', () => {
     it('prepends a newly created PI to the list', async () => {
       setup();
@@ -354,7 +384,7 @@ describe('PiService', () => {
       setup();
       mockApollo.query.mockReturnValue(throwError(() => new Error('network error')));
 
-      await service.load();
+      await expect(service.load()).rejects.toThrow('network error');
 
       expect(service.loading()).toBe(false);
       expect(service.piPeriods()).toHaveLength(0);
