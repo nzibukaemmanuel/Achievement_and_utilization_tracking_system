@@ -85,10 +85,6 @@ export class DashboardService {
   public readonly bonusCountryReports = signal<{ country: string; grandTotal: number }[]>([]);
   public readonly bonusExpenditureLoading = signal(false);
 
-  /** Fetches only if a previous load hasn't already populated the summary — avoids
-   *  refetching (and re-flashing the loading spinner) every time the dashboard page is
-   *  revisited (its store is destroyed and recreated on each navigation, but this service
-   *  is a root singleton, so its data should persist for the session). */
   public loadIfNeeded(): void {
     if (this._hasLoaded()) return;
     void this.load();

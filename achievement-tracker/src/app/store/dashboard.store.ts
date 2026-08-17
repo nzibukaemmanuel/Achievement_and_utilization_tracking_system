@@ -205,13 +205,6 @@ export const DashboardStore = signalStore(
 
       justEndedBonusPeriodCode: computed(() => service.bonusPeriod().active?.code ?? null),
 
-      // The linked PI period for the selected Bonus Period — used for PI-facing
-      // display (e.g. export payload period/code), NOT for the
-      // workforceTrend/bonusExpenditureReport queries themselves, which are
-      // actually keyed by the Bonus Period's own id despite the `piPeriodId`
-      // field name (see bonus-expenditure-tab's bonusExpenditureFilterId).
-      // Resolved asynchronously by setBonusPeriod() into resolvedBonusPeriodPiId,
-      // since the linked PI period isn't available on the bonus period list query.
       selectedBonusPiPeriod: computed(() => store.resolvedBonusPeriodPiId() ?? ''),
 
       bonusExpenditureLoading: computed(() => service.bonusExpenditureLoading()),
@@ -319,9 +312,6 @@ export const DashboardStore = signalStore(
         const piId = id ? await service.getBonusPeriodPiId(id) : null;
         patchState(store, { resolvedBonusPeriodPiId: piId });
       },
-      // Delivery Coach selects a PI period directly (no BP-to-PI resolution
-      // needed), so this bypasses setBonusPeriod's lookup and feeds
-      // selectedBonusPiPeriod straight from the chosen PI id.
       setBonusPiDirect(piPeriodId: string | null): void {
         patchState(store, { selectedBonusPeriod: '', resolvedBonusPeriodPiId: piPeriodId });
       },
@@ -376,10 +366,6 @@ export const DashboardStore = signalStore(
           const countryLabel = country
             ? country.charAt(0).toUpperCase() + country.slice(1).toLowerCase()
             : 'All Countries';
-          // Delivery Coach reports against a PI directly; every other role
-          // reports against a Bonus Period (see canFilterByPi in
-          // bonus-expenditure-tab), so the export should reflect the same
-          // period type instead of always labeling it as PI.
           const isDeliveryCoach = userService.role() === UserRole.DeliveryCoach;
           let periodKind: 'PI' | 'BP';
           let periodCode: string;

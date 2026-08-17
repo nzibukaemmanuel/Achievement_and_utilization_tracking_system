@@ -53,8 +53,6 @@
     </div>
   }
 
-  <!-- The outlet stays mounted at all times — a revisit or refetch only overlays a spinner
-  instead of swapping the whole tab content out and back in. -->
   <div class="relative min-h-96">
     <router-outlet />
     @if (store.loading()) {
