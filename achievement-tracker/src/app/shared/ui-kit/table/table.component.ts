@@ -78,6 +78,13 @@ export class TableComponent<T extends { id: string }> {
 
   public readonly disabledIds = input<readonly string[]>([]);
 
+  // When the row set is fully swapped for a different dataset with the same shape
+  // (e.g. overview-tab's PI/BP table mode toggle), tracking by id destroys and
+  // recreates every row since the ids never overlap, producing a full-table
+  // remount flash. Tracking by index instead lets Angular reuse the existing
+  // <tr> DOM and just patch the text/badges in place.
+  public readonly trackRowsByIndex = input<boolean>(false);
+
   public readonly menuToggle = output<string>();
   public readonly menuClose = output<void>();
   public readonly cellEdit = output<{ id: string; value: string }>();
@@ -206,8 +213,8 @@ export class TableComponent<T extends { id: string }> {
     return parts.slice(Math.ceil(parts.length / 2)).join(' ');
   }
 
-  protected trackById(_index: number, item: T): string {
-    return item.id;
+  protected trackById(index: number, item: T): string {
+    return this.trackRowsByIndex() ? String(index) : item.id;
   }
 
   protected getStatusClasses(item: T): string {
