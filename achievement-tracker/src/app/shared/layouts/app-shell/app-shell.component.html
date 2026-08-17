@@ -7,11 +7,11 @@
 </a>
 
 <auts-toast />
+<auts-route-progress-bar />
 
 <div class="flex h-screen w-full bg-brandBase-50">
   <auts-sidebar [items]="navItems()" />
 
-  <!-- Mobile backdrop — only renders when drawer is open. -->
   @if (ui.mobileOpen()) {
     <div
       class="fixed inset-0 z-30 bg-black/50 lg:hidden"
@@ -27,7 +27,7 @@
     <main
       id="main-content"
       tabindex="-1"
-      class="flex-1 overflow-y-auto bg-brandBase-200 focus:outline-none"
+      class="flex-1 scroll-smooth overflow-y-auto bg-brandBase-200 focus:outline-none"
     >
       <router-outlet />
     </main>
