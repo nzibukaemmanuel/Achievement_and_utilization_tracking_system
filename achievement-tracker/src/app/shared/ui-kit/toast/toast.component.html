@@ -8,6 +8,8 @@
       role="alert"
       class="pointer-events-auto flex min-h-14 w-80 items-center gap-2.5 rounded-md px-4 shadow"
       [class]="toastBg(t.variant)"
+      animate.enter="animate-slide-in-right"
+      animate.leave="animate-slide-out-right"
     >
       @if (t.variant === 'info') {
         <span class="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
