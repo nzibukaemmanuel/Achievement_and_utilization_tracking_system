@@ -1,7 +1,21 @@
 import { TemplateRef } from '@angular/core';
 import type { BonusConfigEntry } from '@core/types/bonus-configuration.types';
 import { SENIORITY_CODE_TO_LEVEL } from '@core/types/seniority-level.types';
-import { BONUS_CONFIG_PAGE_SIZE, createBonusConfigColumns } from './bonus-configuration.data';
+import {
+  BONUS_CONFIG_PAGE_SIZE,
+  buildCountryOptions,
+  createBonusConfigColumns,
+  groupEntriesByCountry,
+} from './bonus-configuration.data';
+
+const noCountryEntry: BonusConfigEntry = {
+  id: '1',
+  name: 'Expert',
+  country: null,
+  clientBillableAmt: null,
+  clientNonBillableAmt: null,
+  internalApprovedAmt: null,
+};
 
 const noTpl = null as unknown as TemplateRef<{ $implicit: BonusConfigEntry }>;
 
@@ -72,15 +86,34 @@ describe('bonus-configuration.data', () => {
 
     it('Position column cell accessor returns entry name', () => {
       const [position] = createBonusConfigColumns(noTpl, noTpl, noTpl);
-      const entry = {
-        id: '1',
-        name: 'Expert',
-        country: null,
-        clientBillableAmt: null,
-        clientNonBillableAmt: null,
-        internalApprovedAmt: null,
-      };
-      expect((position as { cell: (e: BonusConfigEntry) => string }).cell(entry)).toBe('Expert');
+      expect((position as { cell: (e: BonusConfigEntry) => string }).cell(noCountryEntry)).toBe(
+        'Expert',
+      );
+    });
+  });
+
+  describe('groupEntriesByCountry', () => {
+    it('always includes GHANA and RWANDA groups even with no entries yet', () => {
+      const groups = groupEntriesByCountry([], '');
+      expect(groups.map((g) => g.country)).toEqual(['GHANA', 'RWANDA']);
+      expect(groups.every((g) => g.entries.length === 0)).toBe(true);
+    });
+
+    it('includes extra countries found in entries alongside the known ones', () => {
+      const groups = groupEntriesByCountry([noCountryEntry], '');
+      expect(groups.map((g) => g.country)).toEqual(['GHANA', 'RWANDA', 'UNKNOWN']);
+    });
+
+    it('filters down to just the selected country', () => {
+      const groups = groupEntriesByCountry([], 'RWANDA');
+      expect(groups.map((g) => g.country)).toEqual(['RWANDA']);
+    });
+  });
+
+  describe('buildCountryOptions', () => {
+    it('always includes Ghana and Rwanda options even with no entries yet', () => {
+      const options = buildCountryOptions([]);
+      expect(options.map((o) => o.value)).toEqual(['', 'GHANA', 'RWANDA']);
     });
   });
 });

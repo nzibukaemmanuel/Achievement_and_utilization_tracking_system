@@ -1,4 +1,4 @@
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, Signal, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import type { BonusConfigEntry, SeniorityLevelUpdate } from '@core/types/bonus-configuration.types';
@@ -12,11 +12,47 @@ import { SENIORITY_CODE_TO_LEVEL, SENIORITY_SORT_ORDER } from '@core/types/senio
 
 @Injectable({ providedIn: 'root' })
 export class SeniorityLevelService {
-  private readonly apollo = inject(Apollo);
+  public readonly entries: Signal<BonusConfigEntry[]>;
+  public readonly loading: Signal<boolean>;
 
-  public async getAll(): Promise<BonusConfigEntry[]> {
+  private readonly _entries = signal<BonusConfigEntry[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _hasLoaded = signal(false);
+  private readonly _apollo = inject(Apollo);
+
+  constructor() {
+    this.entries = this._entries.asReadonly();
+    this.loading = this._loading.asReadonly();
+  }
+
+  public async loadIfNeeded(): Promise<void> {
+    if (this._hasLoaded()) return;
+    await this.load();
+  }
+
+  public async load(): Promise<void> {
+    this._loading.set(true);
+    try {
+      this._entries.set(await this.getAll());
+    } finally {
+      this._loading.set(false);
+      this._hasLoaded.set(true);
+    }
+  }
+
+  public async saveAll(changes: readonly SeniorityLevelUpdate[]): Promise<void> {
+    const updated = await Promise.all(changes.map((c) => this.updateBonusAmounts(c)));
+    this._entries.update((list) =>
+      list.map((e) => {
+        const u = updated.find((u) => u.id === e.id);
+        return u ? { ...e, ...u } : e;
+      }),
+    );
+  }
+
+  private async getAll(): Promise<BonusConfigEntry[]> {
     const { data } = await firstValueFrom(
-      this.apollo.query({
+      this._apollo.query({
         query: GET_SENIORITY_LEVELS,
         variables: {
           input: {
@@ -31,7 +67,7 @@ export class SeniorityLevelService {
       .sort((a, b) => (SENIORITY_SORT_ORDER[a.name] ?? 99) - (SENIORITY_SORT_ORDER[b.name] ?? 99));
   }
 
-  public async updateBonusAmounts(change: SeniorityLevelUpdate): Promise<BonusConfigEntry> {
+  private async updateBonusAmounts(change: SeniorityLevelUpdate): Promise<BonusConfigEntry> {
     const variables: UpdateSeniorityLevelBonusAmountsVars = {
       id: change.id,
       clientBillableAmt: change.clientBillableAmt,
@@ -39,7 +75,7 @@ export class SeniorityLevelService {
       internalApprovedAmt: change.internalApprovedAmt,
     };
     const { data } = await firstValueFrom(
-      this.apollo.mutate({
+      this._apollo.mutate({
         mutation: UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS,
         variables,
       }),

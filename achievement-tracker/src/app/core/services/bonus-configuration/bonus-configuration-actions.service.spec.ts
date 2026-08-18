@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
@@ -106,47 +107,49 @@ describe('SeniorityLevelService', () => {
     TestBed.resetTestingModule();
   });
 
-  describe('getAll()', () => {
-    it('returns an empty array when there are no levels', async () => {
-      expect(await service.getAll()).toEqual([]);
+  describe('load()', () => {
+    it('leaves entries empty when there are no levels', async () => {
+      await service.load();
+      expect(service.entries()).toEqual([]);
     });
 
     it('maps GQL response to BonusConfigEntry shape', async () => {
       mockApollo.query.mockReturnValue(
         of({ data: { seniorityLevels: { content: [makeGqlLevel()] } } }),
       );
-      const result = await service.getAll();
-      expect(result).toHaveLength(1);
-      expect(result[0]).toMatchObject({ id: 'sl-1', clientBillableAmt: 100 });
+      await service.load();
+      expect(service.entries()).toHaveLength(1);
+      expect(service.entries()[0]).toMatchObject({ id: 'sl-1', clientBillableAmt: 100 });
     });
 
-    it('applies SENIORITY_DISPLAY_NAMES for known codes', async () => {
+    it('applies SENIORITY_CODE_TO_LEVEL for known codes', async () => {
       mockApollo.query.mockReturnValue(
         of({ data: { seniorityLevels: { content: [makeGqlLevel({ name: 'SA' })] } } }),
       );
-      const [entry] = await service.getAll();
-      expect(entry.name).toBe('Senior Associate');
+      await service.load();
+      expect(service.entries()[0].name).toBe('Senior Associate');
     });
 
-    it('applies SENIORITY_DISPLAY_NAMES for EX code', async () => {
+    it('applies SENIORITY_CODE_TO_LEVEL for EX code', async () => {
       mockApollo.query.mockReturnValue(
         of({ data: { seniorityLevels: { content: [makeGqlLevel({ name: 'EX' })] } } }),
       );
-      const [entry] = await service.getAll();
-      expect(entry.name).toBe('Expert');
+      await service.load();
+      expect(service.entries()[0].name).toBe('Expert');
     });
 
     it('falls back to the raw name for unknown codes', async () => {
       mockApollo.query.mockReturnValue(
         of({ data: { seniorityLevels: { content: [makeGqlLevel({ name: 'XX' })] } } }),
       );
-      const [entry] = await service.getAll();
-      expect(entry.name).toBe('XX');
+      await service.load();
+      expect(service.entries()[0].name).toBe('XX');
     });
 
-    it('returns [] when data is null', async () => {
+    it('leaves entries empty when data is null', async () => {
       mockApollo.query.mockReturnValue(of({ data: null }));
-      expect(await service.getAll()).toEqual([]);
+      await service.load();
+      expect(service.entries()).toEqual([]);
     });
 
     it('maps null amounts correctly', async () => {
@@ -165,39 +168,49 @@ describe('SeniorityLevelService', () => {
           },
         }),
       );
-      const [entry] = await service.getAll();
+      await service.load();
+      const [entry] = service.entries();
       expect(entry.clientBillableAmt).toBeNull();
       expect(entry.clientNonBillableAmt).toBeNull();
       expect(entry.internalApprovedAmt).toBeNull();
     });
+
+    it('sets loading to false after a successful load', async () => {
+      await service.load();
+      expect(service.loading()).toBe(false);
+    });
   });
 
-  describe('updateBonusAmounts()', () => {
-    it('returns the mapped entry on success', async () => {
+  describe('saveAll()', () => {
+    it('merges the mutated amounts into entries on success', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { seniorityLevels: { content: [makeGqlLevel()] } } }),
+      );
+      await service.load();
+
       mockApollo.mutate.mockReturnValue(
         of({
           data: { updateSeniorityLevelBonusAmounts: makeGqlLevel({ clientBillableAmt: 200 }) },
         }),
       );
-      const result = await service.updateBonusAmounts({
-        id: 'sl-1',
-        clientBillableAmt: 200,
-        clientNonBillableAmt: 80,
-        internalApprovedAmt: 60,
-      });
-      expect(result.id).toBe('sl-1');
-      expect(result.clientBillableAmt).toBe(200);
+      await service.saveAll([
+        { id: 'sl-1', clientBillableAmt: 200, clientNonBillableAmt: 80, internalApprovedAmt: 60 },
+      ]);
+
+      expect(service.entries()[0].clientBillableAmt).toBe(200);
     });
 
     it('throws when the mutation response is null', async () => {
       mockApollo.mutate.mockReturnValue(of({ data: { updateSeniorityLevelBonusAmounts: null } }));
       await expect(
-        service.updateBonusAmounts({
-          id: 'sl-1',
-          clientBillableAmt: null,
-          clientNonBillableAmt: null,
-          internalApprovedAmt: null,
-        }),
+        service.saveAll([
+          {
+            id: 'sl-1',
+            clientBillableAmt: null,
+            clientNonBillableAmt: null,
+            internalApprovedAmt: null,
+          },
+        ]),
       ).rejects.toThrow('Failed to update seniority level sl-1.');
     });
   });
@@ -214,13 +227,30 @@ const makeEntry = (overrides = {}) => ({
 
 describe('BonusConfigurationStore', () => {
   let store: InstanceType<typeof BonusConfigurationStore>;
-  let mockSvc: { getAll: ReturnType<typeof vi.fn>; updateBonusAmounts: ReturnType<typeof vi.fn> };
+  let mockSvc: {
+    entries: ReturnType<typeof signal<ReturnType<typeof makeEntry>[]>>;
+    loading: ReturnType<typeof signal<boolean>>;
+    load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
+    saveAll: ReturnType<typeof vi.fn>;
+  };
   let mockToast: { error: ReturnType<typeof vi.fn>; success: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
+    const entries = signal<ReturnType<typeof makeEntry>[]>([]);
     mockSvc = {
-      getAll: vi.fn().mockResolvedValue([]),
-      updateBonusAmounts: vi.fn().mockResolvedValue(makeEntry()),
+      entries,
+      loading: signal(false),
+      load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn().mockResolvedValue(undefined),
+      saveAll: vi.fn().mockImplementation(async (changes: { id: string }[]) => {
+        entries.update((list) =>
+          list.map((e) => {
+            const change = changes.find((c) => c.id === e.id);
+            return change ? { ...e, ...change } : e;
+          }),
+        );
+      }),
     };
     mockToast = { error: vi.fn(), success: vi.fn() };
     TestBed.configureTestingModule({
@@ -247,25 +277,23 @@ describe('BonusConfigurationStore', () => {
     it('loading starts as false', () => {
       expect(store.loading()).toBe(false);
     });
+
+    it('calls loadIfNeeded on the service on init', () => {
+      expect(mockSvc.loadIfNeeded).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('load()', () => {
-    it('populates entries from the service', async () => {
-      mockSvc.getAll.mockResolvedValue([makeEntry()]);
+    it('delegates to service.load()', async () => {
+      await store.load();
+      expect(mockSvc.load).toHaveBeenCalledTimes(1);
+    });
+
+    it('reflects entries once the service signal is populated', async () => {
+      mockSvc.entries.set([makeEntry()]);
       await store.load();
       expect(store.entries()).toHaveLength(1);
       expect(store.entries()[0].name).toBe('Expert');
-    });
-
-    it('sets loading to false after a successful load', async () => {
-      await store.load();
-      expect(store.loading()).toBe(false);
-    });
-
-    it('sets loading to false even after an error', async () => {
-      mockSvc.getAll.mockRejectedValue(new Error('err'));
-      await store.load();
-      expect(store.loading()).toBe(false);
     });
   });
 
@@ -276,9 +304,7 @@ describe('BonusConfigurationStore', () => {
     });
 
     it('updates entries with the saved values', async () => {
-      mockSvc.getAll.mockResolvedValue([makeEntry()]);
-      await store.load();
-      mockSvc.updateBonusAmounts.mockResolvedValue(makeEntry({ clientBillableAmt: 999 }));
+      mockSvc.entries.set([makeEntry()]);
       await store.saveAll([
         { id: 'sl-1', clientBillableAmt: 999, clientNonBillableAmt: 80, internalApprovedAmt: 60 },
       ]);

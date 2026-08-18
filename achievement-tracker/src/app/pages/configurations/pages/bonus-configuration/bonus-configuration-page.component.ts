@@ -12,7 +12,6 @@ import {
 } from '@angular/core';
 import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
-import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
@@ -41,7 +40,6 @@ import {
   imports: [
     TableComponent,
     SpinnerComponent,
-    EmptyStateComponent,
     IconComponent,
     DropdownFilterComponent,
     ButtonComponent,
@@ -192,7 +190,6 @@ export class BonusConfigurationPageComponent implements OnInit {
 
   public ngOnInit(): void {
     this._actions.editing.set(false);
-    this.store.load().catch(() => {});
   }
 
   protected startEditing(): void {
@@ -203,8 +200,11 @@ export class BonusConfigurationPageComponent implements OnInit {
     const changes = this._dirtyChanges();
     if (!changes.length) return;
     if (!this.validateDirtyRows(changes) || this._hasErrors()) return;
-    await this.store.saveAll(changes);
-    this._actions.editing.set(false);
+    try {
+      await this.store.saveAll(changes);
+    } finally {
+      this._actions.editing.set(false);
+    }
   }
 
   private validateDirtyRows(changes: SeniorityLevelUpdate[]): boolean {

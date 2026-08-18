@@ -27,12 +27,20 @@ export function countryTitle(country: string): string {
   return currency ? `${label}- ${currency}` : label;
 }
 
-export function buildCountryOptions(entries: BonusConfigEntry[]): FilterOption[] {
-  const countries = [
+const KNOWN_COUNTRIES: readonly string[] = ['GHANA', 'RWANDA'];
+
+function extraCountriesFrom(entries: BonusConfigEntry[]): string[] {
+  return [
     ...new Set(
-      entries.map((e) => e.country?.toUpperCase()).filter((c): c is string => c !== undefined),
+      entries
+        .map((e) => e.country?.toUpperCase() ?? 'UNKNOWN')
+        .filter((c) => !KNOWN_COUNTRIES.includes(c)),
     ),
   ].sort((a, b) => a.localeCompare(b));
+}
+
+export function buildCountryOptions(entries: BonusConfigEntry[]): FilterOption[] {
+  const countries = [...KNOWN_COUNTRIES, ...extraCountriesFrom(entries)];
   return [
     { value: '', label: 'All Countries' },
     ...countries.map((c) => ({ value: c, label: COUNTRY_DISPLAY_NAME[c] ?? c })),
@@ -44,12 +52,13 @@ export function groupEntriesByCountry(
   selected: string,
 ): { country: string; entries: BonusConfigEntry[] }[] {
   const countryMap = new Map<string, BonusConfigEntry[]>();
+  for (const country of KNOWN_COUNTRIES) countryMap.set(country, []);
   for (const e of entries) {
     const key = e.country?.toUpperCase() ?? 'UNKNOWN';
     if (!countryMap.has(key)) countryMap.set(key, []);
     countryMap.get(key)!.push(e);
   }
-  const allKeys = [...countryMap.keys()].sort((a, b) => a.localeCompare(b));
+  const allKeys = [...KNOWN_COUNTRIES, ...extraCountriesFrom(entries)];
   const visibleKeys = selected ? allKeys.filter((k) => k === selected) : allKeys;
   return visibleKeys.map((country) => ({ country, entries: countryMap.get(country) ?? [] }));
 }
