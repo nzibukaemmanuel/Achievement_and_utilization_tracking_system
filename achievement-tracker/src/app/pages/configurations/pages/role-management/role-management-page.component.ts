@@ -7,7 +7,6 @@ import {
   TemplateRef,
   viewChild,
   inject,
-  OnInit,
 } from '@angular/core';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
@@ -45,7 +44,7 @@ import { createDuplicateEmailValidator } from '@helpers/email.validators';
   templateUrl: './role-management-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class RoleManagementPageComponent implements OnInit {
+export class RoleManagementPageComponent {
   protected readonly userCellTemplate =
     viewChild.required<TemplateRef<{ $implicit: RoleAssignment }>>('userCell');
   protected readonly actionCellTemplate =
@@ -109,10 +108,6 @@ export class RoleManagementPageComponent implements OnInit {
     createDuplicateEmailValidator(this.store.users().map((u) => u.userEmail)),
   );
   protected lastEditedItem: RoleAssignment | null = null;
-
-  public ngOnInit(): void {
-    void this.store.load();
-  }
 
   constructor() {
     effect(() => {
