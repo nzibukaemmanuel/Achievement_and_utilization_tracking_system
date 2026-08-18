@@ -199,7 +199,7 @@ export const BonusScoresStore = signalStore(
   withHooks({
     onInit() {
       const bonusPeriodService = inject(BonusPeriodService);
-      void bonusPeriodService.load();
+      bonusPeriodService.loadIfNeeded();
     },
   }),
 );

@@ -98,6 +98,7 @@ const bonusPeriodsSignal = signal(makeBonusPeriodsList());
 const mockBonusPeriodService = {
   bonusPeriods: bonusPeriodsSignal,
   load: vi.fn().mockResolvedValue(undefined),
+  loadIfNeeded: vi.fn(),
   submitFinanceApproval: vi.fn(async (id: string) => {
     bonusPeriodsSignal.update((list) =>
       list.map((bp) => (bp.id === id ? { ...bp, status: 'FINALIZED' } : bp)),
@@ -204,8 +205,8 @@ describe('BonusCalculatorStore', () => {
       expect(store.savingSalary()).toBe(false);
     });
 
-    it('calls bonusPeriodService.load on init', () => {
-      expect(mockBonusPeriodService.load).toHaveBeenCalled();
+    it('calls bonusPeriodService.loadIfNeeded on init', () => {
+      expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalled();
     });
   });
 
@@ -295,8 +296,6 @@ describe('BonusCalculatorStore', () => {
 
   describe('hasMissingMaxSalaries computed', () => {
     it('is true when an employee anywhere in the bonus period has no max % of salary set — even outside the currently loaded page', () => {
-      // earnedBonusScoreMap covers the whole period (2 employees); maxPercentOfSalaryMap
-      // only has 1 of them — the missing one need not be on the currently loaded page.
       mockBonusService.earnedBonusScoreMap.mockReturnValue(
         new Map([
           ['emp-1', 85],
