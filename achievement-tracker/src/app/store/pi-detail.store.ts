@@ -868,6 +868,8 @@ export const PiDetailStore = signalStore(
           if (assignableIds.length > 0 && piId) {
             await assignProjectsToPI(piId, assignableIds);
           }
+        } catch (error) {
+          void error;
         } finally {
           patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
         }
