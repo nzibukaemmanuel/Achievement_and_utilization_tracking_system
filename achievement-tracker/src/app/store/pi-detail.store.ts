@@ -161,7 +161,7 @@ export const PiDetailStore = signalStore(
   withState<PiDetailStateExtended>({
     piId: null,
     detailedPi: null,
-    detailLoading: false,
+    isDetailedLoading: false,
     activeTab: 'overview',
     projects: [],
     allAvailableProjects: [],
@@ -278,7 +278,7 @@ export const PiDetailStore = signalStore(
     return {
       pi,
       piPeriod,
-      loading: computed(() => store.detailLoading()),
+      loading: computed(() => store.isDetailedLoading()),
       metricsWithWeights,
       totalWeight,
       allMetricColumnNames,
@@ -413,7 +413,7 @@ export const PiDetailStore = signalStore(
     };
 
     const loadData = async (id: string): Promise<void> => {
-      patchState(store, { detailLoading: true });
+      patchState(store, { isDetailedLoading: true });
       try {
         const detailedPi = await piService.getById(id);
         patchState(store, { detailedPi });
@@ -465,7 +465,7 @@ export const PiDetailStore = signalStore(
           projectScoresCurrentPage: 1,
         });
       } finally {
-        patchState(store, { detailLoading: false });
+        patchState(store, { isDetailedLoading: false });
       }
     };
 
