@@ -18,7 +18,7 @@ export class SeniorityLevelService {
   private readonly _entries = signal<BonusConfigEntry[]>([]);
   private readonly _loading = signal(false);
   private readonly _hasLoaded = signal(false);
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   constructor() {
     this.entries = this._entries.asReadonly();
@@ -52,7 +52,7 @@ export class SeniorityLevelService {
 
   private async getAll(): Promise<BonusConfigEntry[]> {
     const { data } = await firstValueFrom(
-      this.apollo.query({
+      this._apollo.query({
         query: GET_SENIORITY_LEVELS,
         variables: {
           input: {
@@ -75,7 +75,7 @@ export class SeniorityLevelService {
       internalApprovedAmt: change.internalApprovedAmt,
     };
     const { data } = await firstValueFrom(
-      this.apollo.mutate({
+      this._apollo.mutate({
         mutation: UPDATE_SENIORITY_LEVEL_BONUS_AMOUNTS,
         variables,
       }),
