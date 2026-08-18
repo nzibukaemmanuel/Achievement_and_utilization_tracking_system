@@ -39,11 +39,17 @@ export class FormTemplateService {
 
   private readonly _templates = signal<FormTemplate[]>([]);
   private readonly _loading = signal(false);
+  private readonly _hasLoaded = signal(false);
   private readonly apollo = inject(Apollo);
 
   constructor() {
     this.templates = this._templates.asReadonly();
     this.loading = this._loading.asReadonly();
+    this.load();
+  }
+
+  public loadIfNeeded(): void {
+    if (this._hasLoaded()) return;
     this.load();
   }
 
@@ -73,9 +79,11 @@ export class FormTemplateService {
         ) {
           return;
         }
-        // Apollo errorLink handles the toast
       })
-      .finally(() => this._loading.set(false));
+      .finally(() => {
+        this._loading.set(false);
+        this._hasLoaded.set(true);
+      });
   }
 
   public async getById(id: string): Promise<FormTemplate> {
