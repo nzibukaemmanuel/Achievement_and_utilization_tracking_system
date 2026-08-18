@@ -50,7 +50,7 @@ export class UserRoleService {
   private readonly _users = signal<RoleAssignment[]>([]);
   private readonly _loading = signal(false);
   private readonly _hasLoaded = signal(false);
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   constructor() {
     this.users = this._users.asReadonly();
@@ -91,7 +91,7 @@ export class UserRoleService {
 
   private async createUser(email: string, role: UserRole): Promise<GqlUser> {
     const { data } = await firstValueFrom(
-      this.apollo.mutate<CreateUserResponse, CreateUserVars>({
+      this._apollo.mutate<CreateUserResponse, CreateUserVars>({
         mutation: CREATE_USER,
         variables: { email: email.toLowerCase(), role },
       }),
@@ -102,7 +102,7 @@ export class UserRoleService {
 
   private async fetchUsers(): Promise<GqlUser[]> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetUsersResponse, GetUsersVars>({
+      this._apollo.query<GetUsersResponse, GetUsersVars>({
         query: GET_USERS,
         fetchPolicy: 'network-only',
         variables: {
@@ -115,7 +115,7 @@ export class UserRoleService {
 
   private async updateUserRole(id: string, role: UserRole): Promise<GqlUser> {
     const { data } = await firstValueFrom(
-      this.apollo.mutate<UpdateUserRoleResponse, UpdateUserRoleVars>({
+      this._apollo.mutate<UpdateUserRoleResponse, UpdateUserRoleVars>({
         mutation: UPDATE_USER_ROLE,
         variables: { id, role },
       }),
@@ -126,7 +126,7 @@ export class UserRoleService {
 
   private async removeUserRole(id: string): Promise<GqlUser> {
     const { data } = await firstValueFrom(
-      this.apollo.mutate<RemoveUserRoleResponse, RemoveUserRoleVars>({
+      this._apollo.mutate<RemoveUserRoleResponse, RemoveUserRoleVars>({
         mutation: REMOVE_USER_ROLE,
         variables: { id },
       }),
