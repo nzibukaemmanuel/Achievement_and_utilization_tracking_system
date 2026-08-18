@@ -20,20 +20,24 @@ import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
 import { SendSurveyModalComponent } from '@pages/pi/send-survey-modal/send-survey-modal.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import type { PiDetailTab } from '@core/types/store.types';
+import type { TabItem } from '@core/types/tab-nav.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
 import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
+import { focusNextMatch } from '@helpers/keyboard-nav.utils';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
@@ -55,11 +59,13 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     IconComponent,
     TableComponent,
     PaginationComponent,
+    TabNavComponent,
     UploadScoresPreviewModalComponent,
     SendSurveyModalComponent,
     ModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
+    EmptyStateComponent,
     HasRoleDirective,
     NumericOnlyDirective,
     TooltipComponent,
@@ -74,7 +80,7 @@ export class PiDetailComponent implements OnInit {
   private readonly _userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly templateService = inject(FormTemplateService);
-  protected readonly tabs = TABS;
+  protected readonly tabs = computed<TabItem[]>(() => TABS.map((tab) => ({ ...tab })));
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -392,6 +398,13 @@ export class PiDetailComponent implements OnInit {
     destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
   }
 
+  protected onScoreEnter(event: Event): void {
+    event.preventDefault();
+    const target = event.target as HTMLElement;
+    const container = target.closest('dialog') ?? document.body;
+    focusNextMatch(container, target, 'input[data-score-input]');
+  }
+
   protected closeDropdowns(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('[data-manage-columns]')) return;
@@ -414,12 +427,8 @@ export class PiDetailComponent implements OnInit {
     if (tab) this.store.setTab(tab);
   }
 
-  protected tabClass(tab: PiDetailTab): string {
-    const base =
-      'flex flex-1 flex-col items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors';
-    return this.store.activeTab() === tab
-      ? `${base} -mb-px border-b-2 border-brandDarkBlue-800`
-      : base;
+  protected onTabSelect(tab: string): void {
+    this.store.setTab(tab as PiDetailTab);
   }
 
   protected toggleAddProjectDropdown(event: Event): void {

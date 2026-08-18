@@ -1,5 +1,8 @@
-<div class="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg bg-brandBase-50 shadow-dropdown">
-  <!-- Select All -->
+<div
+  class="absolute right-0 top-full z-50 mt-2 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+  animate.enter="animate-dropdown-in"
+  animate.leave="animate-dropdown-out"
+>
   <div class="border-b border-brandDarkBlue-50 px-4 py-3">
     <label class="flex cursor-pointer items-center gap-2">
       <input
@@ -15,7 +18,6 @@
     </p>
   </div>
 
-  <!-- Column list -->
   <div class="max-h-60 overflow-y-auto px-4 py-2">
     @for (col of columns(); track col) {
       <label class="flex cursor-pointer items-center gap-2 py-1.5">
@@ -30,7 +32,6 @@
     }
   </div>
 
-  <!-- Footer -->
   <div class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3">
     <auts-button variant="text-danger" label="Clear all" (clicked)="clearAll()" />
     <auts-button variant="text" label="Apply Changes" (clicked)="apply()" />

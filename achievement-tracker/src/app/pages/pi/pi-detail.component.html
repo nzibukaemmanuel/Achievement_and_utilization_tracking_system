@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-3 p-6">
-  <!-- Breadcrumb -->
   <auts-breadcrumb
     [items]="[
       { label: 'Program Increments', routerLink: '/pi' },
@@ -7,7 +6,6 @@
     ]"
   />
 
-  <!-- Page header -->
   <div class="flex items-center justify-between">
     <div class="flex items-center gap-3">
       <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
@@ -32,153 +30,148 @@
     </div>
   </div>
 
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else {
-    <!-- Tabs -->
-    <div
-      role="tablist"
-      aria-label="PI details navigation"
-      class="flex border-b border-brandDarkBlue-100"
-    >
-      @for (tab of tabs; track tab.value) {
-        <button
-          type="button"
-          role="tab"
-          [attr.aria-selected]="store.activeTab() === tab.value"
-          [attr.aria-controls]="'tab-panel-' + tab.value"
-          [id]="'tab-' + tab.value"
-          [class]="tabClass(tab.value)"
-          (click)="store.setTab(tab.value)"
-        >
-          {{ tab.label }}
-        </button>
-      }
-    </div>
+  <auts-tab-nav
+    [tabs]="tabs()"
+    [activeValue]="store.activeTab()"
+    (tabSelected)="onTabSelect($event)"
+  />
 
-    <!-- Overview tab -->
+  <div class="relative">
     @if (store.activeTab() === 'overview') {
-      <!-- Summary cards -->
-      <div class="flex items-stretch gap-3">
-        <!-- Card 1: Program Increment -->
-        <auts-card variant="detail" title="PROGRAM INCREMENT" [subtitle]="store.pi()?.code ?? '—'">
-          <div class="flex flex-col gap-0.5">
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
-              <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-              <p class="font-inter text-base text-brandDarkBlue-400">
-                PI Period: <span class="font-semibold">{{ store.piPeriod() }}</span>
-              </p>
+      <div class="flex flex-col gap-3" animate.enter="animate-fade-in">
+        <div class="flex items-stretch gap-3">
+          <auts-card
+            variant="detail"
+            title="PROGRAM INCREMENT"
+            [subtitle]="store.pi()?.code ?? '—'"
+          >
+            <div class="flex flex-col gap-0.5">
+              <div class="flex items-center gap-2.5 px-2.5 py-2">
+                <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+                <p class="font-inter text-base text-brandDarkBlue-400">
+                  PI Period: <span class="font-semibold">{{ store.piPeriod() }}</span>
+                </p>
+              </div>
+              <div class="flex items-center gap-2.5 px-2.5 py-2">
+                <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+                <p class="font-inter text-base text-brandDarkBlue-400">
+                  Created:
+                  <span class="font-bold">{{ store.pi()?.createdAt | date: 'd MMM yyyy' }}</span>
+                </p>
+              </div>
+              <div class="flex items-center gap-2.5 px-2.5 py-2">
+                <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+                <p class="font-inter text-base text-brandDarkBlue-400">
+                  Author:
+                  <span class="font-semibold">{{ store.pi()?.createdBy?.fullName ?? '—' }}</span>
+                </p>
+              </div>
             </div>
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
-              <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-              <p class="font-inter text-base text-brandDarkBlue-400">
-                Created:
-                <span class="font-bold">{{ store.pi()?.createdAt | date: 'd MMM yyyy' }}</span>
-              </p>
-            </div>
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
-              <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-              <p class="font-inter text-base text-brandDarkBlue-400">
-                Author:
-                <span class="font-semibold">{{ store.pi()?.createdBy?.fullName ?? '—' }}</span>
-              </p>
-            </div>
-          </div>
-        </auts-card>
+          </auts-card>
 
-        <!-- Card 2: Total Projects -->
-        <auts-card variant="detail" title="TOTAL PROJECTS">
-          <div class="flex flex-col gap-3">
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
-              <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-              <p class="font-inter text-brandDarkBlue-400">
-                <span class="text-2xl font-semibold">{{ store.projects().length }}</span>
-                <span class="text-base font-normal"> active projects</span>
-              </p>
-            </div>
-            <button
-              type="button"
-              class="flex items-center gap-2.5 border-t border-brandDarkBlue-50 px-2.5 py-2 text-left"
-              (click)="store.setTab('projects')"
-            >
-              <span class="font-inter text-base text-brandDarkBlue hover:underline"
-                >View all projects</span
+          <auts-card variant="detail" title="TOTAL PROJECTS">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center gap-2.5 px-2.5 py-2">
+                <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+                <p class="font-inter text-brandDarkBlue-400">
+                  <span class="text-2xl font-semibold">{{ store.projects().length }}</span>
+                  <span class="text-base font-normal"> active projects</span>
+                </p>
+              </div>
+              <button
+                type="button"
+                class="flex items-center gap-2.5 border-t border-brandDarkBlue-50 px-2.5 py-2 text-left"
+                (click)="store.setTab('projects')"
               >
-              <auts-icon name="arrow-right" [size]="24" class="text-brandDarkBlue" />
-            </button>
-          </div>
-        </auts-card>
+                <span class="font-inter text-base text-brandDarkBlue hover:underline"
+                  >View all projects</span
+                >
+                <auts-icon name="arrow-right" [size]="24" class="text-brandDarkBlue" />
+              </button>
+            </div>
+          </auts-card>
 
-        <!-- Card 3: Scoring Frameworks -->
-        <auts-card variant="detail" title="SCORING FRAMEWORKS">
-          <div class="flex flex-col gap-3">
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
-              <auts-icon name="layout-grid" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
-              <p class="font-inter text-brandDarkBlue-400">
-                <span class="text-2xl font-semibold">{{ store.metricsWithWeights().length }}</span>
-                <span class="text-base font-normal"> active metrics</span>
-              </p>
+          <auts-card variant="detail" title="SCORING FRAMEWORKS">
+            <div class="flex flex-col gap-3">
+              <div class="flex items-center gap-2.5 px-2.5 py-2">
+                <auts-icon name="layout-grid" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+                <p class="font-inter text-brandDarkBlue-400">
+                  <span class="text-2xl font-semibold">{{
+                    store.metricsWithWeights().length
+                  }}</span>
+                  <span class="text-base font-normal"> active metrics</span>
+                </p>
+              </div>
+              <div class="px-2.5 py-2">
+                <p class="font-inter text-base text-brandDarkBlue-400">
+                  {{ store.pi()?.scoringFramework?.name ?? '—' }}
+                </p>
+              </div>
             </div>
-            <div class="px-2.5 py-2">
-              <p class="font-inter text-base text-brandDarkBlue-400">
-                {{ store.pi()?.scoringFramework?.name ?? '—' }}
-              </p>
-            </div>
-          </div>
-        </auts-card>
+          </auts-card>
+        </div>
+
+        <auts-table
+          title="Scoring Framework"
+          [items]="store.metricsWithWeights()"
+          [columns]="frameworkColumns"
+          [emptyMessage]="'No scoring framework associated with this PI.'"
+          [footerCells]="frameworkFooterCells()"
+        />
       </div>
-
-      <!-- Scoring framework table -->
-      <auts-table
-        title="Scoring Framework"
-        [items]="store.metricsWithWeights()"
-        [columns]="frameworkColumns"
-        [emptyMessage]="'No scoring framework associated with this PI.'"
-        [footerCells]="frameworkFooterCells()"
-      />
     }
 
-    <!-- Projects tab -->
     @if (store.activeTab() === 'projects') {
-      <auts-table
-        [items]="store.paginatedProjects()"
-        [columns]="projectColumns()"
-        [rowActions]="projectRowActions()"
-        [openMenuId]="store.projectOpenMenuId()"
-        [centerActions]="true"
-        [emptyMessage]="'No projects have been added to this PI yet. Use the Add Project button above to get started.'"
-        (menuToggle)="store.setProjectOpenMenuId($event)"
-        (menuClose)="store.setProjectOpenMenuId(null)"
-      >
-        @if (store.projectTotalPages() > 1) {
-          <auts-pagination
-            [currentPage]="store.projectCurrentPage()"
-            [totalPages]="store.projectTotalPages()"
-            [pageRangeEnd]="store.projectPageRangeEnd()"
-            [totalItems]="store.projects().length"
-            [pageSize]="10"
-            [pageNumbers]="store.projectPageNumbers()"
-            (prevClicked)="store.prevProjectPage()"
-            (nextClicked)="store.nextProjectPage()"
-            (pageClicked)="store.setProjectPage($event)"
+      @if (!store.loading() && store.projects().length === 0) {
+        <div
+          class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+          animate.enter="animate-fade-in"
+        >
+          <auts-empty-state
+            title="No Projects Yet"
+            description="No projects have been added to this PI yet. Use the Add Project button above to get started."
+            illustrationSrc="no-data-illustration.png"
           />
-        }
-      </auts-table>
+        </div>
+      } @else {
+        <auts-table
+          animate.enter="animate-fade-in"
+          [items]="store.paginatedProjects()"
+          [columns]="projectColumns()"
+          [rowActions]="projectRowActions()"
+          [openMenuId]="store.projectOpenMenuId()"
+          [centerActions]="true"
+          (menuToggle)="store.setProjectOpenMenuId($event)"
+          (menuClose)="store.setProjectOpenMenuId(null)"
+        >
+          @if (store.projectTotalPages() > 1) {
+            <auts-pagination
+              [currentPage]="store.projectCurrentPage()"
+              [totalPages]="store.projectTotalPages()"
+              [pageRangeEnd]="store.projectPageRangeEnd()"
+              [totalItems]="store.projects().length"
+              [pageSize]="10"
+              [pageNumbers]="store.projectPageNumbers()"
+              (prevClicked)="store.prevProjectPage()"
+              (nextClicked)="store.nextProjectPage()"
+              (pageClicked)="store.setProjectPage($event)"
+            />
+          }
+        </auts-table>
+      }
     }
 
-    <!-- Project Scores tab -->
     @if (store.activeTab() === 'project-scores') {
-      <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-3" animate.enter="animate-fade-in">
         @if (store.showManageColumns()) {
           <div
             class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
             [style.top.px]="manageColumnsPosition().top"
             [style.left.px]="manageColumnsPosition().left"
+            animate.enter="animate-dropdown-in"
+            animate.leave="animate-dropdown-out"
             data-manage-columns
           >
-            <!-- Header: Select All + Selected count — no border below, flows into items -->
             <div class="px-4 pt-3 pb-1">
               <label class="flex cursor-pointer items-center gap-2">
                 <input
@@ -197,7 +190,6 @@
             </div>
 
             <div class="max-h-60 overflow-y-auto">
-              <!-- Selected items -->
               @for (col of store.allMetricColumnNames(); track col) {
                 @if (store.draftMetricColumns().includes(col)) {
                   <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
@@ -212,7 +204,6 @@
                 }
               }
 
-              <!-- Unselected group — only separator + label here, no border on Select All -->
               @if (store.selectedMetricCount() < store.allMetricColumnNames().length) {
                 <div class="border-t border-brandDarkBlue-50 px-4 pt-2 pb-1">
                   <p class="font-inter text-xs text-brandDarkBlue-400">
@@ -254,81 +245,103 @@
           </div>
         }
 
-        <auts-table
-          [title]="'Projects in ' + (store.pi()?.code ?? '—')"
-          [items]="store.paginatedProjectScores()"
-          [columns]="displayScoreColumns()"
-          [emptyMessage]="'No project scores available for this PI.'"
-          [scrollable]="true"
-        >
-          <div tableHeaderAction class="flex items-center gap-2">
-            <ng-template #exportButton>
-              <auts-button
-                label="Export"
-                icon="download"
-                variant="outline"
-                iconPosition="left"
-                [iconSize]="16"
-                [disabled]="!isCompletedPi() || store.isExporting()"
-                (clicked)="store.exportTargetAchievement()"
-              />
-            </ng-template>
-            <ng-container *autsHasRole="deliveryCoachOnly">
-              @if (!isCompletedPi()) {
-                <auts-tooltip text="Export is only available for finalized PIs">
-                  <ng-container *ngTemplateOutlet="exportButton" />
-                </auts-tooltip>
-              } @else {
-                <ng-container *ngTemplateOutlet="exportButton" />
-              }
-            </ng-container>
-
-            <ng-template #computeAllButton>
-              <auts-button
-                *autsHasRole="deliveryCoachOnly"
-                label="Compute All"
-                icon="check"
-                variant="outline"
-                iconPosition="left"
-                [iconSize]="16"
-                [disabled]="isCompletedPi() || !store.canComputeAll()"
-                (clicked)="store.finalizeAll()"
-              />
-            </ng-template>
-            @if (isCompletedPi() || !store.canComputeAll()) {
-              <auts-tooltip [text]="computeAllTooltipText()">
-                <ng-container *ngTemplateOutlet="computeAllButton" />
-              </auts-tooltip>
-            } @else {
-              <ng-container *ngTemplateOutlet="computeAllButton" />
-            }
-            <auts-button
-              label="Manage Columns"
-              icon="columns-2"
-              variant="outline"
-              iconPosition="left"
-              [iconSize]="16"
-              (click)="toggleManageColumns($event)"
-              (keydown.enter)="toggleManageColumns($event)"
+        @if (!store.loading() && store.projectScores().length === 0) {
+          <div
+            class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+            animate.enter="animate-fade-in"
+          >
+            <auts-empty-state
+              title="No Project Scores Yet"
+              description="No project scores are available for this PI."
+              illustrationSrc="no-data-illustration.png"
             />
           </div>
-          @if (store.projectScoresTotalPages() > 1) {
-            <auts-pagination
-              [currentPage]="store.projectScoresCurrentPage()"
-              [totalPages]="store.projectScoresTotalPages()"
-              [pageRangeEnd]="store.projectScoresPageRangeEnd()"
-              [totalItems]="store.projectScores().length"
-              [pageSize]="10"
-              [pageNumbers]="store.projectScoresPageNumbers()"
-              (prevClicked)="store.prevProjectScoresPage()"
-              (nextClicked)="store.nextProjectScoresPage()"
-              (pageClicked)="store.setProjectScoresPage($event)"
-            />
-          }
-        </auts-table>
+        } @else {
+          <auts-table
+            [title]="'Projects in ' + (store.pi()?.code ?? '—')"
+            [items]="store.paginatedProjectScores()"
+            [columns]="displayScoreColumns()"
+            [scrollable]="true"
+          >
+            <div tableHeaderAction class="flex items-center gap-2">
+              <ng-template #exportButton>
+                <auts-button
+                  label="Export"
+                  icon="download"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="!isCompletedPi() || store.isExporting()"
+                  (clicked)="store.exportTargetAchievement()"
+                />
+              </ng-template>
+              <ng-container *autsHasRole="deliveryCoachOnly">
+                @if (!isCompletedPi()) {
+                  <auts-tooltip text="Export is only available for finalized PIs">
+                    <ng-container *ngTemplateOutlet="exportButton" />
+                  </auts-tooltip>
+                } @else {
+                  <ng-container *ngTemplateOutlet="exportButton" />
+                }
+              </ng-container>
+
+              <ng-template #computeAllButton>
+                <auts-button
+                  *autsHasRole="deliveryCoachOnly"
+                  label="Compute All"
+                  icon="check"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="isCompletedPi() || !store.canComputeAll()"
+                  (clicked)="store.finalizeAll()"
+                />
+              </ng-template>
+              @if (isCompletedPi() || !store.canComputeAll()) {
+                <auts-tooltip [text]="computeAllTooltipText()">
+                  <ng-container *ngTemplateOutlet="computeAllButton" />
+                </auts-tooltip>
+              } @else {
+                <ng-container *ngTemplateOutlet="computeAllButton" />
+              }
+              <auts-button
+                label="Manage Columns"
+                icon="columns-2"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                (click)="toggleManageColumns($event)"
+                (keydown.enter)="toggleManageColumns($event)"
+              />
+            </div>
+            @if (store.projectScoresTotalPages() > 1) {
+              <auts-pagination
+                [currentPage]="store.projectScoresCurrentPage()"
+                [totalPages]="store.projectScoresTotalPages()"
+                [pageRangeEnd]="store.projectScoresPageRangeEnd()"
+                [totalItems]="store.projectScores().length"
+                [pageSize]="10"
+                [pageNumbers]="store.projectScoresPageNumbers()"
+                (prevClicked)="store.prevProjectScoresPage()"
+                (nextClicked)="store.nextProjectScoresPage()"
+                (pageClicked)="store.setProjectScoresPage($event)"
+              />
+            }
+          </auts-table>
+        }
       </div>
     }
-  }
+
+    @if (store.loading()) {
+      <div
+        class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+        animate.enter="animate-fade-in"
+        animate.leave="animate-fade-out"
+      >
+        <auts-spinner size="md" />
+      </div>
+    }
+  </div>
 </div>
 
 @if (openBonusProject(); as project) {
@@ -337,6 +350,8 @@
       role="menu"
       data-bonus-menu
       class="fixed z-50 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
+      animate.enter="animate-dropdown-in"
+      animate.leave="animate-dropdown-out"
       [style.top]="
         store.bonusDropdownPos().top !== null ? store.bonusDropdownPos().top + 'px' : 'auto'
       "
@@ -477,6 +492,7 @@
                 </label>
                 <input
                   autsNumericOnly
+                  data-score-input
                   [allowPercent]="true"
                   [id]="metric.id"
                   [title]="'Enter a percentage value for ' + metric.name"
@@ -489,6 +505,7 @@
                       : ''
                   "
                   (input)="store.onScoreInput(metric.id, $any($event.target).value)"
+                  (keydown.enter)="onScoreEnter($event)"
                   [class]="
                     'h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none ' +
                     (isCompletedPi()
@@ -575,7 +592,11 @@
         </auts-button>
 
         @if (store.addProjectDropdownOpen()) {
-          <div class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md">
+          <div
+            class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
+            animate.enter="animate-dropdown-in"
+            animate.leave="animate-dropdown-out"
+          >
             <div class="border-b border-brandDarkBlue-100 px-3 py-2">
               <input
                 type="text"
@@ -695,6 +716,8 @@
           class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
           [style.top.px]="uploadMenuPosition().top"
           [style.left.px]="uploadMenuPosition().left"
+          animate.enter="animate-dropdown-in"
+          animate.leave="animate-dropdown-out"
         >
           @for (item of piObjectivesMenuItems; track item.label) {
             <auts-button
@@ -732,6 +755,8 @@
           class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
           [style.top.px]="surveyMenuPosition().top"
           [style.left.px]="surveyMenuPosition().left"
+          animate.enter="animate-dropdown-in"
+          animate.leave="animate-dropdown-out"
         >
           @for (item of surveyMenuItems; track item.label) {
             <auts-button

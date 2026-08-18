@@ -109,6 +109,7 @@ export type UploadScoresType = 'project-scores' | 'pi-objectives';
 
 export type PiDetailStateExtended = PiDetailState & {
   detailedPi: Pi | null;
+  isDetailedLoading: boolean;
   pendingDeleteProjectId: NullableString;
   showUploadModal: boolean;
   showAddScoresModal: boolean;
