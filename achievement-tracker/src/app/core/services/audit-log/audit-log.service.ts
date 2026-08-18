@@ -50,7 +50,7 @@ export class AuditLogService {
 
   private _lastInput: AuditLogPageInput | null = null;
 
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   public readonly entries = this._entries.asReadonly();
   public readonly loading = this._loading.asReadonly();
@@ -58,15 +58,19 @@ export class AuditLogService {
   public readonly syncState = this._syncState.asReadonly();
 
   public async refresh(): Promise<void> {
-    if (this._lastInput) await this.loadAuditLogs(this._lastInput);
+    if (this._lastInput) await this.loadAuditLogs(this._lastInput, { force: true });
   }
 
-  public async loadAuditLogs(input: AuditLogPageInput): Promise<void> {
+  public async loadAuditLogs(
+    input: AuditLogPageInput,
+    options: { force?: boolean } = {},
+  ): Promise<void> {
+    if (!options.force && this._lastInput && this._inputsEqual(this._lastInput, input)) return;
     this._lastInput = input;
     this._loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<GetAuditLogsResponse, GetAuditLogsVars>({
+        this._apollo.query<GetAuditLogsResponse, GetAuditLogsVars>({
           query: GET_AUDIT_LOGS,
           variables: { input },
           fetchPolicy: 'network-only',
@@ -75,8 +79,6 @@ export class AuditLogService {
       if (!data) return;
       this._entries.set(data.auditLogs.content.map(this.parseEntry));
       this._meta.set(data.auditLogs.meta);
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -91,7 +93,7 @@ export class AuditLogService {
     this._loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>({
+        this._apollo.query<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>({
           query: GET_AUDIT_LOG_BY_ENTITY,
           variables: {
             entityType,
@@ -104,8 +106,6 @@ export class AuditLogService {
       if (!data) return;
       this._entries.set(data.auditLog.content.map(this.parseEntry));
       this._meta.set(data.auditLog.meta);
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -114,7 +114,7 @@ export class AuditLogService {
   public async loadSyncDates(): Promise<void> {
     const query = (entityType: GetLastSyncVars['entityType']) =>
       firstValueFrom(
-        this.apollo.query<GetLastSyncResponse, GetLastSyncVars>({
+        this._apollo.query<GetLastSyncResponse, GetLastSyncVars>({
           query: GET_LAST_SYNC,
           variables: { entityType },
           fetchPolicy: 'network-only',
@@ -192,6 +192,10 @@ export class AuditLogService {
     }
     if (typeof v === 'object') return JSON.stringify(v);
     return `${v as string | number | boolean | bigint}`;
+  }
+
+  private _inputsEqual(a: AuditLogPageInput, b: AuditLogPageInput): boolean {
+    return JSON.stringify(a) === JSON.stringify(b);
   }
 
   private readonly parseEntry = (entry: AuditLogEntry): ParsedAuditLogEntry => ({

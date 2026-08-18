@@ -15,7 +15,7 @@
             label="New scoring framework"
             icon="plus"
             variant="primary"
-            link="/configurations/new"
+            link="/configurations/scoring-frameworks/create-new-framework"
           />
         }
       </div>
@@ -74,5 +74,7 @@
     </div>
   }
 
-  <router-outlet />
+  <div animate.enter="animate-fade-in">
+    <router-outlet />
+  </div>
 </div>

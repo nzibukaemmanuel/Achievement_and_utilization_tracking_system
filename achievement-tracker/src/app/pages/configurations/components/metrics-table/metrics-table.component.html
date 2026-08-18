@@ -10,6 +10,7 @@
     [value]="metric.weight === 0 ? null : metric.weight"
     [title]="'Weight for ' + metric.name"
     (input)="onWeightChange(metric.id, $event)"
+    (keydown.enter)="onWeightEnter($event)"
     class="no-spin-buttons w-full appearance-none rounded-lg border bg-brandGray-50 px-4 py-2 font-inter text-sm focus:outline-none"
     [class.border-brandError-700]="weightExceedsLimit()"
     [class.focus:border-brandError-700]="weightExceedsLimit()"
@@ -23,7 +24,7 @@
 <ng-template #actionCell let-metric>
   @if (canRemove()(metric)) {
     <auts-button
-      variant="icon"
+      variant="icon-action"
       icon="trash-2"
       [iconSize]="16"
       [attr.aria-label]="'Delete ' + metric.name"

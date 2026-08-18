@@ -96,40 +96,49 @@
     </div>
   </div>
 
-  @if (loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else if (hasEntries()) {
-    <auts-table
-      [items]="entries()"
-      [columns]="columns()"
-      [rowHighlightId]="expandedId()"
-      [expandRowTemplate]="diffPanelTpl()"
-      [expandedRowId]="expandedId()"
-      (rowClick)="toggleRow($event.id)"
-    >
-      <auts-pagination
-        [currentPage]="currentPage()"
-        [totalPages]="totalPages()"
-        [pageRangeEnd]="pageRangeEnd()"
-        [totalItems]="totalItems()"
-        [pageSize]="pageSize"
-        [pageNumbers]="pageNumbers()"
-        (prevClicked)="onPrevPage()"
-        (nextClicked)="onNextPage()"
-        (pageClicked)="onPageClick($event)"
-      />
-    </auts-table>
-  } @else {
+  @if (!loading() && !hasEntries()) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
     >
       <auts-empty-state
         title="No Audit Log Entries"
         description="No activity matches your current filters."
         illustrationSrc="no-data-illustration.png"
       />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="entries()"
+        [columns]="columns()"
+        [rowHighlightId]="expandedId()"
+        [expandRowTemplate]="diffPanelTpl()"
+        [expandedRowId]="expandedId()"
+        [emptyMessage]="'No activity matches your current filters.'"
+        (rowClick)="toggleRow($event.id)"
+      >
+        <auts-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageRangeEnd]="pageRangeEnd()"
+          [totalItems]="totalItems()"
+          [pageSize]="pageSize"
+          [pageNumbers]="pageNumbers()"
+          (prevClicked)="onPrevPage()"
+          (nextClicked)="onNextPage()"
+          (pageClicked)="onPageClick($event)"
+        />
+      </auts-table>
+      @if (loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
     </div>
   }
 </div>
