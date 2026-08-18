@@ -50,7 +50,7 @@ export class AuditLogService {
 
   private _lastInput: AuditLogPageInput | null = null;
 
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   public readonly entries = this._entries.asReadonly();
   public readonly loading = this._loading.asReadonly();
@@ -70,7 +70,7 @@ export class AuditLogService {
     this._loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<GetAuditLogsResponse, GetAuditLogsVars>({
+        this._apollo.query<GetAuditLogsResponse, GetAuditLogsVars>({
           query: GET_AUDIT_LOGS,
           variables: { input },
           fetchPolicy: 'network-only',
@@ -93,7 +93,7 @@ export class AuditLogService {
     this._loading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>({
+        this._apollo.query<GetAuditLogByEntityResponse, GetAuditLogByEntityVars>({
           query: GET_AUDIT_LOG_BY_ENTITY,
           variables: {
             entityType,
@@ -114,7 +114,7 @@ export class AuditLogService {
   public async loadSyncDates(): Promise<void> {
     const query = (entityType: GetLastSyncVars['entityType']) =>
       firstValueFrom(
-        this.apollo.query<GetLastSyncResponse, GetLastSyncVars>({
+        this._apollo.query<GetLastSyncResponse, GetLastSyncVars>({
           query: GET_LAST_SYNC,
           variables: { entityType },
           fetchPolicy: 'network-only',
