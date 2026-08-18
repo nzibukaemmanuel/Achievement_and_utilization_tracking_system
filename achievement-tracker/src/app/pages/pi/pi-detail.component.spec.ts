@@ -402,19 +402,11 @@ describe('PiDetailComponent', () => {
     expect(comp['store'].openBonusDropdownId()).toBeNull();
   });
 
-  it('tabClass returns base class when tab is not active', async () => {
+  it('onTabSelect updates the active tab on the store', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const cls = comp['tabClass']('projects');
-    expect(cls).not.toContain('border-b-2');
-  });
-
-  it('tabClass returns active class when tab matches store.activeTab', async () => {
-    const fixture = await create();
-    const comp = fixture.componentInstance;
-    const activeTab = comp['store'].activeTab();
-    const cls = comp['tabClass'](activeTab);
-    expect(cls).toContain('border-b-2');
+    comp['onTabSelect']('projects');
+    expect(comp['store'].activeTab()).toBe('projects');
   });
 
   it('confirmAddProjects assigns projects and cleans up', async () => {
@@ -524,6 +516,35 @@ describe('PiDetailComponent', () => {
     const action = comp['projectRowActions']().find((a) => a.label === 'Remove Project');
     action?.handler({ id: 'p-1', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(comp['store'].openDeleteConfirm).toHaveBeenCalledWith('p-1');
+  });
+
+  it('pressing Enter in a project-score input moves focus to the next one', async () => {
+    mockPiService.getById.mockResolvedValue({
+      ...makeDetailedPi(),
+      scoringFramework: {
+        id: 'fw-1',
+        name: 'Standard',
+        totalWeight: 100,
+        metricConfigurations: [
+          { id: 'mc-1', weight: 0.5, metric: { id: 'm-1', name: 'Quality', isActive: true } },
+          { id: 'mc-2', weight: 0.5, metric: { id: 'm-2', name: 'Delivery', isActive: true } },
+        ],
+      },
+    });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].openAddScoresModal('p-1');
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll(
+      '[data-score-input]',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(inputs.length).toBe(2);
+    inputs[0].focus();
+
+    inputs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    expect(document.activeElement).toBe(inputs[1]);
   });
 
   it('openUploadScores sets uploadScoresType to project-scores', async () => {
