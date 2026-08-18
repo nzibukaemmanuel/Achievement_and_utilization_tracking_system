@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { BreadcrumbComponent } from '@shared/components/breadcrumb/breadcrumb.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
@@ -40,6 +41,7 @@ import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.co
   selector: 'auts-project-detail-page',
   imports: [
     BreadcrumbComponent,
+    EmptyStateComponent,
     ButtonComponent,
     CardComponent,
     IconComponent,
@@ -117,6 +119,10 @@ export class ProjectDetailPageComponent implements OnInit {
     this.store.activeTab() === 'programIncrement'
       ? 'No Program Increments are attached to this project.'
       : 'No Stakeholders are attached to this project.',
+  );
+
+  protected readonly activeTableEmptyTitle = computed(() =>
+    this.store.activeTab() === 'programIncrement' ? 'No Program Increments' : 'No Stakeholders',
   );
 
   protected readonly activeTableStatusConfig = computed<TableStatusConfig<ProjectDetailRow> | null>(

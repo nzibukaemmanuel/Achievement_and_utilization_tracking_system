@@ -70,7 +70,7 @@ export class ResourcesPageComponent {
     this.activeUrl().includes('/resources/stakeholders'),
   );
 
-  private readonly activeTab = computed((): ResourcePageTab => {
+  protected readonly activeTab = computed((): ResourcePageTab => {
     if (this.isEmployees()) return 'employees';
     if (this.isClockIt()) return 'clock-it';
     if (this.isSonarProjects()) return 'sonar-projects';
