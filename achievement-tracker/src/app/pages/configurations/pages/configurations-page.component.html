@@ -15,43 +15,51 @@
     />
   </div>
 
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else if (store.hasFrameworks()) {
-    <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
-      <auts-table
-        [items]="store.paginatedFrameworks()"
-        [columns]="columns"
-        [statusConfig]="statusConfig"
-        [rowActions]="rowActions()"
-        [openMenuId]="store.openMenuId()"
-        (menuToggle)="store.toggleMenu($event)"
-        (menuClose)="store.closeMenu()"
-      />
-
-      <auts-pagination
-        [currentPage]="store.currentPage()"
-        [totalPages]="store.totalPages()"
-        [pageRangeEnd]="store.pageRangeEnd()"
-        [totalItems]="store.filteredFrameworks().length"
-        [pageSize]="10"
-        [pageNumbers]="store.pageNumbers()"
-        (prevClicked)="store.prevPage()"
-        (nextClicked)="store.nextPage()"
-        (pageClicked)="store.goToPage($event)"
-      />
-    </div>
-  } @else {
+  @if (!store.loading() && !store.hasFrameworks()) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
     >
       <auts-empty-state
         title="Nothing Here Yet"
         description="You haven't added any items. Get started by creating your first entry."
         illustrationSrc="no-data-illustration.png"
       />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <div class="overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+        <auts-table
+          [items]="store.paginatedFrameworks()"
+          [columns]="columns"
+          [statusConfig]="statusConfig"
+          [rowActions]="rowActions()"
+          [openMenuId]="store.openMenuId()"
+          (menuToggle)="store.toggleMenu($event)"
+          (menuClose)="store.closeMenu()"
+        />
+
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.filteredFrameworks().length"
+          [pageSize]="10"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </div>
+      @if (store.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
     </div>
   }
 </div>

@@ -17,7 +17,6 @@ const makeGqlFramework = (
   id: 'fw-1',
   name: 'Standard Framework',
   isActive: true,
-  // Use empty string so mapFramework skips this.formatDate() (avoids lost-this-binding issue)
   createdAt: '',
   createdBy: { id: 'u-1', fullName: 'Alice Boateng' },
   metricConfigurations: [
@@ -42,7 +41,6 @@ describe('ScoringFrameworksService', () => {
     });
 
     service = TestBed.inject(ScoringFrameworksService);
-    // Allow firstValueFrom promise chains (.then/.catch/.finally) to flush
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
@@ -315,6 +313,35 @@ describe('ScoringFrameworksService', () => {
       mockApollo.mutate.mockReturnValue(of({ data: null }));
 
       await expect(service.add('Test', {})).rejects.toThrow('Failed to create scoring framework.');
+    });
+  });
+
+  describe('loadIfNeeded()', () => {
+    it('does not refetch once the initial load has already completed', async () => {
+      await setup({ scoringFrameworks: { content: [makeGqlFramework()] } });
+      mockApollo.query.mockClear();
+
+      service.loadIfNeeded();
+      await Promise.resolve();
+
+      expect(mockApollo.query).not.toHaveBeenCalled();
+    });
+
+    it('still fetches if called before the initial load has resolved', () => {
+      TestBed.resetTestingModule();
+      mockApollo = {
+        query: vi.fn().mockReturnValue(of({ data: { scoringFrameworks: { content: [] } } })),
+        mutate: vi.fn().mockReturnValue(of({ data: null })),
+      };
+      TestBed.configureTestingModule({
+        providers: [ScoringFrameworksService, { provide: Apollo, useValue: mockApollo }],
+      });
+      service = TestBed.inject(ScoringFrameworksService);
+      expect(mockApollo.query).toHaveBeenCalledTimes(1);
+
+      service.loadIfNeeded();
+
+      expect(mockApollo.query).toHaveBeenCalledTimes(2);
     });
   });
 

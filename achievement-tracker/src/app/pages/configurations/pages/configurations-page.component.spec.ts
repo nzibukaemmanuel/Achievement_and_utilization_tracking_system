@@ -41,6 +41,7 @@ describe('ConfigurationsPageComponent', () => {
             deactivate: vi.fn().mockResolvedValue(undefined),
             delete: vi.fn().mockResolvedValue(undefined),
             load: vi.fn(),
+            loadIfNeeded: vi.fn(),
           },
         },
       ],
@@ -57,8 +58,6 @@ describe('ConfigurationsPageComponent', () => {
 
   const getStore = (fixture: ReturnType<typeof create>['fixture']) =>
     fixture.componentInstance['store'];
-
-  // ─── Rendering ────────────────────────────────────────────────────────────
 
   it('exposes an accessible label for the search input', () => {
     const { fixture } = create();
@@ -84,8 +83,6 @@ describe('ConfigurationsPageComponent', () => {
     expect(menuItems[1]?.textContent?.trim()).toBe('Active');
     expect(menuItems[2]?.textContent?.trim()).toBe('Deactivated');
   });
-
-  // ─── Filter dropdown ──────────────────────────────────────────────────────
 
   it('filter dropdown is closed by default', () => {
     const { filter } = create();
@@ -124,8 +121,6 @@ describe('ConfigurationsPageComponent', () => {
     expect(filter.selectedLabel()).toBe('Filter');
   });
 
-  // ─── Delete flow ──────────────────────────────────────────────────────────
-
   it('pendingDeleteId is null by default', () => {
     const { fixture } = create();
     expect(getStore(fixture).pendingDeleteId()).toBeNull();
@@ -138,8 +133,6 @@ describe('ConfigurationsPageComponent', () => {
     await s.confirmDelete();
     expect(s.pendingDeleteId()).toBeNull();
   });
-
-  // ─── Document click handler ───────────────────────────────────────────────
 
   it('onDocumentClick() closes the actions menu when clicking outside', () => {
     const { fixture } = create();
@@ -154,8 +147,6 @@ describe('ConfigurationsPageComponent', () => {
     outsideEl.remove();
   });
 
-  // ─── onSearch ─────────────────────────────────────────────────────────────
-
   it('onSearch() updates searchQuery and resets pagination', () => {
     const { fixture } = create();
     const s = getStore(fixture);
@@ -163,16 +154,12 @@ describe('ConfigurationsPageComponent', () => {
     expect(s.searchQuery()).toBe('Std');
   });
 
-  // ─── onStatusFilter ───────────────────────────────────────────────────────
-
   it('onStatusFilter() updates selectedStatus and resets pagination', () => {
     const { fixture } = create();
     const s = getStore(fixture);
     s.filterByStatus('Active');
     expect(s.selectedStatus()).toBe('Active');
   });
-
-  // ─── toggleMenu / closeMenu ───────────────────────────────────────────────
 
   it('toggleMenu() opens the menu for an id', () => {
     const { fixture } = create();
@@ -196,8 +183,6 @@ describe('ConfigurationsPageComponent', () => {
     s.closeMenu();
     expect(s.openMenuId()).toBeNull();
   });
-
-  // ─── hasFrameworks / filteredFrameworks ───────────────────────────────────
 
   it('hasFrameworks() returns false when no frameworks', () => {
     const { fixture } = create();
@@ -223,6 +208,7 @@ describe('ConfigurationsPageComponent', () => {
             deactivate: vi.fn(),
             delete: vi.fn(),
             load: vi.fn(),
+            loadIfNeeded: vi.fn(),
           },
         },
       ],
@@ -254,6 +240,7 @@ describe('ConfigurationsPageComponent', () => {
             deactivate: vi.fn(),
             delete: vi.fn(),
             load: vi.fn(),
+            loadIfNeeded: vi.fn(),
           },
         },
       ],
@@ -265,8 +252,6 @@ describe('ConfigurationsPageComponent', () => {
     expect(s2.filteredFrameworks()).toHaveLength(1);
     expect(s2.filteredFrameworks()[0]?.status).toBe('Active');
   });
-
-  // ─── rowActions ───────────────────────────────────────────────────────────
 
   it('rowActions View handler sets viewingFrameworkId', () => {
     const { fixture } = create();
@@ -306,6 +291,7 @@ describe('ConfigurationsPageComponent', () => {
       loading: signal(false),
       add: vi.fn(),
       load: vi.fn(),
+      loadIfNeeded: vi.fn(),
     } as never;
     TestBed.configureTestingModule({
       imports: [ConfigurationsPageComponent],

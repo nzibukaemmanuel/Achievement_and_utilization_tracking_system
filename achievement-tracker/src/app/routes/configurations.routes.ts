@@ -12,8 +12,8 @@ import {
 
 export const CONFIGURATIONS_ROUTES: Routes = [
   {
-    path: 'new',
-    title: 'New Configuration – AUTS',
+    path: 'scoring-frameworks/create-new-framework',
+    title: 'New Scoring Framework – AUTS',
     canActivate: [roleGuard],
     data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
     loadComponent: () =>
