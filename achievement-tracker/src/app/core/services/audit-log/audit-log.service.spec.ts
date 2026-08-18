@@ -101,7 +101,7 @@ describe('AuditLogService', () => {
 
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadAuditLogs({});
+      await expect(service.loadAuditLogs({})).rejects.toThrow('fail');
       expect(service.loading()).toBe(false);
     });
 
@@ -110,6 +110,41 @@ describe('AuditLogService', () => {
       mockApollo.query.mockReturnValue(of({ data: { auditLogs: { content: [], meta } } }));
       await service.loadAuditLogs({});
       expect(service.meta()).toEqual(meta);
+    });
+
+    it('does not refetch when called again with an identical input', async () => {
+      const input = { search: 'alice', page: { page: 0, pageSize: 10 } };
+      mockApollo.query.mockReturnValue(makeQueryResult());
+      await service.loadAuditLogs(input);
+      await flush();
+      mockApollo.query.mockClear();
+
+      await service.loadAuditLogs({ ...input });
+
+      expect(mockApollo.query).not.toHaveBeenCalled();
+    });
+
+    it('refetches when called with a different input', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult());
+      await service.loadAuditLogs({ search: 'alice' });
+      await flush();
+      mockApollo.query.mockClear();
+
+      await service.loadAuditLogs({ search: 'bob' });
+
+      expect(mockApollo.query).toHaveBeenCalledOnce();
+    });
+
+    it('refetches an identical input when force is true', async () => {
+      const input = { search: 'alice' };
+      mockApollo.query.mockReturnValue(makeQueryResult());
+      await service.loadAuditLogs(input);
+      await flush();
+      mockApollo.query.mockClear();
+
+      await service.loadAuditLogs({ ...input }, { force: true });
+
+      expect(mockApollo.query).toHaveBeenCalledOnce();
     });
   });
 
@@ -123,7 +158,7 @@ describe('AuditLogService', () => {
 
     it('sets loading to false after failure', async () => {
       mockApollo.query.mockReturnValue(throwError(() => new Error('fail')));
-      await service.loadByEntityType('PI_PERIOD');
+      await expect(service.loadByEntityType('PI_PERIOD')).rejects.toThrow('fail');
       expect(service.loading()).toBe(false);
     });
   });

@@ -242,12 +242,12 @@ describe('AuditLogPageComponent', () => {
   });
 
   describe('DOM rendering', () => {
-    it('shows the loading spinner and hides table/empty-state while loading', () => {
+    it('shows an overlay spinner while loading, keeping the table mounted and hiding the empty-state', () => {
       loadingSignal.set(true);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
       expect(root.querySelector('auts-spinner')).toBeTruthy();
-      expect(root.querySelector('auts-table')).toBeFalsy();
+      expect(root.querySelector('auts-table')).toBeTruthy();
       expect(root.querySelector('auts-empty-state')).toBeFalsy();
     });
 

@@ -58,10 +58,14 @@ export class AuditLogService {
   public readonly syncState = this._syncState.asReadonly();
 
   public async refresh(): Promise<void> {
-    if (this._lastInput) await this.loadAuditLogs(this._lastInput);
+    if (this._lastInput) await this.loadAuditLogs(this._lastInput, { force: true });
   }
 
-  public async loadAuditLogs(input: AuditLogPageInput): Promise<void> {
+  public async loadAuditLogs(
+    input: AuditLogPageInput,
+    options: { force?: boolean } = {},
+  ): Promise<void> {
+    if (!options.force && this._lastInput && this._inputsEqual(this._lastInput, input)) return;
     this._lastInput = input;
     this._loading.set(true);
     try {
@@ -75,8 +79,6 @@ export class AuditLogService {
       if (!data) return;
       this._entries.set(data.auditLogs.content.map(this.parseEntry));
       this._meta.set(data.auditLogs.meta);
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -104,8 +106,6 @@ export class AuditLogService {
       if (!data) return;
       this._entries.set(data.auditLog.content.map(this.parseEntry));
       this._meta.set(data.auditLog.meta);
-    } catch {
-      // Apollo errorLink handles the toast
     } finally {
       this._loading.set(false);
     }
@@ -192,6 +192,10 @@ export class AuditLogService {
     }
     if (typeof v === 'object') return JSON.stringify(v);
     return `${v as string | number | boolean | bigint}`;
+  }
+
+  private _inputsEqual(a: AuditLogPageInput, b: AuditLogPageInput): boolean {
+    return JSON.stringify(a) === JSON.stringify(b);
   }
 
   private readonly parseEntry = (entry: AuditLogEntry): ParsedAuditLogEntry => ({

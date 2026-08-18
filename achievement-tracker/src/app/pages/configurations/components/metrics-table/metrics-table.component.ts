@@ -1,8 +1,10 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   TemplateRef,
   computed,
+  inject,
   input,
   output,
   viewChild,
@@ -11,6 +13,7 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
 import { TableComponent, TableColumn } from '@shared/ui-kit/table/table.component';
 import { PerformanceMetric } from '@core/types/configuration.types';
+import { focusNextMatch } from '@helpers/keyboard-nav.utils';
 
 @Component({
   selector: 'auts-metrics-table',
@@ -53,7 +56,18 @@ export class MetricsTableComponent {
     },
   ]);
 
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
+
   public onWeightChange(id: string, event: Event): void {
     this.weightChange.emit({ id, event });
+  }
+
+  protected onWeightEnter(event: Event): void {
+    event.preventDefault();
+    focusNextMatch(
+      this._elementRef.nativeElement,
+      event.target as HTMLElement,
+      'input[id^="weight-"]',
+    );
   }
 }

@@ -62,4 +62,41 @@ describe('MetricsTableComponent', () => {
     expect(input.classList).not.toContain('border-brandDarkBlue-100');
     expect(input.classList).not.toContain('text-brandDarkBlue-400');
   });
+
+  describe('pressing Enter in a weight input', () => {
+    const MULTI_METRICS = [
+      { id: 'm-1', name: 'Stakeholders Satisfaction', weight: 0.5 },
+      { id: 'm-2', name: 'PI Objectives', weight: 0.5 },
+      { id: 'm-3', name: 'Other Metric', weight: 0 },
+    ];
+
+    const createMulti = () => {
+      const fixture = TestBed.createComponent(MetricsTableComponent);
+      fixture.componentRef.setInput('metrics', MULTI_METRICS);
+      fixture.detectChanges();
+      return fixture;
+    };
+
+    it('moves focus to the next weight input instead of submitting anything', () => {
+      const fixture = createMulti();
+      const first = fixture.nativeElement.querySelector('#weight-m-1') as HTMLInputElement;
+      const second = fixture.nativeElement.querySelector('#weight-m-2') as HTMLInputElement;
+      first.focus();
+
+      first.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+      expect(document.activeElement).toBe(second);
+    });
+
+    it('leaves focus in place when on the last weight input', () => {
+      const fixture = createMulti();
+      const last = fixture.nativeElement.querySelector('#weight-m-3') as HTMLInputElement;
+      last.focus();
+
+      expect(() =>
+        last.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),
+      ).not.toThrow();
+      expect(document.activeElement).toBe(last);
+    });
+  });
 });
