@@ -1,5 +1,10 @@
 <div class="border-b border-brandDarkBlue-100">
-  <div class="-mb-px flex" [ngClass]="navClass()" role="tablist" aria-label="Tab navigation">
+  <div
+    class="-mb-px flex overflow-x-auto"
+    [ngClass]="navClass()"
+    role="tablist"
+    aria-label="Tab navigation"
+  >
     @for (tab of tabs(); track tab.route ?? tabValue(tab)) {
       @if (tab.visible !== false) {
         @if (tab.route) {
@@ -10,7 +15,7 @@
             #rl="routerLinkActive"
             role="tab"
             [attr.aria-selected]="rl.isActive"
-            class="group relative flex flex-1 justify-center border-b-2 border-transparent pb-3 font-inter text-sm font-medium transition-colors"
+            class="group relative flex flex-1 shrink-0 justify-center whitespace-nowrap border-b-2 border-transparent px-3 pb-3 font-inter text-sm font-medium transition-colors"
             [ngClass]="[
               rl.isActive ? 'text-tab-active' : 'text-brandDarkBlue-400',
               tab.extraClass ?? '',
@@ -34,7 +39,7 @@
             type="button"
             role="tab"
             [attr.aria-selected]="activeValue() === tabValue(tab)"
-            class="group relative flex flex-1 justify-center border-b-2 border-transparent pb-3 font-inter text-sm font-medium transition-colors"
+            class="group relative flex flex-1 shrink-0 justify-center whitespace-nowrap border-b-2 border-transparent px-3 pb-3 font-inter text-sm font-medium transition-colors"
             [ngClass]="[
               activeValue() === tabValue(tab) ? 'text-tab-active' : 'text-brandDarkBlue-400',
               tab.extraClass ?? '',

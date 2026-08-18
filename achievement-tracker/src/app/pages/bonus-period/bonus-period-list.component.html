@@ -11,12 +11,12 @@
     />
   </div>
 
-  <search class="flex items-center gap-4">
+  <search class="flex flex-wrap items-center gap-4">
     <auts-search-bar
       placeholder="Search by Utilization Period name"
       [value]="store.searchQuery()"
       (searchChange)="store.setSearchQuery($event)"
-      class="w-91"
+      class="w-91 max-w-full"
     />
     <auts-dropdown-filter
       [options]="statusOptions"
@@ -24,7 +24,7 @@
       [selectedValue]="store.statusFilter()"
       (selectedValueChange)="store.filterByStatus($event)"
     />
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <auts-date-picker
         placeholder="Start date"
         [mode]="'month'"

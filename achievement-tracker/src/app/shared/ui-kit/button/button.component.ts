@@ -32,12 +32,12 @@ export type ButtonVariant =
 export type ButtonIconPosition = 'left' | 'right';
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: `${FILLED_BUTTON_BASE_CLASSES} gap-1 rounded-md px-4 py-2`,
-  filled: `${FILLED_BUTTON_BASE_CLASSES} gap-2 rounded-lg px-5 py-2.5`,
+  primary: `${FILLED_BUTTON_BASE_CLASSES} gap-1 rounded-md px-3 py-1.5 lg:px-4 lg:py-2`,
+  filled: `${FILLED_BUTTON_BASE_CLASSES} gap-1.5 rounded-lg px-3.5 py-2 lg:gap-2 lg:px-5 lg:py-2.5`,
   danger:
-    'inline-flex items-center justify-center gap-1 rounded-md bg-danger px-4 py-2 font-inter text-sm font-medium text-brandBase-50 transition hover:bg-brandError-800 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+    'inline-flex items-center justify-center gap-1 rounded-md bg-danger px-3 py-1.5 font-inter text-xs font-medium text-brandBase-50 transition hover:bg-brandError-800 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:px-4 lg:py-2 lg:text-sm',
   success:
-    'inline-flex items-center justify-center gap-1 rounded-md bg-brandSuccess px-4 py-2 font-inter text-sm font-medium text-brandBase-50 transition hover:bg-brandSuccess-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandSuccess disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+    'inline-flex items-center justify-center gap-1 rounded-md bg-brandSuccess px-3 py-1.5 font-inter text-xs font-medium text-brandBase-50 transition hover:bg-brandSuccess-600 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandSuccess disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:px-4 lg:py-2 lg:text-sm',
 
   secondary: BORDERED_BUTTON_CLASSES,
   outline: BORDERED_BUTTON_CLASSES,
@@ -55,23 +55,23 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   link: 'inline-flex items-center gap-2 font-inter text-sm text-brandDarkBlue transition hover:underline active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
   'link-plain':
     'inline-flex items-center gap-2 font-inter text-sm text-brandDarkBlue transition active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
-  text: 'inline-flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandDarkBlue-700 transition hover:bg-brandBase-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+  text: 'inline-flex h-8 items-center justify-center rounded-lg px-2.5 py-1.5 font-inter text-xs font-medium text-brandDarkBlue-700 transition hover:bg-brandBase-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:h-9 lg:px-3 lg:py-2',
   'text-danger':
-    'inline-flex h-9 items-center justify-center rounded-lg px-3 py-2 font-inter text-xs font-medium text-brandError-700 transition hover:bg-brandBase-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+    'inline-flex h-8 items-center justify-center rounded-lg px-2.5 py-1.5 font-inter text-xs font-medium text-brandError-700 transition hover:bg-brandBase-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:h-9 lg:px-3 lg:py-2',
 
   'menu-item':
-    'flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandDarkBlue transition hover:bg-brandDarkBlue-50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+    'flex w-full items-center gap-2 px-3 py-2 font-inter text-xs text-brandDarkBlue transition hover:bg-brandDarkBlue-50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:gap-2.5 lg:px-4 lg:py-2.5 lg:text-sm',
   'menu-item-danger':
-    'flex w-full items-center gap-2.5 px-4 py-2.5 font-inter text-sm text-brandError-700 transition hover:bg-brandDarkBlue-50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+    'flex w-full items-center gap-2 px-3 py-2 font-inter text-xs text-brandError-700 transition hover:bg-brandDarkBlue-50 active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100 lg:gap-2.5 lg:px-4 lg:py-2.5 lg:text-sm',
   'icon-sm':
     'inline-flex h-5 w-5 items-center justify-center text-brandDarkBlue-800 transition hover:text-brandDarkBlue-600 active:scale-[0.9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
   'select-trigger':
     'flex h-11.25 w-full items-center justify-between rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition hover:border-brandDarkBlue focus:border-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50',
 
   'toggle-active':
-    'flex items-center gap-2 bg-brandDarkBlue toggle-active-surface px-4 py-2.5 font-inter text-sm font-medium text-white transition duration-200 ease-out active:scale-[0.98]',
+    'flex items-center gap-1 px-2.5 py-2 text-xs md:gap-1 md:px-2.5 md:py-2 md:text-xs lg:gap-2 lg:px-4 lg:py-2.5 lg:text-sm bg-brandDarkBlue toggle-active-surface font-inter font-medium text-white transition duration-200 ease-out active:scale-[0.98]',
   'toggle-inactive':
-    'flex items-center gap-2 bg-brandBase-50 px-4 py-2.5 font-inter text-sm font-medium text-brandDarkBlue transition duration-200 ease-out active:scale-[0.98]',
+    'flex items-center gap-1 px-2.5 py-2 text-xs md:gap-1 md:px-2.5 md:py-2 md:text-xs lg:gap-2 lg:px-4 lg:py-2.5 lg:text-sm bg-brandBase-50 font-inter font-medium text-brandDarkBlue transition duration-200 ease-out active:scale-[0.98]',
 };
 
 @Component({
