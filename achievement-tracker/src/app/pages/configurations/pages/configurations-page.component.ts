@@ -46,15 +46,15 @@ import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 })
 export class ConfigurationsPageComponent implements OnInit {
   protected readonly store = inject(ConfigurationsPageStore);
-  private readonly frameworksService = inject(ScoringFrameworksService);
-  private readonly userService = inject(UserService);
+  private readonly _frameworksService = inject(ScoringFrameworksService);
+  private readonly _userService = inject(UserService);
 
   protected readonly isAdminOrDeliverCoach = computed(() =>
-    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+    hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
   public ngOnInit(): void {
-    this.frameworksService.loadIfNeeded();
+    this._frameworksService.loadIfNeeded();
   }
 
   protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
