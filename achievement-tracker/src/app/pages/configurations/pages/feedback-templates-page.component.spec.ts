@@ -27,10 +27,16 @@ describe('FeedbackTemplatesPageComponent', () => {
     templates: ReturnType<typeof signal<FormTemplate[]>>;
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
   };
 
   const setup = async (templates: FormTemplate[] = []) => {
-    mockTemplateService = { templates: signal(templates), loading: signal(false), load: vi.fn() };
+    mockTemplateService = {
+      templates: signal(templates),
+      loading: signal(false),
+      load: vi.fn(),
+      loadIfNeeded: vi.fn(),
+    };
 
     await TestBed.configureTestingModule({
       imports: [FeedbackTemplatesPageComponent],
@@ -56,7 +62,7 @@ describe('FeedbackTemplatesPageComponent', () => {
 
   it('loads templates on init', async () => {
     await setup();
-    expect(mockTemplateService.load).toHaveBeenCalledOnce();
+    expect(mockTemplateService.loadIfNeeded).toHaveBeenCalledOnce();
   });
 
   describe('rowActions', () => {

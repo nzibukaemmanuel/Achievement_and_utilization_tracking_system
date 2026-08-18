@@ -39,7 +39,8 @@ export class FormTemplateService {
 
   private readonly _templates = signal<FormTemplate[]>([]);
   private readonly _loading = signal(false);
-  private readonly apollo = inject(Apollo);
+  private readonly _hasLoaded = signal(false);
+  private readonly _apollo = inject(Apollo);
 
   constructor() {
     this.templates = this._templates.asReadonly();
@@ -47,10 +48,15 @@ export class FormTemplateService {
     this.load();
   }
 
+  public loadIfNeeded(): void {
+    if (this._hasLoaded()) return;
+    this.load();
+  }
+
   public load(filters: { isActive?: boolean } = {}): void {
     this._loading.set(true);
     firstValueFrom(
-      this.apollo.query<GetFormTemplatesResponse, GetFormTemplatesVars>({
+      this._apollo.query<GetFormTemplatesResponse, GetFormTemplatesVars>({
         query: GET_FORM_TEMPLATES,
         variables: {
           input: {
@@ -73,14 +79,16 @@ export class FormTemplateService {
         ) {
           return;
         }
-        // Apollo errorLink handles the toast
       })
-      .finally(() => this._loading.set(false));
+      .finally(() => {
+        this._loading.set(false);
+        this._hasLoaded.set(true);
+      });
   }
 
   public async getById(id: string): Promise<FormTemplate> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetFormTemplateResponse, GqlWithId>({
+      this._apollo.query<GetFormTemplateResponse, GqlWithId>({
         query: GET_FORM_TEMPLATE,
         variables: { id },
         fetchPolicy: 'network-only',
@@ -91,7 +99,7 @@ export class FormTemplateService {
 
   public async create(title: string, description?: string): Promise<FormTemplate> {
     const result = await firstValueFrom(
-      this.apollo.mutate<CreateFormTemplateResponse, CreateFormTemplateVars>({
+      this._apollo.mutate<CreateFormTemplateResponse, CreateFormTemplateVars>({
         mutation: CREATE_FORM_TEMPLATE,
         variables: { input: { title, description } },
       }),
@@ -106,7 +114,7 @@ export class FormTemplateService {
 
   public async update(id: string, title?: string, description?: string): Promise<FormTemplate> {
     const result = await firstValueFrom(
-      this.apollo.mutate<UpdateFormTemplateResponse, UpdateFormTemplateVars>({
+      this._apollo.mutate<UpdateFormTemplateResponse, UpdateFormTemplateVars>({
         mutation: UPDATE_FORM_TEMPLATE,
         variables: { id, input: { title, description } },
       }),
@@ -121,7 +129,7 @@ export class FormTemplateService {
 
   public async publish(id: string): Promise<FormTemplate> {
     const result = await firstValueFrom(
-      this.apollo.mutate<PublishFormTemplateResponse, GqlWithId>({
+      this._apollo.mutate<PublishFormTemplateResponse, GqlWithId>({
         mutation: PUBLISH_FORM_TEMPLATE,
         variables: { id },
       }),
@@ -136,7 +144,7 @@ export class FormTemplateService {
 
   public async createVersion(id: string): Promise<FormTemplate> {
     const result = await firstValueFrom(
-      this.apollo.mutate<CreateFormTemplateVersionResponse, GqlWithId>({
+      this._apollo.mutate<CreateFormTemplateVersionResponse, GqlWithId>({
         mutation: CREATE_FORM_TEMPLATE_VERSION,
         variables: { id },
       }),
@@ -151,7 +159,7 @@ export class FormTemplateService {
 
   public async activate(id: string): Promise<FormTemplate> {
     const result = await firstValueFrom(
-      this.apollo.mutate<ActivateFormTemplateResponse, GqlWithId>({
+      this._apollo.mutate<ActivateFormTemplateResponse, GqlWithId>({
         mutation: ACTIVATE_FORM_TEMPLATE,
         variables: { id },
       }),
@@ -168,7 +176,7 @@ export class FormTemplateService {
 
   public async deactivate(id: string): Promise<FormTemplate> {
     const result = await firstValueFrom(
-      this.apollo.mutate<DeactivateFormTemplateResponse, GqlWithId>({
+      this._apollo.mutate<DeactivateFormTemplateResponse, GqlWithId>({
         mutation: DEACTIVATE_FORM_TEMPLATE,
         variables: { id },
       }),
@@ -183,7 +191,7 @@ export class FormTemplateService {
 
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<DeleteFormTemplateResponse, GqlWithId>({
+      this._apollo.mutate<DeleteFormTemplateResponse, GqlWithId>({
         mutation: DELETE_FORM_TEMPLATE,
         variables: { id },
       }),
