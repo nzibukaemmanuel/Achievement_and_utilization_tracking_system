@@ -35,42 +35,42 @@ export class ResourcesPageComponent {
   protected readonly sonarSvc = inject(SonarProjectsService);
   protected readonly stakeholdersSvc = inject(StakeholdersService);
 
-  private readonly router = inject(Router);
-  private readonly userSvc = inject(UserService);
+  private readonly _router = inject(Router);
+  private readonly _userSvc = inject(UserService);
 
-  private readonly activeUrl = toSignal(
-    this.router.events.pipe(
+  private readonly _activeUrl = toSignal(
+    this._router.events.pipe(
       filter((e): e is NavigationEnd => e instanceof NavigationEnd),
       map((e) => e.urlAfterRedirects),
-      startWith(this.router.url),
+      startWith(this._router.url),
     ),
-    { initialValue: this.router.url },
+    { initialValue: this._router.url },
   );
 
   protected readonly canSeeSonarTab = computed(() =>
-    hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+    hasRole(this._userSvc.role(), ADMIN_AND_DELIVERY_COACH),
   );
   protected readonly canSeeStakeholdersTab = computed(() =>
-    hasRole(this.userSvc.role(), ADMIN_AND_DELIVERY_COACH),
+    hasRole(this._userSvc.role(), ADMIN_AND_DELIVERY_COACH),
   );
   protected readonly canSeeClockItTab = computed(() =>
-    hasRole(this.userSvc.role(), ADMIN_AND_STAFFING),
+    hasRole(this._userSvc.role(), ADMIN_AND_STAFFING),
   );
   protected readonly canWriteSonar = this.canSeeSonarTab;
 
-  protected readonly isProjects = computed(() => this.activeUrl().includes('/resources/projects'));
+  protected readonly isProjects = computed(() => this._activeUrl().includes('/resources/projects'));
   protected readonly isEmployees = computed(() =>
-    this.activeUrl().includes('/resources/employees'),
+    this._activeUrl().includes('/resources/employees'),
   );
-  protected readonly isClockIt = computed(() => this.activeUrl().includes('/resources/clock-it'));
+  protected readonly isClockIt = computed(() => this._activeUrl().includes('/resources/clock-it'));
   protected readonly isSonarProjects = computed(() =>
-    this.activeUrl().includes('/resources/sonar-projects'),
+    this._activeUrl().includes('/resources/sonar-projects'),
   );
   protected readonly isStakeholders = computed(() =>
-    this.activeUrl().includes('/resources/stakeholders'),
+    this._activeUrl().includes('/resources/stakeholders'),
   );
 
-  private readonly activeTab = computed((): ResourcePageTab => {
+  protected readonly activeTab = computed((): ResourcePageTab => {
     if (this.isEmployees()) return 'employees';
     if (this.isClockIt()) return 'clock-it';
     if (this.isSonarProjects()) return 'sonar-projects';

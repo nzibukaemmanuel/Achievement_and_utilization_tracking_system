@@ -25,6 +25,8 @@
         role="menu"
         tabindex="-1"
         class="fixed z-50 w-56 overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm"
+        animate.enter="animate-dropdown-in"
+        animate.leave="animate-dropdown-out"
         [style.top]="bonusMenuPosition().top !== null ? bonusMenuPosition().top + 'px' : 'auto'"
         [style.bottom]="
           bonusMenuPosition().bottom !== null ? bonusMenuPosition().bottom + 'px' : 'auto'

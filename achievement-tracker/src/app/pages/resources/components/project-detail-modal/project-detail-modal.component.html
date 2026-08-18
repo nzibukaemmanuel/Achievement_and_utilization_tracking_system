@@ -1,5 +1,15 @@
-<div class="fixed inset-0 z-40 flex items-center justify-center bg-brandGray-900/50">
-  <div data-modal-content class="w-104 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50">
+<div
+  class="fixed inset-0 z-40 flex items-center justify-center bg-brandGray-900/50"
+  animate.enter="animate-fade-in"
+  animate.leave="animate-fade-out"
+>
+  <dialog
+    open
+    data-modal-content
+    class="relative w-104 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50"
+    animate.enter="animate-fade-scale-in"
+    animate.leave="animate-fade-scale-out"
+  >
     <div class="flex items-center p-6">
       <span class="flex-1 font-inter text-lg font-semibold text-brandDarkBlue-800">
         Project Details
@@ -31,5 +41,5 @@
     </div>
 
     <hr class="border-brandDarkBlue-50" />
-  </div>
+  </dialog>
 </div>
