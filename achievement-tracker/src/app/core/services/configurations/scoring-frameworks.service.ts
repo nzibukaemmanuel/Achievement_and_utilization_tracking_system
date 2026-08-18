@@ -37,11 +37,17 @@ export class ScoringFrameworksService {
 
   private readonly _frameworks = signal<ScoringFramework[]>([]);
   private readonly _loading = signal(false);
+  private readonly _hasLoaded = signal(false);
   private readonly apollo = inject(Apollo);
 
   constructor() {
     this.frameworks = this._frameworks.asReadonly();
     this.loading = this._loading.asReadonly();
+    this.load();
+  }
+
+  public loadIfNeeded(): void {
+    if (this._hasLoaded()) return;
     this.load();
   }
 
@@ -66,9 +72,11 @@ export class ScoringFrameworksService {
         ) {
           return;
         }
-        // Apollo errorLink handles the toast
       })
-      .finally(() => this._loading.set(false));
+      .finally(() => {
+        this._loading.set(false);
+        this._hasLoaded.set(true);
+      });
   }
 
   public async add(name: string, weights: ScoringFramework['weights']): Promise<void> {

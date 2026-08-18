@@ -54,7 +54,7 @@ export class ConfigurationsPageComponent implements OnInit {
   );
 
   public ngOnInit(): void {
-    this.frameworksService.load();
+    this.frameworksService.loadIfNeeded();
   }
 
   protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
