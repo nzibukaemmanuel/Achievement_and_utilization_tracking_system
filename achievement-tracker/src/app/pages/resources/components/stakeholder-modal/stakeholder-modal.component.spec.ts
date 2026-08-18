@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 import { StakeholderModalComponent } from './stakeholder-modal.component';
 
@@ -57,6 +58,34 @@ describe('StakeholderModalComponent', () => {
       fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
       fixture.componentInstance['onConfirm']();
       expect(emitted).toHaveLength(0);
+    });
+
+    it('pressing Enter in the email field saves, same as clicking Save', () => {
+      const fixture = create();
+      const emitted: unknown[] = [];
+      fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
+
+      const input = fixture.debugElement.query(By.css('#stakeholder-email'))
+        .nativeElement as HTMLInputElement;
+      input.value = 'jane.client@amalitech.com';
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(emitted).toEqual([{ email: 'jane.client@amalitech.com' }]);
+    });
+
+    it('pressing Enter with an invalid email does not save', () => {
+      const fixture = create();
+      const emitted: unknown[] = [];
+      fixture.componentInstance.saved.subscribe((v) => emitted.push(v));
+
+      const input = fixture.debugElement.query(By.css('#stakeholder-email'))
+        .nativeElement as HTMLInputElement;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+
+      expect(emitted).toHaveLength(0);
+      expect(fixture.componentInstance['touched']()).toBe(true);
     });
   });
 });

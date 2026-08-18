@@ -14,6 +14,7 @@ import { usePagination } from '@helpers/pagination.utils';
 import type { TableColumn } from '@core/types/table.types';
 import type { Project } from '@core/types/project.types';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
@@ -23,6 +24,7 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
   selector: 'auts-link-project',
   imports: [
     SearchBarComponent,
+    EmptyStateComponent,
     DropdownFilterComponent,
     SpinnerComponent,
     TableComponent,
