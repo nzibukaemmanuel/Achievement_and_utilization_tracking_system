@@ -1,12 +1,17 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute } from '@angular/router';
 import { RoleManagementPageComponent } from './role-management-page.component';
 import { UserRoleService } from '@core/services/user/user-role.service';
 
 const mockUserRoleService = {
-  getUsers: () => Promise.resolve([]),
-  updateUserRole: () => Promise.resolve({}),
-  removeUserRole: () => Promise.resolve({}),
+  users: signal([]),
+  loading: signal(false),
+  load: () => Promise.resolve(),
+  loadIfNeeded: () => Promise.resolve(),
+  addUser: () => Promise.resolve(),
+  updateRole: () => Promise.resolve(),
+  removeRole: () => Promise.resolve(),
 };
 
 describe('RoleManagementPageComponent', () => {
@@ -58,7 +63,6 @@ describe('RoleManagementPageComponent', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
 
-    // totalPages should be 1 for empty data, ensure methods don't break
     comp['onNextPage']();
     expect(comp['currentPage']()).toBe(1);
 
@@ -86,7 +90,7 @@ describe('RoleManagementPageComponent', () => {
   it('builds table columns after view init', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
-    // ngAfterViewInit should have set the tableColumns
+
     expect(comp['tableColumns']().length).toBeGreaterThan(0);
   });
 

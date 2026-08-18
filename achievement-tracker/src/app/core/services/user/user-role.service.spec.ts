@@ -25,14 +25,14 @@ describe('UserRoleService', () => {
     TestBed.resetTestingModule();
   });
 
-  describe('getUsers', () => {
-    it('returns empty array when content is empty', async () => {
+  describe('load', () => {
+    it('leaves users empty when content is empty', async () => {
       setup({ data: { users: { content: [] } } });
-      const result = await service.getUsers();
-      expect(result).toEqual([]);
+      await service.load();
+      expect(service.users()).toEqual([]);
     });
 
-    it('returns users from response content', async () => {
+    it('maps users from response content into RoleAssignment shape', async () => {
       const user = {
         id: '1',
         fullName: 'Alice Smith',
@@ -43,41 +43,151 @@ describe('UserRoleService', () => {
         isActive: true,
       };
       setup({ data: { users: { content: [user] } } });
-      const result = await service.getUsers();
-      expect(result).toEqual([user]);
+      await service.load();
+      expect(service.users()).toEqual([
+        {
+          id: '1',
+          userName: 'Alice Smith',
+          userEmail: 'alice@test.com',
+          userInitials: 'AS',
+          role: 'ADMIN',
+          assignedAt: '—',
+          assignedBy: 'System',
+        },
+      ]);
     });
 
-    it('returns empty array when data is null', async () => {
+    it('leaves users empty when data is null', async () => {
       setup({ data: null });
-      const result = await service.getUsers();
-      expect(result).toEqual([]);
+      await service.load();
+      expect(service.users()).toEqual([]);
     });
 
     it('calls apollo.query once', async () => {
       setup();
-      await service.getUsers();
+      await service.load();
       expect(mockApollo.query).toHaveBeenCalledTimes(1);
+    });
+
+    it('derives initials from first and last name', async () => {
+      setup({
+        data: { users: { content: [{ id: '1', fullName: 'Alice Smith', email: 'a@t.com' }] } },
+      });
+      await service.load();
+      expect(service.users()[0].userInitials).toBe('AS');
+    });
+
+    it('derives initials from a single-word name', async () => {
+      setup({ data: { users: { content: [{ id: '1', fullName: 'Alice', email: 'a@t.com' }] } } });
+      await service.load();
+      expect(service.users()[0].userInitials).toBe('AL');
+    });
+
+    it('falls back to the email prefix when fullName is empty', async () => {
+      setup({
+        data: { users: { content: [{ id: '1', fullName: '', email: 'kofi@test.com' }] } },
+      });
+      await service.load();
+      expect(service.users()[0].userName).toBe('kofi');
+    });
+
+    it('defaults role to STAFFING_TEAM when role is null', async () => {
+      setup({
+        data: {
+          users: { content: [{ id: '1', fullName: 'Alice', email: 'a@t.com', role: null }] },
+        },
+      });
+      await service.load();
+      expect(service.users()[0].role).toBe('STAFFING_TEAM');
+    });
+
+    it('formats assignedAt date when present', async () => {
+      setup({
+        data: {
+          users: {
+            content: [
+              {
+                id: '1',
+                fullName: 'Alice',
+                email: 'a@t.com',
+                roleAssignedAt: '2025-06-15T00:00:00Z',
+              },
+            ],
+          },
+        },
+      });
+      await service.load();
+      expect(service.users()[0].assignedAt).toBeTruthy();
+      expect(service.users()[0].assignedAt).not.toBe('—');
+    });
+
+    it('sets assignedAt to an em-dash when roleAssignedAt is null', async () => {
+      setup({
+        data: {
+          users: {
+            content: [{ id: '1', fullName: 'Alice', email: 'a@t.com', roleAssignedAt: null }],
+          },
+        },
+      });
+      await service.load();
+      expect(service.users()[0].assignedAt).toBe('—');
+    });
+
+    it('sets assignedBy to the role assigner name', async () => {
+      setup({
+        data: {
+          users: {
+            content: [
+              {
+                id: '1',
+                fullName: 'Alice',
+                email: 'a@t.com',
+                roleAssignedBy: { id: 'b1', fullName: 'Bob Jones' },
+              },
+            ],
+          },
+        },
+      });
+      await service.load();
+      expect(service.users()[0].assignedBy).toBe('Bob Jones');
+    });
+
+    it('sets assignedBy to System when roleAssignedBy is null', async () => {
+      setup({
+        data: {
+          users: {
+            content: [{ id: '1', fullName: 'Alice', email: 'a@t.com', roleAssignedBy: null }],
+          },
+        },
+      });
+      await service.load();
+      expect(service.users()[0].assignedBy).toBe('System');
     });
   });
 
-  describe('updateUserRole', () => {
-    it('returns the updated user on success', async () => {
-      const updated = {
-        id: '1',
-        fullName: 'Alice',
-        email: 'a@t.com',
-        role: UserRole.Finance,
-        roleAssignedAt: null,
-        roleAssignedBy: null,
-      };
-      setup(undefined, { data: { updateUserRole: updated } });
-      const result = await service.updateUserRole('1', UserRole.Finance);
-      expect(result).toEqual(updated);
+  describe('updateRole', () => {
+    it('replaces the user with the updated one on success', async () => {
+      setup(
+        { data: { users: { content: [{ id: '1', fullName: 'Alice', email: 'a@t.com' }] } } },
+        {
+          data: {
+            updateUserRole: {
+              id: '1',
+              fullName: 'Alice',
+              email: 'a@t.com',
+              role: UserRole.Finance,
+            },
+          },
+        },
+      );
+      await service.load();
+      await service.updateRole('1', UserRole.Finance);
+      expect(service.users()[0].role).toBe(UserRole.Finance);
     });
 
     it('throws when updateUserRole data is null', async () => {
       setup(undefined, { data: { updateUserRole: null } });
-      await expect(service.updateUserRole('1', UserRole.Finance)).rejects.toThrow(
+      await expect(service.updateRole('1', UserRole.Finance)).rejects.toThrow(
         'Failed to update user role.',
       );
     });
@@ -92,29 +202,30 @@ describe('UserRoleService', () => {
         roleAssignedBy: null,
       };
       setup(undefined, { data: { updateUserRole: updated } });
-      await service.updateUserRole('2', UserRole.Finance);
+      await service.updateRole('2', UserRole.Finance);
       const vars = mockApollo.mutate.mock.calls[0]?.[0]?.variables;
       expect(vars).toMatchObject({ id: '2', role: UserRole.Finance });
     });
   });
 
-  describe('removeUserRole', () => {
-    it('returns the updated user on success', async () => {
-      const updated = {
-        id: '1',
-        fullName: 'Alice',
-        email: 'a@t.com',
-        role: 'EMPLOYEE',
-        roleAssignedAt: null,
-      };
-      setup(undefined, { data: { removeUserRole: updated } });
-      const result = await service.removeUserRole('1');
-      expect(result).toEqual(updated);
+  describe('removeRole', () => {
+    it('replaces the user with the demoted one on success', async () => {
+      setup(
+        { data: { users: { content: [{ id: '1', fullName: 'Alice', email: 'a@t.com' }] } } },
+        {
+          data: {
+            removeUserRole: { id: '1', fullName: 'Alice', email: 'a@t.com', role: 'EMPLOYEE' },
+          },
+        },
+      );
+      await service.load();
+      await service.removeRole('1');
+      expect(service.users()[0].role).toBe('EMPLOYEE');
     });
 
     it('throws when removeUserRole data is null', async () => {
       setup(undefined, { data: { removeUserRole: null } });
-      await expect(service.removeUserRole('1')).rejects.toThrow('Failed to remove user role.');
+      await expect(service.removeRole('1')).rejects.toThrow('Failed to remove user role.');
     });
 
     it('calls apollo.mutate with the correct id', async () => {
@@ -126,7 +237,7 @@ describe('UserRoleService', () => {
         roleAssignedAt: null,
       };
       setup(undefined, { data: { removeUserRole: updated } });
-      await service.removeUserRole('3');
+      await service.removeRole('3');
       const vars = mockApollo.mutate.mock.calls[0]?.[0]?.variables;
       expect(vars).toMatchObject({ id: '3' });
     });

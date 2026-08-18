@@ -18,26 +18,11 @@
     />
   </div>
 
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else if (hasData()) {
-    <auts-table [items]="paginatedData()" [columns]="tableColumns()" [scrollable]="true">
-      <auts-pagination
-        [currentPage]="currentPage()"
-        [totalPages]="totalPages()"
-        [pageRangeEnd]="pageRangeEnd()"
-        [totalItems]="totalItems()"
-        [pageSize]="pageSize"
-        [pageNumbers]="pageNumbers()"
-        (prevClicked)="onPrevPage()"
-        (nextClicked)="onNextPage()"
-        (pageClicked)="onPageClick($event)"
-      />
-    </auts-table>
-  } @else {
-    <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
+  @if (!store.loading() && !hasData()) {
+    <div
+      class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
+    >
       <auts-empty-state
         title="Nothing Here Yet"
         description="You haven't added any items. Get started by creating your first entry."
@@ -45,6 +30,31 @@
         [illustrationWidth]="300"
         [illustrationHeight]="221"
       />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table [items]="paginatedData()" [columns]="tableColumns()" [scrollable]="true">
+        <auts-pagination
+          [currentPage]="currentPage()"
+          [totalPages]="totalPages()"
+          [pageRangeEnd]="pageRangeEnd()"
+          [totalItems]="totalItems()"
+          [pageSize]="pageSize"
+          [pageNumbers]="pageNumbers()"
+          (prevClicked)="onPrevPage()"
+          (nextClicked)="onNextPage()"
+          (pageClicked)="onPageClick($event)"
+        />
+      </auts-table>
+      @if (store.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
     </div>
   }
 </div>
@@ -100,7 +110,7 @@
 
 <ng-template #actionCell let-item>
   <auts-button
-    variant="icon"
+    variant="icon-action"
     icon="pencil"
     [title]="'Edit role'"
     [attr.aria-label]="'Edit role for ' + item.userName"
