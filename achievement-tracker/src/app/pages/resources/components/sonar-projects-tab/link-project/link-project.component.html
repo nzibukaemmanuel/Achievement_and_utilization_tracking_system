@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-4 p-6">
-  <!-- Toolbar -->
   <div class="flex items-center gap-4">
     <auts-search-bar
       placeholder="Search by project name"
@@ -19,6 +18,20 @@
     <div class="flex min-h-96 items-center justify-center">
       <auts-spinner size="md" />
     </div>
+  } @else if (filteredProjects().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        [title]="projectsSvc.projects().length === 0 ? 'No projects yet' : 'No projects found'"
+        [description]="
+          projectsSvc.projects().length === 0
+            ? 'Project records will appear here once data is loaded.'
+            : 'Try adjusting your search or type filter.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
   } @else {
     <auts-table
       [title]="tableTitle()"
@@ -26,7 +39,6 @@
       [columns]="columns()"
       [headerBorder]="true"
       [clickable]="true"
-      emptyMessage="No projects found."
       (rowClick)="onRowClick($event)"
     >
       <auts-pagination
@@ -44,7 +56,6 @@
   }
 </div>
 
-<!-- Radio button template for the first column -->
 <ng-template #radioCol let-project>
   <input
     type="radio"
