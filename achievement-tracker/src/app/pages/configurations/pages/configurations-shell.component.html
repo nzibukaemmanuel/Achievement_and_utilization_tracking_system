@@ -49,22 +49,33 @@
       />
     }
 
-    @if (isBonusConfiguration() && canEditBonusConfig() && bonusConfigActions.editing()) {
-      <div class="flex items-center gap-2">
+    @if (isBonusConfiguration() && canEditBonusConfig()) {
+      @if (bonusConfigActions.editing()) {
+        <div class="flex items-center gap-2">
+          <auts-button
+            label="Cancel"
+            variant="outline"
+            [disabled]="bonusConfigActions.saving()"
+            (clicked)="bonusConfigActions.requestCancel()"
+          />
+          <auts-button
+            label="Save changes"
+            icon="save"
+            variant="primary"
+            [disabled]="bonusConfigActions.saving() || !bonusConfigActions.hasChanges()"
+            (clicked)="bonusConfigActions.requestSave()"
+          />
+        </div>
+      } @else {
         <auts-button
-          label="Cancel"
-          variant="outline"
-          [disabled]="bonusConfigActions.saving()"
-          (clicked)="bonusConfigActions.requestCancel()"
-        />
-        <auts-button
-          label="Save changes"
-          icon="save"
+          label="Edit Amounts"
+          icon="pencil"
           variant="primary"
-          [disabled]="bonusConfigActions.saving() || !bonusConfigActions.hasChanges()"
-          (clicked)="bonusConfigActions.requestSave()"
+          [disabled]="true"
+          class="invisible"
+          aria-hidden="true"
         />
-      </div>
+      }
     }
   </div>
 
