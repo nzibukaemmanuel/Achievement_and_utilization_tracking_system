@@ -54,6 +54,7 @@ describe('BonusScoresStore', () => {
   let mockBonusPeriodService: {
     bonusPeriods: ReturnType<typeof signal<BonusPeriodListItem[]>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
@@ -83,6 +84,7 @@ describe('BonusScoresStore', () => {
     mockBonusPeriodService = {
       bonusPeriods: bonusPeriodsSignal,
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
     };
 
     mockToast = { success: vi.fn(), error: vi.fn() };
@@ -101,13 +103,9 @@ describe('BonusScoresStore', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  // ── onInit hook ──────────────────────────────────────────────────────────
-
-  it('calls bonusPeriodService.load on initialisation', () => {
-    expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
+  it('calls bonusPeriodService.loadIfNeeded on initialisation', () => {
+    expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
-
-  // ── Initial state ────────────────────────────────────────────────────────
 
   it('initialises bonusPeriodId as null', () => {
     expect(store.bonusPeriodId()).toBeNull();
@@ -129,16 +127,12 @@ describe('BonusScoresStore', () => {
     expect(store.selectedEmployee()).toBeNull();
   });
 
-  // ── computed: loading ────────────────────────────────────────────────────
-
   it('loading reflects service.bonusesLoading', () => {
     mockBonusScoresService.bonusesLoading.set(true);
     expect(store.loading()).toBe(true);
     mockBonusScoresService.bonusesLoading.set(false);
     expect(store.loading()).toBe(false);
   });
-
-  // ── computed: filteredBonuses ────────────────────────────────────────────
 
   describe('filteredBonuses', () => {
     beforeEach(() => {
@@ -205,8 +199,6 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── computed: projectOptions ─────────────────────────────────────────────
-
   describe('projectOptions', () => {
     it('always includes "All Projects" as the first option', () => {
       expect(store.projectOptions()[0]).toEqual({ value: '', label: 'All Projects' });
@@ -225,8 +217,6 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── computed: bonusPeriodOptions ─────────────────────────────────────────
-
   describe('bonusPeriodOptions', () => {
     it('always includes "All Bonus Periods" as the first option', () => {
       expect(store.bonusPeriodOptions()[0]).toEqual({ value: '', label: 'All Bonus Periods' });
@@ -238,8 +228,6 @@ describe('BonusScoresStore', () => {
       expect(store.bonusPeriodOptions()[1]).toEqual({ value: 'bp-1', label: 'BP-25.1' });
     });
   });
-
-  // ── computed: bonusPeriodLabel ────────────────────────────────────────────
 
   describe('bonusPeriodLabel', () => {
     it('returns null when no bonusPeriodId is selected', () => {
@@ -260,16 +248,12 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── setSearch ────────────────────────────────────────────────────────────
-
   describe('setSearch', () => {
     it('updates the search signal', () => {
       store.setSearch('alice');
       expect(store.search()).toBe('alice');
     });
   });
-
-  // ── setProjectFilter ─────────────────────────────────────────────────────
 
   describe('setProjectFilter', () => {
     it('updates the projectFilter signal', () => {
@@ -278,8 +262,6 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── closeModal ───────────────────────────────────────────────────────────
-
   describe('closeModal', () => {
     it('sets selectedEmployee to null', async () => {
       await store.selectEmployee(makeBonus());
@@ -287,8 +269,6 @@ describe('BonusScoresStore', () => {
       expect(store.selectedEmployee()).toBeNull();
     });
   });
-
-  // ── initialize ───────────────────────────────────────────────────────────
 
   describe('initialize', () => {
     it('sets bonusPeriodId', async () => {
@@ -302,8 +282,6 @@ describe('BonusScoresStore', () => {
       expect(mockBonusScoresService.loadEnrichmentData).toHaveBeenCalled();
     });
   });
-
-  // ── selectBonusPeriod ────────────────────────────────────────────────────
 
   describe('selectBonusPeriod', () => {
     it('sets bonusPeriodId and resets page to 1', async () => {
@@ -324,8 +302,6 @@ describe('BonusScoresStore', () => {
       expect(store.selectedEmployee()).toBeNull();
     });
   });
-
-  // ── goToPage / nextPage / prevPage ───────────────────────────────────────
 
   describe('goToPage', () => {
     it('sets currentPage and reloads bonuses', async () => {
@@ -363,8 +339,6 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── computeScores ────────────────────────────────────────────────────────
-
   describe('computeScores', () => {
     it('does nothing when bonusPeriodId is null', async () => {
       await store.computeScores();
@@ -391,8 +365,6 @@ describe('BonusScoresStore', () => {
     });
   });
 
-  // ── selectEmployee ───────────────────────────────────────────────────────
-
   describe('selectEmployee', () => {
     it('sets selectedEmployee with seniority from seniorityMap', async () => {
       seniorityMapSignal.set(new Map([['emp-1', 'Senior']]));
@@ -411,8 +383,6 @@ describe('BonusScoresStore', () => {
       expect(mockBonusScoresService.loadMonthlyEarnedBonuses).toHaveBeenCalled();
     });
   });
-
-  // ── computed: pagination ─────────────────────────────────────────────────
 
   describe('totalPages / totalElements / pageRangeEnd', () => {
     it('totalPages reflects service.bonusesMeta', () => {

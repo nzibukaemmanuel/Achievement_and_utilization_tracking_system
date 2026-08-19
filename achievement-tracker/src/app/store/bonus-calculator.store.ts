@@ -571,7 +571,7 @@ export const BonusCalculatorStore = signalStore(
   withHooks((store) => ({
     onInit() {
       const bonusPeriodService = inject(BonusPeriodService);
-      bonusPeriodService.load();
+      bonusPeriodService.loadIfNeeded();
 
       effect(() => {
         const bonusPeriod = store.selectedBonusPeriod();

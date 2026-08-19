@@ -1,5 +1,4 @@
 <div class="flex flex-col gap-6 p-6">
-  <!-- Page header -->
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Bonus Calculation</h1>
     <div class="flex flex-wrap items-center gap-3">
@@ -93,12 +92,10 @@
     </div>
   </div>
 
-  <!-- Admin view tabs -->
   @if (isAdmin()) {
     <auts-tab-nav [tabs]="tabs" />
   }
 
-  <!-- Bonus period finalized banner -->
   @if (isFinance() && isBonusPeriodCompleted()) {
     <div
       class="flex items-center gap-2 rounded-md bg-brandSuccess-100 px-4 py-3 font-inter text-sm text-brandSuccess-700"
@@ -108,7 +105,6 @@
     </div>
   }
 
-  <!-- Toolbar: search, BP filter, and month filter are constant across all views -->
   <div class="flex flex-wrap items-center justify-between gap-4">
     <div class="flex flex-wrap items-center gap-4">
       <ng-container *ngTemplateOutlet="searchBarTpl" />
@@ -214,7 +210,6 @@
     </ng-template>
   </div>
 
-  <!-- Employee name cell template (individual monthly scores) -->
   <ng-template #employeeNameTpl let-item>
     <div class="flex items-center gap-3">
       <div
@@ -228,7 +223,6 @@
     </div>
   </ng-template>
 
-  <!-- Employee name cell template (cap override table) -->
   <ng-template #capEmployeeNameTpl let-item>
     <div class="flex items-center gap-3">
       <div
@@ -242,7 +236,6 @@
     </div>
   </ng-template>
 
-  <!-- Employee name / chevron cell templates (bonus scores table) -->
   <ng-template #bonusScoreNameTpl let-item>
     <div class="flex items-center gap-3">
       <div
@@ -263,51 +256,63 @@
   </ng-template>
 
   @if (!isFinance() && store.staffingView() === StaffingView.Bonuses) {
-    <!-- Monthly earned bonus table (maxBonus column becomes editable when overriding cap) -->
-    @if (store.monthlyEarnedBonusesLoading()) {
-      <div class="flex min-h-96 items-center justify-center">
-        <auts-spinner size="md" />
-      </div>
-    } @else {
-      <auts-table
-        [groups]="capTableGroups()"
-        [columns]="capOverrideColumns()"
-        [groupBadgeColumnIndex]="0"
-        [title]="tableTitle()"
-        [scrollable]="true"
-        [emptyMessage]="'No monthly earned bonuses found for this period.'"
-      >
-        @if (bpStatusLabel()) {
-          <span
-            tableTitleBadge
-            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
-            [class]="bpStatusBadgeClass()"
-          >
-            {{ bpStatusLabel() }}
-          </span>
-        }
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalElements()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
-        />
-      </auts-table>
-    }
-  } @else if (!isFinance() && store.staffingView() === StaffingView.BonusScores) {
-    <!-- Bonus scores table -->
-    @if (store.bonusScoresLoading()) {
-      <div class="flex min-h-96 items-center justify-center">
-        <auts-spinner size="md" />
-      </div>
-    } @else if (store.filteredBonusScores().length === 0) {
+    @if (!store.monthlyEarnedBonusesLoading() && capTableGroups().length === 0) {
       <div
         class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+        animate.enter="animate-fade-in"
+      >
+        <auts-empty-state
+          title="No Monthly Earned Bonuses Found"
+          description="Select a Bonus Period and calculate monthly scores to see earned bonus data here."
+          illustrationSrc="no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <div class="relative" animate.enter="animate-fade-in">
+        <auts-table
+          [groups]="capTableGroups()"
+          [columns]="capOverrideColumns()"
+          [groupBadgeColumnIndex]="0"
+          [title]="tableTitle()"
+          [scrollable]="true"
+        >
+          @if (bpStatusLabel()) {
+            <span
+              tableTitleBadge
+              class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+              [class]="bpStatusBadgeClass()"
+            >
+              {{ bpStatusLabel() }}
+            </span>
+          }
+          <auts-pagination
+            [currentPage]="store.currentPage()"
+            [totalPages]="store.totalPages()"
+            [pageRangeEnd]="store.pageRangeEnd()"
+            [totalItems]="store.totalElements()"
+            [pageSize]="pageSize"
+            [pageNumbers]="store.pageNumbers()"
+            (prevClicked)="store.prevPage()"
+            (nextClicked)="store.nextPage()"
+            (pageClicked)="store.goToPage($event)"
+          />
+        </auts-table>
+        @if (store.monthlyEarnedBonusesLoading()) {
+          <div
+            class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+            animate.enter="animate-fade-in"
+            animate.leave="animate-fade-out"
+          >
+            <auts-spinner size="md" />
+          </div>
+        }
+      </div>
+    }
+  } @else if (!isFinance() && store.staffingView() === StaffingView.BonusScores) {
+    @if (!store.bonusScoresLoading() && store.filteredBonusScores().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+        animate.enter="animate-fade-in"
       >
         <auts-empty-state
           title="No Bonus Scores Found"
@@ -316,43 +321,51 @@
         />
       </div>
     } @else {
-      <auts-table
-        [items]="store.filteredBonusScores()"
-        [columns]="bonusScoresColumns()"
-        [title]="tableTitle()"
-        [clickable]="true"
-        (rowClick)="openBonusScoreModal($event)"
-      >
-        @if (bpStatusLabel()) {
-          <span
-            tableTitleBadge
-            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
-            [class]="bpStatusBadgeClass()"
+      <div class="relative" animate.enter="animate-fade-in">
+        <auts-table
+          [items]="store.filteredBonusScores()"
+          [columns]="bonusScoresColumns()"
+          [title]="tableTitle()"
+          [clickable]="true"
+          (rowClick)="openBonusScoreModal($event)"
+        >
+          @if (bpStatusLabel()) {
+            <span
+              tableTitleBadge
+              class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+              [class]="bpStatusBadgeClass()"
+            >
+              {{ bpStatusLabel() }}
+            </span>
+          }
+          <auts-pagination
+            [currentPage]="store.currentPage()"
+            [totalPages]="store.totalPages()"
+            [pageRangeEnd]="store.pageRangeEnd()"
+            [totalItems]="store.totalElements()"
+            [pageSize]="pageSize"
+            [pageNumbers]="store.pageNumbers()"
+            (prevClicked)="store.prevPage()"
+            (nextClicked)="store.nextPage()"
+            (pageClicked)="store.goToPage($event)"
+          />
+        </auts-table>
+        @if (store.bonusScoresLoading()) {
+          <div
+            class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+            animate.enter="animate-fade-in"
+            animate.leave="animate-fade-out"
           >
-            {{ bpStatusLabel() }}
-          </span>
+            <auts-spinner size="md" />
+          </div>
         }
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalElements()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
-        />
-      </auts-table>
+      </div>
     }
-  } @else if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
   } @else {
-    @if (store.filteredScores().length === 0) {
+    @if (!store.loading() && store.filteredScores().length === 0) {
       <div
         class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+        animate.enter="animate-fade-in"
       >
         <auts-empty-state
           title="No Scores Found"
@@ -361,41 +374,51 @@
         />
       </div>
     } @else {
-      <auts-table
-        [groups]="tableGroups()"
-        [columns]="columns()"
-        [groupBadgeColumnIndex]="1"
-        [hideGroupExpandBadge]="isFinance()"
-        [clickable]="isFinance() && !store.isEditingSalary()"
-        [title]="tableTitle()"
-        (rowClick)="openModal($event)"
-      >
-        @if (bpStatusLabel()) {
-          <span
-            tableTitleBadge
-            class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
-            [class]="bpStatusBadgeClass()"
+      <div class="relative" animate.enter="animate-fade-in">
+        <auts-table
+          [groups]="tableGroups()"
+          [columns]="columns()"
+          [groupBadgeColumnIndex]="1"
+          [hideGroupExpandBadge]="isFinance()"
+          [clickable]="isFinance() && !store.isEditingSalary()"
+          [title]="tableTitle()"
+          (rowClick)="openModal($event)"
+        >
+          @if (bpStatusLabel()) {
+            <span
+              tableTitleBadge
+              class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+              [class]="bpStatusBadgeClass()"
+            >
+              {{ bpStatusLabel() }}
+            </span>
+          }
+          <auts-pagination
+            [currentPage]="store.currentPage()"
+            [totalPages]="store.totalPages()"
+            [pageRangeEnd]="store.pageRangeEnd()"
+            [totalItems]="store.totalElements()"
+            [pageSize]="pageSize"
+            [pageNumbers]="store.pageNumbers()"
+            (prevClicked)="store.prevPage()"
+            (nextClicked)="store.nextPage()"
+            (pageClicked)="store.goToPage($event)"
+          />
+        </auts-table>
+        @if (store.loading()) {
+          <div
+            class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+            animate.enter="animate-fade-in"
+            animate.leave="animate-fade-out"
           >
-            {{ bpStatusLabel() }}
-          </span>
+            <auts-spinner size="md" />
+          </div>
         }
-        <auts-pagination
-          [currentPage]="store.currentPage()"
-          [totalPages]="store.totalPages()"
-          [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.totalElements()"
-          [pageSize]="pageSize"
-          [pageNumbers]="store.pageNumbers()"
-          (prevClicked)="store.prevPage()"
-          (nextClicked)="store.nextPage()"
-          (pageClicked)="store.goToPage($event)"
-        />
-      </auts-table>
+      </div>
     }
   }
 </div>
 
-<!-- Bonus detail modal -->
 @if (store.selectedEmployee()) {
   <auts-add-modal
     variant="bonus-detail"
@@ -412,7 +435,6 @@
   />
 }
 
-<!-- Finalize bonus period confirmation modal -->
 @if (store.isConfirmingFinalizeBonusPeriod()) {
   <auts-confirmation-modal
     icon="lock"

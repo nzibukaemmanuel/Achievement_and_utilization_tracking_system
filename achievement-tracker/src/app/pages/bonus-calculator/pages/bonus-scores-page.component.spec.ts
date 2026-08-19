@@ -10,7 +10,6 @@ import type { BonusScoresStore } from '@store/bonus-scores.store';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.component';
 
-/** Exposes the component's protected members needed by these tests, without an `any` cast. */
 interface BonusScoresPageTestAccess {
   store: InstanceType<typeof BonusScoresStore>;
   lastCalculatedLabel: () => string;
@@ -42,6 +41,7 @@ const mockBonusScoresService = {
 
 const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
+  loadIfNeeded: vi.fn(),
   bonusPeriods: vi.fn<() => { id: string; code: string; startDate: string; endDate: string }[]>(
     () => [],
   ),
@@ -67,7 +67,6 @@ describe('BonusScoresPageComponent', () => {
         { provide: ActivatedRoute, useValue: mockRoute },
       ],
     });
-    // Minimal template that satisfies the required viewChild template refs.
     TestBed.overrideComponent(BonusScoresPageComponent, {
       set: {
         template: `
@@ -93,7 +92,7 @@ describe('BonusScoresPageComponent', () => {
       const fixture = TestBed.createComponent(BonusScoresPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockBonusPeriodService.load).toHaveBeenCalled();
+      expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalled();
     });
 
     it('initialises store with null when no bonus periods exist', async () => {
@@ -145,9 +144,7 @@ describe('BonusScoresPageComponent', () => {
       );
       fixture.detectChanges();
       await fixture.whenStable();
-      // The store's onInit hook always loads the list once; the page itself should not
-      // trigger a second load when a bonusPeriodId is already present in the URL.
-      expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
+      expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -247,8 +244,6 @@ describe('BonusScoresPageComponent - real template', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // Reset service mocks to their default (non-loading, empty) behaviour before each test
-    // since previous tests may have overridden them via mockReturnValueOnce/mockImplementation.
     mockBonusScoresService.bonuses.mockReturnValue([]);
     mockBonusScoresService.bonusesMeta.mockReturnValue({ totalPages: 0, totalElements: 0 });
     mockBonusScoresService.bonusesLoading.mockReturnValue(false);
@@ -269,10 +264,9 @@ describe('BonusScoresPageComponent - real template', () => {
         { provide: ActivatedRoute, useValue: mockRoute },
       ],
     });
-    // No template override here — the real templateUrl HTML is rendered.
   });
 
-  it('shows the spinner while loading and hides the table/empty-state', () => {
+  it('shows an overlay spinner while loading, keeping the table mounted and hiding the empty-state', () => {
     mockBonusScoresService.bonusesLoading.mockReturnValue(true);
     const fixture = TestBed.createComponent(BonusScoresPageComponent);
     fixture.detectChanges();
@@ -280,7 +274,7 @@ describe('BonusScoresPageComponent - real template', () => {
     const spinner = fixture.nativeElement.querySelector('auts-spinner');
     expect(spinner).toBeTruthy();
     expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
-    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeTruthy();
   });
 
   it('shows the empty-state when there are no bonuses', () => {
