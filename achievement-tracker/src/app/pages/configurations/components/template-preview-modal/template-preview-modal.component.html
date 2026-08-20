@@ -1,37 +1,36 @@
-<div
-  class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080"
-  animate.enter="animate-fade-in"
-  animate.leave="animate-fade-out"
->
-  <dialog
-    open
-    aria-modal="true"
-    aria-labelledby="template-preview-title"
-    class="relative flex max-h-[85vh] w-145 flex-col gap-6 overflow-hidden rounded-xl bg-brandBase-50 p-6 shadow-xl"
-    animate.enter="animate-fade-scale-in"
-    animate.leave="animate-fade-scale-out"
+@if (!loading()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080"
+    animate.enter="animate-fade-in"
+    animate.leave="animate-fade-out"
   >
-    <div class="flex flex-col gap-1">
-      <h2 id="template-preview-title" class="font-poppins text-xl font-bold text-brandDarkBlue-800">
-        {{ title() }}
-      </h2>
-      <p class="font-inter text-sm text-brandDarkBlue-400">
-        Preview — this is how stakeholders will see the survey.
-      </p>
-    </div>
-
-    @if (loading()) {
-      <div class="flex min-h-40 items-center justify-center">
-        <auts-spinner size="md" />
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="template-preview-title"
+      class="relative flex max-h-[85vh] w-145 flex-col gap-6 overflow-hidden rounded-xl bg-brandBase-50 p-6 shadow-xl"
+      animate.enter="animate-fade-scale-in"
+      animate.leave="animate-fade-scale-out"
+    >
+      <div class="flex flex-col gap-1">
+        <h2
+          id="template-preview-title"
+          class="font-poppins text-xl font-bold text-brandDarkBlue-800"
+        >
+          {{ title() }}
+        </h2>
+        <p class="font-inter text-sm text-brandDarkBlue-400">
+          Preview — this is how stakeholders will see the survey.
+        </p>
       </div>
-    } @else {
+
       <div class="overflow-y-auto scrollbar-hidden">
         <auts-form-renderer [questions]="questions()" mode="preview" />
       </div>
-    }
 
-    <div class="flex justify-end">
-      <auts-button label="Close" variant="secondary" (clicked)="onClose()" />
-    </div>
-  </dialog>
-</div>
+      <div class="flex justify-end">
+        <auts-button label="Close" variant="secondary" (clicked)="onClose()" />
+      </div>
+    </dialog>
+  </div>
+}

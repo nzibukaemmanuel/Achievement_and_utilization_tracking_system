@@ -15,14 +15,13 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
-import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 
 export type AddModalVariant = 'default' | 'role-assignment' | 'add-user' | 'bonus-detail';
 export type BonusDetailRow = { month: string; maxBonus: string; bonus: string };
 
 @Component({
   selector: 'auts-add-modal',
-  imports: [ButtonComponent, IconComponent, DropdownFilterComponent, SpinnerComponent],
+  imports: [ButtonComponent, IconComponent, DropdownFilterComponent],
   templateUrl: './add-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -56,7 +55,6 @@ export class AddModalComponent {
   public readonly roleHint = input<string>('New role will replace the current one');
   public readonly selectedRole = model<string>('');
 
-  // bonus-detail variant inputs
   public readonly bonusFullName = input<string>('');
   public readonly bonusInitials = input<string>('');
   public readonly bonusSeniorityLabel = input<string>('');
@@ -85,15 +83,15 @@ export class AddModalComponent {
     return icon;
   });
 
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
 
-  private static readonly COMPANY_EMAIL_REGEX = /^[^\s@]+@amalitech\.com$/i;
+  private static readonly _COMPANY_EMAIL_REGEX = /^[^\s@]+@amalitech\.com$/i;
 
   protected readonly emailError = computed((): string | null => {
     if (!this.isAddUser()) return null;
     const email = this.value().trim();
     if (!email) return 'Email is required.';
-    if (!AddModalComponent.COMPANY_EMAIL_REGEX.test(email))
+    if (!AddModalComponent._COMPANY_EMAIL_REGEX.test(email))
       return "This email isn't on the company domain";
     const validate = this.validator();
     if (validate) return validate(email);
@@ -150,7 +148,7 @@ export class AddModalComponent {
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const dialog = host.querySelector('dialog');
     if (dialog?.contains(target)) return;
@@ -159,7 +157,7 @@ export class AddModalComponent {
 
   protected trapFocus(event: Event): void {
     const ke = event as KeyboardEvent;
-    const hostEl = this.elementRef.nativeElement as HTMLElement;
+    const hostEl = this._elementRef.nativeElement as HTMLElement;
     const focusable = Array.from(
       hostEl.querySelectorAll<HTMLElement>(
         'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',

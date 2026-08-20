@@ -47,9 +47,9 @@ describe('TemplatePreviewModalComponent', () => {
     expect(heading.textContent).toContain('End of PI Survey');
   });
 
-  it('shows a spinner while loading', () => {
+  it('stays unmounted while loading, to avoid resizing once data arrives', () => {
     const fixture = create(true);
-    expect(fixture.nativeElement.querySelector('auts-spinner')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('dialog')).toBeFalsy();
     expect(fixture.nativeElement.querySelector('auts-form-renderer')).toBeFalsy();
   });
 
