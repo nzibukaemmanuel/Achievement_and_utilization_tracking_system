@@ -133,11 +133,24 @@ export const FormTemplatesStore = signalStore(
 
     async function reorderQuestionIds(orderedQuestionIds: string[]): Promise<void> {
       const formTemplateId = store.currentTemplateId();
-      if (!formTemplateId) return;
+      const template = store.currentTemplate();
+      if (!formTemplateId || !template) return;
+
+      const previousQuestions = template.questions;
+      const questionsById = new Map(previousQuestions.map((q) => [q.id, q]));
+      const reorderedQuestions = orderedQuestionIds
+        .map((id, index) => {
+          const question = questionsById.get(id);
+          return question ? { ...question, position: index } : null;
+        })
+        .filter((q): q is Question => q !== null);
+
+      patchState(store, { currentTemplate: { ...template, questions: reorderedQuestions } });
+
       try {
         await questionService.reorder(formTemplateId, orderedQuestionIds);
-        await refreshCurrentTemplate();
       } catch {
+        patchState(store, { currentTemplate: { ...template, questions: previousQuestions } });
         toast.error('Failed to reorder questions.');
       }
     }
