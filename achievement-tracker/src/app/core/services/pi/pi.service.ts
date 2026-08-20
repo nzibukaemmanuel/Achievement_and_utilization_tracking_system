@@ -188,6 +188,7 @@ export class PiService {
         mutation: CREATE_PI_PERIOD,
         variables: {
           input: {
+            code: input.code,
             startDate: this.toDateString(input.startDate),
             endDate: this.toDateString(input.endDate),
             frameworkId: Number.parseInt(input.scoringFrameworkId, 10),
@@ -197,6 +198,28 @@ export class PiService {
     );
     if (!result.data?.createNewPiPeriod) throw new Error('Failed to create PI period.');
     this.piPeriods.update((list) => [result.data!.createNewPiPeriod, ...list]);
+  }
+
+  public async update(id: string, input: CreatePiInput): Promise<void> {
+    if (!input.startDate || !input.endDate) throw new Error('Start and end dates are required.');
+    const result = await firstValueFrom(
+      this._apollo.mutate<UpdatePiPeriodResponse, UpdatePiPeriodVars>({
+        mutation: UPDATE_PI_PERIOD,
+        variables: {
+          id: Number.parseInt(id, 10),
+          input: {
+            code: input.code,
+            startDate: this.toDateString(input.startDate),
+            endDate: this.toDateString(input.endDate),
+            frameworkId: Number.parseInt(input.scoringFrameworkId, 10),
+          },
+        },
+      }),
+    );
+    if (!result.data?.updatePiPeriod) throw new Error('Failed to update PI period.');
+    this.piPeriods.update((list) =>
+      list.map((pi) => (pi.id === id ? result.data!.updatePiPeriod : pi)),
+    );
   }
 
   public async activate(id: string): Promise<void> {

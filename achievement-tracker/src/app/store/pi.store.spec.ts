@@ -28,6 +28,7 @@ const makeFramework = (overrides: Partial<ScoringFramework> = {}): ScoringFramew
 });
 
 const makeCreateInput = (): CreatePiInput => ({
+  code: 'PI-25.2',
   startDate: new Date('2025-04-01'),
   endDate: new Date('2025-06-30'),
   scoringFrameworkId: 'fw-1',
@@ -50,6 +51,8 @@ describe('PiStore', () => {
     deactivate: ReturnType<typeof vi.fn>;
     finalize: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    getById: ReturnType<typeof vi.fn>;
   };
   let mockFrameworksService: {
     frameworks: ReturnType<typeof signal<ScoringFramework[]>>;
@@ -77,6 +80,8 @@ describe('PiStore', () => {
       deactivate: vi.fn().mockResolvedValue(undefined),
       finalize: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn().mockResolvedValue(undefined),
+      getById: vi.fn().mockResolvedValue(makePi()),
     };
     mockFrameworksService = {
       frameworks: frameworksSignal,
@@ -287,11 +292,11 @@ describe('PiStore', () => {
   });
 
   describe('createPi', () => {
-    it('closes modal before the network call', async () => {
+    it('leaves modal open/close state to the caller', async () => {
       store.openCreateModal();
       const input = makeCreateInput();
       await store.createPi(input);
-      expect(store.showCreateModal()).toBe(false);
+      expect(store.showCreateModal()).toBe(true);
     });
 
     it('calls piService.create with the input', async () => {
@@ -314,6 +319,40 @@ describe('PiStore', () => {
       mockPiService.create.mockRejectedValue(new Error('GraphQL error'));
       await store.createPi(makeCreateInput()).catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('updatePi', () => {
+    it('calls piService.update with the id and input', async () => {
+      const input = makeCreateInput();
+      await store.updatePi('pi-1', input);
+      expect(mockPiService.update).toHaveBeenCalledWith('pi-1', input);
+    });
+
+    it('shows success toast on success', async () => {
+      await store.updatePi('pi-1', makeCreateInput());
+      expect(mockToast.success).toHaveBeenCalledWith('PI updated successfully');
+    });
+
+    it('propagates the error when piService.update throws', async () => {
+      mockPiService.update.mockRejectedValue(new Error('GraphQL error'));
+      await expect(store.updatePi('pi-1', makeCreateInput())).rejects.toThrow('GraphQL error');
+    });
+
+    it('does not show success toast when update throws', async () => {
+      mockPiService.update.mockRejectedValue(new Error('GraphQL error'));
+      await store.updatePi('pi-1', makeCreateInput()).catch(() => undefined);
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getById', () => {
+    it('delegates to piService.getById', async () => {
+      const pi = makePi({ id: 'pi-1' });
+      mockPiService.getById.mockResolvedValue(pi);
+      const result = await store.getById('pi-1');
+      expect(mockPiService.getById).toHaveBeenCalledWith('pi-1');
+      expect(result).toEqual(pi);
     });
   });
 
