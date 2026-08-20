@@ -70,6 +70,7 @@ export type Pi = {
 };
 
 export type CreatePiInput = {
+  code: string;
   startDate: Date | null;
   endDate: Date | null;
   scoringFrameworkId: string;
@@ -112,12 +113,18 @@ export type ListPiPeriodsVars = {
 };
 
 export type CreatePiPeriodVars = {
-  input: { startDate: string; endDate: string; frameworkId: number };
+  input: { code: string; startDate: string; endDate: string; frameworkId: number };
 };
 
 export type UpdatePiPeriodVars = {
   id: number;
-  input: { status?: PiStatus; startDate?: string; endDate?: string; frameworkId?: number };
+  input: {
+    code?: string;
+    status?: PiStatus;
+    startDate?: string;
+    endDate?: string;
+    frameworkId?: number;
+  };
 };
 
 export type DeletePiPeriodVars = {
