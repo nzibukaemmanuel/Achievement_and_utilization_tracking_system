@@ -181,6 +181,10 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly isCompletedPi = computed(() => this._piStatus() === PiStatus.Completed);
 
+  protected readonly addScoresModalTitle = computed(() =>
+    this.isCompletedPi() ? 'View project scores' : 'Edit project scores',
+  );
+
   protected readonly isUpcomingPi = computed(() => this._piStatus() === PiStatus.Upcoming);
 
   protected readonly computeAllTooltipText = computed(() =>
@@ -359,7 +363,7 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
     if (!this._canManagePi()) return [];
-    const action = this._isCompleted() ? 'View ' : 'Add ';
+    const action = this._isCompleted() ? 'View ' : 'Edit ';
     return [
       {
         label: action + 'Project Scores',

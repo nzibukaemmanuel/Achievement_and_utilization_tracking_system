@@ -251,6 +251,54 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(mockToast.error).toHaveBeenCalledWith('No project selected.');
   });
 
+  describe('completed PI read-only view', () => {
+    beforeEach(() => {
+      mockPiService.getById.mockResolvedValue({
+        id: 'pi-123',
+        code: 'PI-25.1',
+        status: 'COMPLETED',
+      });
+    });
+
+    it('marks the store read-only once the PI status resolves', async () => {
+      const fixture = await create();
+      expect(getStore(fixture.componentInstance).isReadOnly()).toBe(true);
+    });
+
+    it('hides the Save button', async () => {
+      const fixture = await create();
+      const buttons = Array.from(
+        fixture.nativeElement.querySelectorAll('auts-button'),
+      ) as HTMLElement[];
+      expect(buttons.some((b) => b.textContent?.trim() === 'Save')).toBe(false);
+    });
+
+    it('hides the Add rows button', async () => {
+      const fixture = await create();
+      const buttons = Array.from(
+        fixture.nativeElement.querySelectorAll('auts-button'),
+      ) as HTMLElement[];
+      expect(buttons.some((b) => b.textContent?.trim() === 'Add rows')).toBe(false);
+    });
+
+    it('renders inputs as readonly', async () => {
+      const fixture = await create();
+      const inputs = Array.from(
+        fixture.nativeElement.querySelectorAll('input'),
+      ) as HTMLInputElement[];
+      expect(inputs.length).toBeGreaterThan(0);
+      expect(inputs.every((input) => input.readOnly)).toBe(true);
+    });
+
+    it('blocks addRow via the store guard even if called directly', async () => {
+      const fixture = await create();
+      const store = getStore(fixture.componentInstance);
+      const before = store.rows().length;
+      store.addRow();
+      expect(store.rows().length).toBe(before);
+    });
+  });
+
   it('onScoreInput calls updateRow via the component method', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;

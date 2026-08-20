@@ -1,4 +1,4 @@
-import { roundWeight } from './math.utils';
+import { formatPercent, roundWeight } from './math.utils';
 
 describe('roundWeight', () => {
   it('rounds to 2 decimal places', () => {
@@ -66,5 +66,23 @@ describe('roundWeight', () => {
 
   it('returns -0 for -0 (IEEE 754 identity)', () => {
     expect(Object.is(roundWeight(-0), -0)).toBe(true);
+  });
+});
+
+describe('formatPercent', () => {
+  it('appends the % unit to a numeric score', () => {
+    expect(formatPercent(85)).toBe('85%');
+  });
+
+  it('appends the % unit to zero', () => {
+    expect(formatPercent(0)).toBe('0%');
+  });
+
+  it('returns a dash for null', () => {
+    expect(formatPercent(null)).toBe('-');
+  });
+
+  it('returns a dash for undefined', () => {
+    expect(formatPercent(undefined)).toBe('-');
   });
 });
