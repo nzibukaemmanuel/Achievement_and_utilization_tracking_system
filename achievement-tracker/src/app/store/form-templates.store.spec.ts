@@ -94,8 +94,6 @@ describe('FormTemplatesStore', () => {
     TestBed.resetTestingModule();
   });
 
-  // ── search / filterByStatus / pagination ─────────────────────────────────
-
   it('search updates searchQuery and resets currentPage', () => {
     store.goToPage(3);
     store.search('pi survey');
@@ -137,8 +135,6 @@ describe('FormTemplatesStore', () => {
     expect(store.totalPages()).toBe(2);
   });
 
-  // ── canPublish / sortedQuestions / editingQuestion ───────────────────────
-
   it('canPublish is false with no current template', () => {
     expect(store.canPublish()).toBe(false);
   });
@@ -169,8 +165,6 @@ describe('FormTemplatesStore', () => {
     expect(store.editingQuestion()?.id).toBe('q-1');
   });
 
-  // ── loadTemplate ──────────────────────────────────────────────────────────
-
   it('loadTemplate sets currentTemplate on success', async () => {
     const template = makeTemplate({ id: 'ft-9' });
     mockTemplateService.getById.mockResolvedValue(template);
@@ -184,8 +178,6 @@ describe('FormTemplatesStore', () => {
     await store.loadTemplate('ft-9');
     expect(mockToast.error).toHaveBeenCalledWith('Failed to load form template.');
   });
-
-  // ── createTemplate ────────────────────────────────────────────────────────
 
   it('createTemplate returns the created template on success', async () => {
     const created = makeTemplate({ id: 'ft-new' });
@@ -201,8 +193,6 @@ describe('FormTemplatesStore', () => {
     expect(result).toBeNull();
     expect(mockToast.error).toHaveBeenCalled();
   });
-
-  // ── publish confirm flow ───────────────────────────────────────────────────
 
   it('openPublishConfirm sets pendingPublishTemplateId', () => {
     store.openPublishConfirm('ft-1');
@@ -236,8 +226,6 @@ describe('FormTemplatesStore', () => {
     expect(mockToast.success).toHaveBeenCalledWith('Form template published');
   });
 
-  // ── activeTemplate ─────────────────────────────────────────────────────────
-
   it('activeTemplate returns null when no template is active', () => {
     mockTemplateService.templates.set([makeTemplate({ id: 'ft-1', isActive: false })]);
     expect(store.activeTemplate()).toBeNull();
@@ -250,8 +238,6 @@ describe('FormTemplatesStore', () => {
     ]);
     expect(store.activeTemplate()?.id).toBe('ft-2');
   });
-
-  // ── activate confirm flow ──────────────────────────────────────────────────
 
   it('openActivateConfirm sets pendingActivateTemplateId', () => {
     store.openActivateConfirm('ft-1');
@@ -294,8 +280,6 @@ describe('FormTemplatesStore', () => {
     expect(mockToast.success).toHaveBeenCalledWith('Form template deactivated');
   });
 
-  // ── createVersion ─────────────────────────────────────────────────────────
-
   it('createVersion returns the created version on success', async () => {
     const version = makeTemplate({ id: 'ft-2', version: 2 });
     mockTemplateService.createVersion.mockResolvedValue(version);
@@ -310,8 +294,6 @@ describe('FormTemplatesStore', () => {
     expect(result).toBeNull();
     expect(mockToast.error).toHaveBeenCalled();
   });
-
-  // ── delete-template confirm flow ──────────────────────────────────────────
 
   it('openDeleteTemplateConfirm sets pendingDeleteTemplateId', () => {
     store.openDeleteTemplateConfirm('ft-1');
@@ -330,8 +312,6 @@ describe('FormTemplatesStore', () => {
     expect(mockTemplateService.delete).not.toHaveBeenCalled();
   });
 
-  // ── preview ────────────────────────────────────────────────────────────────
-
   it('openPreview sets previewingTemplateId and loads the template', async () => {
     const template = makeTemplate({ id: 'ft-1', questions: [makeQuestion()] });
     mockTemplateService.getById.mockResolvedValue(template);
@@ -345,8 +325,6 @@ describe('FormTemplatesStore', () => {
     store.closePreview();
     expect(store.previewingTemplateId()).toBeNull();
   });
-
-  // ── question modal state ──────────────────────────────────────────────────
 
   it('openAddQuestionModal opens the modal with no editingQuestionId', () => {
     store.openEditQuestionModal('q-1');
@@ -367,8 +345,6 @@ describe('FormTemplatesStore', () => {
     expect(store.questionModalOpen()).toBe(false);
     expect(store.editingQuestionId()).toBeNull();
   });
-
-  // ── saveQuestion ───────────────────────────────────────────────────────────
 
   it('saveQuestion calls questionService.add when not editing', async () => {
     await store.loadTemplate('ft-1');
@@ -401,8 +377,6 @@ describe('FormTemplatesStore', () => {
     expect(store.questionModalOpen()).toBe(false);
   });
 
-  // ── delete-question confirm flow ──────────────────────────────────────────
-
   it('confirmDeleteQuestion calls questionService.delete with the pending id', async () => {
     await store.loadTemplate('ft-1');
     store.openDeleteQuestionConfirm('q-1');
@@ -411,7 +385,7 @@ describe('FormTemplatesStore', () => {
     expect(store.pendingDeleteQuestionId()).toBeNull();
   });
 
-  it('reorderQuestions calls questionService.reorder with the given order and refreshes', async () => {
+  it('reorderQuestions applies the new order immediately without waiting on a refetch', async () => {
     mockTemplateService.getById.mockResolvedValue(
       makeTemplate({
         questions: [
@@ -423,18 +397,25 @@ describe('FormTemplatesStore', () => {
     await store.loadTemplate('ft-1');
     await store.reorderQuestions(['q-2', 'q-1']);
     expect(mockQuestionService.reorder).toHaveBeenCalledWith('ft-1', ['q-2', 'q-1']);
-    expect(mockTemplateService.getById).toHaveBeenCalledTimes(2);
+    expect(mockTemplateService.getById).toHaveBeenCalledTimes(1);
+    expect(store.sortedQuestions().map((q) => q.id)).toEqual(['q-2', 'q-1']);
   });
 
-  it('reorderQuestions shows an error toast when the reorder request fails', async () => {
-    mockTemplateService.getById.mockResolvedValue(makeTemplate());
+  it('reorderQuestions reverts to the previous order and shows an error toast when the request fails', async () => {
+    mockTemplateService.getById.mockResolvedValue(
+      makeTemplate({
+        questions: [
+          makeQuestion({ id: 'q-1', position: 1 }),
+          makeQuestion({ id: 'q-2', position: 2 }),
+        ],
+      }),
+    );
     mockQuestionService.reorder.mockRejectedValueOnce(new Error('failed'));
     await store.loadTemplate('ft-1');
-    await store.reorderQuestions(['q-1']);
+    await store.reorderQuestions(['q-2', 'q-1']);
     expect(mockToast.error).toHaveBeenCalledWith('Failed to reorder questions.');
+    expect(store.sortedQuestions().map((q) => q.id)).toEqual(['q-1', 'q-2']);
   });
-
-  // ── toggleMenu / closeMenu ─────────────────────────────────────────────────
 
   it('toggleMenu opens and closes by id', () => {
     store.toggleMenu('ft-1');
