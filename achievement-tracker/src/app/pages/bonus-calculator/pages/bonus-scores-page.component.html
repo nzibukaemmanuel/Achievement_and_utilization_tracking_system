@@ -17,7 +17,7 @@
   </div>
 </ng-template>
 
-<div class="flex flex-col gap-6 p-6">
+<section class="flex flex-col gap-6 p-6">
   <auts-breadcrumb [items]="breadcrumbs()" />
 
   <div class="flex items-center justify-between gap-4">
@@ -25,7 +25,7 @@
   </div>
 
   <div class="flex flex-wrap items-center justify-between gap-4">
-    <div class="flex flex-wrap items-center gap-4">
+    <search class="flex flex-wrap items-center gap-4">
       <auts-search-bar
         placeholder="Search by name or project"
         [value]="store.search()"
@@ -45,7 +45,7 @@
         [selectedValue]="store.countryFilter()"
         (selectedValueChange)="store.setCountryFilter($event)"
       />
-    </div>
+    </search>
     @if (store.lastComputedAt()) {
       <div class="flex items-center gap-2 font-inter text-sm font-medium text-brandDarkBlue-700">
         <auts-icon name="clock" [size]="20" />
@@ -97,13 +97,13 @@
       }
     </div>
   }
-</div>
+</section>
 
 @if (store.selectedEmployee()) {
   <auts-add-modal
     variant="bonus-detail"
     title=""
-    dialogClass="w-145"
+    dialogClass="w-125"
     [bonusFullName]="store.selectedEmployee()!.fullName"
     [bonusInitials]="toInitials(store.selectedEmployee()!.fullName)"
     [bonusSeniorityLabel]="bonusSeniorityLabel()"
