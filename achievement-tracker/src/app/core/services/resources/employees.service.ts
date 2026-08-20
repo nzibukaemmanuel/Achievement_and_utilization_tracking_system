@@ -91,7 +91,7 @@ export class EmployeesService {
           status: a.status === 'ACTIVE' ? 'Active' : 'Completed',
           startDate: a.startDate ?? '',
           endDate: a.endDate ?? '',
-          capacity: String(a.capacity),
+          capacity: `${a.capacity}%`,
           billabilityStatus: a.billabilityStatus === 'BILLABLE' ? 'Billable' : 'Not Billable',
         });
         assignmentsByEmployee.set(a.employee.id, list);
