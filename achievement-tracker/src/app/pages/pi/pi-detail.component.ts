@@ -202,18 +202,24 @@ export class PiDetailComponent implements OnInit {
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
 
+    const scoresActionButton = this._isDeliveryCoach()
+      ? this._buildScoresActionButton(isEditing, isCompleted, completedTooltip)
+      : null;
+    const projectScoresButton =
+      this._isDeliveryCoach() && activeTab === 'project-scores'
+        ? this._buildProjectScoresButton(isEditing, isCompleted, completedTooltip)
+        : null;
+    const scoresButtons = isEditing
+      ? [projectScoresButton, scoresActionButton]
+      : [scoresActionButton, projectScoresButton];
+
     return [
-      this._canManagePi() && activeTab === 'projects'
-        ? this._buildAddProjectButton(isCompleted, completedTooltip)
-        : null,
       this._canManagePi() && activeTab !== 'overview'
         ? this._buildSurveyActionsButton(isUpcoming, isCompleted, completedTooltip)
         : null,
-      this._isDeliveryCoach() && activeTab === 'project-scores'
-        ? this._buildProjectScoresButton(isEditing, isCompleted, completedTooltip)
-        : null,
-      this._isDeliveryCoach()
-        ? this._buildScoresActionButton(isEditing, isCompleted, completedTooltip)
+      ...scoresButtons,
+      this._canManagePi() && activeTab === 'projects'
+        ? this._buildAddProjectButton(isCompleted, completedTooltip)
         : null,
     ].filter((button): button is HeaderButtonConfig => button !== null);
   });
@@ -227,7 +233,7 @@ export class PiDetailComponent implements OnInit {
       icon: 'plus',
       iconPosition: 'left',
       iconSize: 14,
-      variant: 'outline',
+      variant: 'filled',
       disabled: isCompleted,
       tooltip: completedTooltip,
       showTooltip: isCompleted,
@@ -278,7 +284,7 @@ export class PiDetailComponent implements OnInit {
       icon: 'pencil',
       iconPosition: 'left',
       iconSize: 14,
-      variant: 'outline',
+      variant: 'filled',
       disabled: isCompleted || hasNoProjectScores,
       tooltip: isCompleted ? completedTooltip : 'No project scores available for this PI.',
       showTooltip: isCompleted || hasNoProjectScores,
@@ -302,11 +308,11 @@ export class PiDetailComponent implements OnInit {
       };
     }
     return {
-      label: 'Submit Scores',
+      label: 'Import / Export',
       icon: 'chevron-down',
       iconPosition: 'right',
       iconSize: 14,
-      variant: 'filled',
+      variant: 'outline',
       disabled: isCompleted || this.store.projects().length === 0,
       tooltip: completedTooltip,
       showTooltip: isCompleted,
@@ -476,9 +482,10 @@ export class PiDetailComponent implements OnInit {
     if (!this.store.uploadDropdownOpen()) {
       const btn = event.currentTarget as HTMLElement;
       const rect = btn.getBoundingClientRect();
+      const isOnlyButton = this.headerButtons().length === 1;
       this.uploadMenuPosition.set({
         top: rect.bottom + 4,
-        left: rect.right - 288,
+        left: isOnlyButton ? rect.right - 288 : rect.left,
       });
     }
     this.store.toggleUploadDropdown();
@@ -491,7 +498,7 @@ export class PiDetailComponent implements OnInit {
       const rect = btn.getBoundingClientRect();
       this.surveyMenuPosition.set({
         top: rect.bottom + 4,
-        left: rect.right - 288,
+        left: rect.left,
       });
     }
     this.surveyDropdownOpen.update((open) => !open);
