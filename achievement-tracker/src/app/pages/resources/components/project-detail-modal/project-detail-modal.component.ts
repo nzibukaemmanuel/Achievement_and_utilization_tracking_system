@@ -12,6 +12,7 @@ import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { ResourcesStore } from '@store/resources.store';
 import { PROJECT_TYPE_LABELS } from '@core/data/resource.data';
+import { formatStartDate } from '@helpers/date.utils';
 import type { Project } from '@core/types/project.types';
 
 @Component({
@@ -35,6 +36,16 @@ export class ProjectDetailModalComponent implements OnInit {
   protected readonly projectTypeLabel = computed(() => {
     const type = this.project().type;
     return type ? (PROJECT_TYPE_LABELS[type] ?? type) : '—';
+  });
+
+  protected readonly startDateLabel = computed(() => {
+    const startDate = this.project().startDate;
+    return startDate ? formatStartDate(startDate) : '—';
+  });
+
+  protected readonly endDateLabel = computed(() => {
+    const endDate = this.project().endDate;
+    return endDate ? formatStartDate(endDate) : '—';
   });
 
   protected readonly employeesOnboardCount = computed(

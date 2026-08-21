@@ -71,6 +71,8 @@ export const GET_PROJECTS = gql<GetProjectsResponse, ProjectPageInput>`
         type
         bonusEligibility
         status
+        startDate
+        endDate
         createdAt
         updatedAt
       }

@@ -76,6 +76,19 @@ describe('ProjectDetailModalComponent', () => {
     expect(content).toContain('Project Type: Client');
   });
 
+  it('renders formatted start and end dates', () => {
+    create({ ...MOCK_PROJECT, startDate: '2025-12-01', endDate: '2025-12-31' });
+    const content = fixture.nativeElement.textContent;
+    expect(content).toContain('Start Date: 1 December 2025');
+    expect(content).toContain('End Date: 31 December 2025');
+  });
+
+  it('renders a dash when start and end dates are missing', () => {
+    const content = fixture.nativeElement.textContent;
+    expect(content).toContain('Start Date: —');
+    expect(content).toContain('End Date: —');
+  });
+
   it('requests the employees tab to load on creation', () => {
     expect(mockResourcesStore.loadTab).toHaveBeenCalledWith('employees');
   });

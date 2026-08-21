@@ -132,6 +132,23 @@ describe('ProjectDetailPageComponent', () => {
     expect(text).toContain('3');
   });
 
+  it('renders the formatted start and end dates', () => {
+    mockStore.project.set(makeProject({ startDate: '2025-12-01', endDate: '2025-12-31' }));
+    const fixture = TestBed.createComponent(ProjectDetailPageComponent);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('1 December 2025');
+    expect(text).toContain('31 December 2025');
+  });
+
+  it('renders a dash when start and end dates are missing', () => {
+    const fixture = TestBed.createComponent(ProjectDetailPageComponent);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Start Date');
+    expect(text).toContain('End Date');
+  });
+
   it('switches to the stakeholders tab on click', () => {
     const fixture = TestBed.createComponent(ProjectDetailPageComponent);
     fixture.detectChanges();

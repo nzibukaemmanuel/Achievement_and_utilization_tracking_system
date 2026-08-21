@@ -19,6 +19,8 @@ export type Project = {
   type: string | null;
   bonusEligibility: string | null;
   status: string | null;
+  startDate?: string | null;
+  endDate?: string | null;
   createdAt?: string | null;
   updatedAt?: string | null;
 };
