@@ -45,41 +45,32 @@ describe('PaginationComponent', () => {
     expect(container).toBeNull();
   });
 
+  const findButtonByText = (fixture: ReturnType<typeof create>, text: string): HTMLButtonElement =>
+    Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((button) => button.textContent?.trim() === text) as HTMLButtonElement;
+
   it('prev button is disabled on the first page', () => {
     const fixture = create({ currentPage: 1, totalPages: 5 });
-    const prevBtn = (
-      fixture.nativeElement.querySelectorAll('auts-button')[0] as HTMLElement
-    ).querySelector('button') as HTMLButtonElement;
+    const prevBtn = findButtonByText(fixture, 'Previous');
     expect(prevBtn.disabled).toBe(true);
   });
 
   it('prev button is enabled on pages after the first', () => {
     const fixture = create({ currentPage: 2, totalPages: 5 });
-    const prevBtn = (
-      fixture.nativeElement.querySelectorAll('auts-button')[0] as HTMLElement
-    ).querySelector('button') as HTMLButtonElement;
+    const prevBtn = findButtonByText(fixture, 'Previous');
     expect(prevBtn.disabled).toBe(false);
   });
 
   it('next button is disabled on the last page', () => {
     const fixture = create({ currentPage: 5, totalPages: 5 });
-    const autsButtons = fixture.nativeElement.querySelectorAll(
-      'auts-button',
-    ) as NodeListOf<HTMLElement>;
-    const nextBtn = autsButtons[autsButtons.length - 1].querySelector(
-      'button',
-    ) as HTMLButtonElement;
+    const nextBtn = findButtonByText(fixture, 'Next');
     expect(nextBtn.disabled).toBe(true);
   });
 
   it('next button is enabled before the last page', () => {
     const fixture = create({ currentPage: 1, totalPages: 5 });
-    const autsButtons = fixture.nativeElement.querySelectorAll(
-      'auts-button',
-    ) as NodeListOf<HTMLElement>;
-    const nextBtn = autsButtons[autsButtons.length - 1].querySelector(
-      'button',
-    ) as HTMLButtonElement;
+    const nextBtn = findButtonByText(fixture, 'Next');
     expect(nextBtn.disabled).toBe(false);
   });
 
@@ -88,7 +79,6 @@ describe('PaginationComponent', () => {
     const emitted: number[] = [];
     fixture.componentInstance.pageClicked.subscribe((p) => emitted.push(p));
 
-    // Find all numbered page buttons (aria-label="Page N")
     const pageButtons = fixture.nativeElement.querySelectorAll(
       'button[aria-label^="Page"]',
     ) as NodeListOf<HTMLButtonElement>;
@@ -116,5 +106,49 @@ describe('PaginationComponent', () => {
     ) as HTMLButtonElement | null;
     expect(current).toBeTruthy();
     expect(current?.getAttribute('aria-label')).toBe('Page 2');
+  });
+
+  it('renders the page-size dropdown with the current page size selected', () => {
+    const fixture = create({ pageSize: 20 });
+    const dropdown = fixture.nativeElement.querySelector('button[aria-haspopup="listbox"]');
+    expect(dropdown).toBeTruthy();
+    expect(fixture.nativeElement.textContent).toContain('20 per page');
+  });
+
+  it('clicking the leading ellipsis jumps back by 3 pages', () => {
+    const fixture = create({
+      currentPage: 10,
+      totalPages: 20,
+      pageNumbers: [1, '...', 9, 10, 11, '...', 20],
+    });
+    const emitted: number[] = [];
+    fixture.componentInstance.pageClicked.subscribe((p) => emitted.push(p));
+
+    const ellipsisButtons = fixture.nativeElement.querySelectorAll(
+      'button[aria-label="Jump pages"]',
+    ) as NodeListOf<HTMLButtonElement>;
+    expect(ellipsisButtons.length).toBe(2);
+    ellipsisButtons[0].click();
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([7]);
+  });
+
+  it('clicking the trailing ellipsis jumps forward by 3 pages', () => {
+    const fixture = create({
+      currentPage: 10,
+      totalPages: 20,
+      pageNumbers: [1, '...', 9, 10, 11, '...', 20],
+    });
+    const emitted: number[] = [];
+    fixture.componentInstance.pageClicked.subscribe((p) => emitted.push(p));
+
+    const ellipsisButtons = fixture.nativeElement.querySelectorAll(
+      'button[aria-label="Jump pages"]',
+    ) as NodeListOf<HTMLButtonElement>;
+    ellipsisButtons[1].click();
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([13]);
   });
 });

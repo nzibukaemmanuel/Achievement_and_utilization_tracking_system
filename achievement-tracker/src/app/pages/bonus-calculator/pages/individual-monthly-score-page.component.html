@@ -173,6 +173,7 @@
       <auts-dropdown-filter
         [options]="store.piMonthOptions()"
         placeholder="Filter by month"
+        width="w-full sm:w-44"
         [selectedValue]="store.selectedMonth()"
         (selectedValueChange)="store.filterByMonth($event)"
       />

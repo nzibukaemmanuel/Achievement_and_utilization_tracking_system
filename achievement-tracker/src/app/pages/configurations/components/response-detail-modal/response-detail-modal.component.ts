@@ -8,7 +8,6 @@ import {
   output,
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
-import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { BadgeComponent } from '@shared/ui-kit/badge/badge.component';
 import { FormRendererComponent } from '@shared/components/form-renderer/form-renderer.component';
 import type { Question } from '@core/types/form-template.types';
@@ -17,7 +16,7 @@ import { formatDateLong } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-response-detail-modal',
-  imports: [ButtonComponent, SpinnerComponent, BadgeComponent, FormRendererComponent],
+  imports: [ButtonComponent, BadgeComponent, FormRendererComponent],
   templateUrl: './response-detail-modal.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
