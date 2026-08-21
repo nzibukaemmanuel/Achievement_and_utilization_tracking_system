@@ -298,7 +298,7 @@ export class PiDetailComponent implements OnInit {
       };
     }
     return {
-      label: 'Submit Scores',
+      label: 'Import/Export',
       icon: 'chevron-down',
       iconPosition: 'right',
       iconSize: 14,

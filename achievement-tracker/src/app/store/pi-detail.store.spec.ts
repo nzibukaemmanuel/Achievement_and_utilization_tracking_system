@@ -956,6 +956,35 @@ describe('PiDetailStore', () => {
       expect(store.uploadDropdownOpen()).toBe(false);
     });
 
+    it('downloadProjectScoresTemplate excludes Stakeholders Satisfaction', async () => {
+      mockPiService.getById.mockResolvedValue({
+        ...makeDetailedPi(),
+        scoringFramework: {
+          id: 'fw-1',
+          name: 'Standard',
+          totalWeight: 100,
+          metricConfigurations: [
+            { id: 'mc-1', weight: 0.5, metric: { id: 'm-1', name: 'Quality', isActive: true } },
+            {
+              id: 'mc-2',
+              weight: 0.5,
+              metric: { id: 'm-2', name: 'Stakeholders Satisfaction', isActive: true },
+            },
+          ],
+        },
+      });
+      mockProjectsService.projects.set([
+        makeProject({ id: 'p-1', bonusEligibility: 'Internal Approved' }),
+      ]);
+      await store.load('pi-1');
+      store.downloadProjectScoresTemplate();
+      expect(mockExcelService.downloadTemplate).toHaveBeenCalledWith(
+        'project-scores-template.xlsx',
+        ['Project ID', 'Project Name', 'Quality'],
+        [['p-1', 'Project Alpha', '']],
+      );
+    });
+
     it('downloadPiObjectivesTemplate only includes Internal Approved projects', async () => {
       mockProjectsService.projects.set([
         makeProject({ id: 'p-1', bonusEligibility: 'Internal Approved' }),

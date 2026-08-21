@@ -1027,7 +1027,9 @@ export const PiDetailStore = signalStore(
       },
 
       downloadProjectScoresTemplate(): void {
-        const metrics = store.metricsWithWeights().filter((m) => m.name !== 'PI Objectives');
+        const metrics = store
+          .metricsWithWeights()
+          .filter((m) => m.name !== 'PI Objectives' && m.name !== 'Stakeholders Satisfaction');
         const headers = ['Project ID', 'Project Name', ...metrics.map((m) => m.name)];
         const internalApprovedProjects = store
           .projects()
