@@ -19,7 +19,7 @@ import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
-import { formatStartDate } from '@helpers/date.utils';
+import { formatDateShort } from '@helpers/date.utils';
 import {
   normalizePiCode,
   validatePiCodeFormat,
@@ -116,8 +116,8 @@ export class PiListComponent {
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
     { header: 'Name', cell: (pi) => pi.code },
-    { header: 'Start Date', cell: (pi) => formatStartDate(pi.startDate) },
-    { header: 'End Date', cell: (pi) => (pi.endDate ? formatStartDate(pi.endDate) : '—') },
+    { header: 'Start Date', cell: (pi) => formatDateShort(pi.startDate) },
+    { header: 'End Date', cell: (pi) => (pi.endDate ? formatDateShort(pi.endDate) : '—') },
   ];
 
   protected readonly rowActions = computed((): readonly TableRowAction<Pi>[] => [

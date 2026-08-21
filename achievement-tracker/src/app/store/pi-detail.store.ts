@@ -13,7 +13,7 @@ import type { ProjectScoreResult } from '@core/types/pi.types';
 import type { BonusEligibility, ProjectScore } from '@core/types/project.types';
 import type { TableColumn } from '@core/types/table.types';
 import { formatDate } from '@angular/common';
-import { formatDateLong, shortMonth } from '@helpers/date.utils';
+import { formatDateLong, formatDateShort } from '@helpers/date.utils';
 import { UploadPreviewStateService } from '@core/services/upload-preview-state.service';
 import { BONUS_ELIGIBILITY_OPTIONS } from '@core/data/resource.data';
 import { ProjectType } from '@core/enum/project-type.enum';
@@ -211,9 +211,9 @@ export const PiDetailStore = signalStore(
     const piPeriod = computed(() => {
       const p = pi();
       if (!p) return '—';
-      const start = shortMonth(p.startDate);
+      const start = formatDateShort(p.startDate);
       if (!p.endDate) return start;
-      return `${start} - ${shortMonth(p.endDate)}`;
+      return `${start} – ${formatDateShort(p.endDate)}`;
     });
 
     const metricsWithWeights = computed(() => {
