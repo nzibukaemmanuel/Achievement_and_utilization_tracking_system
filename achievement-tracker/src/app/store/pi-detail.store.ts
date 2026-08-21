@@ -959,11 +959,10 @@ export const PiDetailStore = signalStore(
         const clean = value.replaceAll('%', '').trim();
         let error: string | null;
         if (clean === '') {
-          const existingScore = store
-            .projectScores()
-            .find((ps) => ps.id === projectId)?.scores[metricName];
-          error =
-            existingScore != null && existingScore !== 0 ? 'Score cannot be cleared' : null;
+          const existingScore = store.projectScores().find((ps) => ps.id === projectId)?.scores[
+            metricName
+          ];
+          error = existingScore != null && existingScore !== 0 ? 'Score cannot be cleared' : null;
         } else {
           error = validateScore(clean) || null;
         }
