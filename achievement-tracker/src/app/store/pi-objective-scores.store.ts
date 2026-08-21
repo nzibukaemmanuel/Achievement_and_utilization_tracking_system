@@ -32,6 +32,7 @@ export const PiObjectiveScoresStore = signalStore(
   withState<PiObjectiveScoresState>({
     piId: '',
     projectId: null,
+    projectName: '',
     piCode: '',
     returnTab: 'projects',
     rows: [],
@@ -118,8 +119,13 @@ export const PiObjectiveScoresStore = signalStore(
     };
 
     return {
-      async init(piId: string, projectId: string | null, returnTab = 'projects'): Promise<void> {
-        patchState(store, { piId, projectId, returnTab });
+      async init(
+        piId: string,
+        projectId: string | null,
+        returnTab = 'projects',
+        projectName = '',
+      ): Promise<void> {
+        patchState(store, { piId, projectId, returnTab, projectName });
         if (piId) {
           piService
             .getById(piId)

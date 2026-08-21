@@ -655,7 +655,7 @@ describe('PiDetailComponent', () => {
     const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
     fixture.componentInstance['store'].navigateToObjectiveScores('p-99');
     expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'objective-scores'], {
-      queryParams: { projectId: 'p-99', tab: 'overview' },
+      queryParams: { projectId: 'p-99', projectName: '', tab: 'overview' },
     });
   });
 

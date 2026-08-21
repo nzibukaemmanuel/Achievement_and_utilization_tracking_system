@@ -1,4 +1,4 @@
-<div class="flex min-h-full flex-col gap-6 p-6">
+<section class="flex min-h-full flex-col gap-6 p-6">
   <div class="flex items-center justify-between gap-4">
     <auts-breadcrumb [items]="store.breadcrumbItems()" />
 
@@ -15,7 +15,12 @@
   </div>
 
   <div class="flex items-center justify-between gap-4">
-    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">PI Objective Scores</h1>
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-900">
+      PI Objective Scores
+      @if (store.projectName()) {
+        <span class="text-brandDarkBlue-400">— {{ store.projectName() }}</span>
+      }
+    </h1>
   </div>
 
   <section class="rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-sm">
@@ -45,9 +50,9 @@
           <auts-spinner size="md" />
         </div>
       } @else {
-        <div class="divide-y divide-brandDarkBlue-50 bg-brandBase-50">
+        <ul class="divide-y divide-brandDarkBlue-50 bg-brandBase-50">
           @for (row of store.rows(); track row.id) {
-            <div class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
+            <li class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
               <div>
                 <input
                   autsAlphanumeric
@@ -113,13 +118,13 @@
                   (clicked)="store.requestDeleteRow(row.id)"
                 />
               </div>
-            </div>
+            </li>
           }
-        </div>
+        </ul>
       }
     </div>
   </section>
-</div>
+</section>
 
 @if (store.pendingDeleteRowId()) {
   <auts-confirm-delete-modal

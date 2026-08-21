@@ -9,7 +9,10 @@ import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 const mockRoute = {
   snapshot: {
     paramMap: { get: (key: string) => (key === 'id' ? 'pi-123' : null) },
-    queryParamMap: { get: (key: string) => (key === 'projectId' ? 'proj-456' : null) },
+    queryParamMap: {
+      get: (key: string) =>
+        key === 'projectId' ? 'proj-456' : key === 'projectName' ? 'Project Alpha' : null,
+    },
   },
 };
 
@@ -66,6 +69,11 @@ describe('PiObjectiveScoresPageComponent', () => {
   it('initialises with a single empty row', async () => {
     const fixture = await create();
     expect(getStore(fixture.componentInstance).rows().length).toBe(1);
+  });
+
+  it('reads projectName from the route query params', async () => {
+    const fixture = await create();
+    expect(getStore(fixture.componentInstance).projectName()).toBe('Project Alpha');
   });
 
   it('addRow appends a new row', async () => {
