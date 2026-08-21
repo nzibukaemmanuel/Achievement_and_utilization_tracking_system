@@ -248,6 +248,8 @@ export class ProjectsService {
       type: mappedType,
       bonusEligibility: BONUS_ELIGIBILITY_FROM_BACKEND[p.bonusEligibility ?? ''] ?? '-',
       status: p.status === 'Active' || p.status === 'ACTIVE' ? 'Active' : 'Inactive',
+      startDate: p.startDate ?? undefined,
+      endDate: p.endDate ?? undefined,
     };
   }
 }

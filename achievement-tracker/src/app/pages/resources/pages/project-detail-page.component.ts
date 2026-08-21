@@ -33,6 +33,7 @@ import {
 } from '@core/data/resource.data';
 import { PI_STATUS_TABLE_CONFIG } from '@core/data/pi.data';
 import { toInitials } from '@helpers/string.utils';
+import { formatStartDate } from '@helpers/date.utils';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
@@ -81,6 +82,16 @@ export class ProjectDetailPageComponent implements OnInit {
     return type ? (PROJECT_TYPE_LABELS[type] ?? type) : '—';
   });
 
+  protected readonly startDateLabel = computed(() => {
+    const startDate = this.store.project()?.startDate;
+    return startDate ? formatStartDate(startDate) : '—';
+  });
+
+  protected readonly endDateLabel = computed(() => {
+    const endDate = this.store.project()?.endDate;
+    return endDate ? formatStartDate(endDate) : '—';
+  });
+
   protected readonly bonusEligibleLabel = computed(() =>
     this.store.project()?.bonusEligibility === 'Internal Unapproved' ? 'No' : 'Yes',
   );
@@ -94,6 +105,8 @@ export class ProjectDetailPageComponent implements OnInit {
     (): { icon?: IconName; iconSrc?: string; label: string; value: string }[] => [
       { icon: 'folder', label: 'Project Type', value: this.projectTypeLabel() },
       { icon: 'user', label: 'Client Name', value: this.store.project()?.clientName ?? '—' },
+      { icon: 'calendar', label: 'Start Date', value: this.startDateLabel() },
+      { icon: 'calendar', label: 'End Date', value: this.endDateLabel() },
       {
         iconSrc: '/icons/bonus-period.svg',
         label: 'Bonus Eligible',

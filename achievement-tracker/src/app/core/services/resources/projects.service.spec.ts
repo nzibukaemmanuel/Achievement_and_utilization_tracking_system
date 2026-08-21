@@ -158,6 +158,24 @@ describe('ProjectsService', () => {
       await svc.load();
       expect(svc.projects()[0].clientName).toBeUndefined();
     });
+
+    it('passes through startDate and endDate', async () => {
+      mockApollo.query.mockReturnValue(
+        makeQueryResult([makeRaw({ startDate: '2025-12-01', endDate: '2025-12-31' })]),
+      );
+      await svc.load();
+      expect(svc.projects()[0].startDate).toBe('2025-12-01');
+      expect(svc.projects()[0].endDate).toBe('2025-12-31');
+    });
+
+    it('maps null startDate and endDate to undefined', async () => {
+      mockApollo.query.mockReturnValue(
+        makeQueryResult([makeRaw({ startDate: null, endDate: null })]),
+      );
+      await svc.load();
+      expect(svc.projects()[0].startDate).toBeUndefined();
+      expect(svc.projects()[0].endDate).toBeUndefined();
+    });
   });
 
   describe('loadByPiPeriod()', () => {
