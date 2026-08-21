@@ -4,7 +4,7 @@ import { PiObjectiveScoresStore } from './pi-objective-scores.store';
 import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
 
-const makePi = (overrides: Partial<{ id: string; code: string }> = {}) => ({
+const makePi = (overrides: Partial<{ id: string; code: string; status: string }> = {}) => ({
   id: 'pi-1',
   code: 'PI-25.1',
   startDate: '2025-01-01',
@@ -91,6 +91,57 @@ describe('PiObjectiveScoresStore', () => {
 
   it('initialises pendingDeleteRowId as null', () => {
     expect(store.pendingDeleteRowId()).toBeNull();
+  });
+
+  // ── isReadOnly / completed PI guards ──────────────────────────────────────
+
+  describe('isReadOnly', () => {
+    it('is false for a non-completed PI', async () => {
+      await store.init('pi-1', null);
+      await Promise.resolve();
+      expect(store.isReadOnly()).toBe(false);
+    });
+
+    it('is true once the PI status resolves to COMPLETED', async () => {
+      mockPiService.getById.mockResolvedValue(makePi({ status: 'COMPLETED' }));
+      await store.init('pi-1', null);
+      await Promise.resolve();
+      expect(store.isReadOnly()).toBe(true);
+    });
+
+    it('blocks addRow for a completed PI', async () => {
+      mockPiService.getById.mockResolvedValue(makePi({ status: 'COMPLETED' }));
+      await store.init('pi-1', null);
+      await Promise.resolve();
+      const before = store.rows().length;
+      store.addRow();
+      expect(store.rows().length).toBe(before);
+    });
+
+    it('blocks requestDeleteRow for a completed PI', async () => {
+      mockPiService.getById.mockResolvedValue(makePi({ status: 'COMPLETED' }));
+      await store.init('pi-1', 'proj-1');
+      await Promise.resolve();
+      store.requestDeleteRow(store.rows()[0].id);
+      expect(store.pendingDeleteRowId()).toBeNull();
+    });
+
+    it('blocks updateRow for a completed PI', async () => {
+      mockPiService.getById.mockResolvedValue(makePi({ status: 'COMPLETED' }));
+      await store.init('pi-1', null);
+      await Promise.resolve();
+      const rowId = store.rows()[0].id;
+      store.updateRow(rowId, 'objectiveScore', '85');
+      expect(store.rows()[0].objectiveScore).toBe('');
+    });
+
+    it('blocks save for a completed PI', async () => {
+      mockPiService.getById.mockResolvedValue(makePi({ status: 'COMPLETED' }));
+      await store.init('pi-1', 'proj-1');
+      await Promise.resolve();
+      await store.save();
+      expect(mockPiService.submitProjectPiObjectiveScores).not.toHaveBeenCalled();
+    });
   });
 
   // ── computed: breadcrumbItems ─────────────────────────────────────────────

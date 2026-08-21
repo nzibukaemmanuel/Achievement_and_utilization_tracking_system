@@ -555,7 +555,7 @@ describe('TableComponent', () => {
       expect(input.placeholder).toBe('e.g., 85');
     });
 
-    it('restricts the editable score input to numeric/percent keys, matching the Add Project Scores modal', () => {
+    it('restricts the editable score input to numeric/percent keys, matching the Edit Project Scores modal', () => {
       const fixture = create(
         [makeRow()],
         [{ kind: 'score', header: 'Score', cell: () => '5', onInput: vi.fn() }],

@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { PiStatus } from '@core/enums/pi-status.enum';
 import type { ObjectiveScoreRow } from '@core/types/project.types';
 import type { PiObjectiveScoresState } from '@core/types/store.types';
 import { createObjectiveScoreRow } from '@core/data/project.data';
@@ -33,6 +34,7 @@ export const PiObjectiveScoresStore = signalStore(
     piId: '',
     projectId: null,
     piCode: '',
+    piStatus: null,
     returnTab: 'projects',
     rows: [],
     loading: false,
@@ -40,6 +42,7 @@ export const PiObjectiveScoresStore = signalStore(
     pendingDeleteRowId: null,
   }),
   withComputed((store) => ({
+    isReadOnly: computed(() => store.piStatus() === PiStatus.Completed),
     breadcrumbItems: computed(() => [
       { label: 'Program Increments', routerLink: '/pi' },
       {
@@ -123,19 +126,21 @@ export const PiObjectiveScoresStore = signalStore(
         if (piId) {
           piService
             .getById(piId)
-            .then((pi) => patchState(store, { piCode: pi.code }))
+            .then((pi) => patchState(store, { piCode: pi.code, piStatus: pi.status }))
             .catch(() => {});
         }
         await loadObjectives();
       },
 
       addRow(): void {
+        if (store.piStatus() === PiStatus.Completed) return;
         patchState(store, (s) => ({
           rows: [...s.rows, createObjectiveScoreRow(`row-${nextRowId++}`, false)],
         }));
       },
 
       requestDeleteRow(rowId: string): void {
+        if (store.piStatus() === PiStatus.Completed) return;
         const row = store.rows().find((r) => r.id === rowId);
         if (row?.isDefault) return;
         patchState(store, { pendingDeleteRowId: rowId });
@@ -177,6 +182,7 @@ export const PiObjectiveScoresStore = signalStore(
         field: keyof Pick<ObjectiveScoreRow, 'objective' | 'objectiveScore' | 'businessValue'>,
         value: string,
       ): void {
+        if (store.piStatus() === PiStatus.Completed) return;
         patchState(store, (s) => ({
           rows: s.rows.map((row) => {
             if (row.id !== rowId) return row;
@@ -193,6 +199,7 @@ export const PiObjectiveScoresStore = signalStore(
       async save(): Promise<void> {
         const projectId = store.projectId();
         const piId = store.piId();
+        if (store.piStatus() === PiStatus.Completed) return;
         if (!projectId) {
           toast.error('No project selected.');
           return;

@@ -1,6 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
+import { formatPercent } from '@helpers/math.utils';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -261,10 +262,7 @@ export const PiDetailStore = signalStore(
           return {
             header: m,
             splitHeader: m.includes(' '),
-            cell: (row: ProjectScore) => {
-              const v = row.scores?.[m];
-              return v === null || v === undefined ? '-' : String(v);
-            },
+            cell: (row: ProjectScore) => formatPercent(row.scores?.[m]),
             colWidth: 'w-36',
           };
         }),
