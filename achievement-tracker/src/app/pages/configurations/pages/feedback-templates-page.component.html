@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 p-4 sm:p-6">
+<section class="flex flex-col gap-6 p-4 sm:p-6">
   <search class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-feedback-templates" class="sr-only">Search by template title</label>
     <auts-search-bar
@@ -12,6 +12,7 @@
     <auts-dropdown-filter
       [options]="availabilityOptions"
       placeholder="Filter by availability"
+      width="w-full sm:w-52"
       [selectedValue]="store.selectedAvailability()"
       (selectedValueChange)="onAvailabilityFilter($event)"
     />
@@ -71,7 +72,7 @@
       }
     </div>
   }
-</div>
+</section>
 
 @if (store.pendingDeleteTemplateId()) {
   <auts-confirm-delete-modal

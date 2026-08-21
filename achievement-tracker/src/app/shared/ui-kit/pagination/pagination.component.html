@@ -12,48 +12,80 @@
       Entries
     </span>
 
-    <div class="flex items-center gap-1">
-      <div class="mr-4 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2">
-        <span class="font-inter text-sm text-brandDarkBlue">{{ pageSize() }} per page</span>
+    <div class="flex items-center gap-4">
+      <div class="relative w-36">
+        <button
+          type="button"
+          aria-haspopup="listbox"
+          [attr.aria-expanded]="dropdownOpen()"
+          class="block w-full cursor-pointer rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 py-2 pl-4 pr-10 text-left font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
+        >
+          {{ selectedPageSizeValue() }} per page
+        </button>
+
+        <span
+          class="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center text-brandDarkBlue-300 transition-transform duration-200"
+          [class.rotate-180]="dropdownOpen()"
+        >
+          <auts-icon name="chevron-down" [size]="16" />
+        </span>
       </div>
 
-      <auts-button
-        variant="ghost"
-        icon="chevron-left"
-        [iconSize]="14"
-        [disabled]="currentPage() === 1"
-        (clicked)="prevClicked.emit()"
-      />
+      <nav aria-label="Pagination navigation">
+        <ul class="inline-flex -space-x-px text-sm" role="list">
+          <li>
+            <button
+              type="button"
+              [disabled]="currentPage() === 1"
+              (click)="prevClicked.emit()"
+              class="ms-0 flex h-10 items-center justify-center rounded-s border-e-0 border border-brandDarkBlue-100 bg-brandBase-50 px-4 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandDarkBlue-50 disabled:cursor-not-allowed disabled:text-brandDarkBlue-300 disabled:hover:bg-brandBase-50"
+            >
+              Previous
+            </button>
+          </li>
 
-      @for (pageNumber of pageNumbers(); track $index) {
-        @if (pageNumber === '...') {
-          <span class="flex h-8 w-8 items-center justify-center text-brandDarkBlue-300">…</span>
-        } @else {
-          <button
-            type="button"
-            [attr.aria-label]="'Page ' + pageNumber"
-            [attr.aria-current]="currentPage() === pageNumber ? 'page' : null"
-            (click)="pageClicked.emit(pageNumber)"
-            class="flex h-8 w-8 items-center justify-center rounded border font-inter text-sm transition-colors"
-            [class.border-brandDarkBlue-50]="currentPage() === pageNumber"
-            [class.bg-brandDarkBlue-100]="currentPage() === pageNumber"
-            [class.text-brandDarkBlue]="currentPage() === pageNumber"
-            [class.font-medium]="currentPage() === pageNumber"
-            [class.text-brandDarkBlue-400]="currentPage() !== pageNumber"
-            [class.hover:bg-brandGray-50]="currentPage() !== pageNumber"
-          >
-            {{ pageNumber }}
-          </button>
-        }
-      }
+          @for (pageNumber of pageNumbers(); track $index) {
+            <li>
+              @if (pageNumber === '...') {
+                <button
+                  type="button"
+                  aria-label="Jump pages"
+                  (click)="handleEllipsisClick($index)"
+                  class="flex h-10 w-12 items-center justify-center border border-brandDarkBlue-100 bg-brandBase-50 font-inter text-sm text-brandDarkBlue-300 transition-colors hover:bg-brandDarkBlue-50"
+                >
+                  …
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  [attr.aria-label]="'Page ' + pageNumber"
+                  [attr.aria-current]="currentPage() === pageNumber ? 'page' : null"
+                  (click)="pageClicked.emit(pageNumber)"
+                  class="flex h-10 w-12 items-center justify-center border border-brandDarkBlue-100 font-inter text-sm transition-colors hover:bg-brandDarkBlue-50"
+                  [class.bg-brandDarkBlue-100]="currentPage() === pageNumber"
+                  [class.font-medium]="currentPage() === pageNumber"
+                  [class.bg-brandBase-50]="currentPage() !== pageNumber"
+                  [class.text-brandDarkBlue]="currentPage() === pageNumber"
+                  [class.text-brandDarkBlue-400]="currentPage() !== pageNumber"
+                >
+                  {{ pageNumber }}
+                </button>
+              }
+            </li>
+          }
 
-      <auts-button
-        variant="ghost"
-        icon="chevron-right"
-        [iconSize]="14"
-        [disabled]="currentPage() === totalPages()"
-        (clicked)="nextClicked.emit()"
-      />
+          <li>
+            <button
+              type="button"
+              [disabled]="currentPage() === totalPages()"
+              (click)="nextClicked.emit()"
+              class="flex h-10 items-center justify-center rounded-e border border-brandDarkBlue-100 bg-brandBase-50 px-4 font-inter text-sm font-medium text-brandDarkBlue-700 transition-colors hover:bg-brandDarkBlue-50 disabled:cursor-not-allowed disabled:text-brandDarkBlue-300 disabled:hover:bg-brandBase-50"
+            >
+              Next
+            </button>
+          </li>
+        </ul>
+      </nav>
     </div>
   </div>
 }
