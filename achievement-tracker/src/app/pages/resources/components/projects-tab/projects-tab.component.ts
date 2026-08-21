@@ -26,6 +26,7 @@ import {
 } from '@core/data/resource.data';
 import { BonusEligibility, Project } from '@core/types/project.types';
 import { PAGE_SIZE } from '@helpers/pagination.utils';
+import { formatStartDate } from '@helpers/date.utils';
 
 @Component({
   selector: 'auts-projects-tab',
@@ -77,6 +78,16 @@ export class ProjectsTabComponent {
       kind: 'text',
       header: 'Project Type',
       cell: (p) => (p.type ? (PROJECT_TYPE_LABELS[p.type] ?? p.type) : '—'),
+    },
+    {
+      kind: 'text',
+      header: 'Start Date',
+      cell: (p) => (p.startDate ? formatStartDate(p.startDate) : '—'),
+    },
+    {
+      kind: 'text',
+      header: 'End Date',
+      cell: (p) => (p.endDate ? formatStartDate(p.endDate) : '—'),
     },
     { kind: 'template', header: 'Bonus Eligible', templateRef: this._bonusCell() },
   ]);

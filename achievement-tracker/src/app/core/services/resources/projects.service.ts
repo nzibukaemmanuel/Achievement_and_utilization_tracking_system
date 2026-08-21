@@ -34,12 +34,21 @@ export class ProjectsService {
 
   public readonly searchQuery = signal('');
   public readonly typeFilter = signal('');
+  public readonly dateFromFilter = signal<Date | null>(null);
+  public readonly dateToFilter = signal<Date | null>(null);
   public readonly openMenuProjectId = signal<string | null>(null);
   public readonly selectedProject = signal<Project | null>(null);
 
   public readonly filteredProjects = computed(() => {
     const q = this.searchQuery().toLowerCase();
-    return this.projects().filter((p) => !q || p.name.toLowerCase().includes(q));
+    const from = this._toIsoDate(this.dateFromFilter());
+    const to = this._toIsoDate(this.dateToFilter());
+    return this.projects().filter((p) => {
+      if (q && !p.name.toLowerCase().includes(q)) return false;
+      if (from && (!p.startDate || p.startDate < from)) return false;
+      if (to && (!p.endDate || p.endDate > to)) return false;
+      return true;
+    });
   });
 
   public readonly pagination = usePagination(this.filteredProjects);
@@ -214,6 +223,16 @@ export class ProjectsService {
     void this.load(value);
   }
 
+  public onDateFromFilter(date: Date | null): void {
+    this.dateFromFilter.set(date);
+    this.pagination.reset();
+  }
+
+  public onDateToFilter(date: Date | null): void {
+    this.dateToFilter.set(date);
+    this.pagination.reset();
+  }
+
   public openProjectDetail(project: Project): void {
     this.selectedProject.set(project);
   }
@@ -237,6 +256,14 @@ export class ProjectsService {
     if (!(event.target as HTMLElement).closest('[data-bonus-menu]')) {
       this.openMenuProjectId.set(null);
     }
+  }
+
+  private _toIsoDate(d: Date | null): string | null {
+    if (!d) return null;
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
   }
 
   private mapProject(p: Project): Project {

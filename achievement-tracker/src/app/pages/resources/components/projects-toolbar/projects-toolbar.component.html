@@ -13,6 +13,22 @@
     (selectedValueChange)="typeFilterChange.emit($event)"
   />
 
+  <div class="flex items-center gap-2">
+    <auts-date-picker
+      class="w-36"
+      placeholder="Start date"
+      [selectedDate]="dateFrom()"
+      (selectedDateChange)="dateFromChange.emit($event)"
+    />
+    <auts-icon name="arrow-right" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+    <auts-date-picker
+      class="w-36"
+      placeholder="End date"
+      [selectedDate]="dateTo()"
+      (selectedDateChange)="dateToChange.emit($event)"
+    />
+  </div>
+
   @if (lastSyncedDate()) {
     <div class="ml-auto flex shrink-0 items-center gap-2">
       <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />

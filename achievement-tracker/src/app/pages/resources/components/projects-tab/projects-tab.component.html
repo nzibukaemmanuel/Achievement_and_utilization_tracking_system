@@ -70,9 +70,13 @@
     [projectSearchQuery]="svc.searchQuery()"
     [typeFilterOptions]="projectTypeFilterOptions"
     [selectedTypeFilter]="svc.typeFilter()"
+    [dateFrom]="svc.dateFromFilter()"
+    [dateTo]="svc.dateToFilter()"
     [lastSyncedDate]="auditLogSvc.syncState().lastResourceSyncDate ?? ''"
     (projectSearchChange)="svc.onSearch($event)"
     (typeFilterChange)="svc.onTypeFilter($event)"
+    (dateFromChange)="svc.onDateFromFilter($event)"
+    (dateToChange)="svc.onDateToFilter($event)"
   />
 
   @if (svc.filteredProjects().length === 0) {

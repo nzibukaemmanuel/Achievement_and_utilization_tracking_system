@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { signal, type Signal, type WritableSignal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
@@ -23,6 +24,8 @@ interface MockProjectsSvc {
   loading: WritableSignal<boolean>;
   searchQuery: WritableSignal<string>;
   typeFilter: WritableSignal<string>;
+  dateFromFilter: WritableSignal<Date | null>;
+  dateToFilter: WritableSignal<Date | null>;
   openMenuProjectId: WritableSignal<string | null>;
   selectedProject: WritableSignal<Project | null>;
   filteredProjects: Signal<readonly Project[]>;
@@ -31,6 +34,8 @@ interface MockProjectsSvc {
   updateBonusEligibility: ReturnType<typeof vi.fn>;
   onSearch: ReturnType<typeof vi.fn>;
   onTypeFilter: ReturnType<typeof vi.fn>;
+  onDateFromFilter: ReturnType<typeof vi.fn>;
+  onDateToFilter: ReturnType<typeof vi.fn>;
   toggleBonusMenu: ReturnType<typeof vi.fn>;
   selectBonusEligibility: ReturnType<typeof vi.fn>;
   closeBonusMenu: ReturnType<typeof vi.fn>;
@@ -40,10 +45,11 @@ interface MockProjectsSvc {
 
 describe('ProjectsTabComponent', () => {
   let mockSvc: MockProjectsSvc;
+  let filteredProjectsSignal: WritableSignal<readonly Project[]>;
 
   const create = (projects: Project[] = []) => {
     mockSvc.projects.set(projects);
-    mockSvc.filteredProjects = signal(projects);
+    filteredProjectsSignal.set(projects);
     const fixture = TestBed.createComponent(ProjectsTabComponent);
     fixture.detectChanges();
     return fixture;
@@ -52,11 +58,14 @@ describe('ProjectsTabComponent', () => {
   beforeEach(() => {
     const projects = signal<readonly Project[]>([]);
     const filteredProjects = signal<readonly Project[]>([]);
+    filteredProjectsSignal = filteredProjects;
     mockSvc = {
       projects,
       loading: signal(false),
       searchQuery: signal(''),
       typeFilter: signal(''),
+      dateFromFilter: signal<Date | null>(null),
+      dateToFilter: signal<Date | null>(null),
       openMenuProjectId: signal<string | null>(null),
       selectedProject: signal<Project | null>(null),
       filteredProjects,
@@ -65,6 +74,8 @@ describe('ProjectsTabComponent', () => {
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onTypeFilter: vi.fn(),
+      onDateFromFilter: vi.fn(),
+      onDateToFilter: vi.fn(),
       toggleBonusMenu: vi.fn(),
       selectBonusEligibility: vi.fn(),
       closeBonusMenu: vi.fn(),
@@ -129,5 +140,20 @@ describe('ProjectsTabComponent', () => {
     fixture.componentInstance['viewProject'](clientProject);
     expect(mockSvc.openProjectDetail).toHaveBeenCalledWith(clientProject);
     expect(navigateSpy).not.toHaveBeenCalled();
+  });
+
+  it('renders formatted start and end date columns', () => {
+    const fixture = create([makeProject({ startDate: '2025-12-01', endDate: '2025-12-31' })]);
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('1 December 2025');
+    expect(text).toContain('31 December 2025');
+  });
+
+  it('forwards date filter changes to the service', () => {
+    const fixture = create([makeProject()]);
+    const toolbar = fixture.debugElement.query(By.css('auts-projects-toolbar')).componentInstance;
+    const from = new Date(2025, 11, 1);
+    toolbar.dateFromChange.emit(from);
+    expect(mockSvc.onDateFromFilter).toHaveBeenCalledWith(from);
   });
 });

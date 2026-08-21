@@ -308,6 +308,40 @@ describe('ProjectsService', () => {
     });
   });
 
+  describe('onDateFromFilter() / onDateToFilter()', () => {
+    it('updates dateFromFilter and dateToFilter', () => {
+      const from = new Date(2025, 11, 1);
+      const to = new Date(2025, 11, 31);
+      svc.onDateFromFilter(from);
+      svc.onDateToFilter(to);
+      expect(svc.dateFromFilter()).toBe(from);
+      expect(svc.dateToFilter()).toBe(to);
+    });
+
+    it('keeps only projects whose date range falls within the filter', async () => {
+      mockApollo.query.mockReturnValue(
+        makeQueryResult([
+          makeRaw({ id: 'p-1', startDate: '2025-12-01', endDate: '2025-12-31' }),
+          makeRaw({ id: 'p-2', startDate: '2025-01-01', endDate: '2025-01-31' }),
+        ]),
+      );
+      await svc.load();
+      svc.onDateFromFilter(new Date(2025, 11, 1));
+      svc.onDateToFilter(new Date(2025, 11, 31));
+      const ids = svc.filteredProjects().map((p) => p.id);
+      expect(ids).toEqual(['p-1']);
+    });
+
+    it('excludes projects with no start/end date once a filter is set', async () => {
+      mockApollo.query.mockReturnValue(
+        makeQueryResult([makeRaw({ startDate: null, endDate: null })]),
+      );
+      await svc.load();
+      svc.onDateFromFilter(new Date(2025, 11, 1));
+      expect(svc.filteredProjects()).toHaveLength(0);
+    });
+  });
+
   describe('ensureProjectsLoaded()', () => {
     it('loads projects when none are loaded yet', async () => {
       mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
