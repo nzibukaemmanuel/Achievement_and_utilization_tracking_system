@@ -295,7 +295,7 @@ export class PiDetailComponent implements OnInit {
       return {
         label: 'Save Scores',
         variant: 'filled',
-        disabled: this.store.isSavingScores(),
+        disabled: this.store.isSavingScores() || this.store.hasScoreEditErrors(),
         tooltip: '',
         showTooltip: false,
         click: () => void this.store.saveAllScores(),

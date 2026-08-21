@@ -318,6 +318,9 @@ export const PiDetailStore = signalStore(
       hasScoreErrors: computed(() =>
         Object.values(store.metricScoreErrors()).some((e) => e !== ''),
       ),
+      hasScoreEditErrors: computed(() =>
+        Object.values(store.scoreEditErrors()).some((row) => Object.keys(row).length > 0),
+      ),
       hasScoreInput: computed(() => Object.values(store.metricScoresMap()).some((v) => v !== '')),
       projectTotalPages,
       paginatedProjects: computed(() => {
@@ -955,7 +958,15 @@ export const PiDetailStore = signalStore(
 
       onScoreEdit(projectId: string, metricName: string, value: string): void {
         const clean = value.replaceAll('%', '').trim();
-        const error = validateScore(clean) || null;
+        let error: string | null;
+        if (clean === '') {
+          const existingScore = store.projectScores().find((ps) => ps.id === projectId)?.scores[
+            metricName
+          ];
+          error = existingScore != null && existingScore !== 0 ? 'Score cannot be cleared' : null;
+        } else {
+          error = validateScore(clean) || null;
+        }
         patchState(store, (s) => {
           const projectErrors = { ...s.scoreEditErrors[projectId] };
           if (error) {
