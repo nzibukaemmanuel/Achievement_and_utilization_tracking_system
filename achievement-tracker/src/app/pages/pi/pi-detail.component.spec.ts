@@ -158,6 +158,36 @@ describe('PiDetailComponent', () => {
     expect(comp['headerButtons']().find((b) => b.label === 'Add Project')).toBeDefined();
   });
 
+  it('disables the Edit Scores button with a tooltip when there are no project scores', async () => {
+    mockUserService.role.set('DELIVERY_COACH');
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('project-scores');
+    const button = comp['headerButtons']().find((b) => b.label === 'Edit Scores');
+    expect(button?.disabled).toBe(true);
+    expect(button?.showTooltip).toBe(true);
+    mockUserService.role.set('ADMIN');
+  });
+
+  it('enables the Edit Scores button when project scores exist', async () => {
+    mockUserService.role.set('DELIVERY_COACH');
+    mockPiService.getProjectScores.mockResolvedValue({
+      projectScores: [
+        { project: { id: 'p-1', name: 'Test' }, targetAchievement: 80, metricScores: [] },
+      ],
+      metricColumns: [],
+    });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].setTab('project-scores');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const button = comp['headerButtons']().find((b) => b.label === 'Edit Scores');
+    expect(button?.disabled).toBe(false);
+    expect(button?.showTooltip).toBe(false);
+    mockUserService.role.set('ADMIN');
+  });
+
   it('uses the calculator icon for Compute Survey Score', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
@@ -372,19 +402,11 @@ describe('PiDetailComponent', () => {
     expect(comp['store'].openBonusDropdownId()).toBeNull();
   });
 
-  it('tabClass returns base class when tab is not active', async () => {
+  it('onTabSelect updates the active tab on the store', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const cls = comp['tabClass']('projects');
-    expect(cls).not.toContain('border-b-2');
-  });
-
-  it('tabClass returns active class when tab matches store.activeTab', async () => {
-    const fixture = await create();
-    const comp = fixture.componentInstance;
-    const activeTab = comp['store'].activeTab();
-    const cls = comp['tabClass'](activeTab);
-    expect(cls).toContain('border-b-2');
+    comp['onTabSelect']('projects');
+    expect(comp['store'].activeTab()).toBe('projects');
   });
 
   it('confirmAddProjects assigns projects and cleans up', async () => {
@@ -463,6 +485,19 @@ describe('PiDetailComponent', () => {
     expect(comp['store'].showAddScoresModal()).toBe(false);
   });
 
+  it('addScoresModalTitle is "Edit project scores" when the PI is not completed', async () => {
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    expect(comp['addScoresModalTitle']()).toBe('Edit project scores');
+  });
+
+  it('addScoresModalTitle is "View project scores" when the PI is completed', async () => {
+    mockPiService.getById.mockResolvedValue({ ...makeDetailedPi(), status: 'COMPLETED' });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    expect(comp['addScoresModalTitle']()).toBe('View project scores');
+  });
+
   it('frameWorkColumns has correct headers', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
@@ -474,14 +509,14 @@ describe('PiDetailComponent', () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const labels = comp['projectRowActions']().map((a) => a.label);
-    expect(labels).toContain('Add Project Scores');
+    expect(labels).toContain('Edit Project Scores');
     expect(labels).toContain('Remove Project');
   });
 
-  it('rowAction "Add Project Scores" sets selectedProjectId and shows modal', async () => {
+  it('rowAction "Edit Project Scores" sets selectedProjectId and shows modal', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
-    const action = comp['projectRowActions']().find((a) => a.label === 'Add Project Scores');
+    const action = comp['projectRowActions']().find((a) => a.label === 'Edit Project Scores');
     action?.handler({ id: 'p-99', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(comp['store'].selectedProjectId()).toBe('p-99');
     expect(comp['store'].showAddScoresModal()).toBe(true);
@@ -494,6 +529,35 @@ describe('PiDetailComponent', () => {
     const action = comp['projectRowActions']().find((a) => a.label === 'Remove Project');
     action?.handler({ id: 'p-1', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(comp['store'].openDeleteConfirm).toHaveBeenCalledWith('p-1');
+  });
+
+  it('pressing Enter in a project-score input moves focus to the next one', async () => {
+    mockPiService.getById.mockResolvedValue({
+      ...makeDetailedPi(),
+      scoringFramework: {
+        id: 'fw-1',
+        name: 'Standard',
+        totalWeight: 100,
+        metricConfigurations: [
+          { id: 'mc-1', weight: 0.5, metric: { id: 'm-1', name: 'Quality', isActive: true } },
+          { id: 'mc-2', weight: 0.5, metric: { id: 'm-2', name: 'Delivery', isActive: true } },
+        ],
+      },
+    });
+    const fixture = await create();
+    const comp = fixture.componentInstance;
+    comp['store'].openAddScoresModal('p-1');
+    fixture.detectChanges();
+
+    const inputs = fixture.nativeElement.querySelectorAll(
+      '[data-score-input]',
+    ) as NodeListOf<HTMLInputElement>;
+    expect(inputs.length).toBe(2);
+    inputs[0].focus();
+
+    inputs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+    expect(document.activeElement).toBe(inputs[1]);
   });
 
   it('openUploadScores sets uploadScoresType to project-scores', async () => {
@@ -653,12 +717,12 @@ describe('PiDetailComponent', () => {
     });
   });
 
-  it('projectRowActions Add PI Objectives handler calls navigateToObjectiveScores', async () => {
+  it('projectRowActions Edit PI Objectives handler calls navigateToObjectiveScores', async () => {
     const fixture = await create();
     const comp = fixture.componentInstance;
     const router = TestBed.inject(Router);
     vi.spyOn(router, 'navigate').mockResolvedValue(true);
-    const action = comp['projectRowActions']().find((a) => a.label === 'Add PI Objectives scores');
+    const action = comp['projectRowActions']().find((a) => a.label === 'Edit PI Objectives scores');
     action?.handler({ id: 'p-5', name: 'Test', type: 'External', bonusEligible: 'Client' });
     expect(router.navigate).toHaveBeenCalled();
   });
@@ -832,7 +896,7 @@ describe('PiDetailComponent', () => {
     const row = { id: 'p-1', projectName: 'AUTS', scores: { 'Target Achievement': 90 } };
     expect((cols[0] as TextColumn<ProjectScore>).cell(row)).toBe('AUTS');
     if (cols[1]) {
-      expect((cols[1] as TextColumn<ProjectScore>).cell(row)).toBe('90');
+      expect((cols[1] as TextColumn<ProjectScore>).cell(row)).toBe('90%');
       expect(
         (cols[1] as TextColumn<ProjectScore>).cell({ id: 'p-2', projectName: 'B', scores: {} }),
       ).toBe('-');

@@ -57,7 +57,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   protected readonly publishConfirmMessage = PUBLISH_TEMPLATE_CONFIRM_MESSAGE;
 
   public ngOnInit(): void {
-    this._templateService.load();
+    this._templateService.loadIfNeeded();
   }
 
   protected readonly rowActions = computed((): TableRowAction<FormTemplate>[] => [

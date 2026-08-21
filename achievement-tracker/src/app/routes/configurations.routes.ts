@@ -5,15 +5,15 @@ import { UserService } from '@core/services/user/user.service';
 import {
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_AND_STAFFING,
-  ADMIN_DELIVERY_COACH_AND_FINANCE,
   FINANCE_ONLY,
+  MANAGEMENT_ONLY,
   hasRole,
 } from '@helpers/permissions';
 
 export const CONFIGURATIONS_ROUTES: Routes = [
   {
-    path: 'new',
-    title: 'New Configuration – AUTS',
+    path: 'scoring-frameworks/create-new-framework',
+    title: 'New Scoring Framework – AUTS',
     canActivate: [roleGuard],
     data: { allowedRoles: ADMIN_AND_DELIVERY_COACH },
     loadComponent: () =>
@@ -125,7 +125,7 @@ export const CONFIGURATIONS_ROUTES: Routes = [
         path: 'audit-log',
         title: 'Audit Log – AUTS',
         canActivate: [roleGuard],
-        data: { allowedRoles: ADMIN_DELIVERY_COACH_AND_FINANCE },
+        data: { allowedRoles: MANAGEMENT_ONLY },
         loadComponent: () =>
           import('@pages/configurations/pages/audit-log/audit-log-page.component').then(
             (m) => m.AuditLogPageComponent,

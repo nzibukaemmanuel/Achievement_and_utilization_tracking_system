@@ -33,9 +33,8 @@ const mockBonusPeriodsFn = vi.fn<() => MockBonusPeriod[]>(() => []);
 
 const mockBonusPeriodService = {
   load: vi.fn().mockResolvedValue(undefined),
+  loadIfNeeded: vi.fn(),
   bonusPeriods: mockBonusPeriodsFn,
-  // Mirrors whichever single period a test has mocked into `bonusPeriods()` — the real
-  // service's status-filtering behavior is covered by bonus-period.service.spec.ts.
   getJustEndedBonusPeriod: vi.fn<() => Promise<MockBonusPeriod | null>>(() =>
     Promise.resolve(mockBonusPeriodsFn()[0] ?? null),
   ),
@@ -115,7 +114,6 @@ const mockRoute = {
   snapshot: { queryParams: {}, params: {} },
 };
 
-// Exposes the component's protected test surface without widening to `any`.
 type TestableBonusCalculatorPage = {
   store: InstanceType<typeof BonusCalculatorStore>;
   isFinance(): boolean;
@@ -135,10 +133,6 @@ type TestableBonusCalculatorPage = {
 const asTestable = (component: BonusCalculatorPageComponent) =>
   component as unknown as TestableBonusCalculatorPage;
 
-// ngOnInit resolves the default bonus period through a multi-hop async chain
-// (load -> getJustEndedBonusPeriod -> store.initialize -> reactive audit-log effect).
-// A single whenStable()/detectChanges() pair isn't reliably enough to drain all of
-// it, so tests that depend on the resulting default selection settle across a few cycles.
 async function flushAsync(fixture: ComponentFixture<BonusCalculatorPageComponent>): Promise<void> {
   for (let i = 0; i < 4; i++) {
     await fixture.whenStable();
@@ -162,9 +156,6 @@ function configureModule() {
   });
 }
 
-// auts-tab-nav (rendered whenever isAdmin() is true) uses routerLinkActive, which subscribes to
-// real router events, so any Admin-role scenario needs a real Router (provideRouter) instead of
-// the plain { navigate } stub.
 function configureModuleWithRealRouter(routeOverride: typeof mockRoute = mockRoute) {
   TestBed.configureTestingModule({
     imports: [BonusCalculatorPageComponent],
@@ -227,6 +218,18 @@ describe('BonusCalculatorPageComponent', () => {
 
     it('shows the bonus period status badge beside the table title', async () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
+      mockBonusService.monthlyEarnedBonuses.mockReturnValue([
+        {
+          id: 'meb-1',
+          employee: { id: 'emp-1', fullName: 'Alice', country: 'GHANA' },
+          periodMonth: 1,
+          periodYear: 2026,
+          score: 80,
+          amount: 1000,
+          maxBonus: 2000,
+          seniorityLevel: 'SA',
+        },
+      ]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await flushAsync(fixture);
@@ -594,7 +597,7 @@ describe('BonusCalculatorPageComponent', () => {
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
       fixture.detectChanges();
       await fixture.whenStable();
-      expect(mockBonusPeriodService.load).toHaveBeenCalled();
+      expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalled();
     });
 
     it('initialises store with null when no bonus periods exist', async () => {
@@ -633,9 +636,7 @@ describe('BonusCalculatorPageComponent', () => {
       );
       fixture.detectChanges();
       await fixture.whenStable();
-      // The store's onInit hook always loads the list once; the page itself should not
-      // trigger a second load when a bonusPeriodId is already present in the URL.
-      expect(mockBonusPeriodService.load).toHaveBeenCalledTimes(1);
+      expect(mockBonusPeriodService.loadIfNeeded).toHaveBeenCalledTimes(1);
     });
   });
 

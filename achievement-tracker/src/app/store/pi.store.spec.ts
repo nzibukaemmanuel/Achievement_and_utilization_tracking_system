@@ -28,6 +28,7 @@ const makeFramework = (overrides: Partial<ScoringFramework> = {}): ScoringFramew
 });
 
 const makeCreateInput = (): CreatePiInput => ({
+  code: 'PI-25.2',
   startDate: new Date('2025-04-01'),
   endDate: new Date('2025-06-30'),
   scoringFrameworkId: 'fw-1',
@@ -43,12 +44,15 @@ describe('PiStore', () => {
     loading: ReturnType<typeof signal<boolean>>;
     justEndedPi: ReturnType<typeof signal<Pi | null>>;
     load: ReturnType<typeof vi.fn>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
     loadJustEndedPi: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
     finalize: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
+    update: ReturnType<typeof vi.fn>;
+    getById: ReturnType<typeof vi.fn>;
   };
   let mockFrameworksService: {
     frameworks: ReturnType<typeof signal<ScoringFramework[]>>;
@@ -69,12 +73,15 @@ describe('PiStore', () => {
       loading: loadingSignal,
       justEndedPi: signal<Pi | null>(null),
       load: vi.fn().mockResolvedValue(undefined),
+      loadIfNeeded: vi.fn(),
       loadJustEndedPi: vi.fn().mockResolvedValue(null),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
       finalize: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn().mockResolvedValue(undefined),
+      getById: vi.fn().mockResolvedValue(makePi()),
     };
     mockFrameworksService = {
       frameworks: frameworksSignal,
@@ -99,13 +106,9 @@ describe('PiStore', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  // ── onInit hook ───────────────────────────────────────────────────────────
-
-  it('calls piService.load on initialisation', () => {
-    expect(mockPiService.load).toHaveBeenCalledTimes(1);
+  it('calls piService.loadIfNeeded on initialisation', () => {
+    expect(mockPiService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
-
-  // ── Initial state ─────────────────────────────────────────────────────────
 
   it('initialises with empty searchQuery', () => {
     expect(store.searchQuery()).toBe('');
@@ -131,16 +134,12 @@ describe('PiStore', () => {
     expect(store.pendingDeletePi()).toBeNull();
   });
 
-  // ── loading computed ──────────────────────────────────────────────────────
-
   it('loading reflects piService.loading', () => {
     loadingSignal.set(true);
     expect(store.loading()).toBe(true);
     loadingSignal.set(false);
     expect(store.loading()).toBe(false);
   });
-
-  // ── setSearchQuery ────────────────────────────────────────────────────────
 
   describe('setSearchQuery', () => {
     it('sets searchQuery without triggering a load', () => {
@@ -156,8 +155,6 @@ describe('PiStore', () => {
       expect(store.currentPage()).toBe(1);
     });
   });
-
-  // ── search ────────────────────────────────────────────────────────────────
 
   describe('search', () => {
     it('sets searchQuery', async () => {
@@ -185,8 +182,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── filterByStatus ────────────────────────────────────────────────────────
-
   describe('filterByStatus', () => {
     it('sets statusFilter', async () => {
       await store.filterByStatus('ONGOING');
@@ -213,8 +208,6 @@ describe('PiStore', () => {
       );
     });
   });
-
-  // ── pagination ────────────────────────────────────────────────────────────
 
   describe('goToPage', () => {
     it('sets currentPage', () => {
@@ -258,8 +251,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── create modal ──────────────────────────────────────────────────────────
-
   describe('openCreateModal / closeCreateModal', () => {
     it('openCreateModal sets showCreateModal to true', () => {
       store.openCreateModal();
@@ -272,8 +263,6 @@ describe('PiStore', () => {
       expect(store.showCreateModal()).toBe(false);
     });
   });
-
-  // ── menu ──────────────────────────────────────────────────────────────────
 
   describe('toggleMenu', () => {
     it('opens menu for the given id', () => {
@@ -302,14 +291,12 @@ describe('PiStore', () => {
     });
   });
 
-  // ── createPi ──────────────────────────────────────────────────────────────
-
   describe('createPi', () => {
-    it('closes modal before the network call', async () => {
+    it('leaves modal open/close state to the caller', async () => {
       store.openCreateModal();
       const input = makeCreateInput();
       await store.createPi(input);
-      expect(store.showCreateModal()).toBe(false);
+      expect(store.showCreateModal()).toBe(true);
     });
 
     it('calls piService.create with the input', async () => {
@@ -335,7 +322,39 @@ describe('PiStore', () => {
     });
   });
 
-  // ── activate ──────────────────────────────────────────────────────────────
+  describe('updatePi', () => {
+    it('calls piService.update with the id and input', async () => {
+      const input = makeCreateInput();
+      await store.updatePi('pi-1', input);
+      expect(mockPiService.update).toHaveBeenCalledWith('pi-1', input);
+    });
+
+    it('shows success toast on success', async () => {
+      await store.updatePi('pi-1', makeCreateInput());
+      expect(mockToast.success).toHaveBeenCalledWith('PI updated successfully');
+    });
+
+    it('propagates the error when piService.update throws', async () => {
+      mockPiService.update.mockRejectedValue(new Error('GraphQL error'));
+      await expect(store.updatePi('pi-1', makeCreateInput())).rejects.toThrow('GraphQL error');
+    });
+
+    it('does not show success toast when update throws', async () => {
+      mockPiService.update.mockRejectedValue(new Error('GraphQL error'));
+      await store.updatePi('pi-1', makeCreateInput()).catch(() => undefined);
+      expect(mockToast.success).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('getById', () => {
+    it('delegates to piService.getById', async () => {
+      const pi = makePi({ id: 'pi-1' });
+      mockPiService.getById.mockResolvedValue(pi);
+      const result = await store.getById('pi-1');
+      expect(mockPiService.getById).toHaveBeenCalledWith('pi-1');
+      expect(result).toEqual(pi);
+    });
+  });
 
   describe('activate', () => {
     it('calls piService.activate with pi.id', async () => {
@@ -383,8 +402,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── deactivate ────────────────────────────────────────────────────────────
-
   describe('deactivate', () => {
     it('calls piService.deactivate with pi.id', async () => {
       const pi = makePi({ id: 'pi-2', code: 'PI-25.2' });
@@ -427,8 +444,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── finalize ──────────────────────────────────────────────────────────────
-
   describe('finalize', () => {
     it('calls piService.finalize with pi.id', async () => {
       const pi = makePi({ id: 'pi-3', code: 'PI-25.3' });
@@ -454,8 +469,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── openDeleteConfirm / cancelDelete ─────────────────────────────────────
-
   describe('openDeleteConfirm / cancelDelete', () => {
     it('openDeleteConfirm sets pendingDeletePi', () => {
       const pi = makePi();
@@ -469,8 +482,6 @@ describe('PiStore', () => {
       expect(store.pendingDeletePi()).toBeNull();
     });
   });
-
-  // ── confirmDelete ─────────────────────────────────────────────────────────
 
   describe('confirmDelete', () => {
     it('clears pendingDeletePi immediately', async () => {
@@ -511,8 +522,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── computed: frameworkOptions ────────────────────────────────────────────
-
   describe('frameworkOptions', () => {
     it('maps frameworks to value/label pairs', () => {
       frameworksSignal.set([
@@ -530,8 +539,6 @@ describe('PiStore', () => {
       expect(store.frameworkOptions()).toEqual([]);
     });
   });
-
-  // ── computed: filteredPis ─────────────────────────────────────────────────
 
   describe('filteredPis', () => {
     beforeEach(() => {
@@ -570,8 +577,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── computed: totalElements ───────────────────────────────────────────────
-
   describe('totalElements', () => {
     it('reflects the count of filtered PIs', () => {
       piPeriodsSignal.set([makePi(), makePi({ id: 'pi-2', code: 'PI-25.2' })]);
@@ -582,8 +587,6 @@ describe('PiStore', () => {
       expect(store.totalElements()).toBe(0);
     });
   });
-
-  // ── computed: totalPages / paginatedPis ──────────────────────────────────
 
   describe('paginatedPis', () => {
     it('totalPages is 1 when list is empty', () => {
@@ -606,8 +609,6 @@ describe('PiStore', () => {
     });
   });
 
-  // ── computed: pageRangeEnd ────────────────────────────────────────────────
-
   describe('pageRangeEnd', () => {
     it('is 0 when list is empty', () => {
       expect(store.pageRangeEnd()).toBe(0);
@@ -628,8 +629,6 @@ describe('PiStore', () => {
       expect(store.pageRangeEnd()).toBe(11);
     });
   });
-
-  // ── computed: pageNumbers ─────────────────────────────────────────────────
 
   describe('pageNumbers', () => {
     it('returns [1] when only one page exists', () => {

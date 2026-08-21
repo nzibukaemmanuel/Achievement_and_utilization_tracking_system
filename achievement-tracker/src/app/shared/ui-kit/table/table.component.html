@@ -298,6 +298,8 @@
                   <tr
                     class="border-t border-brandWarning-100 bg-brandWarning-50"
                     [class.h-20]="!compact()"
+                    animate.enter="animate-fade-in"
+                    animate.leave="animate-fade-out"
                   >
                     @for (col of columns(); track col.header; let i = $index) {
                       <td [class]="getCellClass(extra, col)">
@@ -493,7 +495,7 @@
                           [attr.aria-expanded]="openMenuId() === item.id"
                           aria-haspopup="menu"
                           (click)="onMenuToggle(item.id, $event)"
-                          class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
+                          class="flex h-8 w-8 items-center justify-center rounded-lg p-2 text-brandDarkBlue-700 transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
                         >
                           <auts-icon name="ellipsis-vertical" [size]="16" aria-hidden="true" />
                         </button>
@@ -503,7 +505,7 @@
                         <div
                           role="menu"
                           data-dropdown
-                          class="fixed z-50 w-max min-w-32 rounded-lg bg-brandBase-50 py-1 shadow-dropdown"
+                          class="fixed z-50 w-max min-w-32 overflow-hidden rounded-lg bg-brandBase-50 shadow-dropdown"
                           [style.top]="
                             menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'
                           "
@@ -511,6 +513,8 @@
                             menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
                           "
                           [style.left.px]="menuPosition().left"
+                          animate.enter="animate-dropdown-in"
+                          animate.leave="animate-dropdown-out"
                         >
                           @for (action of visibleActions(item); track action.label) {
                             <button
@@ -518,7 +522,7 @@
                               role="menuitem"
                               [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
                               (click)="action.handler(item); menuClose.emit()"
-                              class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors hover:bg-brandBase-200"
+                              class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-brandDarkBlue-50"
                             >
                               {{ action.label }}
                             </button>
@@ -544,7 +548,11 @@
                 </tr>
               }
               @if (expandRowTemplate() && expandedRowId() === item.id) {
-                <tr class="border-t border-brandDarkBlue-50">
+                <tr
+                  class="border-t border-brandDarkBlue-50"
+                  animate.enter="animate-fade-in"
+                  animate.leave="animate-fade-out"
+                >
                   <td [attr.colspan]="totalColumnCount()" class="p-0">
                     <ng-container
                       [ngTemplateOutlet]="expandRowTemplate()!"
@@ -586,7 +594,6 @@
   }
 </div>
 
-<!-- Reusable cell content for grouped mode. autsTableGroupCell types the context so col/item need no casts. -->
 <ng-template #groupCell [autsTableGroupCell]="items()" let-col="col" let-item="item">
   @if (col.kind === ColumnKind.Template) {
     <ng-container

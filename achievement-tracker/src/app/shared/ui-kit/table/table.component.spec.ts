@@ -316,6 +316,13 @@ describe('TableComponent', () => {
       const fixture = create();
       expect(fixture.componentInstance['trackById'](0, makeRow({ id: 'row-42' }))).toBe('row-42');
     });
+
+    it('returns the index as a string when trackRowsByIndex is true', () => {
+      const fixture = create();
+      fixture.componentRef.setInput('trackRowsByIndex', true);
+      fixture.detectChanges();
+      expect(fixture.componentInstance['trackById'](3, makeRow({ id: 'row-42' }))).toBe('3');
+    });
   });
 
   // ── onRowClick ────────────────────────────────────────────────────────────────
@@ -548,7 +555,7 @@ describe('TableComponent', () => {
       expect(input.placeholder).toBe('e.g., 85');
     });
 
-    it('restricts the editable score input to numeric/percent keys, matching the Add Project Scores modal', () => {
+    it('restricts the editable score input to numeric/percent keys, matching the Edit Project Scores modal', () => {
       const fixture = create(
         [makeRow()],
         [{ kind: 'score', header: 'Score', cell: () => '5', onInput: vi.fn() }],

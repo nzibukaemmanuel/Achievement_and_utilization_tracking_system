@@ -61,11 +61,26 @@
     <auts-tab-nav [tabs]="tabs()" />
   </div>
 
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
+  @if (store.loading() && !store.tabsLoaded()[activeTab()]) {
+    <div
+      class="flex min-h-128 items-center justify-center"
+      animate.enter="animate-fade-in"
+      animate.leave="animate-fade-out"
+    >
       <auts-spinner size="md" />
     </div>
   } @else {
-    <router-outlet />
+    <div class="relative" animate.enter="animate-fade-in">
+      <router-outlet />
+      @if (store.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
   }
 </div>

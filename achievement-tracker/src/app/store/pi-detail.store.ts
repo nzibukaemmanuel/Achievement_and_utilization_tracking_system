@@ -1,6 +1,7 @@
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
+import { formatPercent } from '@helpers/math.utils';
 import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
 import { PiService } from '@core/services/pi/pi.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
@@ -161,6 +162,7 @@ export const PiDetailStore = signalStore(
   withState<PiDetailStateExtended>({
     piId: null,
     detailedPi: null,
+    isDetailedLoading: false,
     activeTab: 'overview',
     projects: [],
     allAvailableProjects: [],
@@ -204,9 +206,6 @@ export const PiDetailStore = signalStore(
     uploadValidRowCount: null,
   }),
   withComputed((store) => {
-    const piService = inject(PiService);
-    const projectsService = inject(ProjectsService);
-
     const pi = computed(() => store.detailedPi());
 
     const piPeriod = computed(() => {
@@ -263,10 +262,7 @@ export const PiDetailStore = signalStore(
           return {
             header: m,
             splitHeader: m.includes(' '),
-            cell: (row: ProjectScore) => {
-              const v = row.scores?.[m];
-              return v === null || v === undefined ? '-' : String(v);
-            },
+            cell: (row: ProjectScore) => formatPercent(row.scores?.[m]),
             colWidth: 'w-36',
           };
         }),
@@ -280,7 +276,7 @@ export const PiDetailStore = signalStore(
     return {
       pi,
       piPeriod,
-      loading: computed(() => piService.loading() || projectsService.loading()),
+      loading: computed(() => store.isDetailedLoading()),
       metricsWithWeights,
       totalWeight,
       allMetricColumnNames,
@@ -415,55 +411,60 @@ export const PiDetailStore = signalStore(
     };
 
     const loadData = async (id: string): Promise<void> => {
-      const detailedPi = await piService.getById(id);
-      patchState(store, { detailedPi });
+      patchState(store, { isDetailedLoading: true });
+      try {
+        const detailedPi = await piService.getById(id);
+        patchState(store, { detailedPi });
 
-      const [, allProjectsData, scoresData] = await Promise.all([
-        projectsService.loadByPiPeriod(id),
-        projectsService.getAllProjects(),
-        piService.getProjectScores(id),
-      ]);
+        const [, allProjectsData, scoresData] = await Promise.all([
+          projectsService.loadByPiPeriod(id),
+          projectsService.getAllProjects(),
+          piService.getProjectScores(id),
+        ]);
 
-      const mappedScores: ProjectScore[] = scoresData.projectScores.map(
-        (res: ProjectScoreResult) => {
-          const scores: Record<string, number | null> = {
-            'Target Achievement': res.targetAchievement,
-          };
-          scoresData.metricColumns.forEach((col, index) => {
-            const metricScore = res.metricScores[index];
-            scores[col] = metricScore ? metricScore.achievedScore : 0;
-          });
-          return {
-            id: res.project.id,
-            projectName: res.project.name,
-            scores,
-          };
-        },
-      );
+        const mappedScores: ProjectScore[] = scoresData.projectScores.map(
+          (res: ProjectScoreResult) => {
+            const scores: Record<string, number | null> = {
+              'Target Achievement': res.targetAchievement,
+            };
+            scoresData.metricColumns.forEach((col, index) => {
+              const metricScore = res.metricScores[index];
+              scores[col] = metricScore ? metricScore.achievedScore : 0;
+            });
+            return {
+              id: res.project.id,
+              projectName: res.project.name,
+              scores,
+            };
+          },
+        );
 
-      const allColumnNames = [...scoresData.metricColumns, 'Target Achievement'];
-      const currentVisible = store.visibleMetricColumns();
+        const allColumnNames = [...scoresData.metricColumns, 'Target Achievement'];
+        const currentVisible = store.visibleMetricColumns();
 
-      patchState(store, {
-        metricColumns: scoresData.metricColumns,
-        projectScores: mappedScores,
-        projects: projectsService.projects().map((p) => ({
-          id: p.id,
-          name: p.name,
-          type: p.type,
-          bonusEligible: p.bonusEligibility ?? 'Unspecified',
-        })),
-        allAvailableProjects: allProjectsData.map((p) => ({
-          id: p.id,
-          name: p.name,
-          type: p.type,
-          bonusEligible: p.bonusEligibility ?? 'Unspecified',
-        })),
-        visibleMetricColumns: currentVisible.length === 0 ? allColumnNames : currentVisible,
-        draftMetricColumns: currentVisible.length === 0 ? allColumnNames : [...currentVisible],
-        projectCurrentPage: 1,
-        projectScoresCurrentPage: 1,
-      });
+        patchState(store, {
+          metricColumns: scoresData.metricColumns,
+          projectScores: mappedScores,
+          projects: projectsService.projects().map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            bonusEligible: p.bonusEligibility ?? 'Unspecified',
+          })),
+          allAvailableProjects: allProjectsData.map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            bonusEligible: p.bonusEligibility ?? 'Unspecified',
+          })),
+          visibleMetricColumns: currentVisible.length === 0 ? allColumnNames : currentVisible,
+          draftMetricColumns: currentVisible.length === 0 ? allColumnNames : [...currentVisible],
+          projectCurrentPage: 1,
+          projectScoresCurrentPage: 1,
+        });
+      } finally {
+        patchState(store, { isDetailedLoading: false });
+      }
     };
 
     const submitPiObjectiveBatch = async (
@@ -731,8 +732,6 @@ export const PiDetailStore = signalStore(
         patchState(store, { visibleMetricColumns: columns });
       },
 
-      // --- UI state methods ---
-
       openUploadModal(): void {
         patchState(store, { showUploadModal: true });
       },
@@ -863,14 +862,15 @@ export const PiDetailStore = signalStore(
           toast.error(NOT_ASSIGNABLE_TO_PI_MESSAGE);
         }
         const piId = store.piId();
-        if (assignableIds.length > 0 && piId) {
-          try {
+        try {
+          if (assignableIds.length > 0 && piId) {
             await assignProjectsToPI(piId, assignableIds);
-          } catch {
-            // Apollo errorLink handles the toast
           }
+        } catch (error) {
+          void error;
+        } finally {
+          patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
         }
-        patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
       },
 
       toggleAddProjectDropdown(): void {

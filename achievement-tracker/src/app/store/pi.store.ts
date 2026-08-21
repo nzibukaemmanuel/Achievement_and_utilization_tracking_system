@@ -103,9 +103,15 @@ export const PiStore = signalStore(
         patchState(store, { openMenuId: null });
       },
       async createPi(input: CreatePiInput): Promise<void> {
-        patchState(store, { showCreateModal: false });
         await piService.create(input);
         toast.success('PI created successfully');
+      },
+      async updatePi(id: string, input: CreatePiInput): Promise<void> {
+        await piService.update(id, input);
+        toast.success('PI updated successfully');
+      },
+      getById(id: string): Promise<Pi> {
+        return piService.getById(id);
       },
       async activate(pi: Pi): Promise<void> {
         await piService.activate(pi.id);
@@ -141,7 +147,7 @@ export const PiStore = signalStore(
   withHooks({
     onInit() {
       const piService = inject(PiService);
-      void piService.load();
+      piService.loadIfNeeded();
       void piService.loadJustEndedPi();
     },
   }),

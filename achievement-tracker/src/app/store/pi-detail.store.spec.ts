@@ -365,6 +365,20 @@ describe('PiDetailStore', () => {
       const cell = targetColumn && 'cell' in targetColumn ? targetColumn.cell : undefined;
       expect(cell?.(store.projectScores()[0])).toBe('-');
     });
+
+    it('appends the % unit for a present metric score when not editing', async () => {
+      mockPiService.getProjectScores.mockResolvedValue({
+        projectScores: [
+          { project: { id: 'p-1', name: 'Alpha' }, targetAchievement: 80, metricScores: [] },
+        ],
+        metricColumns: [],
+      });
+      await store.load('pi-1');
+      const columns = store.projectScoreColumns();
+      const targetColumn = columns.find((c) => c.header === 'Target Achievement');
+      const cell = targetColumn && 'cell' in targetColumn ? targetColumn.cell : undefined;
+      expect(cell?.(store.projectScores()[0])).toBe('80%');
+    });
   });
 
   describe('canComputeAll computed', () => {

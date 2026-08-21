@@ -90,15 +90,13 @@ export const ConfigurationsPageStore = signalStore(
         const id = store.pendingDeleteId();
         patchState(store, { pendingDeleteId: null });
         if (!id) return;
-        try {
-          await service.delete(id);
-          toast.success('Framework deleted successfully');
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await service.delete(id);
+        toast.success('Framework deleted successfully');
       },
       navigateToDuplicate(id: string): void {
-        void router.navigate(['/configurations/new'], { queryParams: { duplicateFrom: id } });
+        void router.navigate(['/configurations/scoring-frameworks/create-new-framework'], {
+          queryParams: { duplicateFrom: id },
+        });
       },
       openViewModal(id: string): void {
         patchState(store, { viewingFrameworkId: id });
@@ -116,12 +114,8 @@ export const ConfigurationsPageStore = signalStore(
         const id = store.pendingActivateId();
         patchState(store, { pendingActivateId: null });
         if (!id) return;
-        try {
-          await service.activate(id);
-          toast.success('Framework activated');
-        } catch {
-          // Apollo errorLink handles the toast
-        }
+        await service.activate(id);
+        toast.success('Framework activated');
       },
     };
   }),

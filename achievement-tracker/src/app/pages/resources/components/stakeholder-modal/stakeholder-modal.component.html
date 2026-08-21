@@ -1,5 +1,5 @@
 <auts-modal
-  [title]="isEditMode() ? 'Edit Stakeholder' : 'Add Stakeholder'"
+  title="Add Stakeholder"
   confirmLabel="Save"
   [confirmDisabled]="touched() && !canSave()"
   (confirmed)="onConfirm()"
@@ -16,6 +16,7 @@
         placeholder="firstname.lastname@amalitech.com"
         [value]="email()"
         (input)="email.set($any($event.target).value)"
+        (keydown.enter)="onConfirm()"
         class="w-full rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
         [class.border-brandDarkBlue-100]="!(touched() && emailError())"
         [class.border-brandError-700]="touched() && emailError()"

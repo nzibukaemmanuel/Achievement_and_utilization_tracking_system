@@ -1,15 +1,18 @@
-<!-- Backdrop -->
-<div class="fixed inset-0 z-40 bg-black/50"></div>
+<div
+  class="fixed inset-0 z-40 bg-black/50"
+  animate.enter="animate-fade-in"
+  animate.leave="animate-fade-out"
+></div>
 
-<!-- Modal container -->
 <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
   <dialog
     open
     aria-modal="true"
     aria-labelledby="modal-dialog-title"
     class="relative flex w-145 max-h-full flex-col rounded-lg bg-brandBase-50 shadow-lg"
+    animate.enter="animate-fade-scale-in"
+    animate.leave="animate-fade-scale-out"
   >
-    <!-- Header -->
     <div class="shrink-0 border-b border-brandDarkBlue-50 px-4 pb-4 pt-4">
       <h2
         id="modal-dialog-title"

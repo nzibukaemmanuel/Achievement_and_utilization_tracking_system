@@ -69,10 +69,11 @@ describe('BonusConfigurationPageComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('calls store.load() on ngOnInit', () => {
+  it('resets editing to false on ngOnInit', () => {
     const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
+    mockActions.editing.set(true);
     fixture.componentInstance.ngOnInit();
-    expect(mockStore.load).toHaveBeenCalled();
+    expect(mockActions.editing()).toBe(false);
   });
 
   describe('pagination', () => {
@@ -91,7 +92,7 @@ describe('BonusConfigurationPageComponent', () => {
     it('onNextPage does not advance past the last page', () => {
       const fixture = TestBed.createComponent(BonusConfigurationPageComponent);
       const comp = fixture.componentInstance;
-      comp['onNextPage'](); // totalPages = 1 with no entries
+      comp['onNextPage']();
       expect(comp['currentPage']()).toBe(1);
     });
 
@@ -388,24 +389,24 @@ describe('BonusConfigurationPageComponent - real template', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  it('shows the spinner while loading and hides the filter/table/empty-state', () => {
+  it('shows the toolbar and country tables immediately, overlaying a spinner while loading', () => {
     mockStore.loading.set(true);
     const fixture = setup();
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('auts-spinner')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('auts-dropdown-filter')).toBeNull();
-    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
-    expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeNull();
+    expect(fixture.nativeElement.querySelector('auts-dropdown-filter')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeTruthy();
   });
 
-  it('shows the empty-state when there are no entries', () => {
+  it('renders the known-country tables (Ghana, Rwanda) even when there are no entries yet', () => {
     const fixture = setup();
     fixture.detectChanges();
 
-    const emptyState = fixture.nativeElement.querySelector('auts-empty-state');
-    expect(emptyState).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+    const tables = fixture.nativeElement.querySelectorAll('auts-table');
+    expect(tables.length).toBe(2);
+    expect(fixture.nativeElement.textContent).toContain('GHANA');
+    expect(fixture.nativeElement.textContent).toContain('RWANDA');
     expect(fixture.nativeElement.querySelector('auts-spinner')).toBeNull();
   });
 

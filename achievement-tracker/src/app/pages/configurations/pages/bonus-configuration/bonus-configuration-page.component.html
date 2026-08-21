@@ -1,53 +1,51 @@
 <div class="flex flex-col gap-6 p-4 sm:p-6">
-  @if (store.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else if (hasEntries()) {
-    <div class="flex items-center justify-between">
-      <auts-dropdown-filter
-        [options]="countryOptions()"
-        placeholder="Filter by Country"
-        width="w-48"
-        [(selectedValue)]="selectedCountry"
+  <div class="flex items-center justify-between">
+    <auts-dropdown-filter
+      [options]="countryOptions()"
+      placeholder="Filter by Country"
+      width="w-48"
+      [(selectedValue)]="selectedCountry"
+    />
+    @if (canEditAmounts() && !isEditing()) {
+      <auts-button
+        label="Edit Amounts"
+        icon="pencil"
+        variant="primary"
+        (clicked)="startEditing()"
       />
-      @if (canEditAmounts() && !isEditing()) {
-        <auts-button
-          label="Edit Amounts"
-          icon="pencil"
-          variant="primary"
-          (clicked)="startEditing()"
-        />
-      }
-    </div>
-
-    @if (!isReadOnly()) {
-      <div
-        class="flex w-full items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
-      >
-        <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
-        <span>Editing bonus amounts. Enter a whole number of 0 or more for each position.</span>
-      </div>
     }
+  </div>
 
+  @if (!isReadOnly()) {
+    <div
+      class="flex w-full items-center rounded-md border font-semibold border-brandWarning-300 bg-brandWarning-100 px-4 py-4 text-sm text-brandWarning-800"
+    >
+      <auts-icon name="info" [size]="16" class="mr-3 shrink-0 text-brandWarning-700" />
+      <span>Editing bonus amounts. Enter a whole number of 0 or more for each position.</span>
+    </div>
+  }
+
+  <div class="relative flex flex-col gap-6" animate.enter="animate-fade-in">
     @for (group of entriesByCountry(); track group.country) {
       <auts-table
         [items]="group.entries"
         [columns]="tableColumns()"
         [title]="countryTitle(group.country)"
+        [emptyMessage]="
+          'No bonus configuration entries for ' + countryTitle(group.country) + ' yet.'
+        "
       />
     }
-  } @else {
-    <div class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50">
-      <auts-empty-state
-        title="No Bonus Configurations"
-        description="Nothing to show yet. Once a Bonus Configuration has been placed, it will appear here."
-        illustrationSrc="no-data-illustration.png"
-        [illustrationWidth]="300"
-        [illustrationHeight]="221"
-      />
-    </div>
-  }
+    @if (store.loading()) {
+      <div
+        class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+        animate.enter="animate-fade-in"
+        animate.leave="animate-fade-out"
+      >
+        <auts-spinner size="md" />
+      </div>
+    }
+  </div>
 </div>
 
 <ng-template #billableCell let-entry>

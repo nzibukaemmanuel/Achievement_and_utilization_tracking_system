@@ -5,7 +5,6 @@ import { ToastService } from '@core/services/toast/toast.service';
 import { GET_STAKEHOLDERS } from '@graphql/queries/stakeholder.queries';
 import {
   CREATE_STAKEHOLDER,
-  UPDATE_STAKEHOLDER,
   DELETE_STAKEHOLDER,
   ATTACH_STAKEHOLDER_TO_PROJECTS,
   DETACH_STAKEHOLDER_FROM_PROJECTS,
@@ -15,8 +14,6 @@ import type {
   StakeholderPageInput,
   CreateStakeholderResponse,
   CreateStakeholderVars,
-  UpdateStakeholderResponse,
-  UpdateStakeholderVars,
   DeleteStakeholderResponse,
   DeleteStakeholderVars,
   AttachStakeholderToProjectsResponse,
@@ -38,7 +35,6 @@ export class StakeholdersService {
 
   public readonly searchQuery = signal('');
   public readonly showModal = signal(false);
-  public readonly editingStakeholder = signal<Stakeholder | null>(null);
   public readonly pendingDeleteId = signal<string | null>(null);
   public readonly openMenuId = signal<string | null>(null);
   public readonly managingProjectsId = signal<string | null>(null);
@@ -56,14 +52,10 @@ export class StakeholdersService {
     () => this.stakeholders().find((s) => s.id === this.managingProjectsId()) ?? null,
   );
 
-  /** Rejects an email already used by another stakeholder (excludes the one being edited). */
-  public readonly emailValidator = computed(() => {
-    const editingId = this.editingStakeholder()?.id;
-    const others = this.stakeholders()
-      .filter((s) => s.id !== editingId)
-      .map((s) => s.email);
-    return createDuplicateEmailValidator(others);
-  });
+  /** Rejects an email already used by another stakeholder. */
+  public readonly emailValidator = computed(() =>
+    createDuplicateEmailValidator(this.stakeholders().map((s) => s.email)),
+  );
 
   private readonly _stakeholders = signal<readonly Stakeholder[]>([]);
   private readonly _loading = signal(false);
@@ -107,25 +99,6 @@ export class StakeholdersService {
       const created = this.mapStakeholder(result.data.createStakeholder);
       this._stakeholders.update((list) => [created, ...list]);
       this.toast.success('Stakeholder added successfully');
-      return true;
-    } catch {
-      // Apollo errorLink handles the toast
-      return false;
-    }
-  }
-
-  public async update(id: string, email: string): Promise<boolean> {
-    try {
-      const result = await firstValueFrom(
-        this.apollo.mutate<UpdateStakeholderResponse, UpdateStakeholderVars>({
-          mutation: UPDATE_STAKEHOLDER,
-          variables: { id, input: { email } },
-        }),
-      );
-      if (!result.data?.updateStakeholder) return false;
-      const updated = this.mapStakeholder(result.data.updateStakeholder);
-      this._stakeholders.update((list) => list.map((s) => (s.id === id ? updated : s)));
-      this.toast.success('Stakeholder updated successfully');
       return true;
     } catch {
       // Apollo errorLink handles the toast
@@ -201,23 +174,15 @@ export class StakeholdersService {
   }
 
   public openAddModal(): void {
-    this.editingStakeholder.set(null);
-    this.showModal.set(true);
-  }
-
-  public openEditModal(stakeholder: Stakeholder): void {
-    this.editingStakeholder.set(stakeholder);
     this.showModal.set(true);
   }
 
   public closeModal(): void {
     this.showModal.set(false);
-    this.editingStakeholder.set(null);
   }
 
   public async save(email: string): Promise<void> {
-    const editing = this.editingStakeholder();
-    const ok = editing ? await this.update(editing.id, email) : await this.create(email);
+    const ok = await this.create(email);
     if (ok) this.closeModal();
   }
 

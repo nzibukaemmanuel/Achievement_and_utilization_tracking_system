@@ -1,77 +1,94 @@
 <aside
   id="main-sidebar"
   [attr.aria-label]="ariaLabel()"
-  class="fixed inset-y-0 left-0 z-40 flex h-screen w-75 flex-col border-r border-brandDarkBlue-50 bg-brandBase-50 transition-sidebar duration-200 lg:static lg:translate-x-0"
-  [class.-translate-x-full]="!ui.mobileOpen()"
+  class="fixed inset-y-0 left-0 z-40 flex h-screen w-75 flex-col border-r border-brandDarkBlue-50 bg-brandBase-50 transition-sidebar duration-200 md:static md:w-20 md:translate-x-0"
+  [class.max-md:-translate-x-full]="!ui.mobileOpen()"
+  [class.md:hidden]="ui.collapsed()"
+  [class.lg:flex]="ui.collapsed()"
   [class.lg:w-20]="ui.collapsed()"
   [class.lg:w-75]="!ui.collapsed()"
 >
-  <div
-    class="flex h-20 items-center px-5"
-    [class.lg:justify-center]="ui.collapsed()"
-    [class.lg:px-2]="ui.collapsed()"
-  >
-    <span
-      class="flex-1 font-poppins text-xl font-medium text-brandDarkBlue"
-      [class.lg:text-center]="ui.collapsed()"
-      [class.lg:text-sm]="ui.collapsed()"
+  <div class="flex flex-1 flex-col overflow-hidden">
+    <div
+      class="flex h-20 items-center px-5 md:justify-center md:px-2"
+      [class.lg:justify-center]="ui.collapsed()"
+      [class.lg:justify-start]="!ui.collapsed()"
+      [class.lg:px-2]="ui.collapsed()"
+      [class.lg:px-5]="!ui.collapsed()"
     >
-      {{ brand() }}
-    </span>
+      <span
+        class="flex-1 font-poppins text-xl font-medium text-brandDarkBlue md:text-center md:text-sm"
+        [class.lg:text-center]="ui.collapsed()"
+        [class.lg:text-sm]="ui.collapsed()"
+        [class.lg:text-left]="!ui.collapsed()"
+        [class.lg:text-xl]="!ui.collapsed()"
+      >
+        {{ brand() }}
+      </span>
 
-    <auts-button
-      variant="icon"
-      icon="x"
-      [attr.aria-label]="'Close menu'"
-      class="lg:hidden"
-      (clicked)="ui.closeMobile()"
-    />
+      <auts-button
+        variant="icon"
+        icon="x"
+        [attr.aria-label]="'Close menu'"
+        class="md:hidden"
+        (clicked)="ui.closeMobile()"
+      />
+    </div>
+
+    <div
+      class="mx-5 border-b border-brandDarkBlue-50 md:mx-2"
+      [class.lg:mx-2]="ui.collapsed()"
+      [class.lg:mx-5]="!ui.collapsed()"
+    ></div>
+
+    <nav
+      aria-label="Main navigation"
+      class="flex flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 py-2"
+    >
+      <ul class="flex flex-1 flex-col gap-1">
+        @for (item of items(); track item.route) {
+          <li>
+            <a
+              [routerLink]="item.route"
+              routerLinkActive="bg-lightBlue-100 font-medium"
+              ariaCurrentWhenActive="page"
+              [attr.title]="item.label"
+              class="flex items-center gap-2 rounded-lg px-3 py-2 font-inter text-base text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue md:justify-center"
+              [class.lg:justify-center]="ui.collapsed()"
+              [class.lg:justify-start]="!ui.collapsed()"
+            >
+              <span class="flex h-6 w-6 shrink-0 items-center justify-center">
+                @if (item.iconSrc) {
+                  <img
+                    [src]="item.iconSrc"
+                    alt=""
+                    width="24"
+                    height="24"
+                    class="block max-w-none"
+                    aria-hidden="true"
+                  />
+                } @else if (item.iconName) {
+                  <auts-icon
+                    [name]="item.iconName"
+                    [size]="24"
+                    aria-hidden="true"
+                    class="text-brandDarkBlue"
+                  />
+                }
+              </span>
+              <span
+                class="truncate md:sr-only"
+                [class.lg:sr-only]="ui.collapsed()"
+                [class.lg:not-sr-only]="!ui.collapsed()"
+              >
+                {{ item.label }}
+              </span>
+            </a>
+          </li>
+        }
+      </ul>
+    </nav>
   </div>
-
-  <div class="mx-5 border-b border-brandDarkBlue-50" [class.lg:mx-2]="ui.collapsed()"></div>
-
-  <nav
-    aria-label="Main navigation"
-    class="flex flex-1 flex-col overflow-y-auto overflow-x-hidden px-3 py-2"
-  >
-    <ul class="flex flex-1 flex-col gap-1">
-      @for (item of items(); track item.route) {
-        <li>
-          <a
-            [routerLink]="item.route"
-            routerLinkActive="bg-lightBlue-100 font-medium"
-            ariaCurrentWhenActive="page"
-            [attr.title]="ui.collapsed() ? item.label : null"
-            class="flex items-center gap-2 rounded-lg px-3 py-2 font-inter text-base text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-            [class.lg:justify-center]="ui.collapsed()"
-          >
-            <span class="flex h-6 w-6 shrink-0 items-center justify-center">
-              @if (item.iconSrc) {
-                <img
-                  [src]="item.iconSrc"
-                  alt=""
-                  width="24"
-                  height="24"
-                  class="block max-w-none"
-                  aria-hidden="true"
-                />
-              } @else if (item.iconName) {
-                <auts-icon
-                  [name]="item.iconName"
-                  [size]="24"
-                  aria-hidden="true"
-                  class="text-brandDarkBlue"
-                />
-              }
-            </span>
-            <span class="truncate" [class.lg:sr-only]="ui.collapsed()">
-              {{ item.label }}
-            </span>
-          </a>
-        </li>
-      }
-    </ul>
-  </nav>
 
   <button
     type="button"
@@ -80,7 +97,7 @@
     [attr.aria-label]="ui.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
     aria-controls="main-sidebar"
     title="Toggle sidebar"
-    class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange lg:flex"
+    class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange md:flex"
   >
     <auts-icon
       [name]="ui.collapsed() ? 'chevron-right' : 'chevron-left'"

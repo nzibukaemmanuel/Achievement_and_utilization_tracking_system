@@ -63,6 +63,12 @@ export class BonusPeriodService {
   public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
 
   private readonly _apollo = inject(Apollo);
+  private readonly _hasLoadedAll = signal(false);
+
+  public loadIfNeeded(): void {
+    if (this._hasLoadedAll()) return;
+    void this.load();
+  }
 
   public async load(params: BonusPeriodLoadParams = {}): Promise<void> {
     this.loading.set(true);
@@ -91,6 +97,7 @@ export class BonusPeriodService {
       }
     } finally {
       this.loading.set(false);
+      if (!params.code && !params.status) this._hasLoadedAll.set(true);
     }
   }
 

@@ -33,6 +33,8 @@
   @if (dropdownOpen()) {
     <div
       class="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 shadow-xl"
+      animate.enter="animate-dropdown-in"
+      animate.leave="animate-dropdown-out"
     >
       @for (option of options(); track option.value) {
         <button

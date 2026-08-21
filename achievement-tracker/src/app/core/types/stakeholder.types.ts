@@ -39,15 +39,6 @@ export type CreateStakeholderResponse = {
   createStakeholder: GqlStakeholder;
 };
 
-export type UpdateStakeholderVars = {
-  id: string;
-  input: { email: string };
-};
-
-export type UpdateStakeholderResponse = {
-  updateStakeholder: GqlStakeholder;
-};
-
 export type DeleteStakeholderResponse = {
   deleteStakeholder: { message: string };
 };

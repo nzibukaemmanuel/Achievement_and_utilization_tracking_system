@@ -20,7 +20,11 @@ import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
 import { formatDateShort } from '@helpers/date.utils';
-import { predictPiCode } from '@helpers/pi.utils';
+import {
+  normalizePiCode,
+  validatePiCodeFormat,
+  createDuplicatePiCodeValidator,
+} from '@helpers/pi-code.validators';
 
 type NullableDate = Date | null;
 
@@ -54,11 +58,16 @@ export class PiListComponent {
   protected readonly startDate = signal<NullableDate>(null);
   protected readonly endDate = signal<NullableDate>(null);
   protected readonly selectedFramework = signal('');
+  protected readonly code = signal('');
+  protected readonly codeTouched = signal(false);
+  protected readonly editingPi = signal<Pi | null>(null);
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
   private readonly canManagePi = computed(() =>
     hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
+
+  protected readonly modalTitle = computed(() => (this.editingPi() ? 'Edit PI' : 'Create new PI'));
 
   protected readonly dateError = computed<string | null>(() => {
     const start = this.startDate();
@@ -75,16 +84,23 @@ export class PiListComponent {
     return null;
   });
 
-  protected readonly codeError = computed<string | null>(() => {
-    const start = this.startDate();
-    if (!start || this.dateError()) return null;
-    const predictedCode = predictPiCode(start, this.store.piPeriods());
-    const alreadyExists = this.store.piPeriods().some((pi) => pi.code === predictedCode);
-    return alreadyExists ? `PI period with code '${predictedCode}' already exists` : null;
+  protected readonly periodError = computed<string | null>(() => this.dateError());
+
+  protected readonly codeFormatError = computed<string | null>(() =>
+    validatePiCodeFormat(this.code()),
+  );
+
+  protected readonly codeDuplicateError = computed<string | null>(() => {
+    if (this.codeFormatError()) return null;
+    const validator = createDuplicatePiCodeValidator(
+      this.store.piPeriods().map((pi) => pi.code),
+      this.editingPi()?.code,
+    );
+    return validator(this.code());
   });
 
-  protected readonly periodError = computed<string | null>(
-    () => this.dateError() ?? this.codeError(),
+  protected readonly codeError = computed<string | null>(() =>
+    this.codeTouched() ? (this.codeFormatError() ?? this.codeDuplicateError()) : null,
   );
 
   protected readonly isCreatePiValid = computed(
@@ -93,7 +109,9 @@ export class PiListComponent {
       !!this.endDate() &&
       !!this.selectedFramework() &&
       !this.periodError() &&
-      !this.frameworkError(),
+      !this.frameworkError() &&
+      !this.codeFormatError() &&
+      !this.codeDuplicateError(),
   );
 
   protected readonly columns: readonly TableColumn<Pi>[] = [
@@ -106,6 +124,11 @@ export class PiListComponent {
     {
       label: 'View',
       handler: (pi) => void this.router.navigate(['/pi', pi.id]),
+    },
+    {
+      label: 'Edit',
+      handler: (pi) => this.onEditPi(pi),
+      show: (pi) => pi.status !== 'COMPLETED' && this.canManagePi(),
     },
     {
       label: 'Activate',
@@ -148,15 +171,39 @@ export class PiListComponent {
     }
   }
 
-  protected onCreatePiConfirmed(): void {
-    void this.store.createPi({
+  protected async onCreatePiConfirmed(): Promise<void> {
+    const editing = this.editingPi();
+    const input = {
+      code: normalizePiCode(this.code()),
       startDate: this.startDate(),
       endDate: this.endDate(),
       scoringFrameworkId: this.selectedFramework(),
-    });
-    this.startDate.set(null);
-    this.endDate.set(null);
+    };
+    if (editing) {
+      await this.store.updatePi(editing.id, input);
+    } else {
+      await this.store.createPi(input);
+    }
+    this.store.closeCreateModal();
+    this.resetModalForm();
+  }
+
+  protected async onEditPi(pi: Pi): Promise<void> {
+    this.editingPi.set(pi);
+    this.code.set(pi.code);
+    this.codeTouched.set(false);
+    this.startDate.set(this.parseIsoDate(pi.startDate));
+    this.endDate.set(pi.endDate ? this.parseIsoDate(pi.endDate) : null);
     this.selectedFramework.set('');
+    const full = await this.store.getById(pi.id);
+    if (this.editingPi()?.id !== pi.id) return;
+    this.selectedFramework.set(full.scoringFramework?.id ?? '');
+    this.store.openCreateModal();
+  }
+
+  protected onCancelModal(): void {
+    this.store.closeCreateModal();
+    this.resetModalForm();
   }
 
   protected onStartDateChange(date: NullableDate): void {
@@ -165,5 +212,24 @@ export class PiListComponent {
 
   protected onEndDateChange(date: NullableDate): void {
     this.endDate.set(date);
+  }
+
+  protected onCodeInput(event: Event): void {
+    this.code.set(normalizePiCode((event.target as HTMLInputElement).value));
+    this.codeTouched.set(true);
+  }
+
+  private resetModalForm(): void {
+    this.startDate.set(null);
+    this.endDate.set(null);
+    this.selectedFramework.set('');
+    this.code.set('');
+    this.codeTouched.set(false);
+    this.editingPi.set(null);
+  }
+
+  private parseIsoDate(iso: string): Date {
+    const [year, month, day] = iso.split('T')[0].split('-').map(Number);
+    return new Date(year, month - 1, day);
   }
 }

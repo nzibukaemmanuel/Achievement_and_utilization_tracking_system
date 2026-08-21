@@ -20,20 +20,24 @@ import { CardComponent } from '@shared/ui-kit/card/card.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { UploadScoresPreviewModalComponent } from '@pages/pi/upload-scores-preview-modal/upload-scores-preview-modal.component';
 import { SendSurveyModalComponent } from '@pages/pi/send-survey-modal/send-survey-modal.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import { ModalComponent } from '@shared/ui-kit/modal/modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
+import { TabNavComponent } from '@shared/ui-kit/tab-nav/tab-nav.component';
 import { PiDetailStore } from '@store/pi-detail.store';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import type { PiDetailTab } from '@core/types/store.types';
+import type { TabItem } from '@core/types/tab-nav.types';
 import type { PiProject, ProjectScore } from '@core/types/project.types';
 import type { TableColumn, TableRowAction } from '@core/types/table.types';
 import { PI_STATUS_LABELS, TABS } from '@core/data/pi.data';
+import { focusNextMatch } from '@helpers/keyboard-nav.utils';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
   INTERNAL_BONUS_ELIGIBILITY_OPTIONS,
@@ -55,11 +59,13 @@ import type { HeaderButtonConfig, Metric, PiMenuItemConfig } from '@core/types/p
     IconComponent,
     TableComponent,
     PaginationComponent,
+    TabNavComponent,
     UploadScoresPreviewModalComponent,
     SendSurveyModalComponent,
     ModalComponent,
     AddModalComponent,
     ConfirmDeleteModalComponent,
+    EmptyStateComponent,
     HasRoleDirective,
     NumericOnlyDirective,
     TooltipComponent,
@@ -74,7 +80,7 @@ export class PiDetailComponent implements OnInit {
   private readonly _userService = inject(UserService);
   protected readonly store = inject(PiDetailStore);
   protected readonly templateService = inject(FormTemplateService);
-  protected readonly tabs = TABS;
+  protected readonly tabs = computed<TabItem[]>(() => TABS.map((tab) => ({ ...tab })));
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
@@ -175,6 +181,10 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly isCompletedPi = computed(() => this._piStatus() === PiStatus.Completed);
 
+  protected readonly addScoresModalTitle = computed(() =>
+    this.isCompletedPi() ? 'View project scores' : 'Edit project scores',
+  );
+
   protected readonly isUpcomingPi = computed(() => this._piStatus() === PiStatus.Upcoming);
 
   protected readonly computeAllTooltipText = computed(() =>
@@ -191,93 +201,119 @@ export class PiDetailComponent implements OnInit {
     const isUpcoming = this.isUpcomingPi();
     const activeTab = this.store.activeTab();
     const completedTooltip = 'Not available for a completed PI';
-    const buttons: HeaderButtonConfig[] = [];
 
-    if (this._canManagePi() && activeTab === 'projects') {
-      buttons.push({
-        label: 'Add Project',
-        icon: 'plus',
-        iconPosition: 'left',
-        iconSize: 14,
-        variant: 'outline',
-        disabled: isCompleted,
-        tooltip: completedTooltip,
-        showTooltip: isCompleted,
-        click: () => this.store.openAddProjectModal(),
-      });
-    }
-
-    if (this._canManagePi() && activeTab !== 'overview') {
-      const surveyActionsDisabled = isUpcoming || isCompleted;
-      buttons.push({
-        label: 'Survey Actions',
-        icon: 'chevron-down',
-        iconPosition: 'right',
-        iconSize: 14,
-        variant: 'outline',
-        disabled: surveyActionsDisabled,
-        tooltip: isCompleted
-          ? completedTooltip
-          : 'Surveys cannot be sent or scored while the PI is Upcoming',
-        showTooltip: surveyActionsDisabled,
-        isSurveyDropdownTrigger: true,
-        click: () => {},
-      });
-    }
-
-    if (this._isDeliveryCoach() && activeTab === 'project-scores') {
-      if (isEditing) {
-        buttons.push({
-          label: 'Cancel',
-          variant: 'outline',
-          disabled: false,
-          tooltip: '',
-          showTooltip: false,
-          click: () => this.store.cancelEditScores(),
-        });
-      } else {
-        buttons.push({
-          label: 'Edit Scores',
-          icon: 'pencil',
-          iconPosition: 'left',
-          iconSize: 14,
-          variant: 'outline',
-          disabled: isCompleted,
-          tooltip: completedTooltip,
-          showTooltip: isCompleted,
-          click: () => this.store.enterEditScores(),
-        });
-      }
-    }
-
-    if (this._isDeliveryCoach()) {
-      if (isEditing) {
-        buttons.push({
-          label: 'Save Scores',
-          variant: 'filled',
-          disabled: this.store.isSavingScores(),
-          tooltip: '',
-          showTooltip: false,
-          click: () => void this.store.saveAllScores(),
-        });
-      } else {
-        buttons.push({
-          label: 'Submit Scores',
-          icon: 'chevron-down',
-          iconPosition: 'right',
-          iconSize: 14,
-          variant: 'filled',
-          disabled: isCompleted || this.store.projects().length === 0,
-          tooltip: completedTooltip,
-          showTooltip: isCompleted,
-          isDropdownTrigger: true,
-          click: () => {},
-        });
-      }
-    }
-
-    return buttons;
+    return [
+      this._canManagePi() && activeTab === 'projects'
+        ? this._buildAddProjectButton(isCompleted, completedTooltip)
+        : null,
+      this._canManagePi() && activeTab !== 'overview'
+        ? this._buildSurveyActionsButton(isUpcoming, isCompleted, completedTooltip)
+        : null,
+      this._isDeliveryCoach() && activeTab === 'project-scores'
+        ? this._buildProjectScoresButton(isEditing, isCompleted, completedTooltip)
+        : null,
+      this._isDeliveryCoach()
+        ? this._buildScoresActionButton(isEditing, isCompleted, completedTooltip)
+        : null,
+    ].filter((button): button is HeaderButtonConfig => button !== null);
   });
+
+  private _buildAddProjectButton(
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    return {
+      label: 'Add Project',
+      icon: 'plus',
+      iconPosition: 'left',
+      iconSize: 14,
+      variant: 'outline',
+      disabled: isCompleted,
+      tooltip: completedTooltip,
+      showTooltip: isCompleted,
+      click: () => this.store.openAddProjectModal(),
+    };
+  }
+
+  private _buildSurveyActionsButton(
+    isUpcoming: boolean,
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    const surveyActionsDisabled = isUpcoming || isCompleted;
+    return {
+      label: 'Survey Actions',
+      icon: 'chevron-down',
+      iconPosition: 'right',
+      iconSize: 14,
+      variant: 'outline',
+      disabled: surveyActionsDisabled,
+      tooltip: isCompleted
+        ? completedTooltip
+        : 'Surveys cannot be sent or scored while the PI is Upcoming',
+      showTooltip: surveyActionsDisabled,
+      isSurveyDropdownTrigger: true,
+      click: () => {},
+    };
+  }
+
+  private _buildProjectScoresButton(
+    isEditing: boolean,
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    if (isEditing) {
+      return {
+        label: 'Cancel',
+        variant: 'outline',
+        disabled: false,
+        tooltip: '',
+        showTooltip: false,
+        click: () => this.store.cancelEditScores(),
+      };
+    }
+    const hasNoProjectScores = this.store.projectScores().length === 0;
+    return {
+      label: 'Edit Scores',
+      icon: 'pencil',
+      iconPosition: 'left',
+      iconSize: 14,
+      variant: 'outline',
+      disabled: isCompleted || hasNoProjectScores,
+      tooltip: isCompleted ? completedTooltip : 'No project scores available for this PI.',
+      showTooltip: isCompleted || hasNoProjectScores,
+      click: () => this.store.enterEditScores(),
+    };
+  }
+
+  private _buildScoresActionButton(
+    isEditing: boolean,
+    isCompleted: boolean,
+    completedTooltip: string,
+  ): HeaderButtonConfig {
+    if (isEditing) {
+      return {
+        label: 'Save Scores',
+        variant: 'filled',
+        disabled: this.store.isSavingScores(),
+        tooltip: '',
+        showTooltip: false,
+        click: () => void this.store.saveAllScores(),
+      };
+    }
+    return {
+      label: 'Submit Scores',
+      icon: 'chevron-down',
+      iconPosition: 'right',
+      iconSize: 14,
+      variant: 'filled',
+      disabled: isCompleted || this.store.projects().length === 0,
+      tooltip: completedTooltip,
+      showTooltip: isCompleted,
+      isDropdownTrigger: true,
+      click: () => {},
+    };
+  }
 
   protected readonly piStatusBadgeClass = computed(() => {
     const classes: Record<string, string> = {
@@ -327,7 +363,7 @@ export class PiDetailComponent implements OnInit {
 
   protected readonly projectRowActions = computed((): readonly TableRowAction<PiProject>[] => {
     if (!this._canManagePi()) return [];
-    const action = this._isCompleted() ? 'View ' : 'Add ';
+    const action = this._isCompleted() ? 'View ' : 'Edit ';
     return [
       {
         label: action + 'Project Scores',
@@ -366,6 +402,13 @@ export class PiDetailComponent implements OnInit {
     destroyRef.onDestroy(() => document.removeEventListener('scroll', onScroll, true));
   }
 
+  protected onScoreEnter(event: Event): void {
+    event.preventDefault();
+    const target = event.target as HTMLElement;
+    const container = target.closest('dialog') ?? document.body;
+    focusNextMatch(container, target, 'input[data-score-input]');
+  }
+
   protected closeDropdowns(event: Event): void {
     const target = event.target as HTMLElement | null;
     if (target?.closest?.('[data-manage-columns]')) return;
@@ -388,12 +431,8 @@ export class PiDetailComponent implements OnInit {
     if (tab) this.store.setTab(tab);
   }
 
-  protected tabClass(tab: PiDetailTab): string {
-    const base =
-      'flex flex-1 flex-col items-center justify-center px-4 py-3 font-inter text-sm font-medium text-brandDarkBlue transition-colors';
-    return this.store.activeTab() === tab
-      ? `${base} -mb-px border-b-2 border-brandDarkBlue-800`
-      : base;
+  protected onTabSelect(tab: string): void {
+    this.store.setTab(tab as PiDetailTab);
   }
 
   protected toggleAddProjectDropdown(event: Event): void {

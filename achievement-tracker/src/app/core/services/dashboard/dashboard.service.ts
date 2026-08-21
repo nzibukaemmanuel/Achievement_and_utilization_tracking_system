@@ -61,6 +61,7 @@ export class DashboardService {
 
   public readonly loading = signal(false);
   public readonly overviewLoading = signal(false);
+  private readonly _hasLoaded = signal(false);
 
   public readonly pi = signal<DashboardPiSummary>({
     active: null,
@@ -83,6 +84,11 @@ export class DashboardService {
   public readonly bonusExpenditureReport = signal<BonusExpenditureReportData | null>(null);
   public readonly bonusCountryReports = signal<{ country: string; grandTotal: number }[]>([]);
   public readonly bonusExpenditureLoading = signal(false);
+
+  public loadIfNeeded(): void {
+    if (this._hasLoaded()) return;
+    void this.load();
+  }
 
   public async load(): Promise<void> {
     this.loading.set(true);
@@ -132,6 +138,7 @@ export class DashboardService {
       }
     } finally {
       this.loading.set(false);
+      this._hasLoaded.set(true);
     }
   }
 

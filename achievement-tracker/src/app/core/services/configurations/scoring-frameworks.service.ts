@@ -37,7 +37,8 @@ export class ScoringFrameworksService {
 
   private readonly _frameworks = signal<ScoringFramework[]>([]);
   private readonly _loading = signal(false);
-  private readonly apollo = inject(Apollo);
+  private readonly _hasLoaded = signal(false);
+  private readonly _apollo = inject(Apollo);
 
   constructor() {
     this.frameworks = this._frameworks.asReadonly();
@@ -45,10 +46,15 @@ export class ScoringFrameworksService {
     this.load();
   }
 
+  public loadIfNeeded(): void {
+    if (this._hasLoaded()) return;
+    this.load();
+  }
+
   public load(): void {
     this._loading.set(true);
     firstValueFrom(
-      this.apollo.query<GetScoringFrameworksResponse>({
+      this._apollo.query<GetScoringFrameworksResponse>({
         query: GET_SCORING_FRAMEWORKS,
         variables: { page: { page: 0, pageSize: 1000, sortBy: 'isActive', sortDirection: 'DESC' } },
         fetchPolicy: 'network-only',
@@ -66,9 +72,11 @@ export class ScoringFrameworksService {
         ) {
           return;
         }
-        // Apollo errorLink handles the toast
       })
-      .finally(() => this._loading.set(false));
+      .finally(() => {
+        this._loading.set(false);
+        this._hasLoaded.set(true);
+      });
   }
 
   public async add(name: string, weights: ScoringFramework['weights']): Promise<void> {
@@ -78,7 +86,7 @@ export class ScoringFrameworksService {
     }));
 
     const result = await firstValueFrom(
-      this.apollo.mutate<CreateScoringFrameworkResponse, CreateScoringFrameworkVars>({
+      this._apollo.mutate<CreateScoringFrameworkResponse, CreateScoringFrameworkVars>({
         mutation: CREATE_SCORING_FRAMEWORK,
         variables: { input: { name, metrics } },
       }),
@@ -96,7 +104,7 @@ export class ScoringFrameworksService {
 
   public async getById(id: string): Promise<ScoringFrameworkDetail> {
     const { data } = await firstValueFrom(
-      this.apollo.query<GetScoringFrameworkResponse, GqlWithId>({
+      this._apollo.query<GetScoringFrameworkResponse, GqlWithId>({
         query: GET_SCORING_FRAMEWORK,
         variables: { id },
         fetchPolicy: 'network-only',
@@ -119,7 +127,7 @@ export class ScoringFrameworksService {
 
   public async update(id: string, name: string, metrics: MetricWeightInput[]): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<UpdateScoringFrameworkResponse, UpdateScoringFrameworkVars>({
+      this._apollo.mutate<UpdateScoringFrameworkResponse, UpdateScoringFrameworkVars>({
         mutation: UPDATE_SCORING_FRAMEWORK,
         variables: { id, input: { name, metrics } },
       }),
@@ -132,7 +140,7 @@ export class ScoringFrameworksService {
 
   public async activate(id: string): Promise<void> {
     const result = await firstValueFrom(
-      this.apollo.mutate<ActivateScoringFrameworkResponse, GqlWithId>({
+      this._apollo.mutate<ActivateScoringFrameworkResponse, GqlWithId>({
         mutation: ACTIVATE_SCORING_FRAMEWORK,
         variables: { id },
       }),
@@ -151,7 +159,7 @@ export class ScoringFrameworksService {
 
   public async delete(id: string): Promise<void> {
     await firstValueFrom(
-      this.apollo.mutate<DeleteScoringFrameworkResponse, GqlWithId>({
+      this._apollo.mutate<DeleteScoringFrameworkResponse, GqlWithId>({
         mutation: DELETE_SCORING_FRAMEWORK,
         variables: { id },
       }),

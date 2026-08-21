@@ -242,12 +242,12 @@ describe('AuditLogPageComponent', () => {
   });
 
   describe('DOM rendering', () => {
-    it('shows the loading spinner and hides table/empty-state while loading', () => {
+    it('shows an overlay spinner while loading, keeping the table mounted and hiding the empty-state', () => {
       loadingSignal.set(true);
       fixture.detectChanges();
       const root = fixture.nativeElement as HTMLElement;
       expect(root.querySelector('auts-spinner')).toBeTruthy();
-      expect(root.querySelector('auts-table')).toBeFalsy();
+      expect(root.querySelector('auts-table')).toBeTruthy();
       expect(root.querySelector('auts-empty-state')).toBeFalsy();
     });
 
@@ -305,11 +305,14 @@ describe('AuditLogPageComponent', () => {
   });
 
   describe('Finance role restriction', () => {
-    it('only offers the Max Salary entity option for Finance', () => {
+    it('only offers Finance-scoped entity options for Finance', () => {
       mockUserService.role.set('FINANCE');
       fixture.detectChanges();
       expect(component['entityTypeOptions']()).toEqual([
+        { value: '', label: 'All Entities' },
         { value: 'MAX_SALARY', label: 'Max Salary' },
+        { value: 'BONUS_PERIOD', label: 'Bonus Period' },
+        { value: 'BONUS_EMAIL', label: 'Bonus Email' },
       ]);
     });
 
@@ -319,11 +322,11 @@ describe('AuditLogPageComponent', () => {
       expect(component['entityTypeOptions']().length).toBeGreaterThan(1);
     });
 
-    it('defaults actionFilter to APPROVE and entityTypeFilter to MAX_SALARY for Finance', () => {
+    it('defaults entityTypeFilter to empty for Finance', () => {
       mockUserService.role.set('FINANCE');
       const financeFixture = TestBed.createComponent(AuditLogPageComponent);
       financeFixture.detectChanges();
-      expect(financeFixture.componentInstance['entityTypeFilter']()).toBe('MAX_SALARY');
+      expect(financeFixture.componentInstance['entityTypeFilter']()).toBe('');
     });
 
     it('defaults actionFilter and entityTypeFilter to empty for a non-Finance role', () => {

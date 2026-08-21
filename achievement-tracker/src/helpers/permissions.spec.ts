@@ -1,5 +1,6 @@
 import {
   hasRole,
+  getHomeRoute,
   ADMIN_ONLY,
   ADMIN_AND_DELIVERY_COACH,
   ADMIN_DELIVERY_COACH_AND_FINANCE,
@@ -163,5 +164,27 @@ describe('role constants', () => {
   it('STAKEHOLDER_ONLY blocks management roles', () => {
     expect(hasRole('ADMIN', STAKEHOLDER_ONLY)).toBe(false);
     expect(hasRole('DELIVERY_COACH', STAKEHOLDER_ONLY)).toBe(false);
+  });
+});
+
+describe('getHomeRoute', () => {
+  it('returns /my-surveys for STAKEHOLDER', () => {
+    expect(getHomeRoute('STAKEHOLDER')).toBe('/my-surveys');
+  });
+
+  it('returns /welcome for EMPLOYEE', () => {
+    expect(getHomeRoute('EMPLOYEE')).toBe('/welcome');
+  });
+
+  it('returns /dashboard for every management role', () => {
+    expect(getHomeRoute('ADMIN')).toBe('/dashboard');
+    expect(getHomeRoute('DELIVERY_COACH')).toBe('/dashboard');
+    expect(getHomeRoute('STAFFING_TEAM')).toBe('/dashboard');
+    expect(getHomeRoute('FINANCE')).toBe('/dashboard');
+  });
+
+  it('falls back to /dashboard for an unknown or empty role', () => {
+    expect(getHomeRoute('HR')).toBe('/dashboard');
+    expect(getHomeRoute('')).toBe('/dashboard');
   });
 });
