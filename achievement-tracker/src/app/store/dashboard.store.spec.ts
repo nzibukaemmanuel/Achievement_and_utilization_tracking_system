@@ -133,8 +133,8 @@ describe('DashboardStore', () => {
       expect(store.statCards()).toEqual([
         { label: 'JUST ENDED PI', value: 'PI-25.1' },
         { label: 'JUST ENDED BONUS PERIOD', value: 'BP-26.1' },
-        { label: 'TOTAL PROJECTS', value: '10' },
-        { label: 'TOTAL INACTIVE PIs', value: '3' },
+        { label: 'TOTAL NUMBER OF PROJECTS', value: '10' },
+        { label: 'TOTAL NUMBER OF INACTIVE PIs', value: '3' },
       ]);
     });
 

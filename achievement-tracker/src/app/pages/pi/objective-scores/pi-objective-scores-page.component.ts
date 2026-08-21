@@ -27,7 +27,7 @@ import { DELIVERY_COACH_ONLY } from '@helpers/permissions';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PiObjectiveScoresPageComponent implements OnInit {
-  private readonly route = inject(ActivatedRoute);
+  private readonly _route = inject(ActivatedRoute);
   protected readonly store = inject(PiObjectiveScoresStore);
   protected readonly deliveryCoachOnly = DELIVERY_COACH_ONLY;
   protected readonly isSaveDisabled = computed(
@@ -38,12 +38,13 @@ export class PiObjectiveScoresPageComponent implements OnInit {
       !this.store.allRowsFilled(),
   );
 
-  private readonly piId = this.route.snapshot.paramMap.get('id') ?? '';
-  private readonly projectId = this.route.snapshot.queryParamMap.get('projectId');
-  private readonly returnTab = this.route.snapshot.queryParamMap.get('tab') ?? 'projects';
+  private readonly _piId = this._route.snapshot.paramMap.get('id') ?? '';
+  private readonly _projectId = this._route.snapshot.queryParamMap.get('projectId');
+  private readonly _returnTab = this._route.snapshot.queryParamMap.get('tab') ?? 'projects';
+  private readonly _projectName = this._route.snapshot.queryParamMap.get('projectName') ?? '';
 
   public ngOnInit(): void {
-    void this.store.init(this.piId, this.projectId, this.returnTab);
+    void this.store.init(this._piId, this._projectId, this._returnTab, this._projectName);
   }
 
   protected onScoreInput(

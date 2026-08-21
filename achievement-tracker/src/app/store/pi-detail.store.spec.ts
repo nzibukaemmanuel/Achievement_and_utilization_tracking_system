@@ -817,7 +817,6 @@ describe('PiDetailStore', () => {
         metricColumns: ['Quality'],
       });
       await store.load('pi-1');
-      // load() already selects all columns by default, so the first toggle clears them.
       expect(store.isAllMetricColumnsSelected()).toBe(true);
       store.toggleAllMetrics();
       expect(store.draftMetricColumns()).toEqual([]);
@@ -847,13 +846,14 @@ describe('PiDetailStore', () => {
   });
 
   describe('navigateToObjectiveScores', () => {
-    it('navigates to the objective-scores route with the projectId and tab query params', async () => {
+    it('navigates to the objective-scores route with the projectId, projectName, and tab query params', async () => {
       const router = TestBed.inject(Router);
       const navigateSpy = vi.spyOn(router, 'navigate').mockResolvedValue(true);
+      mockProjectsService.projects.set([makeProject({ id: 'p-1', name: 'Project Alpha' })]);
       await store.load('pi-1');
       store.navigateToObjectiveScores('p-1');
       expect(navigateSpy).toHaveBeenCalledWith(['/pi', 'pi-1', 'objective-scores'], {
-        queryParams: { projectId: 'p-1', tab: store.activeTab() },
+        queryParams: { projectId: 'p-1', projectName: 'Project Alpha', tab: store.activeTab() },
       });
     });
   });
