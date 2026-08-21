@@ -52,6 +52,10 @@ describe('PiUploadPreviewStore', () => {
     it('duplicateError is null', () => {
       expect(store.duplicateError()).toBeNull();
     });
+
+    it('scoreConflictCount is null', () => {
+      expect(store.scoreConflictCount()).toBeNull();
+    });
   });
 
   describe('computed: piCode, type, rowCount', () => {
@@ -257,8 +261,85 @@ describe('PiUploadPreviewStore', () => {
     });
   });
 
+  describe('save() — project-scores: score conflict detection', () => {
+    const setup = (): void => {
+      state.set({
+        piId: 'pi-1',
+        piCode: 'PI-25.1',
+        type: 'project-scores',
+        columns: ['Project ID'],
+        rows: [{ 'Project ID': 'p1' }],
+        fileName: null,
+        metrics: [{ id: 'm-1', name: 'Quality' }],
+        projects: [],
+      });
+    };
+
+    it('sets scoreConflictCount instead of toasting when scores already exist', async () => {
+      setup();
+      mockPiService.submitBatchProjectMetricScores.mockResolvedValue({
+        saved: [],
+        rowErrors: [{ rowIndex: 0, projectId: 'p1', messages: ['already exist and were skipped'] }],
+      });
+
+      await store.save();
+
+      expect(store.scoreConflictCount()).toBe(1);
+      expect(mockToast.error).not.toHaveBeenCalled();
+      expect(store.isSubmitting()).toBe(false);
+    });
+
+    it('confirmScoreConflict() clears the conflict and resubmits with force: true', async () => {
+      setup();
+      mockPiService.submitBatchProjectMetricScores
+        .mockResolvedValueOnce({
+          saved: [],
+          rowErrors: [{ rowIndex: 0, projectId: 'p1', messages: ['already exist'] }],
+        })
+        .mockResolvedValueOnce({ saved: [{}], rowErrors: [] });
+      vi.spyOn(router, 'navigate').mockResolvedValue(true);
+
+      await store.save();
+      expect(store.scoreConflictCount()).toBe(1);
+
+      await store.confirmScoreConflict();
+
+      expect(store.scoreConflictCount()).toBeNull();
+      expect(mockPiService.submitBatchProjectMetricScores).toHaveBeenLastCalledWith(
+        'pi-1',
+        expect.any(Array),
+        undefined,
+        true,
+      );
+      expect(mockToast.success).toHaveBeenCalledWith('Score Upload successful');
+    });
+
+    it('falls back to the toast when force resubmission still returns row errors', async () => {
+      setup();
+      mockPiService.submitBatchProjectMetricScores.mockResolvedValue({
+        saved: [],
+        rowErrors: [{ rowIndex: 0, projectId: 'p1', messages: ['Some other error'] }],
+      });
+
+      await store.confirmScoreConflict();
+
+      expect(mockToast.error).toHaveBeenCalledWith(
+        '1 project(s) could not be saved. Scores may already exist for this PI period.',
+      );
+    });
+  });
+
+  describe('cancelScoreConflict()', () => {
+    it('clears scoreConflictCount and isSubmitting', () => {
+      store.cancelScoreConflict();
+      expect(store.scoreConflictCount()).toBeNull();
+      expect(store.isSubmitting()).toBe(false);
+    });
+  });
+
   describe('save() — skips when no piId', () => {
     it('does not call the service when piId is empty', async () => {
+      state.clear();
       await store.save();
       expect(mockPiService.submitBatchProjectMetricScores).not.toHaveBeenCalled();
     });

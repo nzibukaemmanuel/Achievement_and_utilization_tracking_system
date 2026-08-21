@@ -111,3 +111,19 @@
     </p>
   </auts-modal>
 }
+
+@if (store.scoreConflictCount(); as conflictCount) {
+  <auts-modal
+    title="Scores Already Exist"
+    confirmLabel="Overwrite Scores"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmScoreConflict()"
+    (cancelled)="store.cancelScoreConflict()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      <strong>{{ conflictCount }}</strong> project{{ conflictCount !== 1 ? 's' : '' }} already
+      {{ conflictCount !== 1 ? 'have' : 'has' }} scores for this PI period. Do you want to overwrite
+      them with the values from this file?
+    </p>
+  </auts-modal>
+}

@@ -72,6 +72,7 @@ export const PiUploadPreviewStore = signalStore(
   withState({
     isSubmitting: false,
     duplicateError: null as DuplicateError | null,
+    scoreConflictCount: null as number | null,
   }),
   withComputed(() => {
     const previewState = inject(UploadPreviewStateService);
@@ -150,6 +151,13 @@ export const PiUploadPreviewStore = signalStore(
       if (rowErrors.length > 0) {
         if (saved.length > 0) {
           toast.success(`${saved.length} score(s) saved successfully.`);
+        }
+        const conflictCount = rowErrors.filter((e) =>
+          e.messages.some((m) => m.includes('already exist')),
+        ).length;
+        if (!force && conflictCount > 0) {
+          patchState(store, { isSubmitting: false, scoreConflictCount: conflictCount });
+          return;
         }
         toast.error(
           `${rowErrors.length} project(s) could not be saved. Scores may already exist for this PI period.`,
@@ -273,6 +281,15 @@ export const PiUploadPreviewStore = signalStore(
 
       cancelDuplicate(): void {
         patchState(store, { duplicateError: null, isSubmitting: false });
+      },
+
+      async confirmScoreConflict(): Promise<void> {
+        patchState(store, { scoreConflictCount: null });
+        await submit(true);
+      },
+
+      cancelScoreConflict(): void {
+        patchState(store, { scoreConflictCount: null, isSubmitting: false });
       },
     };
   }),
