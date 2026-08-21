@@ -73,6 +73,10 @@ describe('PiObjectiveScoresStore', () => {
     expect(store.projectId()).toBeNull();
   });
 
+  it('initialises projectName as empty string', () => {
+    expect(store.projectName()).toBe('');
+  });
+
   it('initialises piCode as empty string', () => {
     expect(store.piCode()).toBe('');
   });
@@ -154,7 +158,6 @@ describe('PiObjectiveScoresStore', () => {
 
     it('uses piCode in the breadcrumb after init resolves piCode', async () => {
       await store.init('pi-1', null);
-      // give getById a tick to resolve
       await Promise.resolve();
       expect(store.breadcrumbItems()[1].label).toBe('PI-25.1');
     });
@@ -240,6 +243,16 @@ describe('PiObjectiveScoresStore', () => {
     it('calls getById to resolve piCode', async () => {
       await store.init('pi-1', null);
       expect(mockPiService.getById).toHaveBeenCalledWith('pi-1');
+    });
+
+    it('sets projectName from the argument', async () => {
+      await store.init('pi-1', 'proj-1', 'projects', 'Project Alpha');
+      expect(store.projectName()).toBe('Project Alpha');
+    });
+
+    it('defaults projectName to empty string when not given', async () => {
+      await store.init('pi-1', null);
+      expect(store.projectName()).toBe('');
     });
   });
 

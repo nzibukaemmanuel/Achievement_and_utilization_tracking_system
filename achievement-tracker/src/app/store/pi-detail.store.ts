@@ -939,8 +939,9 @@ export const PiDetailStore = signalStore(
 
       navigateToObjectiveScores(projectId: string): void {
         const piId = store.piId();
+        const projectName = store.projects().find((p) => p.id === projectId)?.name ?? '';
         void router.navigate(['/pi', piId, 'objective-scores'], {
-          queryParams: { projectId, tab: store.activeTab() },
+          queryParams: { projectId, projectName, tab: store.activeTab() },
         });
       },
 

@@ -154,6 +154,7 @@ export type PiDetailStateExtended = PiDetailState & {
 export type PiObjectiveScoresState = {
   piId: string;
   projectId: NullableString;
+  projectName: string;
   piCode: string;
   piStatus: NullableString;
   returnTab: string;
