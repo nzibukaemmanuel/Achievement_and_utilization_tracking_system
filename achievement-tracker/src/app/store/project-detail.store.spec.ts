@@ -5,7 +5,6 @@ import { ProjectsService } from '@core/services/resources/projects.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import type { Project, ProjectPiHistoryItem, Stakeholder } from '@core/types/project.types';
-import type { Assignment } from '@core/types/resource.types';
 import { MIN_ITEMS_TO_PAGINATE, PAGE_SIZE } from '@helpers/pagination.utils';
 
 const makePiHistoryItems = (count: number): ProjectPiHistoryItem[] =>
@@ -33,23 +32,10 @@ const makeStakeholder = (overrides: Partial<Stakeholder> = {}): Stakeholder => (
   ...overrides,
 });
 
-const makeAssignment = (overrides: Partial<Assignment> = {}): Assignment => ({
-  id: 'a-1',
-  employee: { id: 'e-1' },
-  project: { id: 'p-1', name: 'Acme App' },
-  startDate: null,
-  endDate: null,
-  capacity: 100,
-  status: 'ACTIVE',
-  billabilityStatus: null,
-  ...overrides,
-});
-
 describe('ProjectDetailStore', () => {
   let store: InstanceType<typeof ProjectDetailStore>;
   let projectsSignal: ReturnType<typeof signal<Project[]>>;
   let piHistorySignal: ReturnType<typeof signal<ProjectPiHistoryItem[]>>;
-  let assignmentsSignal: ReturnType<typeof signal<Assignment[]>>;
   let mockProjectsService: {
     projects: ReturnType<typeof signal<Project[]>>;
     loading: ReturnType<typeof signal<boolean>>;
@@ -59,9 +45,7 @@ describe('ProjectDetailStore', () => {
     loadPiHistory: ReturnType<typeof vi.fn>;
   };
   let mockEmployeesService: {
-    assignments: ReturnType<typeof signal<Assignment[]>>;
-    loading: ReturnType<typeof signal<boolean>>;
-    load: ReturnType<typeof vi.fn>;
+    getActiveAssignmentEmployeeCount: ReturnType<typeof vi.fn>;
   };
   let stakeholdersSignal: ReturnType<typeof signal<Stakeholder[]>>;
   let mockStakeholdersService: {
@@ -74,7 +58,6 @@ describe('ProjectDetailStore', () => {
   beforeEach(() => {
     projectsSignal = signal<Project[]>([makeProject()]);
     piHistorySignal = signal<ProjectPiHistoryItem[]>([]);
-    assignmentsSignal = signal<Assignment[]>([]);
     stakeholdersSignal = signal<Stakeholder[]>([]);
 
     mockProjectsService = {
@@ -86,9 +69,7 @@ describe('ProjectDetailStore', () => {
       loadPiHistory: vi.fn().mockResolvedValue(undefined),
     };
     mockEmployeesService = {
-      assignments: assignmentsSignal,
-      loading: signal(false),
-      load: vi.fn().mockResolvedValue(undefined),
+      getActiveAssignmentEmployeeCount: vi.fn().mockResolvedValue(0),
     };
     mockStakeholdersService = {
       stakeholders: stakeholdersSignal,
@@ -126,7 +107,7 @@ describe('ProjectDetailStore', () => {
       expect(store.projectId()).toBe('p-1');
       expect(mockProjectsService.ensureProjectsLoaded).toHaveBeenCalled();
       expect(mockProjectsService.loadPiHistory).toHaveBeenCalledWith('p-1');
-      expect(mockEmployeesService.load).toHaveBeenCalled();
+      expect(mockEmployeesService.getActiveAssignmentEmployeeCount).toHaveBeenCalledWith('p-1');
       expect(mockStakeholdersService.load).toHaveBeenCalled();
     });
 
@@ -149,27 +130,16 @@ describe('ProjectDetailStore', () => {
     });
   });
 
-  describe('employeesOnboardCount computed', () => {
-    it('counts distinct active employees assigned to the project', async () => {
-      assignmentsSignal.set([
-        makeAssignment({ employee: { id: 'e-1' } }),
-        makeAssignment({ id: 'a-2', employee: { id: 'e-2' } }),
-        makeAssignment({ id: 'a-3', employee: { id: 'e-1' } }),
-      ]);
+  describe('employeesOnboardCount', () => {
+    it('defaults to 0 before load', () => {
+      expect(store.employeesOnboardCount()).toBe(0);
+    });
+
+    it('is populated from the scoped assignment-count query for the loaded project', async () => {
+      mockEmployeesService.getActiveAssignmentEmployeeCount.mockResolvedValue(2);
       await store.load('p-1');
+      expect(mockEmployeesService.getActiveAssignmentEmployeeCount).toHaveBeenCalledWith('p-1');
       expect(store.employeesOnboardCount()).toBe(2);
-    });
-
-    it('excludes non-active assignments', async () => {
-      assignmentsSignal.set([makeAssignment({ status: 'COMPLETED' })]);
-      await store.load('p-1');
-      expect(store.employeesOnboardCount()).toBe(0);
-    });
-
-    it('excludes assignments for other projects', async () => {
-      assignmentsSignal.set([makeAssignment({ project: { id: 'p-2', name: 'Other' } })]);
-      await store.load('p-1');
-      expect(store.employeesOnboardCount()).toBe(0);
     });
   });
 

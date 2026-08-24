@@ -270,4 +270,5 @@ export type ProjectDetailState = {
   activeTab: ProjectDetailTab;
   stakeholdersModalOpen: boolean;
   currentPage: number;
+  employeesOnboardCount: number;
 };
