@@ -15,6 +15,7 @@ import { TableComponent, type TableColumn } from '@shared/ui-kit/table/table.com
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
+import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
 import { type RoleAssignment } from '@core/types/role-management.types';
 import type { UserRole } from '@core/types/user.types';
@@ -39,6 +40,7 @@ import { createDuplicateEmailValidator } from '@helpers/email.validators';
     ButtonComponent,
     AddModalComponent,
     SpinnerComponent,
+    ConfirmDeleteModalComponent,
   ],
   providers: [RoleManagementStore],
   templateUrl: './role-management-page.component.html',
@@ -103,6 +105,8 @@ export class RoleManagementPageComponent {
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
   protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
   protected readonly roleAssignmentSelectedRole = signal('');
+  protected readonly pendingDeleteItem = signal<RoleAssignment | null>(null);
+  protected readonly deletingRole = signal(false);
 
   protected readonly duplicateEmailValidator = computed(() =>
     createDuplicateEmailValidator(this.store.users().map((u) => u.userEmail)),
@@ -172,5 +176,22 @@ export class RoleManagementPageComponent {
     const role = this.roleAssignmentSelectedRole() as UserRole;
     await this.store.addUser(email, role);
     this.onCloseAddUserModal();
+  }
+
+  protected onDeleteRole(item: RoleAssignment): void {
+    this.pendingDeleteItem.set(item);
+  }
+
+  protected onCancelDeleteRole(): void {
+    this.pendingDeleteItem.set(null);
+  }
+
+  protected async onConfirmDeleteRole(): Promise<void> {
+    const item = this.pendingDeleteItem();
+    if (!item) return;
+    this.deletingRole.set(true);
+    await this.store.removeRole(item.id);
+    this.deletingRole.set(false);
+    this.pendingDeleteItem.set(null);
   }
 }

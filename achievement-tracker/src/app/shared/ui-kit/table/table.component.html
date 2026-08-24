@@ -512,7 +512,12 @@
                           [style.bottom]="
                             menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'
                           "
-                          [style.left.px]="menuPosition().left"
+                          [style.left]="
+                            menuPosition().left !== null ? menuPosition().left + 'px' : 'auto'
+                          "
+                          [style.right]="
+                            menuPosition().right !== null ? menuPosition().right + 'px' : 'auto'
+                          "
                           animate.enter="animate-dropdown-in"
                           animate.leave="animate-dropdown-out"
                         >

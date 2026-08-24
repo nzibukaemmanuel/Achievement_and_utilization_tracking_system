@@ -41,12 +41,16 @@
 
     <div class="overflow-hidden rounded-b-lg border-t border-brandDarkBlue-50">
       <div
-        class="grid grid-cols-main-layout bg-brandDarkBlue-50 px-4 py-4 font-poppins text-base font-medium text-brandDarkBlue-400"
+        class="grid bg-brandDarkBlue-50 px-4 py-4 font-poppins text-base font-medium text-brandDarkBlue-400"
+        [class.grid-cols-main-layout]="!store.isReadOnly()"
+        [class.grid-cols-main-layout-readonly]="store.isReadOnly()"
       >
         <div>Objective</div>
         <div>Objective Score</div>
         <div>Business Value</div>
-        <div>Actions</div>
+        @if (!store.isReadOnly()) {
+          <div>Actions</div>
+        }
       </div>
 
       @if (store.loading()) {
@@ -56,70 +60,84 @@
       } @else {
         <ul class="divide-y divide-brandDarkBlue-50 bg-brandBase-50">
           @for (row of store.rows(); track row.id) {
-            <li class="grid grid-cols-main-layout items-center gap-4 px-4 py-4">
+            <li
+              class="grid items-center gap-4 px-4 py-4"
+              [class.grid-cols-main-layout]="!store.isReadOnly()"
+              [class.grid-cols-main-layout-readonly]="store.isReadOnly()"
+            >
               <div>
-                <input
-                  autsAlphanumeric
-                  title="Enter the PI objective description"
-                  type="text"
-                  placeholder="e.g., Deliver feature X"
-                  [value]="row.objective"
-                  [readonly]="store.isReadOnly()"
-                  [class.cursor-not-allowed]="store.isReadOnly()"
-                  (input)="onScoreInput(row.id, 'objective', $event)"
-                  class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
-                />
-              </div>
-              <div class="flex flex-col gap-1">
-                <input
-                  autsNumericOnly
-                  [allowPercent]="true"
-                  title="Enter a percentage value for the objective score (e.g., 85%)"
-                  type="text"
-                  placeholder="e.g., 85%"
-                  [value]="row.objectiveScore"
-                  [readonly]="store.isReadOnly()"
-                  (input)="onScoreInput(row.id, 'objectiveScore', $event)"
-                  class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
-                  [class]="
-                    store.rowErrors()[row.id]?.objectiveScore
-                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
-                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
-                  "
-                  [class.cursor-not-allowed]="store.isReadOnly()"
-                />
-                @if (store.rowErrors()[row.id]?.objectiveScore) {
-                  <p class="text-xs text-brandError">
-                    {{ store.rowErrors()[row.id]?.objectiveScore }}
-                  </p>
+                @if (store.isReadOnly()) {
+                  <span class="font-inter text-sm text-brandDarkBlue-400">{{ row.objective }}</span>
+                } @else {
+                  <input
+                    autsAlphanumeric
+                    title="Enter the PI objective description"
+                    type="text"
+                    placeholder="e.g., Deliver feature X"
+                    [value]="row.objective"
+                    (input)="onScoreInput(row.id, 'objective', $event)"
+                    class="h-10 w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 font-inter text-sm text-brandDarkBlue-400 outline-none transition-colors placeholder:text-brandDarkBlue-300 focus:border-brandDarkBlue"
+                  />
                 }
               </div>
               <div class="flex flex-col gap-1">
-                <input
-                  autsNumericOnly
-                  [allowDecimal]="false"
-                  title="Enter the business value for the objective (1–10)"
-                  type="text"
-                  placeholder="e.g., 5"
-                  [value]="row.businessValue"
-                  [readonly]="store.isReadOnly()"
-                  (input)="onScoreInput(row.id, 'businessValue', $event)"
-                  class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
-                  [class]="
-                    store.rowErrors()[row.id]?.businessValue
-                      ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
-                      : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
-                  "
-                  [class.cursor-not-allowed]="store.isReadOnly()"
-                />
-                @if (store.rowErrors()[row.id]?.businessValue) {
-                  <p class="text-xs text-brandError">
-                    {{ store.rowErrors()[row.id]?.businessValue }}
-                  </p>
+                @if (store.isReadOnly()) {
+                  <span class="font-inter text-sm text-brandDarkBlue-400">{{
+                    row.objectiveScore
+                  }}</span>
+                } @else {
+                  <input
+                    autsNumericOnly
+                    [allowPercent]="true"
+                    title="Enter a percentage value for the objective score (e.g., 85%)"
+                    type="text"
+                    placeholder="e.g., 85%"
+                    [value]="row.objectiveScore"
+                    (input)="onScoreInput(row.id, 'objectiveScore', $event)"
+                    class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
+                    [class]="
+                      store.rowErrors()[row.id]?.objectiveScore
+                        ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                        : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
+                    "
+                  />
+                  @if (store.rowErrors()[row.id]?.objectiveScore) {
+                    <p class="text-xs text-brandError">
+                      {{ store.rowErrors()[row.id]?.objectiveScore }}
+                    </p>
+                  }
                 }
               </div>
-              <div class="flex justify-start">
-                @if (!store.isReadOnly()) {
+              <div class="flex flex-col gap-1">
+                @if (store.isReadOnly()) {
+                  <span class="font-inter text-sm text-brandDarkBlue-400">{{
+                    row.businessValue
+                  }}</span>
+                } @else {
+                  <input
+                    autsNumericOnly
+                    [allowDecimal]="false"
+                    title="Enter the business value for the objective (1–10)"
+                    type="text"
+                    placeholder="e.g., 5"
+                    [value]="row.businessValue"
+                    (input)="onScoreInput(row.id, 'businessValue', $event)"
+                    class="h-10 w-full rounded-lg border bg-brandGray-50 px-4 font-inter text-sm outline-none transition-colors placeholder:text-brandDarkBlue-300"
+                    [class]="
+                      store.rowErrors()[row.id]?.businessValue
+                        ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                        : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
+                    "
+                  />
+                  @if (store.rowErrors()[row.id]?.businessValue) {
+                    <p class="text-xs text-brandError">
+                      {{ store.rowErrors()[row.id]?.businessValue }}
+                    </p>
+                  }
+                }
+              </div>
+              @if (!store.isReadOnly()) {
+                <div class="flex justify-start">
                   <auts-button
                     *autsHasRole="deliveryCoachOnly"
                     variant="icon-action"
@@ -128,8 +146,8 @@
                     [disabled]="row.isDefault"
                     (clicked)="store.requestDeleteRow(row.id)"
                   />
-                }
-              </div>
+                </div>
+              }
             </li>
           }
         </ul>
