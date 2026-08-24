@@ -184,12 +184,17 @@ export class AuditLogService {
     };
   }
 
-  public formatAuditValue(v: unknown): string {
-    if (v === null || v === undefined) return '—';
+  public formatAuditValue(v: unknown): string[] {
+    if (v === null || v === undefined) return ['—'];
     if (Array.isArray(v)) {
-      if (isJavaDateArray(v)) return formatJavaDateArray(v as number[]);
-      return v.length === 0 ? '[ ]' : `[${(v as unknown[]).join(', ')}]`;
+      if (isJavaDateArray(v)) return [formatJavaDateArray(v as number[])];
+      return v.length === 0 ? ['[ ]'] : v.map((item) => this.formatScalar(item));
     }
+    return [this.formatScalar(v)];
+  }
+
+  private formatScalar(v: unknown): string {
+    if (v === null || v === undefined) return '—';
     if (typeof v === 'object') return JSON.stringify(v);
     return `${v as string | number | boolean | bigint}`;
   }
