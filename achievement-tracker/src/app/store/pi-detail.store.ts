@@ -33,15 +33,15 @@ function resolveMetricScore(
 
 function validatePiObjectiveRow(row: Record<string, string>): string[] {
   const messages: string[] = [];
-  const bv = Number(row['Business Value']);
+  const bv = Number(row['Business Value Rank']);
   const as_ = Number(row['Objective Score']);
-  const bvRaw = row['Business Value'];
+  const bvRaw = row['Business Value Rank'];
   const asRaw = row['Objective Score'];
 
   if (!bvRaw || Number.isNaN(bv) || bv <= 0) {
-    messages.push('businessValue: Business value must be greater than zero');
+    messages.push('businessValueRank: Business value rank must be greater than zero');
   } else if (bv > 10) {
-    messages.push('businessValue: Business value must not exceed 10');
+    messages.push('businessValueRank: Business value rank must not exceed 10');
   }
 
   if (asRaw === undefined || asRaw === '' || Number.isNaN(as_) || as_ < 0) {
@@ -106,7 +106,13 @@ function buildPiObjectiveBatchInputs(
   inputs: Array<{
     projectId: string;
     piPeriodId: string;
-    objectives: Array<{ objective: string; businessValue: number; achievementScore: number }>;
+    objectives: Array<{
+      objective: string;
+      businessValueRank: number;
+      achievementScore: number;
+      businessValue?: string;
+      description?: string;
+    }>;
   }>;
   rowIndexToPreviewIdx: Map<number, number>;
 } {
@@ -114,8 +120,10 @@ function buildPiObjectiveBatchInputs(
     string,
     Array<{
       objective: string;
-      businessValue: number;
+      businessValueRank: number;
       achievementScore: number;
+      businessValue?: string;
+      description?: string;
       previewIdx: number;
     }>
   >();
@@ -126,9 +134,11 @@ function buildPiObjectiveBatchInputs(
     if (!projectId) continue;
     if (!grouped.has(projectId)) grouped.set(projectId, []);
     grouped.get(projectId)!.push({
-      objective: row['Objective'] ?? '',
-      businessValue: Number(row['Business Value']),
+      objective: row['Title'] ?? '',
+      businessValueRank: Number(row['Business Value Rank']),
       achievementScore: Number(row['Objective Score']),
+      businessValue: row['Business Value'] || undefined,
+      description: row['Description'] || undefined,
       previewIdx: i,
     });
   }
@@ -1053,14 +1063,16 @@ export const PiDetailStore = signalStore(
         const headers = [
           'Project ID',
           'Project Name',
-          'Objective',
+          'Title',
+          'Description',
           'Business Value',
+          'Business Value Rank',
           'Objective Score',
         ];
         const internalApprovedProjects = store
           .projects()
           .filter((p) => p.bonusEligible === 'Internal Approved');
-        const rows = internalApprovedProjects.map((p) => [p.id, p.name, '', '', '']);
+        const rows = internalApprovedProjects.map((p) => [p.id, p.name, '', '', '', '', '']);
         excelService.downloadTemplate('pi-objectives-template.xlsx', headers, rows);
         patchState(store, { uploadDropdownOpen: false });
       },
