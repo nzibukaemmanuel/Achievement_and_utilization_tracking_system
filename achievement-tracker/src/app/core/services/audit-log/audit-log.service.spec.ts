@@ -234,29 +234,29 @@ describe('AuditLogService', () => {
 
   describe('formatAuditValue()', () => {
     it('returns "—" for null', () => {
-      expect(service.formatAuditValue(null)).toBe('—');
+      expect(service.formatAuditValue(null)).toEqual(['—']);
     });
 
     it('returns "—" for undefined', () => {
-      expect(service.formatAuditValue(undefined)).toBe('—');
+      expect(service.formatAuditValue(undefined)).toEqual(['—']);
     });
 
     it('formats an empty array as "[ ]"', () => {
-      expect(service.formatAuditValue([])).toBe('[ ]');
+      expect(service.formatAuditValue([])).toEqual(['[ ]']);
     });
 
-    it('formats a non-empty array as bracketed list', () => {
-      expect(service.formatAuditValue([1, 2, 3])).toBe('[1, 2, 3]');
+    it('formats a non-empty array as one line per element', () => {
+      expect(service.formatAuditValue([1, 2, 3])).toEqual(['1', '2', '3']);
     });
 
-    it('formats an object as JSON', () => {
-      expect(service.formatAuditValue({ key: 'val' })).toBe('{"key":"val"}');
+    it('formats an object as a single-element JSON line', () => {
+      expect(service.formatAuditValue({ key: 'val' })).toEqual(['{"key":"val"}']);
     });
 
-    it('formats primitives as strings', () => {
-      expect(service.formatAuditValue(42)).toBe('42');
-      expect(service.formatAuditValue(true)).toBe('true');
-      expect(service.formatAuditValue('hello')).toBe('hello');
+    it('formats primitives as single-element string lines', () => {
+      expect(service.formatAuditValue(42)).toEqual(['42']);
+      expect(service.formatAuditValue(true)).toEqual(['true']);
+      expect(service.formatAuditValue('hello')).toEqual(['hello']);
     });
   });
 
@@ -289,9 +289,23 @@ describe('AuditLogService', () => {
       } as never;
       const enriched = service.enrich(entry);
       expect(enriched.diffFields).toHaveLength(1);
-      expect(enriched.diffFields[0]).toEqual({ key: 'Name', before: 'old', after: 'new' });
+      expect(enriched.diffFields[0]).toEqual({ key: 'Name', before: ['old'], after: ['new'] });
       expect(enriched.hasDiff).toBe(true);
       expect(enriched.diffLabel).toBe('1 field changed');
+    });
+
+    it('maps an array-valued field to one diff line per element', () => {
+      const entry = {
+        ...makeEntry(),
+        stateDiff: {
+          errors: { before: [], after: ['employee[1]: duplicate email', 'assignment[2]: skipped'] },
+        },
+      } as never;
+      const enriched = service.enrich(entry);
+      expect(enriched.diffFields[0].after).toEqual([
+        'employee[1]: duplicate email',
+        'assignment[2]: skipped',
+      ]);
     });
   });
 });
