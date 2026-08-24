@@ -96,10 +96,15 @@ export class DashboardService {
       const allPiPeriods = await this.fetchAllPiPeriods();
       this.pi.update((s) => ({ ...s, allPiPeriods }));
 
-      const [justEndedBonusPeriod, allBonusPeriods] = await Promise.all([
-        this.getJustEndedBonusPeriod(),
+      const isAdminOrDC = hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH);
+
+      const [justEndedBonusPeriod, allBonusPeriods, summary, recentPis] = await Promise.all([
+        this.getJustEndedBonusPeriod().catch(() => null),
         this.fetchAllBonusPeriods(),
+        isAdminOrDC ? this.fetchDashboardSummary() : Promise.resolve(null),
+        isAdminOrDC ? this.fetchRecentPis() : Promise.resolve([] as DashboardPiRow[]),
       ]);
+
       this.bonusPeriod.update((s) => ({
         ...s,
         active: justEndedBonusPeriod
@@ -108,12 +113,7 @@ export class DashboardService {
         allBonusPeriods,
       }));
 
-      if (hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH)) {
-        const [summary, recentPis] = await Promise.all([
-          this.fetchDashboardSummary(),
-          this.fetchRecentPis(),
-        ]);
-
+      if (isAdminOrDC && summary) {
         const activePiId = allPiPeriods.find((pi) => pi.code === summary.activePiCode)?.id ?? null;
 
         const [topProjects, projectTypeSlices] = await Promise.all([
