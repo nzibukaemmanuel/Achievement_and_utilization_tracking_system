@@ -26,5 +26,7 @@ export const createObjectiveScoreRow = (id: string, isDefault = true): Objective
   isDefault,
   objective: '',
   objectiveScore: '',
+  businessValueRank: '',
   businessValue: '',
+  description: '',
 });
