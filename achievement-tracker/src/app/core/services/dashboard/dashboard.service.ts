@@ -117,7 +117,7 @@ export class DashboardService {
         const activePiId = allPiPeriods.find((pi) => pi.code === summary.activePiCode)?.id ?? null;
 
         const [topProjects, projectTypeSlices] = await Promise.all([
-          this.fetchTopProjects(activePiId),
+          activePiId ? this.fetchTopProjects(activePiId) : Promise.resolve([]),
           justEndedBonusPeriod
             ? this.fetchBonusComposition(justEndedBonusPeriod.id)
             : Promise.resolve([]),
