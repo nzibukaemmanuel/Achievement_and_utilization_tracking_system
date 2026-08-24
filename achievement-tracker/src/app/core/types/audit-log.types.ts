@@ -115,8 +115,8 @@ export type ParsedAuditLogEntry = Omit<
 
 export type DiffField = {
   key: string;
-  before: string;
-  after: string;
+  before: string[];
+  after: string[];
 };
 
 export type EnrichedAuditEntry = ParsedAuditLogEntry & {
