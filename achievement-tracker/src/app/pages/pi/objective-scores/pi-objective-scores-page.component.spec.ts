@@ -183,7 +183,7 @@ describe('PiObjectiveScoresPageComponent', () => {
     const rowId = store.rows()[0].id;
     store.updateRow(rowId, 'objective', 'Test objective');
     store.updateRow(rowId, 'objectiveScore', '80');
-    store.updateRow(rowId, 'businessValue', '5');
+    store.updateRow(rowId, 'businessValueRank', '5');
     expect(store.allRowsFilled()).toBe(true);
   });
 

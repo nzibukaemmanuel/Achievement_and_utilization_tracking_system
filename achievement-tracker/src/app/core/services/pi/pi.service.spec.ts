@@ -316,7 +316,7 @@ describe('PiService', () => {
       mockApollo.mutate.mockReturnValue(of({ data: {} }));
       await expect(
         service.submitProjectPiObjectiveScores('p-1', 'pi-1', [
-          { objective: '', businessValue: 5, achievementScore: 80 },
+          { objective: '', businessValueRank: 5, achievementScore: 80 },
         ]),
       ).resolves.not.toThrow();
     });
@@ -326,7 +326,7 @@ describe('PiService', () => {
       mockApollo.mutate.mockReturnValue(throwError(() => new Error('network down')));
       await expect(
         service.submitProjectPiObjectiveScores('p-1', 'pi-1', [
-          { objective: '', businessValue: 5, achievementScore: 80 },
+          { objective: '', businessValueRank: 5, achievementScore: 80 },
         ]),
       ).rejects.toThrow('Failed to submit PI objective scores.');
     });

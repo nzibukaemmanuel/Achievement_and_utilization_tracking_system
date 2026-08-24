@@ -1007,8 +1007,16 @@ describe('PiDetailStore', () => {
       store.downloadPiObjectivesTemplate();
       expect(mockExcelService.downloadTemplate).toHaveBeenCalledWith(
         'pi-objectives-template.xlsx',
-        ['Project ID', 'Project Name', 'Objective', 'Business Value', 'Objective Score'],
-        [['p-1', 'Project Alpha', '', '', '']],
+        [
+          'Project ID',
+          'Project Name',
+          'Title',
+          'Description',
+          'Business Value',
+          'Business Value Rank',
+          'Objective Score',
+        ],
+        [['p-1', 'Project Alpha', '', '', '', '', '']],
       );
     });
   });
@@ -1106,7 +1114,7 @@ describe('PiDetailStore', () => {
       store.openUploadScores('pi-objectives');
       patchState(unprotected(store), {
         uploadPreviewRows: [
-          { 'Project ID': 'p-1', 'Business Value': '0', 'Objective Score': '50' },
+          { 'Project ID': 'p-1', 'Business Value Rank': '0', 'Objective Score': '50' },
         ],
       });
       await store.submitUploadedScores();
@@ -1123,7 +1131,7 @@ describe('PiDetailStore', () => {
       store.openUploadScores('pi-objectives');
       patchState(unprotected(store), {
         uploadPreviewRows: [
-          { 'Project ID': 'p-1', 'Business Value': '5', 'Objective Score': '50' },
+          { 'Project ID': 'p-1', 'Business Value Rank': '5', 'Objective Score': '50' },
         ],
       });
       await store.submitUploadedScores();

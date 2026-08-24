@@ -19,13 +19,13 @@ const makeObjective = (
     id: string;
     objective: string;
     achievementScore: number;
-    businessValue: number;
+    businessValueRank: number;
   }> = {},
 ) => ({
   id: 'obj-1',
   objective: 'Improve velocity',
   achievementScore: 80,
-  businessValue: 5,
+  businessValueRank: 5,
   ...overrides,
 });
 
@@ -217,7 +217,7 @@ describe('PiObjectiveScoresStore', () => {
           id: 'obj-1',
           objective: 'Improve velocity',
           achievementScore: 75,
-          businessValue: 3,
+          businessValueRank: 3,
         }),
       ]);
       await store.init('pi-1', 'proj-1');
@@ -225,7 +225,7 @@ describe('PiObjectiveScoresStore', () => {
       expect(store.rows()[0].existingId).toBe('obj-1');
       expect(store.rows()[0].objective).toBe('Improve velocity');
       expect(store.rows()[0].objectiveScore).toBe('75%');
-      expect(store.rows()[0].businessValue).toBe('3');
+      expect(store.rows()[0].businessValueRank).toBe('3');
     });
 
     it('provides one empty row when getProjectPiObjectives returns empty array', async () => {
@@ -526,30 +526,30 @@ describe('PiObjectiveScoresStore', () => {
     });
 
     it('returns no errors for a valid business value', () => {
-      store.updateRow(store.rows()[0].id, 'businessValue', '5');
-      expect(store.rowErrors()[store.rows()[0].id]?.businessValue).toBeUndefined();
+      store.updateRow(store.rows()[0].id, 'businessValueRank', '5');
+      expect(store.rowErrors()[store.rows()[0].id]?.businessValueRank).toBeUndefined();
     });
 
     it('returns error when business value exceeds 10', () => {
-      store.updateRow(store.rows()[0].id, 'businessValue', '11');
-      expect(store.rowErrors()[store.rows()[0].id]?.businessValue).toBe(
-        'Business value must not exceed 10',
+      store.updateRow(store.rows()[0].id, 'businessValueRank', '11');
+      expect(store.rowErrors()[store.rows()[0].id]?.businessValueRank).toBe(
+        'Business value rank must not exceed 10',
       );
     });
 
     it('returns error when business value is 0', () => {
-      store.updateRow(store.rows()[0].id, 'businessValue', '0');
-      expect(store.rowErrors()[store.rows()[0].id]?.businessValue).toBe(
-        'Business value must be greater than 0',
+      store.updateRow(store.rows()[0].id, 'businessValueRank', '0');
+      expect(store.rowErrors()[store.rows()[0].id]?.businessValueRank).toBe(
+        'Business value rank must be greater than 0',
       );
     });
 
     it('can have errors on both fields simultaneously', () => {
       const id = store.rows()[0].id;
       store.updateRow(id, 'objectiveScore', '150');
-      store.updateRow(id, 'businessValue', '0');
+      store.updateRow(id, 'businessValueRank', '0');
       expect(store.rowErrors()[id]?.objectiveScore).toBeDefined();
-      expect(store.rowErrors()[id]?.businessValue).toBeDefined();
+      expect(store.rowErrors()[id]?.businessValueRank).toBeDefined();
     });
 
     it('clears the error once the value is corrected', () => {
@@ -585,7 +585,7 @@ describe('PiObjectiveScoresStore', () => {
     });
 
     it('is true when business value exceeds 10', () => {
-      store.updateRow(store.rows()[0].id, 'businessValue', '11');
+      store.updateRow(store.rows()[0].id, 'businessValueRank', '11');
       expect(store.hasErrors()).toBe(true);
     });
 
@@ -626,14 +626,14 @@ describe('PiObjectiveScoresStore', () => {
       const rowId = store.rows()[0].id;
       store.updateRow(rowId, 'objective', 'Deliver feature X');
       store.updateRow(rowId, 'objectiveScore', '80');
-      store.updateRow(rowId, 'businessValue', '5');
+      store.updateRow(rowId, 'businessValueRank', '5');
       await store.save();
       const objectives = mockPiService.submitProjectPiObjectiveScores.mock.calls[0][2] as {
         achievementScore: number;
-        businessValue: number;
+        businessValueRank: number;
       }[];
       expect(objectives[0].achievementScore).toBe(80);
-      expect(objectives[0].businessValue).toBe(5);
+      expect(objectives[0].businessValueRank).toBe(5);
     });
 
     it('shows success toast on success', async () => {
@@ -675,15 +675,15 @@ describe('PiObjectiveScoresStore', () => {
       expect(objectives[0].achievementScore).toBe(0);
     });
 
-    it('treats NaN businessValue as 0', async () => {
+    it('treats NaN businessValueRank as 0', async () => {
       await store.init('pi-1', 'proj-1');
       const rowId = store.rows()[0].id;
-      store.updateRow(rowId, 'businessValue', 'xyz');
+      store.updateRow(rowId, 'businessValueRank', 'xyz');
       await store.save();
       const objectives = mockPiService.submitProjectPiObjectiveScores.mock.calls[0][2] as {
-        businessValue: number;
+        businessValueRank: number;
       }[];
-      expect(objectives[0].businessValue).toBe(0);
+      expect(objectives[0].businessValueRank).toBe(0);
     });
   });
 });
