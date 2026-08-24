@@ -97,6 +97,14 @@ describe('EmployeeDetailModalComponent', () => {
     expect(content).toContain('Billable');
   });
 
+  it('renders nothing while loading', () => {
+    fixture.componentRef.setInput('loading', true);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[data-modal-content]')).toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('Telekom Onboarding App');
+  });
+
   it('should emit modalClose when close button is clicked', () => {
     let emitted = false;
     component.modalClose.subscribe(() => (emitted = true));

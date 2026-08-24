@@ -13,31 +13,17 @@ export const ProjectDetailStore = signalStore(
     activeTab: 'programIncrement',
     stakeholdersModalOpen: false,
     currentPage: 1,
+    employeesOnboardCount: 0,
   }),
   withComputed((store) => {
     const projectsService = inject(ProjectsService);
-    const employeesService = inject(EmployeesService);
     const stakeholdersService = inject(StakeholdersService);
 
     return {
       project: computed(() => projectsService.projects().find((p) => p.id === store.projectId())),
-      loading: computed(
-        () =>
-          projectsService.loading() ||
-          projectsService.piHistoryLoading() ||
-          employeesService.loading(),
-      ),
+      loading: computed(() => projectsService.loading() || projectsService.piHistoryLoading()),
       piHistory: computed(() => projectsService.piHistory()),
       piHistoryLoading: computed(() => projectsService.piHistoryLoading()),
-      employeesOnboardCount: computed(
-        () =>
-          new Set(
-            employeesService
-              .assignments()
-              .filter((a) => a.project.id === store.projectId() && a.status === 'ACTIVE')
-              .map((a) => a.employee.id),
-          ).size,
-      ),
       allStakeholders: computed(() => stakeholdersService.stakeholders()),
       stakeholders: computed(() =>
         stakeholdersService
@@ -86,14 +72,15 @@ export const ProjectDetailStore = signalStore(
     return {
       async load(projectId: string): Promise<void> {
         patchState(store, { projectId });
-        await Promise.all([
+        const [, , employeesOnboardCount] = await Promise.all([
           projectsService.ensureProjectsLoaded(),
-          projectsService.loadPiHistory(projectId),
-          employeesService.load(),
           stakeholdersService.stakeholders().length === 0
             ? stakeholdersService.load()
             : Promise.resolve(),
+          employeesService.getActiveAssignmentEmployeeCount(projectId),
+          projectsService.loadPiHistory(projectId),
         ]);
+        patchState(store, { employeesOnboardCount });
       },
       setActiveTab(tab: ProjectDetailTab): void {
         patchState(store, { activeTab: tab, currentPage: 1 });

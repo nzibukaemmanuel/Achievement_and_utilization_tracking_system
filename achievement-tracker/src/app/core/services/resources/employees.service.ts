@@ -1,7 +1,7 @@
 import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import type { Employee } from '@core/types/employee.types';
+import type { Employee, ProjectAssignment } from '@core/types/employee.types';
 import { GET_EMPLOYEES, GET_ASSIGNMENTS } from '@graphql/queries/resource.queries';
 import { toInitials } from '@helpers/string.utils';
 import type {
@@ -14,16 +14,27 @@ import { COUNTRY_FROM_BACKEND, SENIORITY_LEVEL_FROM_BACKEND } from '@core/data/r
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
 
+function toProjectAssignment(a: Assignment): ProjectAssignment {
+  return {
+    projectName: a.project.name,
+    status: a.status === 'ACTIVE' ? 'Active' : 'Completed',
+    startDate: a.startDate ?? '',
+    endDate: a.endDate ?? '',
+    capacity: `${a.capacity}%`,
+    billabilityStatus: a.billabilityStatus === 'BILLABLE' ? 'Billable' : 'Not Billable',
+  };
+}
+
 @Injectable()
 export class EmployeesService {
   public readonly employees: Signal<readonly Employee[]>;
   public readonly loading: Signal<boolean>;
-  public readonly assignments: Signal<readonly Assignment[]>;
 
   public readonly searchQuery = signal('');
   public readonly positionFilter = signal('');
   public readonly countryFilter = signal('');
   public readonly selectedEmployee = signal<Employee | null>(null);
+  public readonly selectedEmployeeLoading: Signal<boolean>;
 
   public readonly filteredEmployees = computed(() => {
     const q = this.searchQuery().toLowerCase();
@@ -41,80 +52,47 @@ export class EmployeesService {
 
   private readonly _employees = signal<readonly Employee[]>([]);
   private readonly _loading = signal(false);
-  private readonly _assignments = signal<Assignment[]>([]);
+  private readonly _selectedEmployeeLoading = signal(false);
 
   private readonly _apollo = inject(Apollo);
 
   constructor() {
     this.employees = this._employees.asReadonly();
     this.loading = this._loading.asReadonly();
-    this.assignments = this._assignments.asReadonly();
+    this.selectedEmployeeLoading = this._selectedEmployeeLoading.asReadonly();
   }
 
   public async load(seniorityLevel?: string): Promise<void> {
     this._loading.set(true);
     try {
-      const [empResult, assignResult] = await Promise.all([
-        firstValueFrom(
-          this._apollo.query<GetEmployeesResponse>({
-            query: GET_EMPLOYEES,
-            variables: {
-              input: {
-                page: LARGE_PAGE,
-                ...(seniorityLevel ? { seniorityLevel } : {}),
-              },
+      const empResult = await firstValueFrom(
+        this._apollo.query<GetEmployeesResponse>({
+          query: GET_EMPLOYEES,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+              ...(seniorityLevel ? { seniorityLevel } : {}),
             },
-          }),
-        ),
-        this._assignments().length === 0
-          ? firstValueFrom(
-              this._apollo.query<GetAssignmentsResponse>({
-                query: GET_ASSIGNMENTS,
-                variables: { input: { page: LARGE_PAGE } },
-              }),
-            )
-          : Promise.resolve(null),
-      ]);
+          },
+        }),
+      );
 
       if (!empResult.data) return;
 
-      if (assignResult?.data) {
-        this._assignments.set(assignResult.data.assignments.content);
-      }
-
-      const assignmentsByEmployee = new Map<string, Employee['projectAssignments']>();
-
-      for (const a of this._assignments()) {
-        const list = assignmentsByEmployee.get(a.employee.id) ?? [];
-        list.push({
-          projectName: a.project.name,
-          status: a.status === 'ACTIVE' ? 'Active' : 'Completed',
-          startDate: a.startDate ?? '',
-          endDate: a.endDate ?? '',
-          capacity: `${a.capacity}%`,
-          billabilityStatus: a.billabilityStatus === 'BILLABLE' ? 'Billable' : 'Not Billable',
-        });
-        assignmentsByEmployee.set(a.employee.id, list);
-      }
-
       this._employees.set(
-        empResult.data.employees.content.map((e) => {
-          const assignments = assignmentsByEmployee.get(e.id) ?? [];
-          return {
-            id: e.id,
-            name: e.fullName,
-            initials: toInitials(e.fullName),
-            position: e.seniorityLevel
-              ? {
-                  id: e.seniorityLevel.id,
-                  name:
-                    SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
-                }
-              : null,
-            country: COUNTRY_FROM_BACKEND[e.country],
-            projectAssignments: assignments,
-          };
-        }),
+        empResult.data.employees.content.map((e) => ({
+          id: e.id,
+          name: e.fullName,
+          initials: toInitials(e.fullName),
+          position: e.seniorityLevel
+            ? {
+                id: e.seniorityLevel.id,
+                name: SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
+              }
+            : null,
+          country: COUNTRY_FROM_BACKEND[e.country],
+          projectAssignments: [],
+        })),
       );
     } finally {
       this._loading.set(false);
@@ -136,12 +114,37 @@ export class EmployeesService {
     this.pagination.reset();
   }
 
-  public openEmployeeDetail(employee: Employee): void {
+  public async openEmployeeDetail(employee: Employee): Promise<void> {
     this.selectedEmployee.set(employee);
+    this._selectedEmployeeLoading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this._apollo.query<GetAssignmentsResponse>({
+          query: GET_ASSIGNMENTS,
+          variables: { input: { page: LARGE_PAGE, employeeId: employee.id } },
+        }),
+      );
+      if (this.selectedEmployee()?.id !== employee.id) return;
+      const projectAssignments = (result.data?.assignments.content ?? []).map(toProjectAssignment);
+      this.selectedEmployee.set({ ...employee, projectAssignments });
+    } finally {
+      this._selectedEmployeeLoading.set(false);
+    }
   }
 
   public closeEmployeeDetail(): void {
     this.selectedEmployee.set(null);
+  }
+
+  public async getActiveAssignmentEmployeeCount(projectId: string): Promise<number> {
+    const result = await firstValueFrom(
+      this._apollo.query<GetAssignmentsResponse>({
+        query: GET_ASSIGNMENTS,
+        variables: { input: { page: LARGE_PAGE, filter: { projectId }, status: 'ACTIVE' } },
+      }),
+    );
+    const content = result.data?.assignments.content ?? [];
+    return new Set(content.map((a) => a.employee.id)).size;
   }
 
   public navigateToPage(pageNumber: number | '...'): void {

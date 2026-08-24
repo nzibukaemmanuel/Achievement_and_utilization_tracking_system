@@ -26,18 +26,22 @@ const makeAssignment = (employeeId: string) => ({
   billabilityStatus: 'BILLABLE',
 });
 
+const queueAssignmentsResponse = (
+  mockApollo: { query: ReturnType<typeof vi.fn> },
+  assignmentsData: unknown,
+) => {
+  mockApollo.query.mockReturnValueOnce(of({ data: { assignments: { content: assignmentsData } } }));
+};
+
 describe('EmployeesService', () => {
   let service: EmployeesService;
   let mockApollo: { query: ReturnType<typeof vi.fn> };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
-  const setup = (employeesData: unknown = [], assignmentsData: unknown = []) => {
+  const setup = (employeesData: unknown = []) => {
     TestBed.resetTestingModule();
     mockApollo = {
-      query: vi
-        .fn()
-        .mockReturnValueOnce(of({ data: { employees: { content: employeesData } } }))
-        .mockReturnValueOnce(of({ data: { assignments: { content: assignmentsData } } })),
+      query: vi.fn().mockReturnValueOnce(of({ data: { employees: { content: employeesData } } })),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
     TestBed.configureTestingModule({
@@ -67,7 +71,7 @@ describe('EmployeesService', () => {
 
   describe('load', () => {
     it('populates employees from the GraphQL response', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith')], []);
+      setup([makeEmployee('e-1', 'Alice Smith')]);
       await service.load();
       expect(service.employees().length).toBe(1);
       expect(service.employees()[0].name).toBe('Alice Smith');
@@ -75,37 +79,33 @@ describe('EmployeesService', () => {
     });
 
     it('derives two-character initials for single-word names', async () => {
-      setup([makeEmployee('e-1', 'Madonna')], []);
+      setup([makeEmployee('e-1', 'Madonna')]);
       await service.load();
       expect(service.employees()[0].initials).toBe('MA');
     });
 
     it('maps country from backend GHANA value', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA')], []);
+      setup([makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA')]);
       await service.load();
       expect(service.employees()[0].country).toBe('Ghana');
     });
 
     it('maps country from backend RWANDA value', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith', 'MID', 'RWANDA')], []);
+      setup([makeEmployee('e-1', 'Alice Smith', 'MID', 'RWANDA')]);
       await service.load();
       expect(service.employees()[0].country).toBe('Rwanda');
     });
 
-    it('exposes loaded assignments via the assignments signal', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith')], [makeAssignment('e-1')]);
+    it('leaves projectAssignments empty — details are fetched lazily on demand', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')]);
       await service.load();
-      expect(service.assignments()).toHaveLength(1);
-      expect(service.assignments()[0].employee.id).toBe('e-1');
+      expect(service.employees()[0].projectAssignments).toEqual([]);
     });
 
-    it('does not reload assignments when already loaded', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith')], [makeAssignment('e-1')]);
+    it('only queries employees — no upfront bulk assignments fetch', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')]);
       await service.load();
-      const queryCount = mockApollo.query.mock.calls.length;
-      mockApollo.query.mockReturnValue(of({ data: { employees: { content: [] } } }));
-      await service.load();
-      expect(mockApollo.query.mock.calls.length).toBe(queryCount + 1);
+      expect(mockApollo.query).toHaveBeenCalledTimes(1);
     });
 
     it('propagates the error on failure', async () => {
@@ -139,7 +139,7 @@ describe('EmployeesService', () => {
     });
 
     it('filters employees by search term', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith'), makeEmployee('e-2', 'Bob Jones')], []);
+      setup([makeEmployee('e-1', 'Alice Smith'), makeEmployee('e-2', 'Bob Jones')]);
       await service.load();
       service.onSearch('alice');
       expect(service.filteredEmployees().length).toBe(1);
@@ -163,13 +163,10 @@ describe('EmployeesService', () => {
     });
 
     it('filters employees by country', async () => {
-      setup(
-        [
-          makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA'),
-          makeEmployee('e-2', 'Bob Jones', 'MID', 'RWANDA'),
-        ],
-        [],
-      );
+      setup([
+        makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA'),
+        makeEmployee('e-2', 'Bob Jones', 'MID', 'RWANDA'),
+      ]);
       await service.load();
       service.onCountryFilter('Ghana');
       expect(service.filteredEmployees().length).toBe(1);
@@ -178,19 +175,84 @@ describe('EmployeesService', () => {
   });
 
   describe('openEmployeeDetail / closeEmployeeDetail', () => {
-    it('openEmployeeDetail sets selectedEmployee', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith')], []);
+    it('openEmployeeDetail sets selectedEmployee immediately', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')]);
       await service.load();
-      service.openEmployeeDetail(service.employees()[0]);
+      queueAssignmentsResponse(mockApollo, []);
+      void service.openEmployeeDetail(service.employees()[0]);
       expect(service.selectedEmployee()?.name).toBe('Alice Smith');
     });
 
-    it('closeEmployeeDetail clears selectedEmployee', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith')], []);
+    it('fetches assignments scoped to the employee id via the assignments query', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')]);
       await service.load();
-      service.openEmployeeDetail(service.employees()[0]);
+      queueAssignmentsResponse(mockApollo, [makeAssignment('e-1')]);
+      await service.openEmployeeDetail(service.employees()[0]);
+
+      const lastCall = mockApollo.query.mock.calls[mockApollo.query.mock.calls.length - 1][0];
+      expect(lastCall.variables.input.employeeId).toBe('e-1');
+      expect(service.selectedEmployee()?.projectAssignments).toEqual([
+        {
+          projectName: 'Alpha',
+          status: 'Active',
+          startDate: '2025-01-01',
+          endDate: '2025-06-30',
+          capacity: '100%',
+          billabilityStatus: 'Billable',
+        },
+      ]);
+    });
+
+    it('sets selectedEmployeeLoading while the assignments fetch is in flight', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')]);
+      await service.load();
+      queueAssignmentsResponse(mockApollo, []);
+      const openPromise = service.openEmployeeDetail(service.employees()[0]);
+      expect(service.selectedEmployeeLoading()).toBe(true);
+      await openPromise;
+      expect(service.selectedEmployeeLoading()).toBe(false);
+    });
+
+    it('closeEmployeeDetail clears selectedEmployee', async () => {
+      setup([makeEmployee('e-1', 'Alice Smith')]);
+      await service.load();
+      queueAssignmentsResponse(mockApollo, []);
+      await service.openEmployeeDetail(service.employees()[0]);
       service.closeEmployeeDetail();
       expect(service.selectedEmployee()).toBeNull();
+    });
+  });
+
+  describe('getActiveAssignmentEmployeeCount', () => {
+    it('queries assignments scoped by projectId and ACTIVE status', async () => {
+      setup();
+      mockApollo.query.mockReset();
+      queueAssignmentsResponse(mockApollo, []);
+      await service.getActiveAssignmentEmployeeCount('proj-1');
+
+      const lastCall = mockApollo.query.mock.calls[mockApollo.query.mock.calls.length - 1][0];
+      expect(lastCall.variables.input.filter).toEqual({ projectId: 'proj-1' });
+      expect(lastCall.variables.input.status).toBe('ACTIVE');
+    });
+
+    it('counts distinct employees across the returned assignments', async () => {
+      setup();
+      mockApollo.query.mockReset();
+      queueAssignmentsResponse(mockApollo, [
+        makeAssignment('e-1'),
+        makeAssignment('e-2'),
+        makeAssignment('e-1'),
+      ]);
+      const count = await service.getActiveAssignmentEmployeeCount('proj-1');
+      expect(count).toBe(2);
+    });
+
+    it('returns 0 when there are no assignments', async () => {
+      setup();
+      mockApollo.query.mockReset();
+      queueAssignmentsResponse(mockApollo, []);
+      const count = await service.getActiveAssignmentEmployeeCount('proj-1');
+      expect(count).toBe(0);
     });
   });
 
