@@ -54,10 +54,10 @@ export class PiUploadPreviewPageComponent {
     if (!bvTplRef || !osTplRef) return all;
 
     return all.map((col): TableColumn<PreviewRow> => {
-      if (col.header === 'Business Value') {
+      if (col.header === 'Business Value Rank') {
         return {
           kind: 'template',
-          header: 'Business Value',
+          header: 'Business Value Rank',
           splitHeader: true,
           templateRef: bvTplRef,
           cellClass: (row) => (this.isBvInvalid(row) ? 'bg-brandError-50' : ''),
@@ -77,7 +77,7 @@ export class PiUploadPreviewPageComponent {
   });
 
   protected isBvInvalid(row: PreviewRow): boolean {
-    const bv = Number(row['Business Value']);
+    const bv = Number(row['Business Value Rank']);
     return Number.isNaN(bv) || bv < 1 || bv > 10;
   }
 
