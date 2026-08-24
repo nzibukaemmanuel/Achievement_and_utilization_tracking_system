@@ -184,4 +184,65 @@ describe('RoleManagementPageComponent', () => {
     const comp = fixture.componentInstance;
     expect(comp['hasData']()).toBe(false);
   });
+
+  it('onDeleteRole sets pendingDeleteItem', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    const item = {
+      id: '1',
+      userName: 'Test',
+      userEmail: 'test@test.com',
+      userInitials: 'TT',
+      role: 'ADMIN',
+      assignedAt: '',
+      assignedBy: '',
+    };
+    comp['onDeleteRole'](item);
+    expect(comp['pendingDeleteItem']()).toEqual(item);
+  });
+
+  it('onCancelDeleteRole clears pendingDeleteItem', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    const item = {
+      id: '1',
+      userName: 'Test',
+      userEmail: 'test@test.com',
+      userInitials: 'TT',
+      role: 'ADMIN',
+      assignedAt: '',
+      assignedBy: '',
+    };
+    comp['onDeleteRole'](item);
+    comp['onCancelDeleteRole']();
+    expect(comp['pendingDeleteItem']()).toBeNull();
+  });
+
+  it('onConfirmDeleteRole does nothing when no pending item', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    const removeRoleSpy = vi.spyOn(mockUserRoleService, 'removeRole');
+    await comp['onConfirmDeleteRole']();
+    expect(removeRoleSpy).not.toHaveBeenCalled();
+  });
+
+  it('onConfirmDeleteRole calls store.removeRole and clears pendingDeleteItem', async () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    const removeRoleSpy = vi.spyOn(mockUserRoleService, 'removeRole').mockResolvedValue(undefined);
+    const item = {
+      id: '42',
+      userName: 'Test',
+      userEmail: 'test@test.com',
+      userInitials: 'TT',
+      role: 'ADMIN',
+      assignedAt: '',
+      assignedBy: '',
+    };
+    comp['onDeleteRole'](item);
+    await comp['onConfirmDeleteRole']();
+    expect(removeRoleSpy).toHaveBeenCalledWith('42');
+    expect(comp['pendingDeleteItem']()).toBeNull();
+    expect(comp['deletingRole']()).toBe(false);
+  });
 });

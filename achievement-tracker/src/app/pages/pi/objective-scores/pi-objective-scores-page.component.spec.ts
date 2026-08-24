@@ -289,13 +289,18 @@ describe('PiObjectiveScoresPageComponent', () => {
       expect(buttons.some((b) => b.textContent?.trim() === 'Add rows')).toBe(false);
     });
 
-    it('renders inputs as readonly', async () => {
+    it('renders row values as plain text instead of inputs', async () => {
       const fixture = await create();
-      const inputs = Array.from(
-        fixture.nativeElement.querySelectorAll('input'),
-      ) as HTMLInputElement[];
-      expect(inputs.length).toBeGreaterThan(0);
-      expect(inputs.every((input) => input.readOnly)).toBe(true);
+      const inputs = fixture.nativeElement.querySelectorAll('input');
+      expect(inputs.length).toBe(0);
+    });
+
+    it('hides the Actions column', async () => {
+      const fixture = await create();
+      const headerCells = Array.from(
+        fixture.nativeElement.querySelectorAll('.grid.bg-brandDarkBlue-50 > div'),
+      ) as HTMLElement[];
+      expect(headerCells.some((cell) => cell.textContent?.trim() === 'Actions')).toBe(false);
     });
 
     it('blocks addRow via the store guard even if called directly', async () => {
