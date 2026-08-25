@@ -33,9 +33,15 @@ describe('PiListComponent', () => {
     meta: ReturnType<
       typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
     >;
+    tableRows: ReturnType<typeof signal<Pi[]>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    tableLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
     loadIfNeeded: ReturnType<typeof vi.fn>;
     loadJustEndedPi: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
@@ -72,9 +78,13 @@ describe('PiListComponent', () => {
       loading: signal(false),
       justEndedPi: signal<Pi | null>(null),
       meta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      tableRows: signal<Pi[]>([]),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      tableLoading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
       loadIfNeeded: vi.fn(),
       loadJustEndedPi: vi.fn().mockResolvedValue(null),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
@@ -122,7 +132,8 @@ describe('PiListComponent', () => {
   });
 
   it('shows PI data when periods are loaded', () => {
-    mockPiService.piPeriods.set([makePi({ code: 'PI-25.1' })]);
+    mockPiService.tableRows.set([makePi({ code: 'PI-25.1' })]);
+    mockPiService.tableMeta.set({ totalElements: 1, totalPages: 1, currentPage: 0 });
     const fixture = create();
     expect(fixture.nativeElement.textContent).toContain('PI-25.1');
   });

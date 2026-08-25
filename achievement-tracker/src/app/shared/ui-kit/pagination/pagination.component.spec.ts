@@ -39,10 +39,16 @@ describe('PaginationComponent', () => {
     expect(container).toBeTruthy();
   });
 
-  it('does not render pagination when totalItems does not exceed pageSize', () => {
-    const fixture = create({ totalItems: 10, pageSize: 20 });
+  it('does not render pagination when there are no items', () => {
+    const fixture = create({ totalItems: 0, pageSize: 20 });
     const container = fixture.nativeElement.querySelector('div');
     expect(container).toBeNull();
+  });
+
+  it('still renders the page-size dropdown when totalItems does not exceed the current pageSize', () => {
+    const fixture = create({ totalItems: 10, pageSize: 20 });
+    const dropdown = fixture.nativeElement.querySelector('button[aria-haspopup="listbox"]');
+    expect(dropdown).toBeTruthy();
   });
 
   const findButtonByText = (fixture: ReturnType<typeof create>, text: string): HTMLButtonElement =>
@@ -113,6 +119,49 @@ describe('PaginationComponent', () => {
     const dropdown = fixture.nativeElement.querySelector('button[aria-haspopup="listbox"]');
     expect(dropdown).toBeTruthy();
     expect(fixture.nativeElement.textContent).toContain('20 per page');
+  });
+
+  it('opens the page-size dropdown and shows its options when the trigger is clicked', () => {
+    const fixture = create({ pageSize: 10 });
+    const trigger = fixture.nativeElement.querySelector(
+      'button[aria-haspopup="listbox"]',
+    ) as HTMLButtonElement;
+
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
+    trigger.click();
+    fixture.detectChanges();
+
+    const menu = fixture.nativeElement.querySelector('[role="listbox"]');
+    expect(menu).toBeTruthy();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    const options = menu.querySelectorAll('button[role="option"]') as NodeListOf<HTMLButtonElement>;
+    expect(Array.from(options).map((o) => o.textContent?.trim())).toEqual([
+      '10 per page',
+      '25 per page',
+      '50 per page',
+      '100 per page',
+    ]);
+  });
+
+  it('emits pageSizeChanged and closes the dropdown when an option is selected', () => {
+    const fixture = create({ pageSize: 10 });
+    const emitted: number[] = [];
+    fixture.componentInstance.pageSizeChanged.subscribe((size) => emitted.push(size));
+
+    const trigger = fixture.nativeElement.querySelector(
+      'button[aria-haspopup="listbox"]',
+    ) as HTMLButtonElement;
+    trigger.click();
+    fixture.detectChanges();
+
+    const options = fixture.nativeElement.querySelectorAll(
+      'button[role="option"]',
+    ) as NodeListOf<HTMLButtonElement>;
+    options[1].click();
+    fixture.detectChanges();
+
+    expect(emitted).toEqual([25]);
+    expect(fixture.nativeElement.querySelector('[role="listbox"]')).toBeNull();
   });
 
   it('clicking the leading ellipsis jumps back by 3 pages', () => {

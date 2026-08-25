@@ -104,6 +104,67 @@ describe('PiService', () => {
     });
   });
 
+  describe('loadTablePage()', () => {
+    it('populates tableRows and tableMeta from the GraphQL response', async () => {
+      const gqlPi = makeGqlPi();
+      const meta = { totalElements: 1, totalPages: 1, currentPage: 0 };
+      setup({ piPeriods: { content: [gqlPi], meta } });
+
+      await service.loadTablePage({ page: 1, pageSize: 10 });
+
+      expect(service.tableRows()).toHaveLength(1);
+      expect(service.tableRows()[0]?.id).toBe('1');
+      expect(service.tableMeta()).toEqual(meta);
+    });
+
+    it('never touches the unpaginated piPeriods cache', async () => {
+      setup({ piPeriods: { content: [makeGqlPi()], meta: defaultMeta } });
+      await service.loadTablePage({ page: 1, pageSize: 10 });
+      expect(service.piPeriods()).toHaveLength(0);
+    });
+
+    it('sends a zero-indexed page and the requested pageSize to the backend', async () => {
+      setup();
+      await service.loadTablePage({ page: 3, pageSize: 25 });
+
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({
+              page: expect.objectContaining({ page: 2, pageSize: 25 }),
+            }),
+          }),
+        }),
+      );
+    });
+
+    it('forwards name and status filters to the backend', async () => {
+      setup();
+      await service.loadTablePage({ page: 1, pageSize: 10, name: 'PI-25', status: 'ONGOING' });
+
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: expect.objectContaining({
+            input: expect.objectContaining({ name: 'PI-25', status: 'ONGOING' }),
+          }),
+        }),
+      );
+    });
+
+    it('sets tableLoading to false after completion', async () => {
+      setup();
+      await service.loadTablePage({ page: 1, pageSize: 10 });
+      expect(service.tableLoading()).toBe(false);
+    });
+
+    it('leaves tableRows and tableMeta unchanged when data is null', async () => {
+      setup(null);
+      await service.loadTablePage({ page: 1, pageSize: 10 });
+      expect(service.tableRows()).toHaveLength(0);
+      expect(service.tableMeta()).toEqual(defaultMeta);
+    });
+  });
+
   describe('loadIfNeeded()', () => {
     it('does not refetch once an unfiltered load has already completed', async () => {
       setup();

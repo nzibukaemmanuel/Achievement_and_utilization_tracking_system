@@ -5,6 +5,7 @@ import { PiService } from '@core/services/pi/pi.service';
 import { DashboardService } from '@core/services/dashboard/dashboard.service';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
+import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi, CreatePiInput } from '@core/types/pi.types';
 import type { ScoringFramework } from '@core/types/configuration.types';
 
@@ -37,15 +38,23 @@ const makeCreateInput = (): CreatePiInput => ({
 describe('PiStore', () => {
   let store: InstanceType<typeof PiStore>;
   let piPeriodsSignal: ReturnType<typeof signal<Pi[]>>;
-  let loadingSignal: ReturnType<typeof signal<boolean>>;
+  let tableRowsSignal: ReturnType<typeof signal<Pi[]>>;
+  let tableMetaSignal: ReturnType<
+    typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+  >;
+  let tableLoadingSignal: ReturnType<typeof signal<boolean>>;
   let frameworksSignal: ReturnType<typeof signal<ScoringFramework[]>>;
   let mockPiService: {
     piPeriods: ReturnType<typeof signal<Pi[]>>;
-    loading: ReturnType<typeof signal<boolean>>;
     justEndedPi: ReturnType<typeof signal<Pi | null>>;
-    load: ReturnType<typeof vi.fn>;
+    tableRows: ReturnType<typeof signal<Pi[]>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    tableLoading: ReturnType<typeof signal<boolean>>;
     loadIfNeeded: ReturnType<typeof vi.fn>;
     loadJustEndedPi: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
@@ -65,16 +74,20 @@ describe('PiStore', () => {
 
   beforeEach(() => {
     piPeriodsSignal = signal<Pi[]>([]);
-    loadingSignal = signal(false);
+    tableRowsSignal = signal<Pi[]>([]);
+    tableMetaSignal = signal({ totalElements: 0, totalPages: 1, currentPage: 0 });
+    tableLoadingSignal = signal(false);
     frameworksSignal = signal<ScoringFramework[]>([]);
 
     mockPiService = {
       piPeriods: piPeriodsSignal,
-      loading: loadingSignal,
       justEndedPi: signal<Pi | null>(null),
-      load: vi.fn().mockResolvedValue(undefined),
+      tableRows: tableRowsSignal,
+      tableMeta: tableMetaSignal,
+      tableLoading: tableLoadingSignal,
       loadIfNeeded: vi.fn(),
       loadJustEndedPi: vi.fn().mockResolvedValue(null),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       create: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
@@ -110,6 +123,15 @@ describe('PiStore', () => {
     expect(mockPiService.loadIfNeeded).toHaveBeenCalledTimes(1);
   });
 
+  it('calls piService.loadTablePage on initialisation with the default page and page size', () => {
+    expect(mockPiService.loadTablePage).toHaveBeenCalledWith({
+      page: 1,
+      pageSize: PAGE_SIZE,
+      name: undefined,
+      status: undefined,
+    });
+  });
+
   it('initialises with empty searchQuery', () => {
     expect(store.searchQuery()).toBe('');
   });
@@ -130,30 +152,19 @@ describe('PiStore', () => {
     expect(store.currentPage()).toBe(1);
   });
 
+  it('initialises pageSize as PAGE_SIZE', () => {
+    expect(store.pageSize()).toBe(PAGE_SIZE);
+  });
+
   it('initialises pendingDeletePi as null', () => {
     expect(store.pendingDeletePi()).toBeNull();
   });
 
-  it('loading reflects piService.loading', () => {
-    loadingSignal.set(true);
+  it('loading reflects piService.tableLoading', () => {
+    tableLoadingSignal.set(true);
     expect(store.loading()).toBe(true);
-    loadingSignal.set(false);
+    tableLoadingSignal.set(false);
     expect(store.loading()).toBe(false);
-  });
-
-  describe('setSearchQuery', () => {
-    it('sets searchQuery without triggering a load', () => {
-      const callsBefore = mockPiService.load.mock.calls.length;
-      store.setSearchQuery('PI-25');
-      expect(store.searchQuery()).toBe('PI-25');
-      expect(mockPiService.load.mock.calls.length).toBe(callsBefore);
-    });
-
-    it('resets currentPage to 1', () => {
-      store.goToPage(3);
-      store.setSearchQuery('PI-25');
-      expect(store.currentPage()).toBe(1);
-    });
   });
 
   describe('search', () => {
@@ -163,20 +174,22 @@ describe('PiStore', () => {
     });
 
     it('resets currentPage to 1', async () => {
-      store.goToPage(3);
+      await store.goToPage(3);
       await store.search('PI-25');
       expect(store.currentPage()).toBe(1);
     });
 
-    it('calls piService.load with the query', async () => {
+    it('calls piService.loadTablePage with the query and reset page', async () => {
       await store.search('PI-25');
-      expect(mockPiService.load).toHaveBeenCalledWith(expect.objectContaining({ name: 'PI-25' }));
+      expect(mockPiService.loadTablePage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ name: 'PI-25', page: 1 }),
+      );
     });
 
-    it('passes current statusFilter to load', async () => {
+    it('passes current statusFilter to loadTablePage', async () => {
       await store.filterByStatus('ONGOING');
       await store.search('PI-25');
-      expect(mockPiService.load).toHaveBeenLastCalledWith(
+      expect(mockPiService.loadTablePage).toHaveBeenLastCalledWith(
         expect.objectContaining({ name: 'PI-25', status: 'ONGOING' }),
       );
     });
@@ -189,65 +202,103 @@ describe('PiStore', () => {
     });
 
     it('resets currentPage to 1', async () => {
-      store.goToPage(2);
+      await store.goToPage(2);
       await store.filterByStatus('ONGOING');
       expect(store.currentPage()).toBe(1);
     });
 
-    it('calls piService.load with the status', async () => {
+    it('calls piService.loadTablePage with the status', async () => {
       await store.filterByStatus('ONGOING');
-      expect(mockPiService.load).toHaveBeenCalledWith(
+      expect(mockPiService.loadTablePage).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: 'ONGOING' }),
       );
     });
 
     it('passes undefined status when filter is cleared', async () => {
       await store.filterByStatus('');
-      expect(mockPiService.load).toHaveBeenCalledWith(
+      expect(mockPiService.loadTablePage).toHaveBeenLastCalledWith(
         expect.objectContaining({ status: undefined }),
       );
     });
   });
 
+  describe('setPageSize', () => {
+    it('sets pageSize', async () => {
+      await store.setPageSize(25);
+      expect(store.pageSize()).toBe(25);
+    });
+
+    it('resets currentPage to 1', async () => {
+      await store.goToPage(3);
+      await store.setPageSize(50);
+      expect(store.currentPage()).toBe(1);
+    });
+
+    it('calls piService.loadTablePage with the new page size', async () => {
+      await store.setPageSize(100);
+      expect(mockPiService.loadTablePage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ pageSize: 100, page: 1 }),
+      );
+    });
+  });
+
   describe('goToPage', () => {
-    it('sets currentPage', () => {
-      store.goToPage(5);
+    it('sets currentPage', async () => {
+      await store.goToPage(5);
       expect(store.currentPage()).toBe(5);
+    });
+
+    it('calls piService.loadTablePage with the requested page', async () => {
+      await store.goToPage(5);
+      expect(mockPiService.loadTablePage).toHaveBeenLastCalledWith(
+        expect.objectContaining({ page: 5 }),
+      );
     });
   });
 
   describe('nextPage', () => {
     it('increments currentPage when below totalPages', async () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
-      store.goToPage(1);
+      tableMetaSignal.set({ totalElements: 20, totalPages: 2, currentPage: 0 });
+      await store.goToPage(1);
       await store.nextPage();
       expect(store.currentPage()).toBe(2);
     });
 
     it('does not exceed totalPages', async () => {
-      piPeriodsSignal.set([makePi()]);
-      store.goToPage(1);
+      tableMetaSignal.set({ totalElements: 1, totalPages: 1, currentPage: 0 });
+      await store.goToPage(1);
       await store.nextPage();
       expect(store.currentPage()).toBe(1);
+    });
+
+    it('does not call loadTablePage again when already on the last page', async () => {
+      tableMetaSignal.set({ totalElements: 1, totalPages: 1, currentPage: 0 });
+      await store.goToPage(1);
+      mockPiService.loadTablePage.mockClear();
+      await store.nextPage();
+      expect(mockPiService.loadTablePage).not.toHaveBeenCalled();
     });
   });
 
   describe('prevPage', () => {
-    it('decrements currentPage when above 1', () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
-      store.goToPage(2);
-      store.prevPage();
+    it('decrements currentPage when above 1', async () => {
+      tableMetaSignal.set({ totalElements: 20, totalPages: 2, currentPage: 1 });
+      await store.goToPage(2);
+      await store.prevPage();
       expect(store.currentPage()).toBe(1);
     });
 
-    it('does not go below 1', () => {
-      store.goToPage(1);
-      store.prevPage();
+    it('does not go below 1', async () => {
+      await store.goToPage(1);
+      await store.prevPage();
       expect(store.currentPage()).toBe(1);
+    });
+
+    it('does not call loadTablePage again when already on page 1', async () => {
+      await store.goToPage(1);
+      mockPiService.loadTablePage.mockClear();
+      await store.prevPage();
+      expect(mockPiService.loadTablePage).not.toHaveBeenCalled();
     });
   });
 
@@ -308,6 +359,12 @@ describe('PiStore', () => {
     it('shows success toast on success', async () => {
       await store.createPi(makeCreateInput());
       expect(mockToast.success).toHaveBeenCalledWith('PI created successfully');
+    });
+
+    it('refreshes the table page on success', async () => {
+      mockPiService.loadTablePage.mockClear();
+      await store.createPi(makeCreateInput());
+      expect(mockPiService.loadTablePage).toHaveBeenCalledTimes(1);
     });
 
     it('propagates the error to the global error handler when piService.create throws', async () => {
@@ -508,6 +565,13 @@ describe('PiStore', () => {
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.1 deleted successfully.');
     });
 
+    it('refreshes the table page on success', async () => {
+      store.openDeleteConfirm(makePi({ id: 'pi-1', code: 'PI-25.1' }));
+      mockPiService.loadTablePage.mockClear();
+      await store.confirmDelete();
+      expect(mockPiService.loadTablePage).toHaveBeenCalledTimes(1);
+    });
+
     it('propagates the error to the global error handler when piService.delete throws', async () => {
       mockPiService.delete.mockRejectedValue(new Error('Network error'));
       store.openDeleteConfirm(makePi());
@@ -540,92 +604,57 @@ describe('PiStore', () => {
     });
   });
 
-  describe('filteredPis', () => {
-    beforeEach(() => {
-      piPeriodsSignal.set([
-        makePi({ id: 'pi-1', code: 'PI-25.1', status: 'ONGOING' }),
-        makePi({ id: 'pi-2', code: 'PI-25.2', status: 'UPCOMING' }),
-        makePi({ id: 'pi-3', code: 'PI-24.4', status: 'ONGOING' }),
-      ]);
+  describe('piPeriods', () => {
+    it('proxies the full, unpaginated piService cache for duplicate-code validation', () => {
+      piPeriodsSignal.set([makePi({ id: 'pi-1' }), makePi({ id: 'pi-2', code: 'PI-25.2' })]);
+      expect(store.piPeriods().length).toBe(2);
     });
+  });
 
-    it('returns all PIs with no filters', () => {
-      expect(store.filteredPis().length).toBe(3);
-    });
-
-    it('filters by searchQuery (case-insensitive)', async () => {
-      await store.search('pi-25');
-      expect(store.filteredPis().length).toBe(2);
-    });
-
-    it('filters by statusFilter', async () => {
-      await store.filterByStatus('UPCOMING');
-      expect(store.filteredPis().length).toBe(1);
-      expect(store.filteredPis()[0].code).toBe('PI-25.2');
-    });
-
-    it('combines search and status filters', async () => {
-      await store.search('PI-25');
-      await store.filterByStatus('ONGOING');
-      expect(store.filteredPis().length).toBe(1);
-      expect(store.filteredPis()[0].code).toBe('PI-25.1');
-    });
-
-    it('returns empty array when no PIs match', async () => {
-      await store.search('NONEXISTENT');
-      expect(store.filteredPis().length).toBe(0);
+  describe('tableRows', () => {
+    it('proxies the server-paginated rows from piService', () => {
+      tableRowsSignal.set([makePi({ id: 'pi-1' })]);
+      expect(store.tableRows().length).toBe(1);
     });
   });
 
   describe('totalElements', () => {
-    it('reflects the count of filtered PIs', () => {
-      piPeriodsSignal.set([makePi(), makePi({ id: 'pi-2', code: 'PI-25.2' })]);
-      expect(store.totalElements()).toBe(2);
+    it('reflects piService.tableMeta().totalElements', () => {
+      tableMetaSignal.set({ totalElements: 42, totalPages: 5, currentPage: 0 });
+      expect(store.totalElements()).toBe(42);
     });
 
-    it('is 0 when no PIs exist', () => {
+    it('is 0 by default', () => {
       expect(store.totalElements()).toBe(0);
     });
   });
 
-  describe('paginatedPis', () => {
-    it('totalPages is 1 when list is empty', () => {
+  describe('totalPages', () => {
+    it('reflects piService.tableMeta().totalPages', () => {
+      tableMetaSignal.set({ totalElements: 42, totalPages: 5, currentPage: 0 });
+      expect(store.totalPages()).toBe(5);
+    });
+
+    it('is at least 1 when tableMeta reports 0', () => {
+      tableMetaSignal.set({ totalElements: 0, totalPages: 0, currentPage: 0 });
       expect(store.totalPages()).toBe(1);
-    });
-
-    it('returns first 10 items on page 1', () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
-      expect(store.paginatedPis().length).toBe(10);
-    });
-
-    it('returns remaining items on page 2', () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
-      store.goToPage(2);
-      expect(store.paginatedPis().length).toBe(1);
     });
   });
 
   describe('pageRangeEnd', () => {
-    it('is 0 when list is empty', () => {
+    it('is 0 when there are no elements', () => {
       expect(store.pageRangeEnd()).toBe(0);
     });
 
-    it('returns 10 on page 1 with 11 items', () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
-      expect(store.pageRangeEnd()).toBe(10);
+    it('returns pageSize on page 1 when there are more elements than pageSize', async () => {
+      tableMetaSignal.set({ totalElements: 11, totalPages: 2, currentPage: 0 });
+      await store.goToPage(1);
+      expect(store.pageRangeEnd()).toBe(PAGE_SIZE);
     });
 
-    it('returns total count on last page', () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
-      store.goToPage(2);
+    it('returns total count on the last page', async () => {
+      tableMetaSignal.set({ totalElements: 11, totalPages: 2, currentPage: 1 });
+      await store.goToPage(2);
       expect(store.pageRangeEnd()).toBe(11);
     });
   });
@@ -636,9 +665,7 @@ describe('PiStore', () => {
     });
 
     it('returns all page numbers when total is 7 or fewer pages', () => {
-      piPeriodsSignal.set(
-        Array.from({ length: 30 }, (_, i) => makePi({ id: `pi-${i}`, code: `PI-${i}` })),
-      );
+      tableMetaSignal.set({ totalElements: 65, totalPages: 7, currentPage: 0 });
       expect(store.pageNumbers()).toContain(1);
       expect(store.pageNumbers()).toContain(3);
     });

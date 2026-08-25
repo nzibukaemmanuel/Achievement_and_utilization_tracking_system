@@ -1,4 +1,4 @@
-<div class="flex flex-col gap-6 p-6">
+<section class="flex flex-col gap-6 p-6">
   <div class="flex items-center justify-between">
     <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Program Increments</h1>
     <auts-button
@@ -11,11 +11,11 @@
     />
   </div>
 
-  <div class="flex items-center gap-4">
+  <search class="flex items-center gap-4">
     <auts-search-bar
       placeholder="Search by PI name"
       [value]="store.searchQuery()"
-      (searchChange)="store.setSearchQuery($event)"
+      (searchChange)="store.search($event)"
       class="w-91"
     />
     <auts-dropdown-filter
@@ -24,10 +24,10 @@
       [selectedValue]="store.statusFilter()"
       (selectedValueChange)="store.filterByStatus($event)"
     />
-  </div>
+  </search>
 
   <div class="relative flex flex-1 flex-col">
-    @if (!store.loading() && store.filteredPis().length === 0) {
+    @if (!store.loading() && store.totalElements() === 0) {
       <div
         class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
       >
@@ -39,7 +39,7 @@
       </div>
     } @else {
       <auts-table
-        [items]="store.paginatedPis()"
+        [items]="store.tableRows()"
         [columns]="columns"
         [rowActions]="rowActions()"
         [statusConfig]="statusConfig"
@@ -51,12 +51,13 @@
           [currentPage]="store.currentPage()"
           [totalPages]="store.totalPages()"
           [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.filteredPis().length"
-          [pageSize]="pageSize"
+          [totalItems]="store.totalElements()"
+          [pageSize]="store.pageSize()"
           [pageNumbers]="store.pageNumbers()"
           (prevClicked)="store.prevPage()"
           (nextClicked)="store.nextPage()"
           (pageClicked)="store.goToPage($event)"
+          (pageSizeChanged)="store.setPageSize($event)"
         />
       </auts-table>
     }
@@ -71,7 +72,7 @@
       </div>
     }
   </div>
-</div>
+</section>
 
 @if (store.pendingDeletePi()) {
   <auts-confirm-delete-modal

@@ -86,6 +86,11 @@ export class PiService {
   public readonly loading = signal(false);
   public readonly meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   public readonly justEndedPi = signal<Pi | null>(null);
+
+  public readonly tableRows = signal<Pi[]>([]);
+  public readonly tableMeta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
+  public readonly tableLoading = signal(false);
+
   private readonly _apollo = inject(Apollo);
   private readonly _hasLoadedAll = signal(false);
 
@@ -145,6 +150,41 @@ export class PiService {
     } finally {
       this.loading.set(false);
       if (!params.name && !params.status) this._hasLoadedAll.set(true);
+    }
+  }
+
+  public async loadTablePage(params: {
+    page: number;
+    pageSize: number;
+    name?: string;
+    status?: string;
+  }): Promise<void> {
+    this.tableLoading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this._apollo.query<ListPiPeriodsResponse, ListPiPeriodsVars>({
+          query: LIST_PI_PERIODS,
+          variables: {
+            input: {
+              name: params.name ?? '',
+              status: params.status ?? null,
+              page: {
+                page: params.page - 1,
+                pageSize: params.pageSize,
+                sortBy: 'startDate',
+                sortDirection: 'DESC',
+              },
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (data) {
+        this.tableRows.set(data.piPeriods.content);
+        this.tableMeta.set(data.piPeriods.meta);
+      }
+    } finally {
+      this.tableLoading.set(false);
     }
   }
 
