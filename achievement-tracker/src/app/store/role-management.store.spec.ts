@@ -22,11 +22,26 @@ describe('RoleManagementStore', () => {
   let mockService: {
     users: ReturnType<typeof signal<RoleAssignment[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    tableRows: ReturnType<typeof signal<RoleAssignment[]>>;
+    tableLoading: ReturnType<typeof signal<boolean>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    currentPage: ReturnType<typeof signal<number>>;
+    pageSize: ReturnType<typeof signal<number>>;
+    totalPages: ReturnType<typeof signal<number>>;
+    pageRangeEnd: ReturnType<typeof signal<number>>;
+    pageNumbers: ReturnType<typeof signal<(number | '...')[]>>;
     load: ReturnType<typeof vi.fn>;
     loadIfNeeded: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     addUser: ReturnType<typeof vi.fn>;
     updateRole: ReturnType<typeof vi.fn>;
     removeRole: ReturnType<typeof vi.fn>;
+    goToPage: ReturnType<typeof vi.fn>;
+    nextPage: ReturnType<typeof vi.fn>;
+    prevPage: ReturnType<typeof vi.fn>;
+    setPageSize: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
@@ -34,11 +49,24 @@ describe('RoleManagementStore', () => {
     mockService = {
       users: signal<RoleAssignment[]>([]),
       loading: signal(false),
+      tableRows: signal<RoleAssignment[]>([]),
+      tableLoading: signal(false),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      currentPage: signal(1),
+      pageSize: signal(10),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
       load: vi.fn().mockResolvedValue(undefined),
       loadIfNeeded: vi.fn().mockResolvedValue(undefined),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       addUser: vi.fn().mockResolvedValue(undefined),
       updateRole: vi.fn().mockResolvedValue(undefined),
       removeRole: vi.fn().mockResolvedValue(undefined),
+      goToPage: vi.fn(),
+      nextPage: vi.fn(),
+      prevPage: vi.fn(),
+      setPageSize: vi.fn(),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
 

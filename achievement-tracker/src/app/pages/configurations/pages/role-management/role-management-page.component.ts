@@ -20,7 +20,6 @@ import { type RoleAssignment } from '@core/types/role-management.types';
 import type { UserRole } from '@core/types/user.types';
 import {
   formatRoleLabel,
-  ROLE_MANAGEMENT_PAGE_SIZE,
   ROLE_OPTIONS,
   createRoleManagementColumns,
 } from '@core/data/role-management.data';
@@ -58,15 +57,12 @@ export class RoleManagementPageComponent {
   protected readonly roleOptions = ROLE_OPTIONS;
   protected readonly addUserRoleOptions = ROLE_OPTIONS.filter((o) => o.value !== '');
   protected readonly formatRoleLabel = formatRoleLabel;
-  protected readonly currentPage = signal(1);
-  protected readonly pageSize = ROLE_MANAGEMENT_PAGE_SIZE;
-  protected readonly totalItems = computed(() => this.filteredData().length);
 
   protected readonly filteredData = computed(() => {
     const search = this.searchTerm().toLowerCase();
     const selectedRole = this.role();
 
-    return this.store.users().filter((item) => {
+    return this.store.tableRows().filter((item) => {
       const matchesSearch =
         !search ||
         item.userName.toLowerCase().includes(search) ||
@@ -76,29 +72,7 @@ export class RoleManagementPageComponent {
     });
   });
 
-  protected readonly paginatedData = computed(() => {
-    const start = (this.currentPage() - 1) * this.pageSize;
-    return this.filteredData().slice(start, start + this.pageSize);
-  });
-
-  protected readonly pageNumbers = computed(() => {
-    const totalPages = Math.ceil(this.filteredData().length / this.pageSize);
-    const pages: (number | '...')[] = [];
-    for (let i = 1; i <= Math.min(totalPages, 5); i++) {
-      pages.push(i);
-    }
-    if (totalPages > 5) pages.push('...');
-    if (totalPages > 5) pages.push(totalPages);
-    return pages;
-  });
-
-  protected readonly totalPages = computed(() =>
-    Math.ceil(this.filteredData().length / this.pageSize),
-  );
-  protected readonly pageRangeEnd = computed(() =>
-    Math.min(this.currentPage() * this.pageSize, this.filteredData().length),
-  );
-  protected readonly hasData = computed(() => this.paginatedData().length > 0);
+  protected readonly hasData = computed(() => this.filteredData().length > 0);
 
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
   protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
@@ -115,34 +89,10 @@ export class RoleManagementPageComponent {
         createRoleManagementColumns(this.userCellTemplate(), this.actionCellTemplate()),
       );
     });
-
-    effect(() => {
-      this.role();
-      this.currentPage.set(1);
-    });
   }
 
   protected onSearchChange(value: string): void {
     this.searchTerm.set(value);
-    this.currentPage.set(1);
-  }
-
-  protected onPrevPage(): void {
-    if (this.currentPage() > 1) {
-      this.currentPage.update((p) => p - 1);
-    }
-  }
-
-  protected onNextPage(): void {
-    if (this.currentPage() < this.totalPages()) {
-      this.currentPage.update((p) => p + 1);
-    }
-  }
-
-  protected onPageClick(page: number | '...'): void {
-    if (page !== '...') {
-      this.currentPage.set(page);
-    }
   }
 
   protected onEditRole(item: RoleAssignment): void {

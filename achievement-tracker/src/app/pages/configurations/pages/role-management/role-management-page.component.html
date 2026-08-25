@@ -18,7 +18,7 @@
     />
   </search>
 
-  @if (!store.loading() && !hasData()) {
+  @if (!store.tableLoading() && !hasData()) {
     <div
       class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50"
       animate.enter="animate-fade-in"
@@ -33,20 +33,21 @@
     </div>
   } @else {
     <div class="relative" animate.enter="animate-fade-in">
-      <auts-table [items]="paginatedData()" [columns]="tableColumns()" [scrollable]="true">
+      <auts-table [items]="filteredData()" [columns]="tableColumns()" [scrollable]="true">
         <auts-pagination
-          [currentPage]="currentPage()"
-          [totalPages]="totalPages()"
-          [pageRangeEnd]="pageRangeEnd()"
-          [totalItems]="totalItems()"
-          [pageSize]="pageSize"
-          [pageNumbers]="pageNumbers()"
-          (prevClicked)="onPrevPage()"
-          (nextClicked)="onNextPage()"
-          (pageClicked)="onPageClick($event)"
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.totalElements()"
+          [pageSize]="store.pageSize()"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+          (pageSizeChanged)="store.setPageSize($event)"
         />
       </auts-table>
-      @if (store.loading()) {
+      @if (store.tableLoading()) {
         <div
           class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
           animate.enter="animate-fade-in"
