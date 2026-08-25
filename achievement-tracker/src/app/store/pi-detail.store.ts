@@ -963,7 +963,7 @@ export const PiDetailStore = signalStore(
           const existingScore = store.projectScores().find((ps) => ps.id === projectId)?.scores[
             metricName
           ];
-          error = existingScore != null && existingScore !== 0 ? 'Score cannot be cleared' : null;
+          error = existingScore != null && existingScore !== 0 ? 'Score is required' : null;
         } else {
           error = validateScore(clean) || null;
         }
