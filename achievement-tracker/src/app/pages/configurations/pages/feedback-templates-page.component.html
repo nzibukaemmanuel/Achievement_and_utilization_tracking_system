@@ -53,12 +53,13 @@
           [currentPage]="store.currentPage()"
           [totalPages]="store.totalPages()"
           [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.filteredTemplates().length"
-          [pageSize]="10"
+          [totalItems]="store.totalElements()"
+          [pageSize]="store.pageSize()"
           [pageNumbers]="store.pageNumbers()"
           (prevClicked)="store.prevPage()"
           (nextClicked)="store.nextPage()"
           (pageClicked)="store.goToPage($event)"
+          (pageSizeChanged)="store.setPageSize($event)"
         />
       </div>
       @if (store.loading()) {

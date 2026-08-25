@@ -244,6 +244,7 @@ export type FormTemplatesState = {
   selectedStatus: TemplateStatus | '';
   selectedAvailability: 'ACTIVE' | 'INACTIVE' | '';
   currentPage: number;
+  pageSize: number;
   currentTemplateId: NullableString;
   currentTemplate: FormTemplate | null;
   detailLoading: boolean;

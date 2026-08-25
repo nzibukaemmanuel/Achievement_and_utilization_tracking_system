@@ -3,7 +3,7 @@
 
   <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">{{ pageTitle() }}</h1>
 
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+  <search class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-form-responses" class="sr-only">Search by stakeholder or project</label>
     <auts-search-bar
       inputId="search-form-responses"
@@ -20,7 +20,7 @@
       [selectedValue]="piFilter()"
       (selectedValueChange)="onPiFilter($event)"
     />
-  </div>
+  </search>
 
   @if (!svc.loading() && !hasResponses()) {
     <div
@@ -48,11 +48,12 @@
           [totalPages]="pagination.totalPages()"
           [pageRangeEnd]="pagination.pageRangeEnd()"
           [totalItems]="filteredResponses().length"
-          [pageSize]="10"
+          [pageSize]="pagination.pageSize()"
           [pageNumbers]="pagination.pageNumbers()"
           (prevClicked)="pagination.prev()"
           (nextClicked)="pagination.next()"
           (pageClicked)="pagination.goTo($event)"
+          (pageSizeChanged)="pagination.setPageSize($event)"
         />
       </div>
       @if (svc.loading()) {

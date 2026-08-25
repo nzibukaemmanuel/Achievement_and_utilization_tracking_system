@@ -26,7 +26,13 @@ describe('FeedbackTemplatesPageComponent', () => {
   let mockTemplateService: {
     templates: ReturnType<typeof signal<FormTemplate[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    tableRows: ReturnType<typeof signal<FormTemplate[]>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    tableLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     loadIfNeeded: ReturnType<typeof vi.fn>;
   };
 
@@ -34,7 +40,11 @@ describe('FeedbackTemplatesPageComponent', () => {
     mockTemplateService = {
       templates: signal(templates),
       loading: signal(false),
+      tableRows: signal(templates),
+      tableMeta: signal({ totalElements: templates.length, totalPages: 1, currentPage: 0 }),
+      tableLoading: signal(false),
       load: vi.fn(),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       loadIfNeeded: vi.fn(),
     };
 

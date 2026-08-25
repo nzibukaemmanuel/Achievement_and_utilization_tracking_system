@@ -1,5 +1,12 @@
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { FormTemplateService } from '@core/services/form-templates/form-template.service';
 import { QuestionService } from '@core/services/form-templates/question.service';
 import { ToastService } from '@core/services/toast/toast.service';
@@ -15,6 +22,7 @@ export const FormTemplatesStore = signalStore(
     selectedStatus: '',
     selectedAvailability: '',
     currentPage: 1,
+    pageSize: PAGE_SIZE,
     currentTemplateId: null,
     currentTemplate: null,
     detailLoading: false,
@@ -30,34 +38,18 @@ export const FormTemplatesStore = signalStore(
   withComputed((store) => {
     const service = inject(FormTemplateService);
 
-    const filteredTemplates = computed(() => {
-      const query = store.searchQuery().toLowerCase().trim();
-      const status = store.selectedStatus();
-      return service.templates().filter((t) => {
-        const matchesSearch = !query || t.title.toLowerCase().includes(query);
-        const matchesStatus = !status || t.status === status;
-        return matchesSearch && matchesStatus;
-      });
-    });
-
-    const totalPages = computed(() =>
-      Math.max(1, Math.ceil(filteredTemplates().length / PAGE_SIZE)),
-    );
+    const totalPages = computed(() => Math.max(1, service.tableMeta().totalPages));
 
     return {
       templates: computed(() => service.templates()),
-      loading: computed(() => service.loading()),
-      hasTemplates: computed(() => service.templates().length > 0),
+      loading: computed(() => service.tableLoading()),
+      hasTemplates: computed(() => service.tableRows().length > 0),
       activeTemplate: computed(() => service.templates().find((t) => t.isActive) ?? null),
-      filteredTemplates,
+      paginatedTemplates: computed(() => service.tableRows()),
       totalPages,
-      paginatedTemplates: computed(() => {
-        const page = store.currentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return filteredTemplates().slice(start, start + PAGE_SIZE);
-      }),
+      totalElements: computed(() => service.tableMeta().totalElements),
       pageRangeEnd: computed(() =>
-        Math.min(store.currentPage() * PAGE_SIZE, filteredTemplates().length),
+        Math.min(store.currentPage() * store.pageSize(), service.tableMeta().totalElements),
       ),
       pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
       canPublish: computed(
@@ -80,6 +72,19 @@ export const FormTemplatesStore = signalStore(
     const questionService = inject(QuestionService);
     const toast = inject(ToastService);
 
+    function loadTable(): Promise<void> {
+      return templateService.loadTablePage({
+        page: store.currentPage(),
+        pageSize: store.pageSize(),
+        title: store.searchQuery() || undefined,
+        status: store.selectedStatus() || undefined,
+        isActive:
+          store.selectedAvailability() === ''
+            ? undefined
+            : store.selectedAvailability() === 'ACTIVE',
+      });
+    }
+
     async function refreshCurrentTemplate(): Promise<void> {
       const id = store.currentTemplateId();
       if (!id) return;
@@ -94,6 +99,7 @@ export const FormTemplatesStore = signalStore(
           patchState(store, { currentTemplateId: null, currentTemplate: null });
         }
         toast.success('Form template deleted successfully');
+        void loadTable();
       } catch {
         toast.error('Failed to delete form template.');
       }
@@ -174,6 +180,7 @@ export const FormTemplatesStore = signalStore(
           patchState(store, { currentTemplate: published });
         }
         toast.success('Form template published');
+        void loadTable();
       } catch {
         toast.error('Failed to publish form template.');
       }
@@ -186,6 +193,7 @@ export const FormTemplatesStore = signalStore(
           patchState(store, { currentTemplate: activated });
         }
         toast.success('Form template activated');
+        void loadTable();
       } catch {
         toast.error('Failed to activate form template.');
       }
@@ -198,31 +206,45 @@ export const FormTemplatesStore = signalStore(
           patchState(store, { currentTemplate: deactivated });
         }
         toast.success('Form template deactivated');
+        void loadTable();
       } catch {
         toast.error('Failed to deactivate form template.');
       }
     }
 
     return {
-      search(value: string): void {
+      loadTable,
+      async search(value: string): Promise<void> {
         patchState(store, { searchQuery: value, currentPage: 1 });
+        await loadTable();
       },
-      filterByStatus(value: FormTemplatesState['selectedStatus']): void {
+      async filterByStatus(value: FormTemplatesState['selectedStatus']): Promise<void> {
         patchState(store, { selectedStatus: value, currentPage: 1 });
+        await loadTable();
       },
-      filterByAvailability(value: FormTemplatesState['selectedAvailability']): void {
+      async filterByAvailability(value: FormTemplatesState['selectedAvailability']): Promise<void> {
         patchState(store, { selectedAvailability: value, currentPage: 1 });
-        templateService.load({ isActive: value === '' ? undefined : value === 'ACTIVE' });
+        await loadTable();
       },
-      goToPage(n: number): void {
+      async goToPage(n: number): Promise<void> {
         patchState(store, { currentPage: n });
+        await loadTable();
       },
-      nextPage(): void {
-        const max = store.totalPages();
-        patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
+      async nextPage(): Promise<void> {
+        const next = Math.min(store.currentPage() + 1, store.totalPages());
+        if (next === store.currentPage()) return;
+        patchState(store, { currentPage: next });
+        await loadTable();
       },
-      prevPage(): void {
-        patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+      async prevPage(): Promise<void> {
+        const prev = Math.max(store.currentPage() - 1, 1);
+        if (prev === store.currentPage()) return;
+        patchState(store, { currentPage: prev });
+        await loadTable();
+      },
+      async setPageSize(size: number): Promise<void> {
+        patchState(store, { pageSize: size, currentPage: 1 });
+        await loadTable();
       },
       async openPreview(id: string): Promise<void> {
         patchState(store, { previewingTemplateId: id });
@@ -239,6 +261,7 @@ export const FormTemplatesStore = signalStore(
         try {
           const created = await templateService.create(title, description);
           toast.success('Form template created successfully');
+          void loadTable();
           return created;
         } catch {
           toast.error('Failed to create form template.');
@@ -352,5 +375,10 @@ export const FormTemplatesStore = signalStore(
         await deleteQuestionById(id);
       },
     };
+  }),
+  withHooks({
+    onInit(store) {
+      void store.loadTable();
+    },
   }),
 );
