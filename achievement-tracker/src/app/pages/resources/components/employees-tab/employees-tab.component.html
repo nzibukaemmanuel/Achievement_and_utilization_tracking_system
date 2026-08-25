@@ -66,6 +66,7 @@
 @if (svc.selectedEmployee()) {
   <auts-employee-detail-modal
     [employee]="svc.selectedEmployee()!"
+    [loading]="svc.selectedEmployeeLoading()"
     (modalClose)="svc.closeEmployeeDetail()"
   />
 }

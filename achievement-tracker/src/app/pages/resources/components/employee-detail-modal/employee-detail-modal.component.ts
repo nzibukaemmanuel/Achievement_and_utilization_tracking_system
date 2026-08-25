@@ -20,14 +20,15 @@ import type { Employee } from '@core/types/employee.types';
   },
 })
 export class EmployeeDetailModalComponent {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
 
   public readonly employee = input.required<Employee>();
+  public readonly loading = input<boolean>(false);
   public readonly modalClose = output<void>();
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const content = host.querySelector('[data-modal-content]');
     if (content?.contains(target)) return;

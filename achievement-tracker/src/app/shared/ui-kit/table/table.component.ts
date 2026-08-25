@@ -78,11 +78,6 @@ export class TableComponent<T extends { id: string }> {
 
   public readonly disabledIds = input<readonly string[]>([]);
 
-  // When the row set is fully swapped for a different dataset with the same shape
-  // (e.g. overview-tab's PI/BP table mode toggle), tracking by id destroys and
-  // recreates every row since the ids never overlap, producing a full-table
-  // remount flash. Tracking by index instead lets Angular reuse the existing
-  // <tr> DOM and just patch the text/badges in place.
   public readonly trackRowsByIndex = input<boolean>(false);
 
   public readonly menuToggle = output<string>();
@@ -127,8 +122,9 @@ export class TableComponent<T extends { id: string }> {
   protected readonly menuPosition = signal<{
     top: number | null;
     bottom: number | null;
-    left: number;
-  }>({ top: 0, bottom: null, left: 0 });
+    left: number | null;
+    right: number | null;
+  }>({ top: 0, bottom: null, left: 0, right: null });
 
   private readonly _destroyRef = inject(DestroyRef);
 
@@ -235,10 +231,13 @@ export class TableComponent<T extends { id: string }> {
     const rect = btn.getBoundingClientRect();
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUp = spaceBelow < 160;
+    const MENU_MIN_WIDTH = 160;
+    const openLeft = window.innerWidth - rect.left < MENU_MIN_WIDTH;
     this.menuPosition.set({
       top: openUp ? null : rect.bottom + 4,
       bottom: openUp ? window.innerHeight - rect.top + 4 : null,
-      left: rect.left,
+      left: openLeft ? null : rect.left,
+      right: openLeft ? window.innerWidth - rect.right : null,
     });
     this.menuToggle.emit(id);
   }

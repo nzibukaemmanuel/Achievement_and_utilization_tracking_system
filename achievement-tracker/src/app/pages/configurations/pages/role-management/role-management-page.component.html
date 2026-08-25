@@ -109,11 +109,30 @@
 </ng-template>
 
 <ng-template #actionCell let-item>
-  <auts-button
-    variant="icon-action"
-    icon="pencil"
-    [title]="'Edit role'"
-    [attr.aria-label]="'Edit role for ' + item.userName"
-    (clicked)="onEditRole(item)"
-  />
+  <div class="flex items-center gap-1">
+    <auts-button
+      variant="icon-action"
+      icon="pencil"
+      [title]="'Edit role'"
+      [attr.aria-label]="'Edit role for ' + item.userName"
+      (clicked)="onEditRole(item)"
+    />
+    <auts-button
+      variant="icon-action"
+      icon="trash-2"
+      [title]="'Delete role'"
+      [attr.aria-label]="'Delete role for ' + item.userName"
+      (clicked)="onDeleteRole(item)"
+    />
+  </div>
 </ng-template>
+
+@if (pendingDeleteItem(); as deleteItem) {
+  <auts-confirm-delete-modal
+    action="remove"
+    [message]="'role from ' + deleteItem.userName + '?'"
+    [loading]="deletingRole()"
+    (confirmed)="onConfirmDeleteRole()"
+    (cancelled)="onCancelDeleteRole()"
+  />
+}

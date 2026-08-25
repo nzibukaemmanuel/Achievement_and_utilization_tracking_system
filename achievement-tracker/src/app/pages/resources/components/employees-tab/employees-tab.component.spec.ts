@@ -23,6 +23,7 @@ interface MockEmployeesSvc {
   positionFilter: WritableSignal<string>;
   countryFilter: WritableSignal<string>;
   selectedEmployee: WritableSignal<Employee | null>;
+  selectedEmployeeLoading: WritableSignal<boolean>;
   filteredEmployees: Signal<readonly Employee[]>;
   pagination: ReturnType<typeof usePagination>;
   load: ReturnType<typeof vi.fn>;
@@ -56,6 +57,7 @@ describe('EmployeesTabComponent', () => {
       positionFilter: signal(''),
       countryFilter: signal(''),
       selectedEmployee: signal<Employee | null>(null),
+      selectedEmployeeLoading: signal(false),
       filteredEmployees,
       pagination: usePagination(filteredEmployees as unknown as Signal<Employee[]>),
       load: vi.fn().mockResolvedValue(undefined),

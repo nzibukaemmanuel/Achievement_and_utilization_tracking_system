@@ -7,10 +7,10 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { EmployeesService } from '@core/services/resources/employees.service';
-import { ResourcesStore } from '@store/resources.store';
 import { PROJECT_TYPE_LABELS } from '@core/data/resource.data';
 import { formatStartDate } from '@helpers/date.utils';
 import type { Project } from '@core/types/project.types';
@@ -26,9 +26,8 @@ import type { Project } from '@core/types/project.types';
   },
 })
 export class ProjectDetailModalComponent implements OnInit {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
-  private readonly employeesSvc = inject(EmployeesService);
-  private readonly resourcesStore = inject(ResourcesStore);
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
+  private readonly _employeesSvc = inject(EmployeesService);
 
   public readonly project = input.required<Project>();
   public readonly modalClose = output<void>();
@@ -48,23 +47,17 @@ export class ProjectDetailModalComponent implements OnInit {
     return endDate ? formatStartDate(endDate) : '—';
   });
 
-  protected readonly employeesOnboardCount = computed(
-    () =>
-      new Set(
-        this.employeesSvc
-          .assignments()
-          .filter((a) => a.project.id === this.project().id && a.status === 'ACTIVE')
-          .map((a) => a.employee.id),
-      ).size,
-  );
+  protected readonly employeesOnboardCount = signal(0);
 
   public ngOnInit(): void {
-    void this.resourcesStore.loadTab('employees');
+    void this._employeesSvc
+      .getActiveAssignmentEmployeeCount(this.project().id)
+      .then((count) => this.employeesOnboardCount.set(count));
   }
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const content = host.querySelector('[data-modal-content]');
     if (content?.contains(target)) return;
