@@ -184,26 +184,17 @@ describe('ClockItService', () => {
     });
   });
 
-  describe('navigateToPage', () => {
-    it('navigates to a numeric page', () => {
+  describe('goToPage / nextPage / prevPage', () => {
+    it('goToPage sets currentPage and reloads', () => {
       setup();
-      vi.spyOn(service.pagination, 'goTo');
-      service.navigateToPage(2);
-      expect(service.pagination.goTo).toHaveBeenCalledWith(2);
+      service.goToPage(2);
+      expect(service.currentPage()).toBe(2);
     });
 
-    it('does nothing for "..."', () => {
+    it('prevPage does not go below page 1', () => {
       setup();
-      vi.spyOn(service.pagination, 'goTo');
-      service.navigateToPage('...');
-      expect(service.pagination.goTo).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('getPageButtonClasses', () => {
-    it('returns a non-empty string', () => {
-      setup();
-      expect(service.getPageButtonClasses(1).length).toBeGreaterThan(0);
+      service.prevPage();
+      expect(service.currentPage()).toBe(1);
     });
   });
 });

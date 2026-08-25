@@ -4,7 +4,6 @@ import { ClockItTabComponent } from './clock-it-tab.component';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ClockItService } from '@core/services/resources/clock-it.service';
 import type { ClockItEntry } from '@core/types/clock-it.types';
-import { usePagination } from '@helpers/pagination.utils';
 
 const makeEntry = (overrides: Partial<ClockItEntry> = {}): ClockItEntry => ({
   id: 'c-1',
@@ -21,13 +20,19 @@ interface MockClockItSvc {
   searchQuery: WritableSignal<string>;
   periodFilter: WritableSignal<string>;
   filteredEntries: Signal<readonly ClockItEntry[]>;
-  pagination: ReturnType<typeof usePagination>;
+  currentPage: WritableSignal<number>;
+  pageSize: WritableSignal<number>;
+  tableMeta: WritableSignal<{ totalElements: number; totalPages: number; currentPage: number }>;
+  totalPages: Signal<number>;
+  pageRangeEnd: Signal<number>;
+  pageNumbers: Signal<(number | '...')[]>;
   load: ReturnType<typeof vi.fn>;
   sync: ReturnType<typeof vi.fn>;
   onSearch: ReturnType<typeof vi.fn>;
   onPeriodFilter: ReturnType<typeof vi.fn>;
-  navigateToPage: ReturnType<typeof vi.fn>;
-  getPageButtonClasses: ReturnType<typeof vi.fn>;
+  goToPage: ReturnType<typeof vi.fn>;
+  nextPage: ReturnType<typeof vi.fn>;
+  prevPage: ReturnType<typeof vi.fn>;
 }
 
 describe('ClockItTabComponent', () => {
@@ -50,13 +55,19 @@ describe('ClockItTabComponent', () => {
       searchQuery: signal(''),
       periodFilter: signal(''),
       filteredEntries,
-      pagination: usePagination(filteredEntries as unknown as Signal<ClockItEntry[]>),
+      currentPage: signal(1),
+      pageSize: signal(10),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
       load: vi.fn().mockResolvedValue(undefined),
       sync: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onPeriodFilter: vi.fn(),
-      navigateToPage: vi.fn(),
-      getPageButtonClasses: vi.fn().mockReturnValue(''),
+      goToPage: vi.fn(),
+      nextPage: vi.fn(),
+      prevPage: vi.fn(),
     };
 
     TestBed.configureTestingModule({

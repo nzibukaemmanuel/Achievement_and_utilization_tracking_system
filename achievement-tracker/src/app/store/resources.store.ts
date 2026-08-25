@@ -107,8 +107,8 @@ export const ResourcesStore = signalStore(
             month: store.clockItMonth(),
             year: store.clockItYear(),
           });
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
 
@@ -123,8 +123,8 @@ export const ResourcesStore = signalStore(
             month: period?.month ?? null,
             year: period?.year ?? null,
           });
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
 
@@ -143,8 +143,8 @@ export const ResourcesStore = signalStore(
         try {
           await clockItSvc.syncClockEntries();
           void auditLogSvc.loadSyncDates();
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
 
