@@ -16,6 +16,7 @@ export type ButtonVariant =
   | 'ghost'
   | 'icon'
   | 'icon-action'
+  | 'icon-action-danger'
   | 'icon-lg'
   | 'avatar-trigger'
   | 'link'
@@ -47,6 +48,8 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   icon: 'inline-flex h-8 w-8 items-center justify-center rounded-lg text-brandDarkBlue-700 transition hover:bg-brandBase-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
   'icon-action':
     'inline-flex h-8 w-8 items-center justify-center rounded-lg text-brandDarkBlue-700 transition hover:bg-brandDarkBlue-50 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
+  'icon-action-danger':
+    'inline-flex h-8 w-8 items-center justify-center rounded-lg text-brandError-700 transition hover:bg-brandError-50 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandError-700 disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
   'icon-lg':
     'inline-flex h-10 w-10 items-center justify-center rounded-lg transition hover:bg-brandBase-200 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue disabled:cursor-not-allowed disabled:opacity-50 disabled:active:scale-100',
   'avatar-trigger':
