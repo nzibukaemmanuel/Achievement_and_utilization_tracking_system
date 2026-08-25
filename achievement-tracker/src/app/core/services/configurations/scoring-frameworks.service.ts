@@ -1,4 +1,4 @@
-import { Injectable, Signal, inject, signal } from '@angular/core';
+import { Injectable, Signal, computed, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { CombinedGraphQLErrors } from '@apollo/client';
 import { firstValueFrom } from 'rxjs';
@@ -19,6 +19,7 @@ import {
 } from '@graphql/mutations/configuration.mutations';
 import {
   type GetScoringFrameworksResponse,
+  type GetScoringFrameworksVars,
   type GetScoringFrameworkResponse,
   type CreateScoringFrameworkResponse,
   type DeleteScoringFrameworkResponse,
@@ -28,12 +29,29 @@ import {
   type CreateScoringFrameworkVars,
   type GqlScoringFramework,
 } from '@core/types/configuration.types';
-import { GqlWithId } from '@core/types/gql-page.types';
+import { GqlWithId, PageMeta } from '@core/types/gql-page.types';
+import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
+
+const EMPTY_PAGE_META: PageMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 @Injectable({ providedIn: 'root' })
 export class ScoringFrameworksService {
   public readonly frameworks: Signal<ScoringFramework[]>;
   public readonly loading: Signal<boolean>;
+
+  public readonly currentPage = signal(1);
+  public readonly pageSize = signal(PAGE_SIZE);
+  public readonly tableRows = signal<ScoringFramework[]>([]);
+  public readonly tableMeta = signal<PageMeta>(EMPTY_PAGE_META);
+  public readonly tableLoading = signal(false);
+
+  public readonly totalPages = computed(() => Math.max(1, this.tableMeta().totalPages));
+  public readonly pageRangeEnd = computed(() =>
+    Math.min(this.currentPage() * this.pageSize(), this.tableMeta().totalElements),
+  );
+  public readonly pageNumbers = computed(() =>
+    buildPageNumbers(this.totalPages(), this.currentPage()),
+  );
 
   private readonly _frameworks = signal<ScoringFramework[]>([]);
   private readonly _loading = signal(false);
@@ -49,6 +67,57 @@ export class ScoringFrameworksService {
   public loadIfNeeded(): void {
     if (this._hasLoaded()) return;
     this.load();
+  }
+
+  public async loadTablePage(): Promise<void> {
+    this.tableLoading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this._apollo.query<GetScoringFrameworksResponse, GetScoringFrameworksVars>({
+          query: GET_SCORING_FRAMEWORKS,
+          variables: { page: { page: this.currentPage() - 1, pageSize: this.pageSize() } },
+          fetchPolicy: 'network-only',
+          context: { silentForbidden: true },
+        }),
+      );
+      if (!data) return;
+      this.tableRows.set(data.scoringFrameworks.content.map((f) => this.mapFramework(f)));
+      this.tableMeta.set(data.scoringFrameworks.meta ?? EMPTY_PAGE_META);
+    } catch (error: unknown) {
+      if (
+        CombinedGraphQLErrors.is(error) &&
+        error.errors[0]?.extensions?.['classification'] === 'FORBIDDEN'
+      ) {
+        return;
+      }
+    } finally {
+      this.tableLoading.set(false);
+    }
+  }
+
+  public goToPage(page: number): void {
+    this.currentPage.set(page);
+    void this.loadTablePage();
+  }
+
+  public nextPage(): void {
+    const next = Math.min(this.currentPage() + 1, this.totalPages());
+    if (next === this.currentPage()) return;
+    this.currentPage.set(next);
+    void this.loadTablePage();
+  }
+
+  public prevPage(): void {
+    const prev = Math.max(this.currentPage() - 1, 1);
+    if (prev === this.currentPage()) return;
+    this.currentPage.set(prev);
+    void this.loadTablePage();
+  }
+
+  public setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+    void this.loadTablePage();
   }
 
   public load(): void {
@@ -100,6 +169,7 @@ export class ScoringFrameworksService {
       ...list,
       this.mapFramework(result.data!.createScoringFramework),
     ]);
+    void this.loadTablePage();
   }
 
   public async getById(id: string): Promise<ScoringFrameworkDetail> {
@@ -135,6 +205,7 @@ export class ScoringFrameworksService {
     if (result.data?.updateScoringFramework) {
       const updated = this.mapFramework(result.data.updateScoringFramework);
       this._frameworks.update((list) => list.map((f) => (f.id === id ? updated : f)));
+      this.tableRows.update((list) => list.map((f) => (f.id === id ? updated : f)));
     }
   }
 
@@ -147,13 +218,13 @@ export class ScoringFrameworksService {
     );
     if (result.data?.activateScoringFramework) {
       const updated = this.mapFramework(result.data.activateScoringFramework);
-      this._frameworks.update((list) =>
-        list.map((f) => {
-          if (f.id === id) return updated;
-          if (f.status === 'Active') return { ...f, status: 'Deactivated' as const };
-          return f;
-        }),
-      );
+      const deactivateOthers = (f: ScoringFramework) => {
+        if (f.id === id) return updated;
+        if (f.status === 'Active') return { ...f, status: 'Deactivated' as const };
+        return f;
+      };
+      this._frameworks.update((list) => list.map(deactivateOthers));
+      this.tableRows.update((list) => list.map(deactivateOthers));
     }
   }
 
@@ -165,6 +236,7 @@ export class ScoringFrameworksService {
       }),
     );
     this._frameworks.update((list) => list.filter((f) => f.id !== id));
+    void this.loadTablePage();
   }
 
   private mapFramework(gql: GqlScoringFramework): ScoringFramework {

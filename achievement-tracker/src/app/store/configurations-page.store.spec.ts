@@ -20,8 +20,24 @@ describe('ConfigurationsPageStore', () => {
   let mockService: {
     frameworks: ReturnType<typeof signal<ScoringFramework[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    tableRows: ReturnType<typeof signal<ScoringFramework[]>>;
+    tableLoading: ReturnType<typeof signal<boolean>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    currentPage: ReturnType<typeof signal<number>>;
+    pageSize: ReturnType<typeof signal<number>>;
+    totalPages: ReturnType<typeof signal<number>>;
+    pageRangeEnd: ReturnType<typeof signal<number>>;
+    pageNumbers: ReturnType<typeof signal<(number | '...')[]>>;
+    loadIfNeeded: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     delete: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
+    goToPage: ReturnType<typeof vi.fn>;
+    nextPage: ReturnType<typeof vi.fn>;
+    prevPage: ReturnType<typeof vi.fn>;
+    setPageSize: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
@@ -29,8 +45,22 @@ describe('ConfigurationsPageStore', () => {
     mockService = {
       frameworks: signal<ScoringFramework[]>([]),
       loading: signal(false),
+      tableRows: signal<ScoringFramework[]>([]),
+      tableLoading: signal(false),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      currentPage: signal(1),
+      pageSize: signal(10),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
+      loadIfNeeded: vi.fn(),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       delete: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
+      goToPage: vi.fn(),
+      nextPage: vi.fn(),
+      prevPage: vi.fn(),
+      setPageSize: vi.fn(),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
 
@@ -75,21 +105,22 @@ describe('ConfigurationsPageStore', () => {
     expect(store.viewingFrameworkId()).toBeNull();
   });
 
-  it('initialises currentPage as 1', () => {
-    expect(store.currentPage()).toBe(1);
+  it('calls service.loadIfNeeded and loadTablePage on init', () => {
+    expect(mockService.loadIfNeeded).toHaveBeenCalledOnce();
+    expect(mockService.loadTablePage).toHaveBeenCalledOnce();
   });
 
-  it('initialises hasFrameworks as false when service has no data', () => {
+  it('initialises hasFrameworks as false when the table has no rows', () => {
     expect(store.hasFrameworks()).toBe(false);
   });
 
-  it('hasFrameworks returns true when service has at least one framework', () => {
-    mockService.frameworks.set([makeFramework()]);
+  it('hasFrameworks returns true when the table has at least one row', () => {
+    mockService.tableRows.set([makeFramework()]);
     expect(store.hasFrameworks()).toBe(true);
   });
 
-  it('loading reflects the service loading signal', () => {
-    mockService.loading.set(true);
+  it('loading reflects the service tableLoading signal', () => {
+    mockService.tableLoading.set(true);
     expect(store.loading()).toBe(true);
   });
 
@@ -100,12 +131,6 @@ describe('ConfigurationsPageStore', () => {
     expect(store.searchQuery()).toBe('quality');
   });
 
-  it('search resets currentPage to 1', () => {
-    store.goToPage(3);
-    store.search('quality');
-    expect(store.currentPage()).toBe(1);
-  });
-
   // ── filterByStatus ────────────────────────────────────────────────────────
 
   it('filterByStatus updates selectedStatus', () => {
@@ -113,16 +138,10 @@ describe('ConfigurationsPageStore', () => {
     expect(store.selectedStatus()).toBe('Active');
   });
 
-  it('filterByStatus resets currentPage to 1', () => {
-    store.goToPage(2);
-    store.filterByStatus('Active');
-    expect(store.currentPage()).toBe(1);
-  });
-
-  // ── filteredFrameworks computed ───────────────────────────────────────────
+  // ── filteredFrameworks computed (client-side, over the current server page) ─
 
   it('filteredFrameworks returns all when query and status are empty', () => {
-    mockService.frameworks.set([
+    mockService.tableRows.set([
       makeFramework({ id: 'fw-1', name: 'Standard', status: 'Active' }),
       makeFramework({ id: 'fw-2', name: 'Extended', status: 'Deactivated' }),
     ]);
@@ -130,7 +149,7 @@ describe('ConfigurationsPageStore', () => {
   });
 
   it('filteredFrameworks filters by name search query (case-insensitive)', () => {
-    mockService.frameworks.set([
+    mockService.tableRows.set([
       makeFramework({ id: 'fw-1', name: 'Standard', status: 'Active' }),
       makeFramework({ id: 'fw-2', name: 'Extended', status: 'Active' }),
     ]);
@@ -140,7 +159,7 @@ describe('ConfigurationsPageStore', () => {
   });
 
   it('filteredFrameworks filters by selectedStatus', () => {
-    mockService.frameworks.set([
+    mockService.tableRows.set([
       makeFramework({ id: 'fw-1', name: 'Standard', status: 'Active' }),
       makeFramework({ id: 'fw-2', name: 'Extended', status: 'Deactivated' }),
     ]);
@@ -150,7 +169,7 @@ describe('ConfigurationsPageStore', () => {
   });
 
   it('filteredFrameworks combines search and status filter', () => {
-    mockService.frameworks.set([
+    mockService.tableRows.set([
       makeFramework({ id: 'fw-1', name: 'Standard', status: 'Active' }),
       makeFramework({ id: 'fw-2', name: 'Standard Plus', status: 'Deactivated' }),
       makeFramework({ id: 'fw-3', name: 'Extended', status: 'Active' }),
@@ -162,75 +181,41 @@ describe('ConfigurationsPageStore', () => {
   });
 
   it('filteredFrameworks returns empty when no framework matches', () => {
-    mockService.frameworks.set([makeFramework({ name: 'Standard' })]);
+    mockService.tableRows.set([makeFramework({ name: 'Standard' })]);
     store.search('nonexistent');
     expect(store.filteredFrameworks()).toEqual([]);
   });
 
-  // ── Pagination ────────────────────────────────────────────────────────────
+  // ── Pagination (delegated to the service) ────────────────────────────────
 
-  it('goToPage sets currentPage', () => {
+  it('goToPage delegates to service.goToPage', () => {
     store.goToPage(4);
-    expect(store.currentPage()).toBe(4);
+    expect(mockService.goToPage).toHaveBeenCalledWith(4);
   });
 
-  it('nextPage increments currentPage', () => {
-    const manyFrameworks = Array.from({ length: 11 }, (_, i) =>
-      makeFramework({ id: `fw-${i + 1}`, name: `Framework ${i + 1}` }),
-    );
-    mockService.frameworks.set(manyFrameworks);
+  it('nextPage delegates to service.nextPage', () => {
     store.nextPage();
-    expect(store.currentPage()).toBe(2);
+    expect(mockService.nextPage).toHaveBeenCalledOnce();
   });
 
-  it('nextPage does not exceed totalPages', () => {
-    // no frameworks → totalPages = 1
-    store.nextPage();
-    expect(store.currentPage()).toBe(1);
-  });
-
-  it('prevPage decrements currentPage', () => {
-    const manyFrameworks = Array.from({ length: 11 }, (_, i) =>
-      makeFramework({ id: `fw-${i + 1}`, name: `Framework ${i + 1}` }),
-    );
-    mockService.frameworks.set(manyFrameworks);
-    store.goToPage(2);
+  it('prevPage delegates to service.prevPage', () => {
     store.prevPage();
-    expect(store.currentPage()).toBe(1);
+    expect(mockService.prevPage).toHaveBeenCalledOnce();
   });
 
-  it('prevPage does not go below 1', () => {
-    store.prevPage();
-    expect(store.currentPage()).toBe(1);
+  it('setPageSize delegates to service.setPageSize', () => {
+    store.setPageSize(25);
+    expect(mockService.setPageSize).toHaveBeenCalledWith(25);
   });
 
-  it('paginatedFrameworks returns up to 10 items per page', () => {
-    const manyFrameworks = Array.from({ length: 15 }, (_, i) =>
-      makeFramework({ id: `fw-${i + 1}`, name: `Framework ${i + 1}` }),
-    );
-    mockService.frameworks.set(manyFrameworks);
-    expect(store.paginatedFrameworks().length).toBe(10);
+  it('currentPage reflects the service signal', () => {
+    mockService.currentPage.set(3);
+    expect(store.currentPage()).toBe(3);
   });
 
-  it('paginatedFrameworks returns remaining items on the last page', () => {
-    const manyFrameworks = Array.from({ length: 15 }, (_, i) =>
-      makeFramework({ id: `fw-${i + 1}`, name: `Framework ${i + 1}` }),
-    );
-    mockService.frameworks.set(manyFrameworks);
-    store.goToPage(2);
-    expect(store.paginatedFrameworks().length).toBe(5);
-  });
-
-  it('totalPages is 2 for 11 frameworks', () => {
-    const manyFrameworks = Array.from({ length: 11 }, (_, i) =>
-      makeFramework({ id: `fw-${i + 1}`, name: `Framework ${i + 1}` }),
-    );
-    mockService.frameworks.set(manyFrameworks);
+  it('totalPages reflects the service signal', () => {
+    mockService.totalPages.set(2);
     expect(store.totalPages()).toBe(2);
-  });
-
-  it('totalPages is 1 when frameworks list is empty', () => {
-    expect(store.totalPages()).toBe(1);
   });
 
   // ── toggleMenu / closeMenu ────────────────────────────────────────────────
