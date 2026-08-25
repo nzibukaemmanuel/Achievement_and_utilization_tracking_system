@@ -84,7 +84,6 @@ export type GlobalMetricsState = {
   editingRowId: NullableString;
   openMenuId: NullableString;
   showAddModal: boolean;
-  currentPage: number;
 };
 
 export type ConfigurationsEditorState = {
@@ -93,6 +92,7 @@ export type ConfigurationsEditorState = {
   pendingDeleteId: NullableString;
   showSaveModal: boolean;
   currentPage: number;
+  pageSize: number;
   loadingDuplicate: boolean;
 };
 

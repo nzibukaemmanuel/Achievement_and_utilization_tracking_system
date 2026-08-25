@@ -68,11 +68,12 @@
       [totalPages]="store.totalPages()"
       [pageRangeEnd]="store.pageRangeEnd()"
       [totalItems]="store.metrics().length"
-      [pageSize]="10"
+      [pageSize]="store.pageSize()"
       [pageNumbers]="store.pageNumbers()"
       (prevClicked)="store.prevPage()"
       (nextClicked)="store.nextPage()"
       (pageClicked)="store.goToPage($event)"
+      (pageSizeChanged)="store.setPageSize($event)"
     />
   </auts-metrics-table>
 </section>

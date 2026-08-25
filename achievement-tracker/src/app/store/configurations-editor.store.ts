@@ -43,12 +43,15 @@ export const ConfigurationsEditorStore = signalStore(
     pendingDeleteId: null,
     showSaveModal: false,
     currentPage: 1,
+    pageSize: PAGE_SIZE,
     loadingDuplicate: false,
   }),
   withComputed((store) => {
     const globalMetricsService = inject(GlobalMetricsService);
 
-    const totalPages = computed(() => Math.max(1, Math.ceil(store.metrics().length / PAGE_SIZE)));
+    const totalPages = computed(() =>
+      Math.max(1, Math.ceil(store.metrics().length / store.pageSize())),
+    );
 
     const totalWeight = computed(() => {
       const sum = store.metrics().reduce((acc, m) => acc + m.weight, 0);
@@ -71,11 +74,12 @@ export const ConfigurationsEditorStore = signalStore(
       totalPages,
       paginatedMetrics: computed(() => {
         const page = store.currentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return [...store.metrics()].slice(start, start + PAGE_SIZE);
+        const size = store.pageSize();
+        const start = (page - 1) * size;
+        return [...store.metrics()].slice(start, start + size);
       }),
       pageRangeEnd: computed(() =>
-        Math.min(store.currentPage() * PAGE_SIZE, store.metrics().length),
+        Math.min(store.currentPage() * store.pageSize(), store.metrics().length),
       ),
       pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
     };
@@ -192,6 +196,9 @@ export const ConfigurationsEditorStore = signalStore(
       },
       prevPage(): void {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+      },
+      setPageSize(size: number): void {
+        patchState(store, { pageSize: size, currentPage: 1 });
       },
     };
   }),
