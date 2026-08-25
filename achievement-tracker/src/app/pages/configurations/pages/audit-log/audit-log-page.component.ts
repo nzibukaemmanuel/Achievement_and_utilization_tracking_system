@@ -58,7 +58,7 @@ export class AuditLogPageComponent {
   protected readonly currentPage = signal(1);
   protected readonly expandedId = signal<string | null>(null);
 
-  protected readonly pageSize = PAGE_SIZE;
+  protected readonly pageSize = signal(PAGE_SIZE);
 
   protected readonly actionOptions = ACTION_OPTIONS;
   protected readonly entityTypeOptions = computed(() =>
@@ -104,7 +104,7 @@ export class AuditLogPageComponent {
       to: this._toIsoDate(this.toDate()),
       page: {
         page: this.currentPage() - 1,
-        pageSize: this.pageSize,
+        pageSize: this.pageSize(),
         sortBy: 'performedAt',
         sortDirection: 'DESC',
       },
@@ -119,7 +119,7 @@ export class AuditLogPageComponent {
     Math.max(1, this._auditLogSvc.meta()?.totalPages ?? 1),
   );
   protected readonly pageRangeEnd = computed(() =>
-    Math.min(this.currentPage() * this.pageSize, this.totalItems()),
+    Math.min(this.currentPage() * this.pageSize(), this.totalItems()),
   );
   protected readonly hasEntries = computed(() => this.entries().length > 0);
 
@@ -166,6 +166,11 @@ export class AuditLogPageComponent {
 
   protected onPageClick(page: number): void {
     this.currentPage.set(page);
+  }
+
+  protected onPageSizeChange(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
   }
 
   protected toggleRow(id: string): void {

@@ -74,8 +74,8 @@
   </div>
 </ng-template>
 
-<div class="flex flex-col gap-6 p-4 sm:p-6">
-  <div class="flex flex-wrap items-center gap-3">
+<section class="flex flex-col gap-6 p-4 sm:p-6">
+  <search class="flex flex-wrap items-center gap-3">
     <label for="audit-log-search" class="sr-only">Search by name</label>
     <auts-search-bar
       inputId="audit-log-search"
@@ -114,7 +114,7 @@
         (selectedDateChange)="toDate.set($event)"
       />
     </div>
-  </div>
+  </search>
 
   @if (!loading() && !hasEntries()) {
     <div
@@ -143,11 +143,12 @@
           [totalPages]="totalPages()"
           [pageRangeEnd]="pageRangeEnd()"
           [totalItems]="totalItems()"
-          [pageSize]="pageSize"
+          [pageSize]="pageSize()"
           [pageNumbers]="pageNumbers()"
           (prevClicked)="onPrevPage()"
           (nextClicked)="onNextPage()"
           (pageClicked)="onPageClick($event)"
+          (pageSizeChanged)="onPageSizeChange($event)"
         />
       </auts-table>
       @if (loading()) {
@@ -161,4 +162,4 @@
       }
     </div>
   }
-</div>
+</section>
