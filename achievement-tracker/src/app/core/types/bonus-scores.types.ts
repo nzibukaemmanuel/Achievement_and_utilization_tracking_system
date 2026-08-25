@@ -13,6 +13,7 @@ export type EarnedBonusLoadParams = {
   bonusPeriodId?: string | null;
   search?: string | null;
   page?: number;
+  pageSize?: number;
 };
 
 export type GetEarnedBonusesVars = {
@@ -43,7 +44,6 @@ export type SetEmployeeMaxPercentResponse = {
   setEmployeeMaxPercentOfSalary: EarnedBonusItem[];
 };
 
-/** One employee's backend-aggregated bonus for a single month — the source of truth for the monthly breakdown modal. */
 export type MonthlyEarnedBonusItem = {
   id: string;
   employee: { id: string; fullName: string; country: string };

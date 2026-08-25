@@ -17,11 +17,12 @@
     [totalPages]="vm.totalPages"
     [pageRangeEnd]="vm.pageRangeEnd"
     [totalItems]="vm.totalItems"
-    [pageSize]="pageSize"
+    [pageSize]="vm.pageSize"
     [pageNumbers]="vm.pageNumbers"
     (prevClicked)="vm.onPrev()"
     (nextClicked)="vm.onNext()"
     (pageClicked)="vm.onPage($event)"
+    (pageSizeChanged)="vm.onPageSize($event)"
   />
 </ng-template>
 

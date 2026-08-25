@@ -63,6 +63,7 @@ export type BonusPeriodDetailState = {
   activeTab: BonusPeriodDetailTab;
   clientCurrentPage: number;
   internalCurrentPage: number;
+  pageSize: number;
   clientProjectScores: BonusPeriodProjectScore[];
   internalProjectScores: BonusPeriodProjectScore[];
   detailLoading: boolean;
@@ -74,6 +75,7 @@ export type BonusPeriodDetailState = {
   availableProjectsLoading: boolean;
   capHistoryItems: BonusCapOverrideEntry[];
   capHistoryPage: number;
+  capHistoryPageSize: number;
   capHistoryMeta: PageMeta;
   capHistorySearch: string;
   historyLoading: boolean;
@@ -171,6 +173,7 @@ export type BonusCalculatorState = {
   employeeSearch: string;
   selectedMonth: string;
   currentPage: number;
+  pageSize: number;
   selectedEmployee: BonusScoresSelectedEmployee | null;
   isEditingSalary: boolean;
   salaryEdits: Record<string, string>;
@@ -219,6 +222,7 @@ export type BonusScoresSelectedEmployee = {
 export type BonusScoresState = {
   bonusPeriodId: string | null;
   currentPage: number;
+  pageSize: number;
   selectedEmployee: BonusScoresSelectedEmployee | null;
   search: string;
   projectFilter: string;

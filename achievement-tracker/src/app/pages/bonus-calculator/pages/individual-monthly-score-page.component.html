@@ -291,11 +291,12 @@
             [totalPages]="store.totalPages()"
             [pageRangeEnd]="store.pageRangeEnd()"
             [totalItems]="store.totalElements()"
-            [pageSize]="pageSize"
+            [pageSize]="store.pageSize()"
             [pageNumbers]="store.pageNumbers()"
             (prevClicked)="store.prevPage()"
             (nextClicked)="store.nextPage()"
             (pageClicked)="store.goToPage($event)"
+            (pageSizeChanged)="store.setPageSize($event)"
           />
         </auts-table>
         @if (store.monthlyEarnedBonusesLoading()) {
@@ -344,11 +345,12 @@
             [totalPages]="store.totalPages()"
             [pageRangeEnd]="store.pageRangeEnd()"
             [totalItems]="store.totalElements()"
-            [pageSize]="pageSize"
+            [pageSize]="store.pageSize()"
             [pageNumbers]="store.pageNumbers()"
             (prevClicked)="store.prevPage()"
             (nextClicked)="store.nextPage()"
             (pageClicked)="store.goToPage($event)"
+            (pageSizeChanged)="store.setPageSize($event)"
           />
         </auts-table>
         @if (store.bonusScoresLoading()) {
@@ -399,11 +401,12 @@
             [totalPages]="store.totalPages()"
             [pageRangeEnd]="store.pageRangeEnd()"
             [totalItems]="store.totalElements()"
-            [pageSize]="pageSize"
+            [pageSize]="store.pageSize()"
             [pageNumbers]="store.pageNumbers()"
             (prevClicked)="store.prevPage()"
             (nextClicked)="store.nextPage()"
             (pageClicked)="store.goToPage($event)"
+            (pageSizeChanged)="store.setPageSize($event)"
           />
         </auts-table>
         @if (store.loading()) {

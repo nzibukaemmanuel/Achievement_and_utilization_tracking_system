@@ -20,6 +20,7 @@ export const BonusScoresStore = signalStore(
   withState<BonusScoresState>({
     bonusPeriodId: null,
     currentPage: 1,
+    pageSize: PAGE_SIZE,
     selectedEmployee: null,
     search: '',
     projectFilter: '',
@@ -82,7 +83,9 @@ export const BonusScoresStore = signalStore(
       }),
       totalPages: computed(() => meta().totalPages),
       totalElements: computed(() => meta().totalElements),
-      pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, meta().totalElements)),
+      pageRangeEnd: computed(() =>
+        Math.min(store.currentPage() * store.pageSize(), meta().totalElements),
+      ),
       pageNumbers: computed(() => buildPageNumbers(meta().totalPages, store.currentPage())),
       bonusPeriodOptions: computed(() => [
         { value: '', label: 'All Bonus Periods' },
@@ -110,6 +113,7 @@ export const BonusScoresStore = signalStore(
         bonusPeriodId: store.bonusPeriodId(),
         search: store.search().trim() || null,
         page: store.currentPage(),
+        pageSize: store.pageSize(),
       });
     }
 
@@ -133,7 +137,11 @@ export const BonusScoresStore = signalStore(
         try {
           await service.computeScores(id);
           await Promise.all([
-            service.loadEarnedBonuses({ bonusPeriodId: id, page: store.currentPage() }),
+            service.loadEarnedBonuses({
+              bonusPeriodId: id,
+              page: store.currentPage(),
+              pageSize: store.pageSize(),
+            }),
             service.loadEnrichmentData(id),
           ]);
           toast.success('Bonus scores calculated successfully.');
@@ -144,7 +152,7 @@ export const BonusScoresStore = signalStore(
       async initialize(bonusPeriodId: string | null): Promise<void> {
         patchState(store, { bonusPeriodId });
         await Promise.all([
-          service.loadEarnedBonuses({ bonusPeriodId, page: 1 }),
+          service.loadEarnedBonuses({ bonusPeriodId, page: 1, pageSize: store.pageSize() }),
           service.loadEnrichmentData(bonusPeriodId),
         ]);
       },
@@ -158,9 +166,13 @@ export const BonusScoresStore = signalStore(
           countryFilter: '',
         });
         await Promise.all([
-          service.loadEarnedBonuses({ bonusPeriodId: id, page: 1 }),
+          service.loadEarnedBonuses({ bonusPeriodId: id, page: 1, pageSize: store.pageSize() }),
           service.loadEnrichmentData(id),
         ]);
+      },
+      async setPageSize(size: number): Promise<void> {
+        patchState(store, { pageSize: size, currentPage: 1 });
+        await reloadBonuses();
       },
       async goToPage(n: number): Promise<void> {
         patchState(store, { currentPage: n });
