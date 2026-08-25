@@ -27,8 +27,8 @@ describe('role-management.data', () => {
       expect(ROLE_OPTIONS[0]).toEqual({ value: '', label: 'Role' });
     });
 
-    it('contains 5 options total', () => {
-      expect(ROLE_OPTIONS.length).toBe(5);
+    it('contains 6 options total', () => {
+      expect(ROLE_OPTIONS.length).toBe(6);
     });
   });
 

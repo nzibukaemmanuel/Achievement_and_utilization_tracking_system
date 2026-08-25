@@ -36,6 +36,7 @@ export class AddModalComponent {
   public readonly title = input.required<string>();
   public readonly variant = input<AddModalVariant>('default');
   public readonly confirmLabel = input<string>('Add');
+  public readonly singleCloseAction = input(false, { transform: booleanAttribute });
   public readonly roleConfirmLabel = input<string>('Add role');
   public readonly confirmIcon = input<IconName | ''>('');
   public readonly custom = input(false, { transform: booleanAttribute });

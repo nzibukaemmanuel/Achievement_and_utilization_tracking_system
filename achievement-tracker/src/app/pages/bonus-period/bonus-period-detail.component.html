@@ -25,7 +25,7 @@
   />
 </ng-template>
 
-<div class="flex flex-col gap-3 p-6">
+<section class="flex flex-col gap-3 p-6">
   <auts-breadcrumb
     [items]="[
       { label: 'Utilization Periods', routerLink: '/utilization-period' },
@@ -84,24 +84,24 @@
   <div class="relative flex flex-col gap-3">
     <div class="flex items-stretch gap-3">
       <auts-card variant="detail">
-        <div class="flex flex-col gap-0.5">
+        <ul class="flex flex-col gap-0.5">
           @for (item of summaryInfoItems(); track item.label) {
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
-              <auts-icon [name]="item.icon" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+            <li class="flex items-center gap-2.5 px-2.5 py-2">
+              <auts-icon [name]="item.icon" [size]="24" class="shrink-0 text-brandDarkBlue" />
               <p class="font-inter text-base text-brandDarkBlue-400">
                 {{ item.label }}:
                 <span [class.font-semibold]="!item.bold" [class.font-bold]="item.bold">{{
                   item.value
                 }}</span>
               </p>
-            </div>
+            </li>
           }
-        </div>
+        </ul>
       </auts-card>
 
       <auts-card variant="detail" title="TOTAL PROJECTS">
         <div class="flex items-center gap-2.5 px-2.5 py-2">
-          <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+          <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue" />
           <p class="font-inter text-brandDarkBlue-400">
             <span class="text-2xl font-semibold">{{ store.totalProjects() }}</span>
             <span class="text-base font-normal"> active projects</span>
@@ -177,7 +177,7 @@
       </div>
     }
   </div>
-</div>
+</section>
 
 @if (store.showAddProjectModal()) {
   <auts-add-modal
@@ -222,34 +222,42 @@
                   <auts-spinner />
                 </div>
               } @else {
-                @for (project of store.filteredAvailableProjects(); track project.id) {
-                  <button
-                    type="button"
-                    class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
-                    [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
-                    [class.opacity-60]="store.assignedProjectIds().has(project.id)"
-                    [disabled]="store.assignedProjectIds().has(project.id)"
-                    (click)="store.toggleProjectSelection(project.id)"
-                  >
-                    <span
-                      class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
-                      [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                      [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
-                      [class.border-brandDarkBlue-100]="
-                        !store.selectedProjectIds().includes(project.id)
-                      "
-                    >
-                      @if (store.selectedProjectIds().includes(project.id)) {
-                        <auts-icon name="check" [size]="10" class="text-white" />
-                      }
-                    </span>
-                    <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
-                  </button>
-                } @empty {
-                  <p class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
-                    No projects match your search.
-                  </p>
-                }
+                <ul>
+                  @for (project of store.filteredAvailableProjects(); track project.id) {
+                    <li>
+                      <button
+                        type="button"
+                        class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                        [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                        [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                        [disabled]="store.assignedProjectIds().has(project.id)"
+                        (click)="store.toggleProjectSelection(project.id)"
+                      >
+                        <span
+                          class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                          [class.border-brandDarkBlue]="
+                            store.selectedProjectIds().includes(project.id)
+                          "
+                          [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                          [class.border-brandDarkBlue-100]="
+                            !store.selectedProjectIds().includes(project.id)
+                          "
+                        >
+                          @if (store.selectedProjectIds().includes(project.id)) {
+                            <auts-icon name="check" [size]="10" class="text-white" />
+                          }
+                        </span>
+                        <span class="font-inter text-sm text-brandDarkBlue">{{
+                          project.name
+                        }}</span>
+                      </button>
+                    </li>
+                  } @empty {
+                    <li class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                      No projects match your search.
+                    </li>
+                  }
+                </ul>
               }
             </div>
           </div>
@@ -258,11 +266,11 @@
 
       <div class="flex flex-col gap-2">
         <span class="font-inter text-sm font-medium text-brandDarkBlue">Selected Projects</span>
-        <div
+        <ul
           class="flex min-h-11 flex-wrap gap-1 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
         >
           @for (project of store.selectedProjects(); track project.id) {
-            <span
+            <li
               class="flex items-center gap-1 rounded-md border border-brandGray-100 bg-brandGray-50 px-2.5 py-0.5"
             >
               <span class="font-inter text-xs font-medium text-brandGray-800">{{
@@ -274,9 +282,9 @@
                 [title]="'Remove ' + project.name + ' from selection'"
                 (clicked)="store.removeSelectedProject(project.id)"
               />
-            </span>
+            </li>
           }
-        </div>
+        </ul>
       </div>
     </div>
   </auts-add-modal>

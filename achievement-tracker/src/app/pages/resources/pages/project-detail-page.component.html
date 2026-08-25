@@ -13,7 +13,7 @@
   </div>
 </ng-template>
 
-<div class="flex flex-col gap-3 p-6">
+<section class="flex flex-col gap-3 p-6">
   <auts-breadcrumb [items]="breadcrumbItems()" />
 
   <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Project Details</h1>
@@ -30,20 +30,20 @@
             {{ store.project()?.status }}
           </span>
         }
-        <div class="flex flex-col gap-0.5">
+        <ul class="flex flex-col gap-0.5">
           @for (stat of projectStats(); track stat.label) {
-            <div class="flex items-center gap-2.5 px-2.5 py-2">
+            <li class="flex items-center gap-2.5 px-2.5 py-2">
               @if (stat.icon) {
-                <auts-icon [name]="stat.icon" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+                <auts-icon [name]="stat.icon" [size]="24" class="shrink-0 text-brandDarkBlue" />
               } @else {
                 <img [src]="stat.iconSrc" alt="" aria-hidden="true" class="h-6 w-6 shrink-0" />
               }
               <p class="font-inter text-base text-brandDarkBlue-400">
                 {{ stat.label }}: <span class="font-semibold">{{ stat.value }}</span>
               </p>
-            </div>
+            </li>
           }
-        </div>
+        </ul>
       </auts-card>
 
       <auts-card variant="detail" title="STAKEHOLDERS ON BOARD">
@@ -56,7 +56,7 @@
           />
         }
         <div class="flex items-center gap-2.5 px-2.5 py-2">
-          <auts-icon name="users" [size]="24" class="shrink-0 text-brandDarkBlue-400" />
+          <auts-icon name="users" [size]="24" class="shrink-0 text-brandDarkBlue" />
           <p class="font-inter text-lg font-bold text-brandDarkBlue-800">
             {{ stakeholdersSubtitle() }}
           </p>
@@ -131,7 +131,7 @@
       </div>
     }
   </div>
-</div>
+</section>
 
 @if (store.stakeholdersModalOpen()) {
   <auts-select-stakeholders-modal
