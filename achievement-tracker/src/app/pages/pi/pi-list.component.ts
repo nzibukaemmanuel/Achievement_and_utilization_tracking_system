@@ -15,7 +15,6 @@ import { DatePickerComponent } from '@shared/ui-kit/date-picker/date-picker.comp
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { TableColumn, TableRowAction, TableStatusConfig } from '@core/types/table.types';
-import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { Pi } from '@core/types/pi.types';
 import { PiStore } from '@store/pi.store';
 import { PI_STATUS_LABELS, STATUS_OPTIONS } from '@core/data/pi.data';
@@ -50,11 +49,10 @@ type NullableDate = Date | null;
   host: { '(document:click)': 'onDocumentClick($event)' },
 })
 export class PiListComponent {
-  private readonly router = inject(Router);
-  private readonly userService = inject(UserService);
+  private readonly _router = inject(Router);
+  private readonly _userService = inject(UserService);
   protected readonly store = inject(PiStore);
   protected readonly statusOptions = STATUS_OPTIONS;
-  protected readonly pageSize = PAGE_SIZE;
   protected readonly startDate = signal<NullableDate>(null);
   protected readonly endDate = signal<NullableDate>(null);
   protected readonly selectedFramework = signal('');
@@ -63,8 +61,8 @@ export class PiListComponent {
   protected readonly editingPi = signal<Pi | null>(null);
   protected readonly adminAndDc = ADMIN_AND_DELIVERY_COACH;
 
-  private readonly canManagePi = computed(() =>
-    hasRole(this.userService.role(), ADMIN_AND_DELIVERY_COACH),
+  private readonly _canManagePi = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
 
   protected readonly modalTitle = computed(() => (this.editingPi() ? 'Edit PI' : 'Create new PI'));
@@ -123,32 +121,32 @@ export class PiListComponent {
   protected readonly rowActions = computed((): readonly TableRowAction<Pi>[] => [
     {
       label: 'View',
-      handler: (pi) => void this.router.navigate(['/pi', pi.id]),
+      handler: (pi) => void this._router.navigate(['/pi', pi.id]),
     },
     {
       label: 'Edit',
       handler: (pi) => this.onEditPi(pi),
-      show: (pi) => pi.status !== 'COMPLETED' && this.canManagePi(),
+      show: (pi) => pi.status !== 'COMPLETED' && this._canManagePi(),
     },
     {
       label: 'Activate',
       handler: (pi) => void this.store.activate(pi),
-      show: (pi) => pi.status === 'UPCOMING' && this.canManagePi(),
+      show: (pi) => pi.status === 'UPCOMING' && this._canManagePi(),
     },
     {
       label: 'Deactivate',
       handler: (pi) => void this.store.deactivate(pi),
-      show: (pi) => pi.status === 'ONGOING' && this.canManagePi(),
+      show: (pi) => pi.status === 'ONGOING' && this._canManagePi(),
     },
     {
       label: 'Finalize',
       handler: (pi) => void this.store.finalize(pi),
-      show: (pi) => pi.status === 'COMPUTING' && this.canManagePi(),
+      show: (pi) => pi.status === 'COMPUTING' && this._canManagePi(),
     },
     {
       label: 'Delete',
       handler: (pi) => this.store.openDeleteConfirm(pi),
-      show: (pi) => pi.status === 'UPCOMING' && this.canManagePi(),
+      show: (pi) => pi.status === 'UPCOMING' && this._canManagePi(),
     },
   ]);
 

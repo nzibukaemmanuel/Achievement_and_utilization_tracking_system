@@ -1,4 +1,4 @@
-@if (totalItems() > pageSize()) {
+@if (showPagination()) {
   <div
     class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-4 font-inter text-sm text-brandDarkBlue-400"
   >
@@ -13,12 +13,13 @@
     </span>
 
     <div class="flex items-center gap-4">
-      <div class="relative w-36">
+      <div class="relative w-40">
         <button
           type="button"
           aria-haspopup="listbox"
           [attr.aria-expanded]="dropdownOpen()"
-          class="block w-full cursor-pointer rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 py-2 pl-4 pr-10 text-left font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
+          (click)="toggleDropdown($event)"
+          class="block w-full cursor-pointer whitespace-nowrap rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 py-2 pl-4 pr-10 text-left font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
         >
           {{ selectedPageSizeValue() }} per page
         </button>
@@ -29,6 +30,32 @@
         >
           <auts-icon name="chevron-down" [size]="16" />
         </span>
+
+        @if (dropdownOpen()) {
+          <div
+            role="listbox"
+            aria-label="Items per page"
+            class="fixed z-30 flex flex-col overflow-hidden rounded-lg bg-brandBase-50 shadow-dropdown"
+            [style.top]="menuPosition().top !== null ? menuPosition().top + 'px' : 'auto'"
+            [style.bottom]="menuPosition().bottom !== null ? menuPosition().bottom + 'px' : 'auto'"
+            [style.left.px]="menuPosition().left"
+            [style.width.px]="menuPosition().width"
+            animate.enter="animate-dropdown-in"
+            animate.leave="animate-dropdown-out"
+          >
+            @for (option of pageSizeFilterOptions(); track option.value) {
+              <button
+                type="button"
+                role="option"
+                [attr.aria-selected]="selectedPageSizeValue() === option.value"
+                (click)="selectPageSize(option.value)"
+                class="w-full cursor-pointer whitespace-nowrap px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-brandDarkBlue-50"
+              >
+                {{ option.label }}
+              </button>
+            }
+          </div>
+        }
       </div>
 
       <nav aria-label="Pagination navigation">

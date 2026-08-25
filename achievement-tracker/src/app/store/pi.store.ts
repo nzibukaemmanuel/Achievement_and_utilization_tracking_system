@@ -22,41 +22,28 @@ export const PiStore = signalStore(
     showCreateModal: false,
     openMenuId: null,
     currentPage: 1,
+    pageSize: PAGE_SIZE,
     pendingDeletePi: null,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
     const frameworksService = inject(ScoringFrameworksService);
 
-    const filteredPis = computed(() => {
-      const query = store.searchQuery().toLowerCase();
-      const status = store.statusFilter();
-      return piService
-        .piPeriods()
-        .filter(
-          (pi) =>
-            (!query || pi.code.toLowerCase().includes(query)) && (!status || pi.status === status),
-        );
-    });
-
-    const totalPages = computed(() => Math.max(1, Math.ceil(filteredPis().length / PAGE_SIZE)));
+    const totalPages = computed(() => Math.max(1, piService.tableMeta().totalPages));
 
     return {
       piPeriods: computed(() => piService.piPeriods()),
-      loading: computed(() => piService.loading()),
+      loading: computed(() => piService.tableLoading()),
       justEndedPi: computed(() => piService.justEndedPi()),
       frameworkOptions: computed(() =>
         frameworksService.frameworks().map((f) => ({ value: f.id, label: f.name })),
       ),
-      filteredPis,
-      totalElements: computed(() => filteredPis().length),
+      tableRows: computed(() => piService.tableRows()),
+      totalElements: computed(() => piService.tableMeta().totalElements),
       totalPages,
-      paginatedPis: computed(() => {
-        const page = store.currentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return filteredPis().slice(start, start + PAGE_SIZE);
-      }),
-      pageRangeEnd: computed(() => Math.min(store.currentPage() * PAGE_SIZE, filteredPis().length)),
+      pageRangeEnd: computed(() =>
+        Math.min(store.currentPage() * store.pageSize(), piService.tableMeta().totalElements),
+      ),
       pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
     };
   }),
@@ -65,30 +52,43 @@ export const PiStore = signalStore(
     const dashboardService = inject(DashboardService);
     const toast = inject(ToastService);
 
+    function loadTable(): Promise<void> {
+      return piService.loadTablePage({
+        page: store.currentPage(),
+        pageSize: store.pageSize(),
+        name: store.searchQuery() || undefined,
+        status: store.statusFilter() || undefined,
+      });
+    }
+
     return {
-      setSearchQuery(query: string): void {
-        patchState(store, { searchQuery: query, currentPage: 1 });
-      },
       async search(query: string): Promise<void> {
         patchState(store, { searchQuery: query, currentPage: 1 });
-        await piService.load({ name: query, status: store.statusFilter() || undefined });
+        await loadTable();
       },
       async filterByStatus(value: string): Promise<void> {
         patchState(store, { statusFilter: value, currentPage: 1 });
-        await piService.load({
-          status: value || undefined,
-          name: store.searchQuery() || undefined,
-        });
+        await loadTable();
       },
-      goToPage(n: number): void {
+      async setPageSize(size: number): Promise<void> {
+        patchState(store, { pageSize: size, currentPage: 1 });
+        await loadTable();
+      },
+      async goToPage(n: number): Promise<void> {
         patchState(store, { currentPage: n });
+        await loadTable();
       },
       async nextPage(): Promise<void> {
-        const max = store.totalPages();
-        patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
+        const next = Math.min(store.currentPage() + 1, store.totalPages());
+        if (next === store.currentPage()) return;
+        patchState(store, { currentPage: next });
+        await loadTable();
       },
-      prevPage(): void {
-        patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+      async prevPage(): Promise<void> {
+        const prev = Math.max(store.currentPage() - 1, 1);
+        if (prev === store.currentPage()) return;
+        patchState(store, { currentPage: prev });
+        await loadTable();
       },
       openCreateModal(): void {
         patchState(store, { showCreateModal: true });
@@ -105,10 +105,12 @@ export const PiStore = signalStore(
       async createPi(input: CreatePiInput): Promise<void> {
         await piService.create(input);
         toast.success('PI created successfully');
+        await loadTable();
       },
       async updatePi(id: string, input: CreatePiInput): Promise<void> {
         await piService.update(id, input);
         toast.success('PI updated successfully');
+        await loadTable();
       },
       getById(id: string): Promise<Pi> {
         return piService.getById(id);
@@ -118,16 +120,19 @@ export const PiStore = signalStore(
         toast.success(`${pi.code} activated successfully.`);
         dashboardService.setActivePi({ id: pi.id, code: pi.code });
         void dashboardService.refreshSummary();
+        await loadTable();
       },
       async deactivate(pi: Pi): Promise<void> {
         await piService.deactivate(pi.id);
         toast.success(`${pi.code} deactivated successfully.`);
         dashboardService.setActivePi(null);
         void dashboardService.refreshSummary();
+        await loadTable();
       },
       async finalize(pi: Pi): Promise<void> {
         await piService.finalize(pi.id);
         toast.success(`${pi.code} finalized successfully.`);
+        await loadTable();
       },
       openDeleteConfirm(pi: Pi): void {
         patchState(store, { pendingDeletePi: pi });
@@ -141,14 +146,17 @@ export const PiStore = signalStore(
         if (!pi) return;
         await piService.delete(pi.id);
         toast.success(`${pi.code} deleted successfully.`);
+        await loadTable();
       },
+      loadTable,
     };
   }),
   withHooks({
-    onInit() {
+    onInit(store) {
       const piService = inject(PiService);
       piService.loadIfNeeded();
       void piService.loadJustEndedPi();
+      void store.loadTable();
     },
   }),
 );

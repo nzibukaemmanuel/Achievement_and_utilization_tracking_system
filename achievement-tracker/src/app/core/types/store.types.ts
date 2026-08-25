@@ -40,6 +40,7 @@ export type PiState = {
   showCreateModal: boolean;
   openMenuId: NullableString;
   currentPage: number;
+  pageSize: number;
   pendingDeletePi: Pi | null;
 };
 
