@@ -43,11 +43,23 @@ function buildPiObjectivesInputs(
 ): Array<{
   projectId: string;
   piPeriodId: string;
-  objectives: Array<{ objective: string; businessValue: number; achievementScore: number }>;
+  objectives: Array<{
+    objective: string;
+    businessValueRank: number;
+    achievementScore: number;
+    businessValue?: string;
+    description?: string;
+  }>;
 }> {
   const grouped = new Map<
     string,
-    Array<{ objective: string; businessValue: number; achievementScore: number }>
+    Array<{
+      objective: string;
+      businessValueRank: number;
+      achievementScore: number;
+      businessValue?: string;
+      description?: string;
+    }>
   >();
   for (const row of rows) {
     const projectName = row['Project Name']?.trim();
@@ -56,9 +68,11 @@ function buildPiObjectivesInputs(
     if (!projectId) continue;
     if (!grouped.has(projectId)) grouped.set(projectId, []);
     grouped.get(projectId)!.push({
-      objective: row['Objective'] ?? '',
-      businessValue: Number(row['Business Value']) || 0,
+      objective: row['Title'] ?? '',
+      businessValueRank: Number(row['Business Value Rank']) || 0,
       achievementScore: Number(row['Objective Score']) || 0,
+      businessValue: row['Business Value'] || undefined,
+      description: row['Description'] || undefined,
     });
   }
   return Array.from(grouped.entries()).map(([projectId, objectives]) => ({
@@ -80,7 +94,7 @@ export const PiUploadPreviewStore = signalStore(
     const isObjectivesType = computed(() => previewState.type() === 'pi-objectives');
 
     const isErrorRow = (row: Record<string, string>): boolean => {
-      const bv = Number(row['Business Value']);
+      const bv = Number(row['Business Value Rank']);
       if (Number.isNaN(bv) || bv < 1 || bv > 10) return true;
       const osRaw = row['Objective Score'];
       if (!osRaw) return false;
@@ -177,7 +191,7 @@ export const PiUploadPreviewStore = signalStore(
       force: boolean,
     ): Promise<void> => {
       const validRows = rows.filter((row) => {
-        const bv = Number(row['Business Value']);
+        const bv = Number(row['Business Value Rank']);
         if (Number.isNaN(bv) || bv < 1 || bv > 10) return false;
         const osRaw = row['Objective Score'];
         if (!osRaw) return true;

@@ -46,7 +46,9 @@ export type ObjectiveScoreRow = {
   isDefault: boolean;
   objective: string;
   objectiveScore: string;
-  businessValue: string;
+  businessValueRank: string;
+  businessValue?: string;
+  description?: string;
 };
 export type ProjectScore = {
   id: string;

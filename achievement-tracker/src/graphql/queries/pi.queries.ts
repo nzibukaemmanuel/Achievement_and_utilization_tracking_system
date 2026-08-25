@@ -87,8 +87,10 @@ export const GET_PROJECT_PI_OBJECTIVES = gql<
       content {
         id
         objective
-        businessValue
+        businessValueRank
         achievementScore
+        businessValue
+        description
         project {
           id
           name

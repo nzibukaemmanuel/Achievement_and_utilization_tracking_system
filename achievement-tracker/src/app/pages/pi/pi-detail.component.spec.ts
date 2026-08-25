@@ -831,7 +831,7 @@ describe('PiDetailComponent', () => {
         {
           'Project ID': 'p-1',
           Objective: 'Goal A',
-          'Business Value': '8',
+          'Business Value Rank': '8',
           'Objective Score': '7',
         },
       ],
@@ -873,7 +873,7 @@ describe('PiDetailComponent', () => {
         {
           'Project ID': 'p-1',
           Objective: 'Goal A',
-          'Business Value': '8',
+          'Business Value Rank': '8',
           'Objective Score': '7',
         },
       ],

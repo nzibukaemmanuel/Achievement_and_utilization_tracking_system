@@ -181,8 +181,10 @@ export type SubmitProjectMetricScoresVars = {
 
 export type PiObjectiveInput = {
   objective: string;
-  businessValue: number;
+  businessValueRank: number;
   achievementScore: number;
+  businessValue?: string;
+  description?: string;
 };
 
 export type SubmitProjectPiObjectiveScoresVars = {
@@ -197,8 +199,10 @@ export type SubmitProjectPiObjectiveScoresResponse = {
   submitProjectPiObjectiveScores: Array<{
     id: string;
     objective: string;
-    businessValue: number;
+    businessValueRank: number;
     achievementScore: number;
+    businessValue?: string;
+    description?: string;
     project: { id: string; name: string };
     piPeriod: { id: string };
     createdAt: string;
@@ -260,8 +264,10 @@ export type FinalizePiPeriodVars = {
 export type ProjectPiObjective = {
   id: string;
   objective: string;
-  businessValue: number;
+  businessValueRank: number;
   achievementScore: number;
+  businessValue?: string;
+  description?: string;
   project: { id: string; name: string };
   createdAt: string;
   updatedAt: string;
@@ -370,7 +376,7 @@ export type SubmitBatchProjectMetricScoresVars = {
 export type BatchPiObjectiveRowError = {
   rowIndex: number;
   projectId: string;
-  businessValue: number | null;
+  businessValueRank: number | null;
   achievementScore: number | null;
   messages: string[];
 };

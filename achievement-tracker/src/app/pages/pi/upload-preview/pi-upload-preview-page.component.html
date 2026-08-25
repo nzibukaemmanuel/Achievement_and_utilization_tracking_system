@@ -1,8 +1,10 @@
 <ng-template #businessValueTpl let-row>
   <div class="flex items-center gap-1.5">
-    <span [class.text-brandError-700]="isBvInvalid(row)">{{ row['Business Value'] || '—' }}</span>
+    <span [class.text-brandError-700]="isBvInvalid(row)">{{
+      row['Business Value Rank'] || '—'
+    }}</span>
     @if (isBvInvalid(row)) {
-      <auts-tooltip text="Business Value must be between 1 and 10">
+      <auts-tooltip text="Business Value Rank must be between 1 and 10">
         <auts-icon name="info" [size]="14" class="shrink-0 text-brandError-600" />
       </auts-tooltip>
     }

@@ -8,7 +8,7 @@ import type { ObjectiveScoreRow } from '@core/types/project.types';
 import type { PiObjectiveScoresState } from '@core/types/store.types';
 import { createObjectiveScoreRow } from '@core/data/project.data';
 
-type RowError = { objectiveScore?: string; businessValue?: string };
+type RowError = { objectiveScore?: string; businessValueRank?: string };
 
 function computeRowError(row: ObjectiveScoreRow): RowError {
   const rowError: RowError = {};
@@ -19,11 +19,11 @@ function computeRowError(row: ObjectiveScoreRow): RowError {
       else if (score > 100) rowError.objectiveScore = 'Score must not exceed 100';
     }
   }
-  if (row.businessValue !== '') {
-    const bv = Number(row.businessValue);
+  if (row.businessValueRank !== '') {
+    const bv = Number(row.businessValueRank);
     if (!Number.isNaN(bv)) {
-      if (bv <= 0) rowError.businessValue = 'Business value must be greater than 0';
-      else if (bv > 10) rowError.businessValue = 'Business value must not exceed 10';
+      if (bv <= 0) rowError.businessValueRank = 'Business value rank must be greater than 0';
+      else if (bv > 10) rowError.businessValueRank = 'Business value rank must not exceed 10';
     }
   }
   return rowError;
@@ -71,7 +71,9 @@ export const PiObjectiveScoresStore = signalStore(
           .rows()
           .every(
             (row) =>
-              row.objective.trim() !== '' && row.objectiveScore !== '' && row.businessValue !== '',
+              row.objective.trim() !== '' &&
+              row.objectiveScore !== '' &&
+              row.businessValueRank !== '',
           ),
     ),
   })),
@@ -109,7 +111,9 @@ export const PiObjectiveScoresStore = signalStore(
                   existingId: obj.id,
                   objective: obj.objective,
                   objectiveScore: `${obj.achievementScore}%`,
-                  businessValue: `${obj.businessValue}`,
+                  businessValueRank: `${obj.businessValueRank}`,
+                  businessValue: obj.businessValue ?? '',
+                  description: obj.description ?? '',
                 }))
               : [createObjectiveScoreRow(`row-${nextRowId++}`)],
         });
@@ -185,7 +189,10 @@ export const PiObjectiveScoresStore = signalStore(
 
       updateRow(
         rowId: string,
-        field: keyof Pick<ObjectiveScoreRow, 'objective' | 'objectiveScore' | 'businessValue'>,
+        field: keyof Pick<
+          ObjectiveScoreRow,
+          'objective' | 'objectiveScore' | 'businessValueRank' | 'businessValue' | 'description'
+        >,
         value: string,
       ): void {
         if (store.piStatus() === PiStatus.Completed) return;
@@ -212,12 +219,14 @@ export const PiObjectiveScoresStore = signalStore(
         }
 
         const objectives = store.rows().map((row) => {
-          const businessValue = Number(row.businessValue);
+          const businessValueRank = Number(row.businessValueRank);
           const achievementScore = Number(row.objectiveScore.replace('%', ''));
           return {
             objective: row.objective,
-            businessValue: Number.isNaN(businessValue) ? 0 : businessValue,
+            businessValueRank: Number.isNaN(businessValueRank) ? 0 : businessValueRank,
             achievementScore: Number.isNaN(achievementScore) ? 0 : achievementScore,
+            businessValue: row.businessValue || undefined,
+            description: row.description || undefined,
           };
         });
 

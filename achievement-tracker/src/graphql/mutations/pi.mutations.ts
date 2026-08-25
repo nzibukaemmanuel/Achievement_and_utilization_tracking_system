@@ -94,8 +94,10 @@ export const SUBMIT_PROJECT_PI_OBJECTIVE_SCORES = gql<
     submitProjectPiObjectiveScores(input: $input) {
       id
       objective
-      businessValue
+      businessValueRank
       achievementScore
+      businessValue
+      description
       project {
         id
         name
@@ -266,13 +268,13 @@ export const SUBMIT_BATCH_PROJECT_PI_OBJECTIVE_SCORES = gql<
         piPeriod {
           id
         }
-        businessValue
+        businessValueRank
         achievementScore
       }
       rowErrors {
         rowIndex
         projectId
-        businessValue
+        businessValueRank
         achievementScore
         messages
       }
