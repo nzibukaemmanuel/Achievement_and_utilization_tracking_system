@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  computed,
   effect,
   inject,
   input,
@@ -34,6 +35,10 @@ export class PaginationComponent {
   public readonly nextClicked = output<void>();
   public readonly pageClicked = output<number>();
   public readonly pageSizeChanged = output<number>();
+
+  protected readonly showPagination = computed(
+    () => this.totalItems() > Math.min(...this.pageSizeOptions()),
+  );
 
   protected readonly dropdownOpen = signal(false);
   protected readonly selectedPageSizeValue = signal('');

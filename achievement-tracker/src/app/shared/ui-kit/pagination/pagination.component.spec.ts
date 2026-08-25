@@ -39,14 +39,20 @@ describe('PaginationComponent', () => {
     expect(container).toBeTruthy();
   });
 
+  it('does not render pagination when totalItems does not exceed the smallest page-size option', () => {
+    const fixture = create({ totalItems: 10, pageSize: 10 });
+    const container = fixture.nativeElement.querySelector('div');
+    expect(container).toBeNull();
+  });
+
   it('does not render pagination when there are no items', () => {
     const fixture = create({ totalItems: 0, pageSize: 20 });
     const container = fixture.nativeElement.querySelector('div');
     expect(container).toBeNull();
   });
 
-  it('still renders the page-size dropdown when totalItems does not exceed the current pageSize', () => {
-    const fixture = create({ totalItems: 10, pageSize: 20 });
+  it('keeps rendering the page-size dropdown after a larger page size is chosen, as long as totalItems exceeds the smallest option', () => {
+    const fixture = create({ totalItems: 15, pageSize: 100 });
     const dropdown = fixture.nativeElement.querySelector('button[aria-haspopup="listbox"]');
     expect(dropdown).toBeTruthy();
   });
