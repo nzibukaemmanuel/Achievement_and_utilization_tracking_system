@@ -97,7 +97,7 @@ describe('AuditLogPageComponent', () => {
       const input = mockSvc.loadAuditLogs.mock.calls[0][0] as AuditLogPageInput;
       expect(input.page).toEqual({
         page: 0,
-        pageSize: component['pageSize'],
+        pageSize: component['pageSize'](),
         sortBy: 'performedAt',
         sortDirection: 'DESC',
       });

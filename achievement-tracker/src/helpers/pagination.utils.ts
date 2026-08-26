@@ -28,20 +28,23 @@ export function buildPageNumbers(
   return pages;
 }
 
-export function usePagination<T>(source: Signal<T[]>, pageSize = PAGE_SIZE) {
+export function usePagination<T>(source: Signal<T[]>, initialPageSize = PAGE_SIZE) {
   const currentPage = signal(1);
-  const totalPages = computed(() => Math.max(1, Math.ceil(source().length / pageSize)));
+  const pageSize = signal(initialPageSize);
+  const totalPages = computed(() => Math.max(1, Math.ceil(source().length / pageSize())));
   const paginatedItems = computed(() => {
     const page = currentPage();
-    const startIndex = (page - 1) * pageSize;
-    return source().slice(startIndex, startIndex + pageSize);
+    const size = pageSize();
+    const startIndex = (page - 1) * size;
+    return source().slice(startIndex, startIndex + size);
   });
-  const pageRangeStart = computed(() => (currentPage() - 1) * pageSize + 1);
-  const pageRangeEnd = computed(() => Math.min(currentPage() * pageSize, source().length));
+  const pageRangeStart = computed(() => (currentPage() - 1) * pageSize() + 1);
+  const pageRangeEnd = computed(() => Math.min(currentPage() * pageSize(), source().length));
   const pageNumbers = computed(() => buildPageNumbers(totalPages(), currentPage()));
 
   return {
     currentPage: currentPage.asReadonly(),
+    pageSize: pageSize.asReadonly(),
     totalPages,
     paginatedItems,
     pageRangeStart,
@@ -51,5 +54,9 @@ export function usePagination<T>(source: Signal<T[]>, pageSize = PAGE_SIZE) {
     next: () => currentPage.update((p) => Math.min(p + 1, totalPages())),
     prev: () => currentPage.update((p) => Math.max(p - 1, 1)),
     reset: () => currentPage.set(1),
+    setPageSize: (size: number) => {
+      pageSize.set(size);
+      currentPage.set(1);
+    },
   };
 }
