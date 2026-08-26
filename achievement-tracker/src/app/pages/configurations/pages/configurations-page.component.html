@@ -1,5 +1,5 @@
-<div class="flex flex-col gap-6 p-4 sm:p-6">
-  <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+<section class="flex flex-col gap-6 p-4 sm:p-6">
+  <search class="flex flex-col gap-4 sm:flex-row sm:items-center">
     <label for="search-configurations" class="sr-only">Search by framework name</label>
     <auts-search-bar
       inputId="search-configurations"
@@ -13,7 +13,7 @@
       [options]="statusOptions"
       (statusChange)="store.filterByStatus($event)"
     />
-  </div>
+  </search>
 
   @if (!store.loading() && !store.hasFrameworks()) {
     <div
@@ -43,12 +43,13 @@
           [currentPage]="store.currentPage()"
           [totalPages]="store.totalPages()"
           [pageRangeEnd]="store.pageRangeEnd()"
-          [totalItems]="store.filteredFrameworks().length"
-          [pageSize]="10"
+          [totalItems]="store.totalElements()"
+          [pageSize]="store.pageSize()"
           [pageNumbers]="store.pageNumbers()"
           (prevClicked)="store.prevPage()"
           (nextClicked)="store.nextPage()"
           (pageClicked)="store.goToPage($event)"
+          (pageSizeChanged)="store.setPageSize($event)"
         />
       </div>
       @if (store.loading()) {
@@ -62,7 +63,7 @@
       }
     </div>
   }
-</div>
+</section>
 
 @if (store.pendingDeleteId() && isAdminOrDeliverCoach()) {
   <auts-confirm-delete-modal

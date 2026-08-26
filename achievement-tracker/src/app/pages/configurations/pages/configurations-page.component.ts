@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  HostListener,
-  computed,
-  inject,
-  OnInit,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, computed, inject } from '@angular/core';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
@@ -22,7 +15,6 @@ import { ViewFrameworkModalComponent } from '@pages/configurations/components/vi
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { ScoringFramework } from '@core/types/configuration.types';
-import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ConfigurationsPageStore } from '@store/configurations-page.store';
 import { UserService } from '@core/services/user/user.service';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
@@ -44,18 +36,13 @@ import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
   templateUrl: './configurations-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ConfigurationsPageComponent implements OnInit {
+export class ConfigurationsPageComponent {
   protected readonly store = inject(ConfigurationsPageStore);
-  private readonly _frameworksService = inject(ScoringFrameworksService);
   private readonly _userService = inject(UserService);
 
   protected readonly isAdminOrDeliverCoach = computed(() =>
     hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
   );
-
-  public ngOnInit(): void {
-    this._frameworksService.loadIfNeeded();
-  }
 
   protected readonly statusOptions = CONFIGURATIONS_FILTER_OPTIONS;
   protected readonly columns = SCORING_FRAMEWORK_COLUMNS;

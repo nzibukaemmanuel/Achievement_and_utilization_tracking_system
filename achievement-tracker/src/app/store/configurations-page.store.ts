@@ -1,12 +1,16 @@
 import { computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers } from '@helpers/pagination.utils';
 import { ConfigurationsPageState } from '@core/types/store.types';
-
-const PAGE_SIZE = 10;
 
 export const ConfigurationsPageStore = signalStore(
   withState<ConfigurationsPageState>({
@@ -16,7 +20,6 @@ export const ConfigurationsPageStore = signalStore(
     pendingDeleteId: null,
     pendingActivateId: null,
     viewingFrameworkId: null,
-    currentPage: 1,
   }),
   withComputed((store) => {
     const service = inject(ScoringFrameworksService);
@@ -24,32 +27,25 @@ export const ConfigurationsPageStore = signalStore(
     const filteredFrameworks = computed(() => {
       const query = store.searchQuery().toLowerCase().trim();
       const status = store.selectedStatus();
-      return service.frameworks().filter((f) => {
+      return service.tableRows().filter((f) => {
         const matchesSearch = !query || f.name.toLowerCase().includes(query);
         const matchesStatus = !status || f.status === status;
         return matchesSearch && matchesStatus;
       });
     });
 
-    const totalPages = computed(() =>
-      Math.max(1, Math.ceil(filteredFrameworks().length / PAGE_SIZE)),
-    );
-
     return {
       frameworks: computed(() => service.frameworks()),
-      loading: computed(() => service.loading()),
-      hasFrameworks: computed(() => service.frameworks().length > 0),
+      loading: computed(() => service.tableLoading()),
+      hasFrameworks: computed(() => service.tableRows().length > 0),
       filteredFrameworks,
-      totalPages,
-      paginatedFrameworks: computed(() => {
-        const page = store.currentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return filteredFrameworks().slice(start, start + PAGE_SIZE);
-      }),
-      pageRangeEnd: computed(() =>
-        Math.min(store.currentPage() * PAGE_SIZE, filteredFrameworks().length),
-      ),
-      pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
+      paginatedFrameworks: computed(() => filteredFrameworks()),
+      currentPage: computed(() => service.currentPage()),
+      pageSize: computed(() => service.pageSize()),
+      totalPages: computed(() => service.totalPages()),
+      totalElements: computed(() => service.tableMeta().totalElements),
+      pageRangeEnd: computed(() => service.pageRangeEnd()),
+      pageNumbers: computed(() => service.pageNumbers()),
     };
   }),
   withMethods((store) => {
@@ -59,20 +55,22 @@ export const ConfigurationsPageStore = signalStore(
 
     return {
       search(value: string): void {
-        patchState(store, { searchQuery: value, currentPage: 1 });
+        patchState(store, { searchQuery: value });
       },
       filterByStatus(value: string): void {
-        patchState(store, { selectedStatus: value, currentPage: 1 });
+        patchState(store, { selectedStatus: value });
       },
       goToPage(n: number): void {
-        patchState(store, { currentPage: n });
+        service.goToPage(n);
       },
       nextPage(): void {
-        const max = store.totalPages();
-        patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
+        service.nextPage();
       },
       prevPage(): void {
-        patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+        service.prevPage();
+      },
+      setPageSize(size: number): void {
+        service.setPageSize(size);
       },
       toggleMenu(id: string): void {
         patchState(store, (s) => ({ openMenuId: s.openMenuId === id ? null : id }));
@@ -118,5 +116,12 @@ export const ConfigurationsPageStore = signalStore(
         toast.success('Framework activated');
       },
     };
+  }),
+  withHooks({
+    onInit() {
+      const service = inject(ScoringFrameworksService);
+      service.loadIfNeeded();
+      void service.loadTablePage();
+    },
   }),
 );

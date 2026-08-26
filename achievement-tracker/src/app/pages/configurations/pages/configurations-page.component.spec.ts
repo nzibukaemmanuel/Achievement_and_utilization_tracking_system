@@ -24,6 +24,30 @@ const makeFw = (overrides: Partial<ScoringFramework> = {}): ScoringFramework => 
   ...overrides,
 });
 
+const makeMockFrameworksService = (tableRows: ScoringFramework[] = []) => ({
+  frameworks: signal<ScoringFramework[]>([]),
+  loading: signal(false),
+  tableRows: signal(tableRows),
+  tableLoading: signal(false),
+  tableMeta: signal({ totalElements: tableRows.length, totalPages: 1, currentPage: 0 }),
+  currentPage: signal(1),
+  pageSize: signal(10),
+  totalPages: signal(1),
+  pageRangeEnd: signal(0),
+  pageNumbers: signal([1]),
+  add: vi.fn().mockResolvedValue(undefined),
+  activate: vi.fn().mockResolvedValue(undefined),
+  deactivate: vi.fn().mockResolvedValue(undefined),
+  delete: vi.fn().mockResolvedValue(undefined),
+  load: vi.fn(),
+  loadIfNeeded: vi.fn(),
+  loadTablePage: vi.fn().mockResolvedValue(undefined),
+  goToPage: vi.fn(),
+  nextPage: vi.fn(),
+  prevPage: vi.fn(),
+  setPageSize: vi.fn(),
+});
+
 describe('ConfigurationsPageComponent', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -33,16 +57,7 @@ describe('ConfigurationsPageComponent', () => {
         { provide: UserService, useValue: mockUserService },
         {
           provide: ScoringFrameworksService,
-          useValue: {
-            frameworks: signal([]),
-            loading: signal(false),
-            add: vi.fn().mockResolvedValue(undefined),
-            activate: vi.fn().mockResolvedValue(undefined),
-            deactivate: vi.fn().mockResolvedValue(undefined),
-            delete: vi.fn().mockResolvedValue(undefined),
-            load: vi.fn(),
-            loadIfNeeded: vi.fn(),
-          },
+          useValue: makeMockFrameworksService(),
         },
       ],
     });
@@ -200,16 +215,7 @@ describe('ConfigurationsPageComponent', () => {
         { provide: UserService, useValue: mockUserService },
         {
           provide: ScoringFrameworksService,
-          useValue: {
-            frameworks: signal([fw1, fw2]),
-            loading: signal(false),
-            add: vi.fn(),
-            activate: vi.fn(),
-            deactivate: vi.fn(),
-            delete: vi.fn(),
-            load: vi.fn(),
-            loadIfNeeded: vi.fn(),
-          },
+          useValue: makeMockFrameworksService([fw1, fw2]),
         },
       ],
     });
@@ -232,16 +238,7 @@ describe('ConfigurationsPageComponent', () => {
         { provide: UserService, useValue: mockUserService },
         {
           provide: ScoringFrameworksService,
-          useValue: {
-            frameworks: signal([fw1, fw2]),
-            loading: signal(false),
-            add: vi.fn(),
-            activate: vi.fn(),
-            deactivate: vi.fn(),
-            delete: vi.fn(),
-            load: vi.fn(),
-            loadIfNeeded: vi.fn(),
-          },
+          useValue: makeMockFrameworksService([fw1, fw2]),
         },
       ],
     });
@@ -283,16 +280,7 @@ describe('ConfigurationsPageComponent', () => {
 
   it('rowActions Activate handler calls frameworksService.activate', async () => {
     TestBed.resetTestingModule();
-    const mockService: { activate: ReturnType<typeof vi.fn> } = {
-      activate: vi.fn().mockResolvedValue(undefined),
-      deactivate: vi.fn(),
-      delete: vi.fn(),
-      frameworks: signal([]),
-      loading: signal(false),
-      add: vi.fn(),
-      load: vi.fn(),
-      loadIfNeeded: vi.fn(),
-    } as never;
+    const mockService = makeMockFrameworksService();
     TestBed.configureTestingModule({
       imports: [ConfigurationsPageComponent],
       providers: [

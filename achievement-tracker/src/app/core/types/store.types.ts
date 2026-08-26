@@ -105,7 +105,6 @@ export type ConfigurationsPageState = {
   pendingDeleteId: NullableString;
   pendingActivateId: NullableString;
   viewingFrameworkId: NullableString;
-  currentPage: number;
 };
 
 export type UploadScoresType = 'project-scores' | 'pi-objectives';
