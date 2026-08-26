@@ -52,6 +52,11 @@ export const COUNTRY_FROM_BACKEND: Record<string, Country> = {
   RWANDA: 'Rwanda',
 };
 
+export const COUNTRY_TO_BACKEND: Record<Country, string> = {
+  Ghana: 'GHANA',
+  Rwanda: 'RWANDA',
+};
+
 export const INTERNAL_BONUS_ELIGIBILITY_OPTIONS: BonusEligibility[] = ['Internal Approved'];
 
 export const BONUS_ELIGIBILITY_FROM_BACKEND: Record<string, BonusEligibility> = {

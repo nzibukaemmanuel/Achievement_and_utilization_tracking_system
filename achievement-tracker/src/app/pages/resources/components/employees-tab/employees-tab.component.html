@@ -13,7 +13,7 @@
   </div>
 </ng-template>
 
-<div class="flex flex-col gap-4 p-6">
+<section class="flex flex-col gap-4 p-6">
   <auts-employees-toolbar
     [searchQuery]="svc.searchQuery()"
     [positionFilterOptions]="positionFilterOptions"
@@ -26,14 +26,15 @@
     (countryFilterChange)="svc.onCountryFilter($event)"
   />
 
-  @if (svc.filteredEmployees().length === 0) {
+  @if (!svc.loading() && svc.filteredEmployees().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
     >
       <auts-empty-state
-        [title]="svc.employees().length === 0 ? 'No employees yet' : 'No employees found'"
+        [title]="svc.tableRows().length === 0 ? 'No employees yet' : 'No employees found'"
         [description]="
-          svc.employees().length === 0
+          svc.tableRows().length === 0
             ? 'Employee records will appear here once data is loaded.'
             : 'Try adjusting your search, position, or country filter.'
         "
@@ -41,27 +42,39 @@
       />
     </div>
   } @else {
-    <auts-table
-      [items]="svc.pagination.paginatedItems()"
-      [columns]="columns()"
-      [clickable]="true"
-      [headerBorder]="true"
-      (rowClick)="svc.openEmployeeDetail($event)"
-    >
-      <auts-pagination
-        [currentPage]="svc.pagination.currentPage()"
-        [totalPages]="svc.pagination.totalPages()"
-        [pageRangeEnd]="svc.pagination.pageRangeEnd()"
-        [totalItems]="svc.filteredEmployees().length"
-        [pageSize]="10"
-        [pageNumbers]="svc.pagination.pageNumbers()"
-        (prevClicked)="svc.pagination.prev()"
-        (nextClicked)="svc.pagination.next()"
-        (pageClicked)="svc.pagination.goTo($event)"
-      />
-    </auts-table>
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.filteredEmployees()"
+        [columns]="columns()"
+        [clickable]="true"
+        [headerBorder]="true"
+        (rowClick)="svc.openEmployeeDetail($event)"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.tableMeta().totalElements"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
   }
-</div>
+</section>
 
 @if (svc.selectedEmployee()) {
   <auts-employee-detail-modal

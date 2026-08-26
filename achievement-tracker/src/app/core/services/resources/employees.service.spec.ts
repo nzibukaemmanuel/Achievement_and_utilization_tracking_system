@@ -33,6 +33,19 @@ const queueAssignmentsResponse = (
   mockApollo.query.mockReturnValueOnce(of({ data: { assignments: { content: assignmentsData } } }));
 };
 
+const queueEmployeesTablePageResponse = (
+  mockApollo: { query: ReturnType<typeof vi.fn> },
+  employeesData: unknown,
+) => {
+  mockApollo.query.mockReturnValueOnce(
+    of({
+      data: {
+        employees: { content: employeesData, meta: { totalElements: 0, totalPages: 1 } },
+      },
+    }),
+  );
+};
+
 describe('EmployeesService', () => {
   let service: EmployeesService;
   let mockApollo: { query: ReturnType<typeof vi.fn> };
@@ -138,9 +151,14 @@ describe('EmployeesService', () => {
       expect(service.searchQuery()).toBe('Alice');
     });
 
-    it('filters employees by search term', async () => {
-      setup([makeEmployee('e-1', 'Alice Smith'), makeEmployee('e-2', 'Bob Jones')]);
-      await service.load();
+    it('filters the currently loaded table page by search term', async () => {
+      setup();
+      mockApollo.query.mockReset();
+      queueEmployeesTablePageResponse(mockApollo, [
+        makeEmployee('e-1', 'Alice Smith'),
+        makeEmployee('e-2', 'Bob Jones'),
+      ]);
+      await service.loadTablePage();
       service.onSearch('alice');
       expect(service.filteredEmployees().length).toBe(1);
       expect(service.filteredEmployees()[0].name).toBe('Alice Smith');
@@ -148,29 +166,52 @@ describe('EmployeesService', () => {
   });
 
   describe('onPositionFilter', () => {
-    it('sets the positionFilter signal', () => {
+    it('sets the positionFilter signal, resets currentPage, and reloads the table', async () => {
       setup();
-      service.onPositionFilter('SENIOR');
-      expect(service.positionFilter()).toBe('SENIOR');
+      service.goToPage(3);
+      queueEmployeesTablePageResponse(mockApollo, []);
+      service.onPositionFilter('Senior Associate');
+      expect(service.positionFilter()).toBe('Senior Associate');
+      expect(service.currentPage()).toBe(1);
     });
   });
 
   describe('onCountryFilter', () => {
-    it('sets the countryFilter signal', () => {
+    it('sets the countryFilter signal, resets currentPage, and reloads the table', () => {
       setup();
-      service.onCountryFilter('GHANA');
-      expect(service.countryFilter()).toBe('GHANA');
+      queueEmployeesTablePageResponse(mockApollo, []);
+      service.onCountryFilter('Ghana');
+      expect(service.countryFilter()).toBe('Ghana');
+      expect(service.currentPage()).toBe(1);
+    });
+  });
+
+  describe('loadTablePage', () => {
+    it('populates tableRows and tableMeta from the query result', async () => {
+      setup();
+      mockApollo.query.mockReset();
+      queueEmployeesTablePageResponse(mockApollo, [makeEmployee('e-1', 'Alice Smith')]);
+      await service.loadTablePage();
+      expect(service.tableRows()).toHaveLength(1);
+      expect(service.tableRows()[0].name).toBe('Alice Smith');
     });
 
-    it('filters employees by country', async () => {
-      setup([
-        makeEmployee('e-1', 'Alice Smith', 'MID', 'GHANA'),
-        makeEmployee('e-2', 'Bob Jones', 'MID', 'RWANDA'),
-      ]);
-      await service.load();
+    it('sends the country filter mapped to its backend enum value', async () => {
+      setup();
       service.onCountryFilter('Ghana');
-      expect(service.filteredEmployees().length).toBe(1);
-      expect(service.filteredEmployees()[0].name).toBe('Alice Smith');
+      queueEmployeesTablePageResponse(mockApollo, []);
+      await service.loadTablePage();
+      const lastCall = mockApollo.query.mock.calls[mockApollo.query.mock.calls.length - 1][0];
+      expect(lastCall.variables.input.country).toBe('GHANA');
+    });
+
+    it('sends the position filter as the seniorityLevel arg', async () => {
+      setup();
+      service.onPositionFilter('Senior Associate');
+      queueEmployeesTablePageResponse(mockApollo, []);
+      await service.loadTablePage();
+      const lastCall = mockApollo.query.mock.calls[mockApollo.query.mock.calls.length - 1][0];
+      expect(lastCall.variables.input.seniorityLevel).toBe('Senior Associate');
     });
   });
 
@@ -256,28 +297,18 @@ describe('EmployeesService', () => {
     });
   });
 
-  describe('navigateToPage', () => {
-    it('navigates to a numeric page', () => {
+  describe('goToPage / nextPage / prevPage', () => {
+    it('goToPage sets currentPage', () => {
       setup();
-      vi.spyOn(service.pagination, 'goTo');
-      service.navigateToPage(2);
-      expect(service.pagination.goTo).toHaveBeenCalledWith(2);
+      queueEmployeesTablePageResponse(mockApollo, []);
+      service.goToPage(2);
+      expect(service.currentPage()).toBe(2);
     });
 
-    it('does nothing for "..."', () => {
+    it('prevPage does not go below page 1', () => {
       setup();
-      vi.spyOn(service.pagination, 'goTo');
-      service.navigateToPage('...');
-      expect(service.pagination.goTo).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('getPageButtonClasses', () => {
-    it('returns a non-empty string', () => {
-      setup();
-      const classes = service.getPageButtonClasses(1);
-      expect(typeof classes).toBe('string');
-      expect(classes.length).toBeGreaterThan(0);
+      service.prevPage();
+      expect(service.currentPage()).toBe(1);
     });
   });
 });

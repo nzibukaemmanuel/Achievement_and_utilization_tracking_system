@@ -9,10 +9,16 @@ import type {
   GetAssignmentsResponse,
   Assignment,
 } from '@core/types/resource.types';
-import { getPageButtonClasses, usePagination } from '@helpers/pagination.utils';
-import { COUNTRY_FROM_BACKEND, SENIORITY_LEVEL_FROM_BACKEND } from '@core/data/resource.data';
+import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
+import type { PageMeta } from '@core/types/gql-page.types';
+import {
+  COUNTRY_FROM_BACKEND,
+  COUNTRY_TO_BACKEND,
+  SENIORITY_LEVEL_FROM_BACKEND,
+} from '@core/data/resource.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
+const EMPTY_PAGE_META: PageMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 function toProjectAssignment(a: Assignment): ProjectAssignment {
   return {
@@ -36,19 +42,25 @@ export class EmployeesService {
   public readonly selectedEmployee = signal<Employee | null>(null);
   public readonly selectedEmployeeLoading: Signal<boolean>;
 
+  public readonly currentPage = signal(1);
+  public readonly pageSize = signal(PAGE_SIZE);
+  public readonly tableRows = signal<readonly Employee[]>([]);
+  public readonly tableMeta = signal<PageMeta>(EMPTY_PAGE_META);
+  public readonly tableLoading = signal(false);
+
   public readonly filteredEmployees = computed(() => {
     const q = this.searchQuery().toLowerCase();
-    const pos = this.positionFilter().toLowerCase();
-    const country = this.countryFilter();
-    return this.employees().filter((e) => {
-      if (q && !e.name.toLowerCase().includes(q)) return false;
-      if (pos && (e.position?.name ?? '').toLowerCase() !== pos) return false;
-      if (country && e.country !== country) return false;
-      return true;
-    });
+    if (!q) return this.tableRows();
+    return this.tableRows().filter((e) => e.name.toLowerCase().includes(q));
   });
 
-  public readonly pagination = usePagination(this.filteredEmployees);
+  public readonly totalPages = computed(() => Math.max(1, this.tableMeta().totalPages));
+  public readonly pageRangeEnd = computed(() =>
+    Math.min(this.currentPage() * this.pageSize(), this.tableMeta().totalElements),
+  );
+  public readonly pageNumbers = computed(() =>
+    buildPageNumbers(this.totalPages(), this.currentPage()),
+  );
 
   private readonly _employees = signal<readonly Employee[]>([]);
   private readonly _loading = signal(false);
@@ -79,39 +91,77 @@ export class EmployeesService {
 
       if (!empResult.data) return;
 
-      this._employees.set(
-        empResult.data.employees.content.map((e) => ({
-          id: e.id,
-          name: e.fullName,
-          initials: toInitials(e.fullName),
-          position: e.seniorityLevel
-            ? {
-                id: e.seniorityLevel.id,
-                name: SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
-              }
-            : null,
-          country: COUNTRY_FROM_BACKEND[e.country],
-          projectAssignments: [],
-        })),
-      );
+      this._employees.set(empResult.data.employees.content.map((e) => this.mapEmployee(e)));
     } finally {
       this._loading.set(false);
     }
   }
 
+  public async loadTablePage(): Promise<void> {
+    this.tableLoading.set(true);
+    try {
+      const country = this.countryFilter()
+        ? (COUNTRY_TO_BACKEND as Record<string, string>)[this.countryFilter()]
+        : undefined;
+      const result = await firstValueFrom(
+        this._apollo.query<GetEmployeesResponse>({
+          query: GET_EMPLOYEES,
+          variables: {
+            input: {
+              page: { page: this.currentPage() - 1, pageSize: this.pageSize() },
+              ...(this.positionFilter() ? { seniorityLevel: this.positionFilter() } : {}),
+              ...(country ? { country } : {}),
+            },
+          },
+        }),
+      );
+      if (!result.data) return;
+      this.tableRows.set(result.data.employees.content.map((e) => this.mapEmployee(e)));
+      this.tableMeta.set(result.data.employees.meta ?? EMPTY_PAGE_META);
+    } finally {
+      this.tableLoading.set(false);
+    }
+  }
+
   public onSearch(value: string): void {
     this.searchQuery.set(value);
-    this.pagination.reset();
   }
 
   public onPositionFilter(value: string): void {
     this.positionFilter.set(value);
-    this.pagination.reset();
+    this.currentPage.set(1);
+    void this.loadTablePage();
   }
 
   public onCountryFilter(value: string): void {
     this.countryFilter.set(value);
-    this.pagination.reset();
+    this.currentPage.set(1);
+    void this.loadTablePage();
+  }
+
+  public goToPage(page: number): void {
+    this.currentPage.set(page);
+    void this.loadTablePage();
+  }
+
+  public nextPage(): void {
+    const next = Math.min(this.currentPage() + 1, this.totalPages());
+    if (next === this.currentPage()) return;
+    this.currentPage.set(next);
+    void this.loadTablePage();
+  }
+
+  public prevPage(): void {
+    const prev = Math.max(this.currentPage() - 1, 1);
+    if (prev === this.currentPage()) return;
+    this.currentPage.set(prev);
+    void this.loadTablePage();
+  }
+
+  public setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+    void this.loadTablePage();
   }
 
   public async openEmployeeDetail(employee: Employee): Promise<void> {
@@ -147,13 +197,24 @@ export class EmployeesService {
     return new Set(content.map((a) => a.employee.id)).size;
   }
 
-  public navigateToPage(pageNumber: number | '...'): void {
-    if (typeof pageNumber === 'number') {
-      this.pagination.goTo(pageNumber);
-    }
-  }
-
-  public getPageButtonClasses(pageNumber: number): string {
-    return getPageButtonClasses(this.pagination.currentPage(), pageNumber);
+  private mapEmployee(e: {
+    id: string;
+    fullName: string;
+    seniorityLevel: { id: string; name: string } | null;
+    country: string;
+  }): Employee {
+    return {
+      id: e.id,
+      name: e.fullName,
+      initials: toInitials(e.fullName),
+      position: e.seniorityLevel
+        ? {
+            id: e.seniorityLevel.id,
+            name: SENIORITY_LEVEL_FROM_BACKEND[e.seniorityLevel.name] ?? e.seniorityLevel.name,
+          }
+        : null,
+      country: COUNTRY_FROM_BACKEND[e.country],
+      projectAssignments: [],
+    };
   }
 }

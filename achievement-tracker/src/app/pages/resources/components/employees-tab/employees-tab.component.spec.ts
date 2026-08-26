@@ -4,7 +4,6 @@ import { EmployeesTabComponent } from './employees-tab.component';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { EmployeesService } from '@core/services/resources/employees.service';
 import type { Employee } from '@core/types/employee.types';
-import { usePagination } from '@helpers/pagination.utils';
 
 const makeEmployee = (overrides: Partial<Employee> = {}): Employee => ({
   id: 'e-1',
@@ -24,16 +23,23 @@ interface MockEmployeesSvc {
   countryFilter: WritableSignal<string>;
   selectedEmployee: WritableSignal<Employee | null>;
   selectedEmployeeLoading: WritableSignal<boolean>;
+  tableRows: WritableSignal<readonly Employee[]>;
   filteredEmployees: Signal<readonly Employee[]>;
-  pagination: ReturnType<typeof usePagination>;
+  currentPage: WritableSignal<number>;
+  pageSize: WritableSignal<number>;
+  tableMeta: WritableSignal<{ totalElements: number; totalPages: number; currentPage: number }>;
+  totalPages: Signal<number>;
+  pageRangeEnd: Signal<number>;
+  pageNumbers: Signal<(number | '...')[]>;
   load: ReturnType<typeof vi.fn>;
   onSearch: ReturnType<typeof vi.fn>;
   onPositionFilter: ReturnType<typeof vi.fn>;
   onCountryFilter: ReturnType<typeof vi.fn>;
   openEmployeeDetail: ReturnType<typeof vi.fn>;
   closeEmployeeDetail: ReturnType<typeof vi.fn>;
-  navigateToPage: ReturnType<typeof vi.fn>;
-  getPageButtonClasses: ReturnType<typeof vi.fn>;
+  goToPage: ReturnType<typeof vi.fn>;
+  nextPage: ReturnType<typeof vi.fn>;
+  prevPage: ReturnType<typeof vi.fn>;
 }
 
 describe('EmployeesTabComponent', () => {
@@ -58,16 +64,23 @@ describe('EmployeesTabComponent', () => {
       countryFilter: signal(''),
       selectedEmployee: signal<Employee | null>(null),
       selectedEmployeeLoading: signal(false),
+      tableRows: signal<readonly Employee[]>([]),
       filteredEmployees,
-      pagination: usePagination(filteredEmployees as unknown as Signal<Employee[]>),
+      currentPage: signal(1),
+      pageSize: signal(10),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
       load: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
       onPositionFilter: vi.fn(),
       onCountryFilter: vi.fn(),
       openEmployeeDetail: vi.fn(),
       closeEmployeeDetail: vi.fn(),
-      navigateToPage: vi.fn(),
-      getPageButtonClasses: vi.fn().mockReturnValue(''),
+      goToPage: vi.fn(),
+      nextPage: vi.fn(),
+      prevPage: vi.fn(),
     };
 
     TestBed.configureTestingModule({
