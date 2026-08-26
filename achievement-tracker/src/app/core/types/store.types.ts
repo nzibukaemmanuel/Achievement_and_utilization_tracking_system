@@ -28,6 +28,10 @@ export type PiDetailState = {
   piId: NullableString;
   activeTab: PiDetailTab;
   projects: PiProject[];
+  projectsTableRows: PiProject[];
+  projectsTableMeta: PageMeta;
+  projectsTableLoading: boolean;
+  projectsPageSize: number;
   allAvailableProjects: PiProject[];
   projectScores: ProjectScore[];
   metricColumns: string[];
@@ -130,6 +134,7 @@ export type PiDetailStateExtended = PiDetailState & {
   projectOpenMenuId: NullableString;
   projectCurrentPage: number;
   projectScoresCurrentPage: number;
+  projectScoresPageSize: number;
   uploadDropdownOpen: boolean;
   uploadScoresType: UploadScoresType | null;
   uploadFileName: NullableString;
