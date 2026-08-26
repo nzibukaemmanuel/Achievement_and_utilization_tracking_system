@@ -1,16 +1,17 @@
-<div class="flex flex-col gap-4 p-6">
-  <label for="search-stakeholders" class="sr-only">Search by name or email</label>
+<section class="flex flex-col gap-4 p-6">
+  <label for="search-stakeholders" class="sr-only">Search by name</label>
   <auts-search-bar
     inputId="search-stakeholders"
-    placeholder="Search by name or email"
+    placeholder="Search by name"
     [value]="svc.searchQuery()"
     (searchChange)="svc.onSearch($event)"
     class="w-full sm:w-91"
   />
 
-  @if (svc.filteredStakeholders().length === 0) {
+  @if (!svc.loading() && svc.tableRows().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
     >
       <auts-empty-state
         [title]="svc.stakeholders().length === 0 ? 'No stakeholders yet' : 'No stakeholders found'"
@@ -23,29 +24,41 @@
       />
     </div>
   } @else {
-    <auts-table
-      [items]="svc.pagination.paginatedItems()"
-      [columns]="columns()"
-      [rowActions]="rowActions()"
-      [openMenuId]="svc.openMenuId()"
-      [headerBorder]="true"
-      (menuToggle)="svc.toggleMenu($event)"
-      (menuClose)="svc.closeMenu()"
-    >
-      <auts-pagination
-        [currentPage]="svc.pagination.currentPage()"
-        [totalPages]="svc.pagination.totalPages()"
-        [pageRangeEnd]="svc.pagination.pageRangeEnd()"
-        [totalItems]="svc.filteredStakeholders().length"
-        [pageSize]="10"
-        [pageNumbers]="svc.pagination.pageNumbers()"
-        (prevClicked)="svc.pagination.prev()"
-        (nextClicked)="svc.pagination.next()"
-        (pageClicked)="svc.pagination.goTo($event)"
-      />
-    </auts-table>
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.tableRows()"
+        [columns]="columns()"
+        [rowActions]="rowActions()"
+        [openMenuId]="svc.openMenuId()"
+        [headerBorder]="true"
+        (menuToggle)="svc.toggleMenu($event)"
+        (menuClose)="svc.closeMenu()"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.tableMeta().totalElements"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
   }
-</div>
+</section>
 
 @if (svc.showModal()) {
   <auts-stakeholder-modal

@@ -11,6 +11,7 @@ import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { StakeholderModalComponent } from '@pages/resources/components/stakeholder-modal/stakeholder-modal.component';
 import type { StakeholderFormResult } from '@pages/resources/components/stakeholder-modal/stakeholder-modal.component';
 import { StakeholderProjectsModalComponent } from '@pages/resources/components/stakeholder-projects-modal/stakeholder-projects-modal.component';
@@ -28,6 +29,7 @@ import { toInitials } from '@helpers/string.utils';
     ConfirmDeleteModalComponent,
     TableComponent,
     PaginationComponent,
+    SpinnerComponent,
     StakeholderModalComponent,
     StakeholderProjectsModalComponent,
   ],
