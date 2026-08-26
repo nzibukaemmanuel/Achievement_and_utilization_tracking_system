@@ -110,11 +110,12 @@
               [totalPages]="store.activeTableTotalPages()"
               [pageRangeEnd]="store.activeTablePageRangeEnd()"
               [totalItems]="store.activeTableTotalItems()"
-              [pageSize]="pageSize"
+              [pageSize]="store.pageSize()"
               [pageNumbers]="store.activeTablePageNumbers()"
               (prevClicked)="store.prevPage()"
               (nextClicked)="store.nextPage()"
               (pageClicked)="store.goToPage($event)"
+              (pageSizeChanged)="store.setPageSize($event)"
             />
           }
         </auts-table>

@@ -34,7 +34,6 @@ import {
 import { PI_STATUS_TABLE_CONFIG } from '@core/data/pi.data';
 import { toInitials } from '@helpers/string.utils';
 import { formatStartDate } from '@helpers/date.utils';
-import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { ADMIN_AND_DELIVERY_COACH, hasRole } from '@helpers/permissions';
 import type { BreadcrumbItem } from '@shared/components/breadcrumb/breadcrumb.component';
 
@@ -60,7 +59,6 @@ export class ProjectDetailPageComponent implements OnInit {
   private readonly _userSvc = inject(UserService);
   protected readonly store = inject(ProjectDetailStore);
   protected readonly tabs = PROJECT_DETAIL_TABS;
-  protected readonly pageSize = PAGE_SIZE;
 
   protected readonly canManageStakeholders = computed(
     () =>
