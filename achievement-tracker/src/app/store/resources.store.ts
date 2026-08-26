@@ -74,7 +74,7 @@ export const ResourcesStore = signalStore(
               await projectsSvc.load();
               break;
             case 'employees':
-              await employeesSvc.load();
+              await Promise.all([employeesSvc.load(), employeesSvc.loadTablePage()]);
               break;
             case 'clock-it':
               await clockItSvc.load({});

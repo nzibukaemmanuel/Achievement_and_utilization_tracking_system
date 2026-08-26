@@ -15,6 +15,7 @@ import type { Employee } from '@core/types/employee.types';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { TableColumn } from '@core/types/table.types';
 
 @Component({
@@ -25,6 +26,7 @@ import { TableColumn } from '@core/types/table.types';
     EmptyStateComponent,
     TableComponent,
     PaginationComponent,
+    SpinnerComponent,
   ],
   templateUrl: './employees-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -35,10 +37,10 @@ export class EmployeesTabComponent {
   protected readonly positionFilterOptions = POSITION_FILTER_OPTIONS;
   protected readonly countryFilterOptions = COUNTRY_FILTER_OPTIONS;
 
-  private readonly nameCell = viewChild.required<TemplateRef<{ $implicit: Employee }>>('nameCell');
+  private readonly _nameCell = viewChild.required<TemplateRef<{ $implicit: Employee }>>('nameCell');
 
   protected readonly columns = computed((): TableColumn<Employee>[] => [
-    { kind: 'template', header: 'Employee Name', templateRef: this.nameCell() },
+    { kind: 'template', header: 'Employee Name', templateRef: this._nameCell() },
     { kind: 'text', header: 'Position', cell: (e) => e.position?.name ?? 'N/A' },
     { kind: 'text', header: 'Country', cell: (e) => e.country ?? 'N/A' },
   ]);

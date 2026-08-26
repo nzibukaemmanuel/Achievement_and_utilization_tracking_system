@@ -35,6 +35,7 @@ describe('ResourcesStore', () => {
     employees: ReturnType<typeof signal<readonly Employee[]>>;
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
   };
   let mockClockItSvc: {
     entries: ReturnType<typeof signal<readonly ClockItEntry[]>>;
@@ -72,6 +73,7 @@ describe('ResourcesStore', () => {
       employees: signal<readonly Employee[]>([]),
       loading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
     };
     mockClockItSvc = {
       entries: signal<readonly ClockItEntry[]>([]),
