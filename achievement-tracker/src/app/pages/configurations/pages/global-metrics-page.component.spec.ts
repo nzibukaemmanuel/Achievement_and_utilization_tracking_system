@@ -38,6 +38,14 @@ describe('GlobalMetricsPageComponent', () => {
             })),
             meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
           },
+          performanceMetrics: {
+            content: TEST_GLOBAL_METRICS.map((m) => ({
+              id: m.id,
+              name: m.name,
+              isActive: m.status === 'Active',
+            })),
+            meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
+          },
         },
         loading: false,
       }),
@@ -51,6 +59,14 @@ describe('GlobalMetricsPageComponent', () => {
       of({
         data: {
           allPerformanceMetrics: {
+            content: TEST_GLOBAL_METRICS.map((m) => ({
+              id: m.id,
+              name: m.name,
+              isActive: m.status === 'Active',
+            })),
+            meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
+          },
+          performanceMetrics: {
             content: TEST_GLOBAL_METRICS.map((m) => ({
               id: m.id,
               name: m.name,

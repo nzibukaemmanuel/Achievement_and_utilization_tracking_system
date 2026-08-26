@@ -1,11 +1,15 @@
 import { computed, inject } from '@angular/core';
-import { patchState, signalStore, withComputed, withMethods, withState } from '@ngrx/signals';
+import {
+  patchState,
+  signalStore,
+  withComputed,
+  withHooks,
+  withMethods,
+  withState,
+} from '@ngrx/signals';
 import { GlobalMetricsService } from '@core/services/configurations/global-metrics.service';
 import { ToastService } from '@core/services/toast/toast.service';
-import { buildPageNumbers } from '@helpers/pagination.utils';
 import { GlobalMetricsState } from '@core/types/store.types';
-
-const PAGE_SIZE = 10;
 
 export const GlobalMetricsStore = signalStore(
   withState<GlobalMetricsState>({
@@ -14,7 +18,6 @@ export const GlobalMetricsStore = signalStore(
     editingRowId: null,
     openMenuId: null,
     showAddModal: false,
-    currentPage: 1,
   }),
   withComputed((store) => {
     const service = inject(GlobalMetricsService);
@@ -22,29 +25,24 @@ export const GlobalMetricsStore = signalStore(
     const filteredMetrics = computed(() => {
       const query = store.searchQuery().toLowerCase().trim();
       const status = store.selectedStatus();
-      return service.metrics().filter((m) => {
+      return service.tableRows().filter((m) => {
         const matchesSearch = !query || m.name.toLowerCase().includes(query);
         const matchesStatus = !status || status === 'all' || m.status === status;
         return matchesSearch && matchesStatus;
       });
     });
 
-    const totalPages = computed(() => Math.max(1, Math.ceil(filteredMetrics().length / PAGE_SIZE)));
-
     return {
       metrics: computed(() => service.metrics()),
-      loading: computed(() => service.loading()),
+      loading: computed(() => service.tableLoading()),
       filteredMetrics,
-      totalPages,
-      paginatedMetrics: computed(() => {
-        const page = store.currentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return filteredMetrics().slice(start, start + PAGE_SIZE);
-      }),
-      pageRangeEnd: computed(() =>
-        Math.min(store.currentPage() * PAGE_SIZE, filteredMetrics().length),
-      ),
-      pageNumbers: computed(() => buildPageNumbers(totalPages(), store.currentPage())),
+      paginatedMetrics: computed(() => filteredMetrics()),
+      currentPage: computed(() => service.currentPage()),
+      pageSize: computed(() => service.pageSize()),
+      totalPages: computed(() => service.totalPages()),
+      totalElements: computed(() => service.tableMeta().totalElements),
+      pageRangeEnd: computed(() => service.pageRangeEnd()),
+      pageNumbers: computed(() => service.pageNumbers()),
     };
   }),
   withMethods((store) => {
@@ -53,20 +51,22 @@ export const GlobalMetricsStore = signalStore(
 
     return {
       search(value: string): void {
-        patchState(store, { searchQuery: value, currentPage: 1 });
+        patchState(store, { searchQuery: value });
       },
       filterByStatus(value: string): void {
-        patchState(store, { selectedStatus: value, currentPage: 1 });
+        patchState(store, { selectedStatus: value });
       },
       goToPage(n: number): void {
-        patchState(store, { currentPage: n });
+        service.goToPage(n);
       },
       nextPage(): void {
-        const max = store.totalPages();
-        patchState(store, (s) => ({ currentPage: Math.min(s.currentPage + 1, max) }));
+        service.nextPage();
       },
       prevPage(): void {
-        patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+        service.prevPage();
+      },
+      setPageSize(size: number): void {
+        service.setPageSize(size);
       },
       setEditingRow(id: string | null): void {
         patchState(store, { editingRowId: id });
@@ -94,8 +94,8 @@ export const GlobalMetricsStore = signalStore(
         try {
           await service.update(id, metric.name);
           toast.success('Metric updated successfully');
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         } finally {
           patchState(store, { editingRowId: null });
         }
@@ -104,8 +104,8 @@ export const GlobalMetricsStore = signalStore(
         try {
           await service.add(name);
           toast.success('Metric created successfully');
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         } finally {
           patchState(store, { showAddModal: false });
         }
@@ -113,17 +113,22 @@ export const GlobalMetricsStore = signalStore(
       async deactivate(id: string): Promise<void> {
         try {
           await service.deactivate(id);
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
       async activate(id: string): Promise<void> {
         try {
           await service.activate(id);
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
     };
+  }),
+  withHooks({
+    onInit() {
+      void inject(GlobalMetricsService).loadTablePage();
+    },
   }),
 );

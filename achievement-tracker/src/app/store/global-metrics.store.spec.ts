@@ -14,31 +14,57 @@ const makeMetric = (overrides: Partial<GlobalMetric> = {}): GlobalMetric => ({
 
 describe('GlobalMetricsStore', () => {
   let store: InstanceType<typeof GlobalMetricsStore>;
-  let metricsSignal: ReturnType<typeof signal<readonly GlobalMetric[]>>;
-  let loadingSignal: ReturnType<typeof signal<boolean>>;
+  let tableRowsSignal: ReturnType<typeof signal<GlobalMetric[]>>;
   let mockService: {
     metrics: ReturnType<typeof signal<readonly GlobalMetric[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    tableRows: ReturnType<typeof signal<GlobalMetric[]>>;
+    tableLoading: ReturnType<typeof signal<boolean>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    currentPage: ReturnType<typeof signal<number>>;
+    pageSize: ReturnType<typeof signal<number>>;
+    totalPages: ReturnType<typeof signal<number>>;
+    pageRangeEnd: ReturnType<typeof signal<number>>;
+    pageNumbers: ReturnType<typeof signal<(number | '...')[]>>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     add: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
     activate: ReturnType<typeof vi.fn>;
     updateLocalName: ReturnType<typeof vi.fn>;
+    goToPage: ReturnType<typeof vi.fn>;
+    nextPage: ReturnType<typeof vi.fn>;
+    prevPage: ReturnType<typeof vi.fn>;
+    setPageSize: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
-    metricsSignal = signal<readonly GlobalMetric[]>([]);
-    loadingSignal = signal(false);
+    tableRowsSignal = signal<GlobalMetric[]>([]);
 
     mockService = {
-      metrics: metricsSignal,
-      loading: loadingSignal,
+      metrics: signal<readonly GlobalMetric[]>([]),
+      loading: signal(false),
+      tableRows: tableRowsSignal,
+      tableLoading: signal(false),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      currentPage: signal(1),
+      pageSize: signal(10),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       add: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
       activate: vi.fn().mockResolvedValue(undefined),
       updateLocalName: vi.fn(),
+      goToPage: vi.fn(),
+      nextPage: vi.fn(),
+      prevPage: vi.fn(),
+      setPageSize: vi.fn(),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
 
@@ -76,8 +102,8 @@ describe('GlobalMetricsStore', () => {
     expect(store.showAddModal()).toBe(false);
   });
 
-  it('initialises currentPage as 1', () => {
-    expect(store.currentPage()).toBe(1);
+  it('calls service.loadTablePage on init', () => {
+    expect(mockService.loadTablePage).toHaveBeenCalledOnce();
   });
 
   // ── search / filterByStatus ───────────────────────────────────────────────
@@ -87,12 +113,6 @@ describe('GlobalMetricsStore', () => {
       store.search('quality');
       expect(store.searchQuery()).toBe('quality');
     });
-
-    it('resets currentPage to 1', () => {
-      store.goToPage(3);
-      store.search('quality');
-      expect(store.currentPage()).toBe(1);
-    });
   });
 
   describe('filterByStatus', () => {
@@ -100,56 +120,39 @@ describe('GlobalMetricsStore', () => {
       store.filterByStatus('Active');
       expect(store.selectedStatus()).toBe('Active');
     });
-
-    it('resets currentPage to 1', () => {
-      store.goToPage(2);
-      store.filterByStatus('Deactivated');
-      expect(store.currentPage()).toBe(1);
-    });
   });
 
-  // ── pagination ────────────────────────────────────────────────────────────
+  // ── pagination (delegated to the service) ────────────────────────────────
 
-  describe('goToPage', () => {
-    it('sets currentPage to the given number', () => {
+  describe('goToPage / nextPage / prevPage / setPageSize', () => {
+    it('goToPage delegates to service.goToPage', () => {
       store.goToPage(4);
-      expect(store.currentPage()).toBe(4);
+      expect(mockService.goToPage).toHaveBeenCalledWith(4);
     });
-  });
 
-  describe('nextPage', () => {
-    it('increments currentPage when below totalPages', () => {
-      // build 11 metrics so totalPages = 2
-      metricsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makeMetric({ id: `m-${i}`, name: `M ${i}` })),
-      );
-      store.goToPage(1);
+    it('nextPage delegates to service.nextPage', () => {
       store.nextPage();
-      expect(store.currentPage()).toBe(2);
+      expect(mockService.nextPage).toHaveBeenCalledOnce();
     });
 
-    it('does not exceed totalPages', () => {
-      metricsSignal.set([makeMetric()]);
-      store.goToPage(1);
-      store.nextPage();
-      expect(store.currentPage()).toBe(1);
-    });
-  });
-
-  describe('prevPage', () => {
-    it('decrements currentPage when above 1', () => {
-      metricsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makeMetric({ id: `m-${i}`, name: `M ${i}` })),
-      );
-      store.goToPage(2);
+    it('prevPage delegates to service.prevPage', () => {
       store.prevPage();
-      expect(store.currentPage()).toBe(1);
+      expect(mockService.prevPage).toHaveBeenCalledOnce();
     });
 
-    it('does not go below 1', () => {
-      store.goToPage(1);
-      store.prevPage();
-      expect(store.currentPage()).toBe(1);
+    it('setPageSize delegates to service.setPageSize', () => {
+      store.setPageSize(25);
+      expect(mockService.setPageSize).toHaveBeenCalledWith(25);
+    });
+
+    it('currentPage reflects the service signal', () => {
+      mockService.currentPage.set(3);
+      expect(store.currentPage()).toBe(3);
+    });
+
+    it('totalPages reflects the service signal', () => {
+      mockService.totalPages.set(2);
+      expect(store.totalPages()).toBe(2);
     });
   });
 
@@ -236,28 +239,28 @@ describe('GlobalMetricsStore', () => {
     });
 
     it('calls service.update with id and name on success', async () => {
-      metricsSignal.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
+      mockService.metrics.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
       store.setEditingRow('m-1');
       await store.commitMetric();
       expect(mockService.update).toHaveBeenCalledWith('m-1', 'Delivery');
     });
 
     it('shows success toast on successful update', async () => {
-      metricsSignal.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
+      mockService.metrics.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
       store.setEditingRow('m-1');
       await store.commitMetric();
       expect(mockToast.success).toHaveBeenCalledWith('Metric updated successfully');
     });
 
     it('clears editingRowId after success', async () => {
-      metricsSignal.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
+      mockService.metrics.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
       store.setEditingRow('m-1');
       await store.commitMetric();
       expect(store.editingRowId()).toBeNull();
     });
 
     it('still clears editingRowId after failure', async () => {
-      metricsSignal.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
+      mockService.metrics.set([makeMetric({ id: 'm-1', name: 'Delivery' })]);
       mockService.update.mockRejectedValue(new Error('network error'));
       store.setEditingRow('m-1');
       await store.commitMetric();
@@ -320,11 +323,11 @@ describe('GlobalMetricsStore', () => {
     });
   });
 
-  // ── computed: filteredMetrics ─────────────────────────────────────────────
+  // ── computed: filteredMetrics (client-side, over the current server page) ──
 
   describe('filteredMetrics', () => {
     beforeEach(() => {
-      metricsSignal.set([
+      tableRowsSignal.set([
         makeMetric({ id: 'm-1', name: 'Delivery', status: 'Active' }),
         makeMetric({ id: 'm-2', name: 'Quality', status: 'Active' }),
         makeMetric({ id: 'm-3', name: 'Governance', status: 'Deactivated' }),
@@ -366,33 +369,12 @@ describe('GlobalMetricsStore', () => {
     });
   });
 
-  // ── computed: paginatedMetrics / totalPages ───────────────────────────────
+  // ── computed: paginatedMetrics ────────────────────────────────────────────
 
   describe('paginatedMetrics', () => {
-    it('returns first page of 10 when 11 metrics exist', () => {
-      metricsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makeMetric({ id: `m-${i}`, name: `M ${i}` })),
-      );
-      expect(store.paginatedMetrics().length).toBe(10);
-    });
-
-    it('returns remaining items on the second page', () => {
-      metricsSignal.set(
-        Array.from({ length: 11 }, (_, i) => makeMetric({ id: `m-${i}`, name: `M ${i}` })),
-      );
-      store.goToPage(2);
-      expect(store.paginatedMetrics().length).toBe(1);
-    });
-
-    it('totalPages is at least 1 when list is empty', () => {
-      expect(store.totalPages()).toBe(1);
-    });
-
-    it('totalPages reflects filtered count', () => {
-      metricsSignal.set(
-        Array.from({ length: 25 }, (_, i) => makeMetric({ id: `m-${i}`, name: `M ${i}` })),
-      );
-      expect(store.totalPages()).toBe(3);
+    it('reflects the filtered set of the current server-loaded page', () => {
+      tableRowsSignal.set([makeMetric({ id: 'm-1' }), makeMetric({ id: 'm-2' })]);
+      expect(store.paginatedMetrics().length).toBe(2);
     });
   });
 });
