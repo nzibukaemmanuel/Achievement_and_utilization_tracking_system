@@ -10,6 +10,14 @@ export const RoleManagementStore = signalStore(
     return {
       users: computed(() => service.users()),
       loading: computed(() => service.loading()),
+      tableRows: computed(() => service.tableRows()),
+      tableLoading: computed(() => service.tableLoading()),
+      currentPage: computed(() => service.currentPage()),
+      pageSize: computed(() => service.pageSize()),
+      totalPages: computed(() => service.totalPages()),
+      pageRangeEnd: computed(() => service.pageRangeEnd()),
+      pageNumbers: computed(() => service.pageNumbers()),
+      totalElements: computed(() => service.tableMeta().totalElements),
     };
   }),
   withMethods(() => {
@@ -19,7 +27,7 @@ export const RoleManagementStore = signalStore(
     return {
       async load(): Promise<void> {
         try {
-          await service.load();
+          await Promise.all([service.load(), service.loadTablePage()]);
         } catch {
           toast.error('Failed to load users.');
         }
@@ -51,11 +59,29 @@ export const RoleManagementStore = signalStore(
           toast.error('Failed to remove role.');
         }
       },
+
+      goToPage(page: number): void {
+        service.goToPage(page);
+      },
+
+      nextPage(): void {
+        service.nextPage();
+      },
+
+      prevPage(): void {
+        service.prevPage();
+      },
+
+      setPageSize(size: number): void {
+        service.setPageSize(size);
+      },
     };
   }),
   withHooks({
     onInit() {
-      void inject(UserRoleService).loadIfNeeded();
+      const service = inject(UserRoleService);
+      void service.loadIfNeeded();
+      void service.loadTablePage();
     },
   }),
 );

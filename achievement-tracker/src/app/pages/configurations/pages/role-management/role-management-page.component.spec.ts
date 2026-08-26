@@ -7,11 +7,24 @@ import { UserRoleService } from '@core/services/user/user-role.service';
 const mockUserRoleService = {
   users: signal([]),
   loading: signal(false),
+  tableRows: signal([]),
+  tableLoading: signal(false),
+  tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+  currentPage: signal(1),
+  pageSize: signal(10),
+  totalPages: signal(1),
+  pageRangeEnd: signal(0),
+  pageNumbers: signal([1]),
   load: () => Promise.resolve(),
   loadIfNeeded: () => Promise.resolve(),
+  loadTablePage: () => Promise.resolve(),
   addUser: () => Promise.resolve(),
   updateRole: () => Promise.resolve(),
   removeRole: () => Promise.resolve(),
+  goToPage: () => {},
+  nextPage: () => {},
+  prevPage: () => {},
+  setPageSize: () => {},
 };
 
 describe('RoleManagementPageComponent', () => {
@@ -51,23 +64,11 @@ describe('RoleManagementPageComponent', () => {
     expect(filterButton?.textContent?.trim()).toBe('Role');
   });
 
-  it('updates searchTerm and resets page on search change', () => {
+  it('updates searchTerm on search change', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
     comp['onSearchChange']('alice');
     expect(comp['searchTerm']()).toBe('alice');
-    expect(comp['currentPage']()).toBe(1);
-  });
-
-  it('navigates pages with prev/next/go and page click', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-
-    comp['onNextPage']();
-    expect(comp['currentPage']()).toBe(1);
-
-    comp['onPageClick'](1);
-    expect(comp['currentPage']()).toBe(1);
   });
 
   it('sets lastEditedItem when edit action invoked', () => {
@@ -92,30 +93,6 @@ describe('RoleManagementPageComponent', () => {
     const comp = fixture.componentInstance;
 
     expect(comp['tableColumns']().length).toBeGreaterThan(0);
-  });
-
-  it('onPrevPage does not go below page 1', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['currentPage'].set(1);
-    comp['onPrevPage']();
-    expect(comp['currentPage']()).toBe(1);
-  });
-
-  it('onPrevPage decrements page when above 1', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['currentPage'].set(3);
-    comp['onPrevPage']();
-    expect(comp['currentPage']()).toBe(2);
-  });
-
-  it('onPageClick does nothing for "..."', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    comp['currentPage'].set(2);
-    comp['onPageClick']('...');
-    expect(comp['currentPage']()).toBe(2);
   });
 
   it('onCloseRoleModal clears the editingRoleItem', () => {
@@ -165,18 +142,6 @@ describe('RoleManagementPageComponent', () => {
     const comp = fixture.componentInstance;
     comp['onSearchChange']('nonexistent');
     expect(comp['filteredData']().length).toBe(0);
-  });
-
-  it('paginatedData slices filteredData based on currentPage', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    expect(comp['paginatedData']().length).toBe(0);
-  });
-
-  it('totalPages returns 0 for empty data', () => {
-    const fixture = create();
-    const comp = fixture.componentInstance;
-    expect(comp['totalPages']()).toBe(0);
   });
 
   it('hasData returns false for empty data', () => {

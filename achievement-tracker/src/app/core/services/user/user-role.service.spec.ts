@@ -208,6 +208,52 @@ describe('UserRoleService', () => {
     });
   });
 
+  describe('loadTablePage', () => {
+    it('populates tableRows and tableMeta from the query result', async () => {
+      setup({
+        data: {
+          users: {
+            content: [{ id: '1', fullName: 'Alice Smith', email: 'a@t.com' }],
+            meta: { totalElements: 1, totalPages: 1, currentPage: 0 },
+          },
+        },
+      });
+      await service.loadTablePage();
+      expect(service.tableRows()).toHaveLength(1);
+      expect(service.tableMeta().totalElements).toBe(1);
+    });
+
+    it('sends the current page and page size', async () => {
+      setup();
+      service.goToPage(2);
+      await service.loadTablePage();
+      const vars = mockApollo.query.mock.calls.at(-1)?.[0]?.variables;
+      expect(vars.input.page).toBe(1);
+    });
+  });
+
+  describe('goToPage / nextPage / prevPage / setPageSize', () => {
+    it('goToPage sets currentPage', () => {
+      setup();
+      service.goToPage(3);
+      expect(service.currentPage()).toBe(3);
+    });
+
+    it('prevPage does not go below page 1', () => {
+      setup();
+      service.prevPage();
+      expect(service.currentPage()).toBe(1);
+    });
+
+    it('setPageSize resets currentPage to 1', () => {
+      setup();
+      service.goToPage(3);
+      service.setPageSize(25);
+      expect(service.pageSize()).toBe(25);
+      expect(service.currentPage()).toBe(1);
+    });
+  });
+
   describe('removeRole', () => {
     it('replaces the user with the demoted one on success', async () => {
       setup(
