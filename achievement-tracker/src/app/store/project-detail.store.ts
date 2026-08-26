@@ -13,6 +13,7 @@ export const ProjectDetailStore = signalStore(
     activeTab: 'programIncrement',
     stakeholdersModalOpen: false,
     currentPage: 1,
+    pageSize: PAGE_SIZE,
     employeesOnboardCount: 0,
   }),
   withComputed((store) => {
@@ -40,14 +41,14 @@ export const ProjectDetailStore = signalStore(
       store.activeTab() === 'programIncrement' ? store.piHistory() : store.stakeholders(),
     );
     const activeTableTotalPages = computed(() =>
-      Math.max(1, Math.ceil(activeTableItems().length / PAGE_SIZE)),
+      Math.max(1, Math.ceil(activeTableItems().length / store.pageSize())),
     );
     const activeTablePaginatedItems = computed(() => {
-      const start = (store.currentPage() - 1) * PAGE_SIZE;
-      return activeTableItems().slice(start, start + PAGE_SIZE);
+      const start = (store.currentPage() - 1) * store.pageSize();
+      return activeTableItems().slice(start, start + store.pageSize());
     });
     const activeTablePageRangeEnd = computed(() =>
-      Math.min(store.currentPage() * PAGE_SIZE, activeTableItems().length),
+      Math.min(store.currentPage() * store.pageSize(), activeTableItems().length),
     );
     const activeTablePageNumbers = computed(() =>
       buildPageNumbers(activeTableTotalPages(), store.currentPage()),
@@ -113,6 +114,9 @@ export const ProjectDetailStore = signalStore(
       },
       prevPage(): void {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+      },
+      setPageSize(size: number): void {
+        patchState(store, { pageSize: size, currentPage: 1 });
       },
     };
   }),
