@@ -12,7 +12,12 @@ const makeRaw = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const makeQueryResult = (content: unknown[] = []) => of({ data: { stakeholders: { content } } });
+const makeQueryResult = (content: unknown[] = []) =>
+  of({
+    data: {
+      stakeholders: { content, meta: { totalElements: content.length, totalPages: 1 } },
+    },
+  });
 
 describe('StakeholdersService', () => {
   let svc: StakeholdersService;
@@ -182,23 +187,38 @@ describe('StakeholdersService', () => {
   });
 
   describe('onSearch()', () => {
-    it('filters by name or email, case-insensitively', async () => {
+    it('sends the search term to the server and populates tableRows', async () => {
       mockApollo.query.mockReturnValue(
-        makeQueryResult([
-          makeRaw({ id: 's-1', name: 'Alpha', email: 'alpha@client.com' }),
-          makeRaw({ id: 's-2', name: 'Beta', email: 'beta@client.com' }),
-        ]),
+        makeQueryResult([makeRaw({ id: 's-1', name: 'Alpha', email: 'alpha@client.com' })]),
       );
-      await svc.load();
-      svc.onSearch('ALPHA');
-      expect(svc.filteredStakeholders()).toHaveLength(1);
-      expect(svc.filteredStakeholders()[0].name).toBe('Alpha');
+      svc.onSearch('Alpha');
+      await Promise.resolve();
+      expect(mockApollo.query).toHaveBeenCalledWith(
+        expect.objectContaining({
+          variables: { input: expect.objectContaining({ name: 'Alpha' }) },
+        }),
+      );
+      expect(svc.tableRows()).toHaveLength(1);
     });
 
-    it('resets pagination to page 1', async () => {
-      svc.pagination.goTo(2);
+    it('resets pagination to page 1', () => {
+      svc.goToPage(2);
       svc.onSearch('anything');
-      expect(svc.pagination.currentPage()).toBe(1);
+      expect(svc.currentPage()).toBe(1);
+    });
+  });
+
+  describe('loadTablePage()', () => {
+    it('populates tableRows and tableMeta from the query result', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
+      await svc.loadTablePage();
+      expect(svc.tableRows()).toHaveLength(1);
+      expect(svc.tableMeta().totalElements).toBe(1);
+    });
+
+    it('sets tableLoading to false after success', async () => {
+      await svc.loadTablePage();
+      expect(svc.tableLoading()).toBe(false);
     });
   });
 

@@ -60,6 +60,7 @@ describe('ResourcesStore', () => {
   let mockStakeholdersSvc: {
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -99,6 +100,7 @@ describe('ResourcesStore', () => {
     mockStakeholdersSvc = {
       loading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
     };
 
     TestBed.configureTestingModule({

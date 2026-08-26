@@ -83,7 +83,7 @@ export const ResourcesStore = signalStore(
               await sonarProjectsSvc.load();
               break;
             case 'stakeholders':
-              await stakeholdersSvc.load();
+              await Promise.all([stakeholdersSvc.load(), stakeholdersSvc.loadTablePage()]);
               break;
           }
         } catch {
