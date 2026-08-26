@@ -79,14 +79,15 @@
     (dateToChange)="svc.onDateToFilter($event)"
   />
 
-  @if (svc.filteredProjects().length === 0) {
+  @if (!svc.loading() && svc.filteredProjects().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
     >
       <auts-empty-state
-        [title]="svc.projects().length === 0 ? 'No projects yet' : 'No projects found'"
+        [title]="svc.tableRows().length === 0 ? 'No projects yet' : 'No projects found'"
         [description]="
-          svc.projects().length === 0
+          svc.tableRows().length === 0
             ? 'Project records will appear here once data is loaded.'
             : 'Try adjusting your search or type filter.'
         "
@@ -94,25 +95,37 @@
       />
     </div>
   } @else {
-    <auts-table
-      [items]="svc.pagination.paginatedItems()"
-      [columns]="columns()"
-      [clickable]="true"
-      [rowHighlightId]="svc.openMenuProjectId()"
-      (rowClick)="viewProject($event)"
-    >
-      <auts-pagination
-        [currentPage]="svc.pagination.currentPage()"
-        [totalPages]="svc.pagination.totalPages()"
-        [pageRangeEnd]="svc.pagination.pageRangeEnd()"
-        [totalItems]="svc.filteredProjects().length"
-        [pageSize]="pageSize"
-        [pageNumbers]="svc.pagination.pageNumbers()"
-        (prevClicked)="svc.pagination.prev()"
-        (nextClicked)="svc.pagination.next()"
-        (pageClicked)="svc.pagination.goTo($event)"
-      />
-    </auts-table>
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.filteredProjects()"
+        [columns]="columns()"
+        [clickable]="true"
+        [rowHighlightId]="svc.openMenuProjectId()"
+        (rowClick)="viewProject($event)"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.tableMeta().totalElements"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
   }
 </section>
 

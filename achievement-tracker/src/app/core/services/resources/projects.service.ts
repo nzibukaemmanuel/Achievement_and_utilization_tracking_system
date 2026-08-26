@@ -16,7 +16,8 @@ import type {
   ProjectPageInput,
 } from '@core/types/resource.types';
 import type { ListPiPeriodsResponse } from '@core/types/pi.types';
-import { usePagination } from '@helpers/pagination.utils';
+import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
+import type { PageMeta } from '@core/types/gql-page.types';
 import { BonusEligibility, Project, ProjectPiHistoryItem } from '@core/types/project.types';
 import {
   BONUS_ELIGIBILITY_FROM_BACKEND,
@@ -24,6 +25,7 @@ import {
 } from '@core/data/resource.data';
 
 const LARGE_PAGE = { page: 0, pageSize: 1000 };
+const EMPTY_PAGE_META: PageMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 @Injectable()
 export class ProjectsService {
@@ -39,11 +41,23 @@ export class ProjectsService {
   public readonly openMenuProjectId = signal<string | null>(null);
   public readonly selectedProject = signal<Project | null>(null);
 
+  public readonly currentPage = signal(1);
+  public readonly pageSize = signal(PAGE_SIZE);
+  public readonly tableRows = signal<readonly Project[]>([]);
+  public readonly tableMeta = signal<PageMeta>(EMPTY_PAGE_META);
+  public readonly tableLoading = signal(false);
+
+  public readonly linkProjectsCurrentPage = signal(1);
+  public readonly linkProjectsPageSize = signal(PAGE_SIZE);
+  public readonly linkProjectsTableRows = signal<readonly Project[]>([]);
+  public readonly linkProjectsTableMeta = signal<PageMeta>(EMPTY_PAGE_META);
+  public readonly linkProjectsTableLoading = signal(false);
+
   public readonly filteredProjects = computed(() => {
     const q = this.searchQuery().toLowerCase();
     const from = this._toIsoDate(this.dateFromFilter());
     const to = this._toIsoDate(this.dateToFilter());
-    return this.projects().filter((p) => {
+    return this.tableRows().filter((p) => {
       if (q && !p.name.toLowerCase().includes(q)) return false;
       if (from && (!p.startDate || p.startDate < from)) return false;
       if (to && (!p.endDate || p.endDate > to)) return false;
@@ -51,7 +65,26 @@ export class ProjectsService {
     });
   });
 
-  public readonly pagination = usePagination(this.filteredProjects);
+  public readonly totalPages = computed(() => Math.max(1, this.tableMeta().totalPages));
+  public readonly pageRangeEnd = computed(() =>
+    Math.min(this.currentPage() * this.pageSize(), this.tableMeta().totalElements),
+  );
+  public readonly pageNumbers = computed(() =>
+    buildPageNumbers(this.totalPages(), this.currentPage()),
+  );
+
+  public readonly linkProjectsTotalPages = computed(() =>
+    Math.max(1, this.linkProjectsTableMeta().totalPages),
+  );
+  public readonly linkProjectsPageRangeEnd = computed(() =>
+    Math.min(
+      this.linkProjectsCurrentPage() * this.linkProjectsPageSize(),
+      this.linkProjectsTableMeta().totalElements,
+    ),
+  );
+  public readonly linkProjectsPageNumbers = computed(() =>
+    buildPageNumbers(this.linkProjectsTotalPages(), this.linkProjectsCurrentPage()),
+  );
 
   private readonly _projects = signal<readonly Project[]>([]);
   private readonly _loading = signal(false);
@@ -89,6 +122,81 @@ export class ProjectsService {
     }
   }
 
+  public async loadTablePage(): Promise<void> {
+    this.tableLoading.set(true);
+    try {
+      const type = this.typeFilter();
+      const result = await firstValueFrom(
+        this._apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: { page: this.currentPage() - 1, pageSize: this.pageSize() },
+              ...(type ? { type: type.toUpperCase() } : {}),
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (!result.data) return;
+      this.tableRows.set(result.data.projects.content.map((p) => this.mapProject(p)));
+      this.tableMeta.set(result.data.projects.meta ?? EMPTY_PAGE_META);
+    } finally {
+      this.tableLoading.set(false);
+    }
+  }
+
+  public async loadLinkProjectsPage(type?: string): Promise<void> {
+    this.linkProjectsTableLoading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this._apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: {
+                page: this.linkProjectsCurrentPage() - 1,
+                pageSize: this.linkProjectsPageSize(),
+              },
+              ...(type ? { type: type.toUpperCase() } : {}),
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (!result.data) return;
+      this.linkProjectsTableRows.set(result.data.projects.content.map((p) => this.mapProject(p)));
+      this.linkProjectsTableMeta.set(result.data.projects.meta ?? EMPTY_PAGE_META);
+    } finally {
+      this.linkProjectsTableLoading.set(false);
+    }
+  }
+
+  public goToLinkProjectsPage(page: number, type?: string): void {
+    this.linkProjectsCurrentPage.set(page);
+    void this.loadLinkProjectsPage(type);
+  }
+
+  public nextLinkProjectsPage(type?: string): void {
+    const next = Math.min(this.linkProjectsCurrentPage() + 1, this.linkProjectsTotalPages());
+    if (next === this.linkProjectsCurrentPage()) return;
+    this.linkProjectsCurrentPage.set(next);
+    void this.loadLinkProjectsPage(type);
+  }
+
+  public prevLinkProjectsPage(type?: string): void {
+    const prev = Math.max(this.linkProjectsCurrentPage() - 1, 1);
+    if (prev === this.linkProjectsCurrentPage()) return;
+    this.linkProjectsCurrentPage.set(prev);
+    void this.loadLinkProjectsPage(type);
+  }
+
+  public setLinkProjectsPageSize(size: number, type?: string): void {
+    this.linkProjectsPageSize.set(size);
+    this.linkProjectsCurrentPage.set(1);
+    void this.loadLinkProjectsPage(type);
+  }
+
   public async loadByPiPeriod(piPeriodId: string): Promise<void> {
     this._loading.set(true);
     try {
@@ -109,6 +217,30 @@ export class ProjectsService {
     } finally {
       this._loading.set(false);
     }
+  }
+
+  public async getProjectsPageByPeriod(
+    periodId: string,
+    page: number,
+    pageSize: number,
+  ): Promise<{ content: Project[]; meta: PageMeta }> {
+    const result = await firstValueFrom(
+      this._apollo.query<GetProjectsResponse>({
+        query: GET_PROJECTS,
+        variables: {
+          input: {
+            page: { page: page - 1, pageSize },
+            filter: { periodId },
+          },
+        },
+        fetchPolicy: 'network-only',
+      }),
+    );
+    if (!result.data) return { content: [], meta: EMPTY_PAGE_META };
+    return {
+      content: result.data.projects.content.map((p) => this.mapProject(p)),
+      meta: result.data.projects.meta ?? EMPTY_PAGE_META,
+    };
   }
 
   public async ensureProjectsLoaded(): Promise<void> {
@@ -193,6 +325,9 @@ export class ProjectsService {
       this._projects.update((projects) =>
         projects.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
       );
+      this.tableRows.update((rows) =>
+        rows.map((p) => (p.id === updated.id ? { ...p, bonusEligibility: mapped } : p)),
+      );
       this._toast.success(`Bonus eligibility updated successfully to ${eligibility}.`);
     }
   }
@@ -205,7 +340,7 @@ export class ProjectsService {
           mutation: SYNC_RESOURCES,
         }),
       );
-      await this.load();
+      await Promise.all([this.load(), this.loadTablePage()]);
       this._toast.success('Resources synced successfully.');
     } finally {
       this._loading.set(false);
@@ -214,23 +349,45 @@ export class ProjectsService {
 
   public onSearch(value: string): void {
     this.searchQuery.set(value);
-    this.pagination.reset();
   }
 
   public onTypeFilter(value: string): void {
     this.typeFilter.set(value);
-    this.pagination.reset();
-    void this.load(value);
+    this.currentPage.set(1);
+    void this.loadTablePage();
   }
 
   public onDateFromFilter(date: Date | null): void {
     this.dateFromFilter.set(date);
-    this.pagination.reset();
   }
 
   public onDateToFilter(date: Date | null): void {
     this.dateToFilter.set(date);
-    this.pagination.reset();
+  }
+
+  public goToPage(page: number): void {
+    this.currentPage.set(page);
+    void this.loadTablePage();
+  }
+
+  public nextPage(): void {
+    const next = Math.min(this.currentPage() + 1, this.totalPages());
+    if (next === this.currentPage()) return;
+    this.currentPage.set(next);
+    void this.loadTablePage();
+  }
+
+  public prevPage(): void {
+    const prev = Math.max(this.currentPage() - 1, 1);
+    if (prev === this.currentPage()) return;
+    this.currentPage.set(prev);
+    void this.loadTablePage();
+  }
+
+  public setPageSize(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
+    void this.loadTablePage();
   }
 
   public openProjectDetail(project: Project): void {

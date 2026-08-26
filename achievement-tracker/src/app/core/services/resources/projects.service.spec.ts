@@ -14,7 +14,8 @@ const makeRaw = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 });
 
-const makeQueryResult = (content: unknown[] = []) => of({ data: { projects: { content } } });
+const makeQueryResult = (content: unknown[] = []) =>
+  of({ data: { projects: { content, meta: { totalElements: content.length, totalPages: 1 } } } });
 
 describe('ProjectsService', () => {
   let svc: ProjectsService;
@@ -274,21 +275,11 @@ describe('ProjectsService', () => {
       expect(svc.searchQuery()).toBe('apollo');
     });
 
-    it('resets pagination to page 1', async () => {
-      mockApollo.query.mockReturnValue(
-        makeQueryResult([makeRaw(), makeRaw({ id: 'p-2', name: 'B' })]),
-      );
-      await svc.load();
-      svc.pagination.goTo(2);
-      svc.onSearch('B');
-      expect(svc.pagination.currentPage()).toBe(1);
-    });
-
-    it('filters projects by name', () => {
+    it('filters the currently loaded table page by name', async () => {
       mockApollo.query.mockReturnValue(
         makeQueryResult([makeRaw({ name: 'Alpha' }), makeRaw({ id: 'p-2', name: 'Beta' })]),
       );
-      void svc.load();
+      await svc.loadTablePage();
       svc.onSearch('alpha');
       expect(svc.filteredProjects().every((p) => p.name.toLowerCase().includes('alpha'))).toBe(
         true,
@@ -297,14 +288,16 @@ describe('ProjectsService', () => {
   });
 
   describe('onTypeFilter()', () => {
-    it('updates typeFilter', () => {
+    it('updates typeFilter and resets currentPage', () => {
       svc.onTypeFilter('External');
       expect(svc.typeFilter()).toBe('External');
+      expect(svc.currentPage()).toBe(1);
     });
 
-    it('calls load with the filter value', async () => {
+    it('reloads the table with the filter value', async () => {
       await svc.onTypeFilter('External');
-      expect(mockApollo.query).toHaveBeenCalled();
+      const lastCall = mockApollo.query.mock.calls[mockApollo.query.mock.calls.length - 1][0];
+      expect(lastCall.variables.input.type).toBe('EXTERNAL');
     });
   });
 
@@ -325,7 +318,7 @@ describe('ProjectsService', () => {
           makeRaw({ id: 'p-2', startDate: '2025-01-01', endDate: '2025-01-31' }),
         ]),
       );
-      await svc.load();
+      await svc.loadTablePage();
       svc.onDateFromFilter(new Date(2025, 11, 1));
       svc.onDateToFilter(new Date(2025, 11, 31));
       const ids = svc.filteredProjects().map((p) => p.id);
@@ -336,9 +329,30 @@ describe('ProjectsService', () => {
       mockApollo.query.mockReturnValue(
         makeQueryResult([makeRaw({ startDate: null, endDate: null })]),
       );
-      await svc.load();
+      await svc.loadTablePage();
       svc.onDateFromFilter(new Date(2025, 11, 1));
       expect(svc.filteredProjects()).toHaveLength(0);
+    });
+  });
+
+  describe('loadTablePage()', () => {
+    it('populates tableRows and tableMeta from the query result', async () => {
+      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
+      await svc.loadTablePage();
+      expect(svc.tableRows()).toHaveLength(1);
+      expect(svc.tableMeta().totalElements).toBe(1);
+    });
+  });
+
+  describe('goToPage / nextPage / prevPage', () => {
+    it('goToPage sets currentPage and reloads', async () => {
+      await svc.goToPage(2);
+      expect(svc.currentPage()).toBe(2);
+    });
+
+    it('prevPage does not go below page 1', () => {
+      svc.prevPage();
+      expect(svc.currentPage()).toBe(1);
     });
   });
 
@@ -478,7 +492,7 @@ describe('ProjectsService', () => {
       mockApollo.query.mockReturnValue(
         makeQueryResult([makeRaw(), makeRaw({ id: 'p-2', name: 'Other' })]),
       );
-      await svc.load();
+      await svc.loadTablePage();
       expect(svc.filteredProjects()).toHaveLength(2);
     });
 
@@ -486,7 +500,7 @@ describe('ProjectsService', () => {
       mockApollo.query.mockReturnValue(
         makeQueryResult([makeRaw({ name: 'Alpha Project' }), makeRaw({ id: 'p-2', name: 'Beta' })]),
       );
-      await svc.load();
+      await svc.loadTablePage();
       svc.searchQuery.set('alpha');
       expect(svc.filteredProjects()).toHaveLength(1);
       expect(svc.filteredProjects()[0].name).toBe('Alpha Project');

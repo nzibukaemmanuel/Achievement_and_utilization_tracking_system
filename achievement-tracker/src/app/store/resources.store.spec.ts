@@ -28,6 +28,7 @@ describe('ResourcesStore', () => {
     projects: ReturnType<typeof signal<readonly Project[]>>;
     loading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     updateBonusEligibility: ReturnType<typeof vi.fn>;
     syncResources: ReturnType<typeof vi.fn>;
   };
@@ -65,6 +66,7 @@ describe('ResourcesStore', () => {
       projects: signal<readonly Project[]>([]),
       loading: signal(false),
       load: vi.fn().mockResolvedValue(undefined),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
       syncResources: vi.fn().mockResolvedValue(undefined),
     };
