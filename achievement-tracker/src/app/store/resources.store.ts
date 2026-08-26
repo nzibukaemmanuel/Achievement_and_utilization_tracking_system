@@ -160,8 +160,8 @@ export const ResourcesStore = signalStore(
       async syncSonarProjects(): Promise<void> {
         try {
           await sonarProjectsSvc.sync();
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
     };

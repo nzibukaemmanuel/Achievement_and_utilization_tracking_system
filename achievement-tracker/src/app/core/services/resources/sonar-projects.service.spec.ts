@@ -57,8 +57,8 @@ describe('SonarProjectsService', () => {
     expect(svc.selectedLinkProjectId()).toBeNull();
   });
 
-  it('filteredProjects starts as an empty array', () => {
-    expect(svc.filteredProjects()).toEqual([]);
+  it('tableRows starts as an empty array', () => {
+    expect(svc.tableRows()).toEqual([]);
   });
 
   describe('onSearch', () => {
@@ -194,20 +194,21 @@ describe('SonarProjectsService', () => {
     });
   });
 
-  describe('navigateToPage', () => {
-    it('calls pagination.goTo when given a number', () => {
-      const spy = vi.spyOn(svc.pagination, 'goTo');
-      svc.navigateToPage(3);
-      expect(spy).toHaveBeenCalledWith(3);
+  describe('goToPage / nextPage / prevPage', () => {
+    it('goToPage sets currentPage and refetches', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [], meta: { totalElements: 0, totalPages: 3 } } } }),
+      );
+      await svc.goToPage(3);
+      expect(svc.currentPage()).toBe(3);
     });
 
-    it('does not call pagination.goTo when given "..."', () => {
-      expect.assertions(2);
-      const pageBeforeNavigate = svc.pagination.currentPage();
-      const spy = vi.spyOn(svc.pagination, 'goTo');
-      svc.navigateToPage('...');
-      expect(spy).not.toHaveBeenCalled();
-      expect(svc.pagination.currentPage()).toBe(pageBeforeNavigate);
+    it('nextPage does not advance past totalPages', async () => {
+      mockApollo.query.mockReturnValue(
+        of({ data: { sonarProjects: { content: [], meta: { totalElements: 0, totalPages: 1 } } } }),
+      );
+      await svc.nextPage();
+      expect(svc.currentPage()).toBe(1);
     });
   });
 });

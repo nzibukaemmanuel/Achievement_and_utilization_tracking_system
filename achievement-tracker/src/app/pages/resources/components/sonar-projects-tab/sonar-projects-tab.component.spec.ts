@@ -26,7 +26,7 @@ describe('SonarProjectsTabComponent', () => {
   beforeEach(() => {
     mockSvc = {
       loading: signal(false),
-      filteredProjects: signal<SonarProject[]>([]),
+      tableRows: signal<SonarProject[]>([]),
       isLinking: signal(false),
       selectedSonarProjectIds: Object.assign(signal<string[]>([]), { set: vi.fn() }),
       linkedProjectOptions: signal([]),
@@ -37,18 +37,15 @@ describe('SonarProjectsTabComponent', () => {
       selectedLinkProjectId: signal<string | null>(null),
       linkProjectTypeFilter: signal(''),
       lastSyncedDate: signal(''),
-      pagination: {
-        currentPage: signal(1).asReadonly(),
-        totalPages: signal(1),
-        paginatedItems: signal([]),
-        pageRangeStart: signal(1),
-        pageRangeEnd: signal(0),
-        pageNumbers: signal([1]),
-        goTo: vi.fn(),
-        next: vi.fn(),
-        prev: vi.fn(),
-        reset: vi.fn(),
-      },
+      currentPage: signal(1),
+      pageSize: signal(10),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
+      goToPage: vi.fn().mockResolvedValue(undefined),
+      nextPage: vi.fn().mockResolvedValue(undefined),
+      prevPage: vi.fn().mockResolvedValue(undefined),
       pendingLinkProjectId: Object.assign(signal<string | null>(null), { set: vi.fn() }),
       pendingLinkProjectName: Object.assign(signal<string | null>(null), { set: vi.fn() }),
       pendingReturnUrl: Object.assign(signal<string | null>(null), { set: vi.fn() }),
@@ -61,8 +58,6 @@ describe('SonarProjectsTabComponent', () => {
       onSearchSubmit: vi.fn().mockResolvedValue(undefined),
       onProjectFilter: vi.fn().mockResolvedValue(undefined),
       onLinkedFilter: vi.fn().mockResolvedValue(undefined),
-      navigateToPage: vi.fn(),
-      getPageButtonClasses: vi.fn().mockReturnValue(''),
     };
 
     TestBed.configureTestingModule({

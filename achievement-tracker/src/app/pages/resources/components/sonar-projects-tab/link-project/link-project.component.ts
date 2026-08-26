@@ -10,7 +10,6 @@ import {
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
 import { PROJECT_TYPE_FILTER_OPTIONS, PROJECT_TYPE_LABELS } from '@core/data/resource.data';
-import { usePagination } from '@helpers/pagination.utils';
 import type { TableColumn } from '@core/types/table.types';
 import type { Project } from '@core/types/project.types';
 import { SearchBarComponent } from '@shared/components/search-bar/search-bar.component';
@@ -42,25 +41,19 @@ export class LinkProjectComponent implements OnInit {
     return count === 1 ? `Link ${count} Sonar Project` : `Link ${count} Sonar Projects`;
   });
 
-  private readonly radioTpl = viewChild.required<TemplateRef<{ $implicit: Project }>>('radioCol');
+  private readonly _radioTpl = viewChild.required<TemplateRef<{ $implicit: Project }>>('radioCol');
 
   protected readonly filteredProjects = computed(() => {
     const q = this.svc.linkProjectSearch().toLowerCase();
-    const type = this.svc.linkProjectTypeFilter();
-    return this.projectsSvc.projects().filter((p) => {
-      if (q && !p.name.toLowerCase().includes(q)) return false;
-      if (type && p.type !== type) return false;
-      return true;
-    });
+    if (!q) return this.projectsSvc.linkProjectsTableRows();
+    return this.projectsSvc.linkProjectsTableRows().filter((p) => p.name.toLowerCase().includes(q));
   });
-
-  protected readonly pagination = usePagination(this.filteredProjects);
 
   protected readonly columns = computed((): TableColumn<Project>[] => [
     {
       kind: 'template',
       header: '',
-      templateRef: this.radioTpl(),
+      templateRef: this._radioTpl(),
       colWidth: 'w-14',
     },
     {
@@ -78,19 +71,16 @@ export class LinkProjectComponent implements OnInit {
   ]);
 
   public ngOnInit(): void {
-    if (this.projectsSvc.projects().length === 0) {
-      void this.projectsSvc.load();
-    }
+    void this.projectsSvc.loadLinkProjectsPage(this.svc.linkProjectTypeFilter());
   }
 
   protected onSearch(value: string): void {
     this.svc.linkProjectSearch.set(value);
-    this.pagination.reset();
   }
 
   protected onTypeFilter(value: string): void {
     this.svc.linkProjectTypeFilter.set(value);
-    this.pagination.reset();
+    this.projectsSvc.goToLinkProjectsPage(1, value);
   }
 
   protected onRowClick(project: Project): void {

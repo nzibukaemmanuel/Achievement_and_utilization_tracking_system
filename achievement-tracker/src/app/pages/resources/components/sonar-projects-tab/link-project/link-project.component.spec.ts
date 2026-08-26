@@ -31,9 +31,19 @@ describe('LinkProjectComponent', () => {
       selectedLinkProjectId: signal<string | null>(null),
     };
     mockProjectsSvc = {
-      projects: signal<Project[]>([]),
-      loading: signal(false),
-      load: vi.fn().mockResolvedValue(undefined),
+      linkProjectsTableRows: signal<Project[]>([]),
+      linkProjectsTableLoading: signal(false),
+      linkProjectsTableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      linkProjectsCurrentPage: signal(1),
+      linkProjectsPageSize: signal(10),
+      linkProjectsTotalPages: signal(1),
+      linkProjectsPageRangeEnd: signal(0),
+      linkProjectsPageNumbers: signal([1]),
+      loadLinkProjectsPage: vi.fn().mockResolvedValue(undefined),
+      goToLinkProjectsPage: vi.fn(),
+      nextLinkProjectsPage: vi.fn(),
+      prevLinkProjectsPage: vi.fn(),
+      setLinkProjectsPageSize: vi.fn(),
     };
 
     TestBed.configureTestingModule({
@@ -55,17 +65,11 @@ describe('LinkProjectComponent', () => {
   });
 
   describe('ngOnInit()', () => {
-    it('loads projects when the store is empty', () => {
+    it('loads the link-projects page with the current type filter', () => {
+      mockSonarSvc.linkProjectTypeFilter.set('INTERNAL');
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
-      expect(mockProjectsSvc.load).toHaveBeenCalled();
-    });
-
-    it('does not reload projects when already populated', () => {
-      mockProjectsSvc.projects.set([makeProject()]);
-      const fixture = TestBed.createComponent(LinkProjectComponent);
-      fixture.detectChanges();
-      expect(mockProjectsSvc.load).not.toHaveBeenCalled();
+      expect(mockProjectsSvc.loadLinkProjectsPage).toHaveBeenCalledWith('INTERNAL');
     });
   });
 
@@ -91,46 +95,25 @@ describe('LinkProjectComponent', () => {
 
   describe('filteredProjects', () => {
     beforeEach(() => {
-      mockProjectsSvc.projects.set([
+      mockProjectsSvc.linkProjectsTableRows.set([
         makeProject({ id: 'p-1', name: 'Achievement Tracker', type: 'CLIENT' }),
         makeProject({ id: 'p-2', name: 'Internal Tools', type: 'INTERNAL' }),
       ]);
     });
 
-    it('returns all projects when there is no search or type filter', () => {
+    it('returns all rows on the current page when there is no search', () => {
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
       expect(asAny(fixture.componentInstance).filteredProjects()).toHaveLength(2);
     });
 
-    it('filters by case-insensitive name search', () => {
+    it('filters by case-insensitive name search over the current page', () => {
       mockSonarSvc.linkProjectSearch.set('achievement');
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
       const result = asAny(fixture.componentInstance).filteredProjects();
       expect(result).toHaveLength(1);
       expect(result[0].id).toBe('p-1');
-    });
-
-    it('filters by project type', () => {
-      mockSonarSvc.linkProjectTypeFilter.set('INTERNAL');
-      const fixture = TestBed.createComponent(LinkProjectComponent);
-      fixture.detectChanges();
-      const result = asAny(fixture.componentInstance).filteredProjects();
-      expect(result).toHaveLength(1);
-      expect(result[0].id).toBe('p-2');
-    });
-
-    it('combines search and type filters', () => {
-      mockSonarSvc.linkProjectSearch.set('internal');
-      mockSonarSvc.linkProjectTypeFilter.set('INTERNAL');
-      const fixture = TestBed.createComponent(LinkProjectComponent);
-      fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).filteredProjects()).toHaveLength(1);
-
-      mockSonarSvc.linkProjectTypeFilter.set('CLIENT');
-      fixture.detectChanges();
-      expect(asAny(fixture.componentInstance).filteredProjects()).toHaveLength(0);
     });
   });
 
@@ -157,30 +140,27 @@ describe('LinkProjectComponent', () => {
   });
 
   describe('onSearch()', () => {
-    it('updates the search signal and resets pagination', () => {
+    it('updates the search signal', () => {
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      const resetSpy = vi.spyOn(c.pagination, 'reset');
 
       c.onSearch('query');
 
       expect(mockSonarSvc.linkProjectSearch()).toBe('query');
-      expect(resetSpy).toHaveBeenCalled();
     });
   });
 
   describe('onTypeFilter()', () => {
-    it('updates the type filter signal and resets pagination', () => {
+    it('updates the type filter signal and reloads page 1 server-side', () => {
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
       const c = asAny(fixture.componentInstance);
-      const resetSpy = vi.spyOn(c.pagination, 'reset');
 
       c.onTypeFilter('INTERNAL');
 
       expect(mockSonarSvc.linkProjectTypeFilter()).toBe('INTERNAL');
-      expect(resetSpy).toHaveBeenCalled();
+      expect(mockProjectsSvc.goToLinkProjectsPage).toHaveBeenCalledWith(1, 'INTERNAL');
     });
   });
 
@@ -194,16 +174,19 @@ describe('LinkProjectComponent', () => {
   });
 
   describe('rendered template', () => {
-    it('shows the spinner while projects are loading', () => {
-      mockProjectsSvc.loading.set(true);
+    it('shows the spinner while projects are loading, keeping the table mounted', () => {
+      mockProjectsSvc.linkProjectsTableRows.set([makeProject({ id: 'p-1' })]);
+      mockProjectsSvc.linkProjectsTableLoading.set(true);
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
       expect(fixture.nativeElement.querySelector('auts-spinner')).toBeTruthy();
-      expect(fixture.nativeElement.querySelector('auts-table')).toBeNull();
+      expect(fixture.nativeElement.querySelector('auts-table')).toBeTruthy();
     });
 
     it('shows the table with the radio column marking the selected project', () => {
-      mockProjectsSvc.projects.set([makeProject({ id: 'p-1', name: 'Achievement Tracker' })]);
+      mockProjectsSvc.linkProjectsTableRows.set([
+        makeProject({ id: 'p-1', name: 'Achievement Tracker' }),
+      ]);
       mockSonarSvc.selectedLinkProjectId.set('p-1');
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
@@ -215,7 +198,9 @@ describe('LinkProjectComponent', () => {
     });
 
     it('clicking a table row selects the corresponding project', () => {
-      mockProjectsSvc.projects.set([makeProject({ id: 'p-1', name: 'Achievement Tracker' })]);
+      mockProjectsSvc.linkProjectsTableRows.set([
+        makeProject({ id: 'p-1', name: 'Achievement Tracker' }),
+      ]);
       const fixture = TestBed.createComponent(LinkProjectComponent);
       fixture.detectChanges();
 
