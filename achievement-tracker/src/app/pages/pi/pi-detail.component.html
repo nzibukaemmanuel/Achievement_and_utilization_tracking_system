@@ -152,19 +152,18 @@
           (menuToggle)="store.setProjectOpenMenuId($event)"
           (menuClose)="store.setProjectOpenMenuId(null)"
         >
-          @if (store.projectTotalPages() > 1) {
-            <auts-pagination
-              [currentPage]="store.projectCurrentPage()"
-              [totalPages]="store.projectTotalPages()"
-              [pageRangeEnd]="store.projectPageRangeEnd()"
-              [totalItems]="store.projects().length"
-              [pageSize]="10"
-              [pageNumbers]="store.projectPageNumbers()"
-              (prevClicked)="store.prevProjectPage()"
-              (nextClicked)="store.nextProjectPage()"
-              (pageClicked)="store.setProjectPage($event)"
-            />
-          }
+          <auts-pagination
+            [currentPage]="store.projectCurrentPage()"
+            [totalPages]="store.projectTotalPages()"
+            [pageRangeEnd]="store.projectPageRangeEnd()"
+            [totalItems]="store.projectsTotalElements()"
+            [pageSize]="store.projectsPageSize()"
+            [pageNumbers]="store.projectPageNumbers()"
+            (prevClicked)="store.prevProjectPage()"
+            (nextClicked)="store.nextProjectPage()"
+            (pageClicked)="store.setProjectPage($event)"
+            (pageSizeChanged)="store.setProjectsPageSize($event)"
+          />
         </auts-table>
       }
     }
@@ -322,19 +321,18 @@
                 (keydown.enter)="toggleManageColumns($event)"
               />
             </div>
-            @if (store.projectScoresTotalPages() > 1) {
-              <auts-pagination
-                [currentPage]="store.projectScoresCurrentPage()"
-                [totalPages]="store.projectScoresTotalPages()"
-                [pageRangeEnd]="store.projectScoresPageRangeEnd()"
-                [totalItems]="store.projectScores().length"
-                [pageSize]="10"
-                [pageNumbers]="store.projectScoresPageNumbers()"
-                (prevClicked)="store.prevProjectScoresPage()"
-                (nextClicked)="store.nextProjectScoresPage()"
-                (pageClicked)="store.setProjectScoresPage($event)"
-              />
-            }
+            <auts-pagination
+              [currentPage]="store.projectScoresCurrentPage()"
+              [totalPages]="store.projectScoresTotalPages()"
+              [pageRangeEnd]="store.projectScoresPageRangeEnd()"
+              [totalItems]="store.projectScores().length"
+              [pageSize]="store.projectScoresPageSize()"
+              [pageNumbers]="store.projectScoresPageNumbers()"
+              (prevClicked)="store.prevProjectScoresPage()"
+              (nextClicked)="store.nextProjectScoresPage()"
+              (pageClicked)="store.setProjectScoresPage($event)"
+              (pageSizeChanged)="store.setProjectScoresPageSize($event)"
+            />
           </auts-table>
         }
       </div>

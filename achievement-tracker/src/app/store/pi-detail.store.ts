@@ -175,6 +175,10 @@ export const PiDetailStore = signalStore(
     isDetailedLoading: false,
     activeTab: 'overview',
     projects: [],
+    projectsTableRows: [],
+    projectsTableMeta: { totalElements: 0, totalPages: 1, currentPage: 0 },
+    projectsTableLoading: false,
+    projectsPageSize: PAGE_SIZE,
     allAvailableProjects: [],
     projectScores: [],
     metricColumns: [],
@@ -198,6 +202,7 @@ export const PiDetailStore = signalStore(
     projectOpenMenuId: null,
     projectCurrentPage: 1,
     projectScoresCurrentPage: 1,
+    projectScoresPageSize: PAGE_SIZE,
     uploadDropdownOpen: false,
     uploadScoresType: null,
     uploadFileName: null,
@@ -279,9 +284,7 @@ export const PiDetailStore = signalStore(
       ];
     });
 
-    const projectTotalPages = computed(() =>
-      Math.max(1, Math.ceil(store.projects().length / PAGE_SIZE)),
-    );
+    const projectTotalPages = computed(() => Math.max(1, store.projectsTableMeta().totalPages));
 
     return {
       pi,
@@ -333,31 +336,35 @@ export const PiDetailStore = signalStore(
       ),
       hasScoreInput: computed(() => Object.values(store.metricScoresMap()).some((v) => v !== '')),
       projectTotalPages,
-      paginatedProjects: computed(() => {
-        const page = store.projectCurrentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return store.projects().slice(start, start + PAGE_SIZE);
-      }),
+      paginatedProjects: computed(() => store.projectsTableRows()),
       projectPageRangeEnd: computed(() =>
-        Math.min(store.projectCurrentPage() * PAGE_SIZE, store.projects().length),
+        Math.min(
+          store.projectCurrentPage() * store.projectsPageSize(),
+          store.projectsTableMeta().totalElements,
+        ),
       ),
       projectPageNumbers: computed(() =>
         buildPageNumbers(projectTotalPages(), store.projectCurrentPage()),
       ),
+      projectsTotalElements: computed(() => store.projectsTableMeta().totalElements),
       projectScoresTotalPages: computed(() =>
-        Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE)),
+        Math.max(1, Math.ceil(store.projectScores().length / store.projectScoresPageSize())),
       ),
       paginatedProjectScores: computed(() => {
         const page = store.projectScoresCurrentPage();
-        const start = (page - 1) * PAGE_SIZE;
-        return store.projectScores().slice(start, start + PAGE_SIZE);
+        const size = store.projectScoresPageSize();
+        const start = (page - 1) * size;
+        return store.projectScores().slice(start, start + size);
       }),
       projectScoresPageRangeEnd: computed(() =>
-        Math.min(store.projectScoresCurrentPage() * PAGE_SIZE, store.projectScores().length),
+        Math.min(
+          store.projectScoresCurrentPage() * store.projectScoresPageSize(),
+          store.projectScores().length,
+        ),
       ),
       projectScoresPageNumbers: computed(() =>
         buildPageNumbers(
-          Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE)),
+          Math.max(1, Math.ceil(store.projectScores().length / store.projectScoresPageSize())),
           store.projectScoresCurrentPage(),
         ),
       ),
@@ -423,6 +430,28 @@ export const PiDetailStore = signalStore(
       });
     };
 
+    const loadProjectsTablePage = async (piId: string): Promise<void> => {
+      patchState(store, { projectsTableLoading: true });
+      try {
+        const { content, meta } = await projectsService.getProjectsPageByPeriod(
+          piId,
+          store.projectCurrentPage(),
+          store.projectsPageSize(),
+        );
+        patchState(store, {
+          projectsTableRows: content.map((p) => ({
+            id: p.id,
+            name: p.name,
+            type: p.type,
+            bonusEligible: p.bonusEligibility ?? 'Unspecified',
+          })),
+          projectsTableMeta: meta,
+        });
+      } finally {
+        patchState(store, { projectsTableLoading: false });
+      }
+    };
+
     const loadData = async (id: string): Promise<void> => {
       patchState(store, { isDetailedLoading: true });
       try {
@@ -475,6 +504,7 @@ export const PiDetailStore = signalStore(
           projectCurrentPage: 1,
           projectScoresCurrentPage: 1,
         });
+        await loadProjectsTablePage(id);
       } finally {
         patchState(store, { isDetailedLoading: false });
       }
@@ -645,6 +675,9 @@ export const PiDetailStore = signalStore(
           allAvailableProjects: s.allAvailableProjects.map((p) =>
             p.id === projectId ? { ...p, bonusEligible: persisted } : p,
           ),
+          projectsTableRows: s.projectsTableRows.map((p) =>
+            p.id === projectId ? { ...p, bonusEligible: persisted } : p,
+          ),
         }));
       },
 
@@ -667,6 +700,7 @@ export const PiDetailStore = signalStore(
           pendingDeleteProjectId: null,
         }));
         toast.success('Project removed from PI successfully.');
+        await loadProjectsTablePage(piId);
       },
 
       async assignProjects(projectIds: string[]): Promise<void> {
@@ -806,19 +840,31 @@ export const PiDetailStore = signalStore(
 
       setProjectPage(page: number): void {
         patchState(store, { projectCurrentPage: page });
+        const piId = store.piId();
+        if (piId) void loadProjectsTablePage(piId);
       },
 
       nextProjectPage(): void {
-        const total = Math.max(1, Math.ceil(store.projects().length / PAGE_SIZE));
-        patchState(store, (s) => ({
-          projectCurrentPage: Math.min(s.projectCurrentPage + 1, total),
-        }));
+        const total = store.projectTotalPages();
+        const next = Math.min(store.projectCurrentPage() + 1, total);
+        if (next === store.projectCurrentPage()) return;
+        patchState(store, { projectCurrentPage: next });
+        const piId = store.piId();
+        if (piId) void loadProjectsTablePage(piId);
       },
 
       prevProjectPage(): void {
-        patchState(store, (s) => ({
-          projectCurrentPage: Math.max(s.projectCurrentPage - 1, 1),
-        }));
+        const prev = Math.max(store.projectCurrentPage() - 1, 1);
+        if (prev === store.projectCurrentPage()) return;
+        patchState(store, { projectCurrentPage: prev });
+        const piId = store.piId();
+        if (piId) void loadProjectsTablePage(piId);
+      },
+
+      setProjectsPageSize(size: number): void {
+        patchState(store, { projectsPageSize: size, projectCurrentPage: 1 });
+        const piId = store.piId();
+        if (piId) void loadProjectsTablePage(piId);
       },
 
       setProjectScoresPage(page: number): void {
@@ -826,7 +872,7 @@ export const PiDetailStore = signalStore(
       },
 
       nextProjectScoresPage(): void {
-        const total = Math.max(1, Math.ceil(store.projectScores().length / PAGE_SIZE));
+        const total = store.projectScoresTotalPages();
         patchState(store, (s) => ({
           projectScoresCurrentPage: Math.min(s.projectScoresCurrentPage + 1, total),
         }));
@@ -836,6 +882,10 @@ export const PiDetailStore = signalStore(
         patchState(store, (s) => ({
           projectScoresCurrentPage: Math.max(s.projectScoresCurrentPage - 1, 1),
         }));
+      },
+
+      setProjectScoresPageSize(size: number): void {
+        patchState(store, { projectScoresPageSize: size, projectScoresCurrentPage: 1 });
       },
 
       closeAllDropdowns(): void {
@@ -973,7 +1023,7 @@ export const PiDetailStore = signalStore(
           const existingScore = store.projectScores().find((ps) => ps.id === projectId)?.scores[
             metricName
           ];
-          error = existingScore != null && existingScore !== 0 ? 'Score is required' : null;
+          error = existingScore != null && existingScore !== 0 ? 'Score cannot be cleared' : null;
         } else {
           error = validateScore(clean) || null;
         }

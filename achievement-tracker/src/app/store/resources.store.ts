@@ -71,7 +71,7 @@ export const ResourcesStore = signalStore(
         try {
           switch (tab) {
             case 'projects':
-              await projectsSvc.load();
+              await Promise.all([projectsSvc.load(), projectsSvc.loadTablePage()]);
               break;
             case 'employees':
               await employeesSvc.load();
@@ -94,8 +94,8 @@ export const ResourcesStore = signalStore(
       async filterProjectsByType(type: string): Promise<void> {
         try {
           await projectsSvc.load(type);
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
 
@@ -134,8 +134,8 @@ export const ResourcesStore = signalStore(
       ): Promise<void> {
         try {
           await projectsSvc.updateBonusEligibility(projectId, eligibility);
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
 
@@ -152,8 +152,8 @@ export const ResourcesStore = signalStore(
         try {
           await projectsSvc.syncResources();
           void auditLogSvc.loadSyncDates();
-        } catch {
-          // Apollo errorLink handles the toast
+        } catch (error) {
+          void error;
         }
       },
 

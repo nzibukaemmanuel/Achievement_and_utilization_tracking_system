@@ -61,6 +61,7 @@ describe('PiDetailStore', () => {
     loadByPiPeriod: ReturnType<typeof vi.fn>;
     getAllProjects: ReturnType<typeof vi.fn>;
     updateBonusEligibility: ReturnType<typeof vi.fn>;
+    getProjectsPageByPeriod: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let mockSonarProjectsService: { fetchLinkedByProject: ReturnType<typeof vi.fn> };
@@ -92,6 +93,20 @@ describe('PiDetailStore', () => {
       loadByPiPeriod: vi.fn().mockResolvedValue(undefined),
       getAllProjects: vi.fn().mockResolvedValue([]),
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
+      getProjectsPageByPeriod: vi
+        .fn()
+        .mockImplementation((_periodId: string, page: number, pageSize: number) => {
+          const all = mockProjectsService.projects();
+          const start = (page - 1) * pageSize;
+          return Promise.resolve({
+            content: all.slice(start, start + pageSize),
+            meta: {
+              totalElements: all.length,
+              totalPages: Math.max(1, Math.ceil(all.length / pageSize)),
+              currentPage: page - 1,
+            },
+          });
+        }),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
     mockSonarProjectsService = { fetchLinkedByProject: vi.fn().mockResolvedValue([]) };

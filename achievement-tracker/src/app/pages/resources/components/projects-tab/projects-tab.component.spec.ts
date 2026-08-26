@@ -5,7 +5,6 @@ import { provideRouter, Router } from '@angular/router';
 import { ProjectsTabComponent } from './projects-tab.component';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
 import { ProjectsService } from '@core/services/resources/projects.service';
-import { usePagination } from '@helpers/pagination.utils';
 import { Project } from '@core/types/project.types';
 
 const makeProject = (overrides: Partial<Project> = {}): Project => ({
@@ -28,8 +27,14 @@ interface MockProjectsSvc {
   dateToFilter: WritableSignal<Date | null>;
   openMenuProjectId: WritableSignal<string | null>;
   selectedProject: WritableSignal<Project | null>;
+  tableRows: WritableSignal<readonly Project[]>;
   filteredProjects: Signal<readonly Project[]>;
-  pagination: ReturnType<typeof usePagination>;
+  currentPage: WritableSignal<number>;
+  pageSize: WritableSignal<number>;
+  tableMeta: WritableSignal<{ totalElements: number; totalPages: number; currentPage: number }>;
+  totalPages: Signal<number>;
+  pageRangeEnd: Signal<number>;
+  pageNumbers: Signal<(number | '...')[]>;
   load: ReturnType<typeof vi.fn>;
   updateBonusEligibility: ReturnType<typeof vi.fn>;
   onSearch: ReturnType<typeof vi.fn>;
@@ -41,6 +46,9 @@ interface MockProjectsSvc {
   closeBonusMenu: ReturnType<typeof vi.fn>;
   openProjectDetail: ReturnType<typeof vi.fn>;
   closeProjectDetail: ReturnType<typeof vi.fn>;
+  goToPage: ReturnType<typeof vi.fn>;
+  nextPage: ReturnType<typeof vi.fn>;
+  prevPage: ReturnType<typeof vi.fn>;
 }
 
 describe('ProjectsTabComponent', () => {
@@ -68,8 +76,14 @@ describe('ProjectsTabComponent', () => {
       dateToFilter: signal<Date | null>(null),
       openMenuProjectId: signal<string | null>(null),
       selectedProject: signal<Project | null>(null),
+      tableRows: signal<readonly Project[]>([]),
       filteredProjects,
-      pagination: usePagination(filteredProjects as unknown as Signal<Project[]>),
+      currentPage: signal(1),
+      pageSize: signal(10),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      totalPages: signal(1),
+      pageRangeEnd: signal(0),
+      pageNumbers: signal([1]),
       load: vi.fn().mockResolvedValue(undefined),
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
       onSearch: vi.fn(),
@@ -81,6 +95,9 @@ describe('ProjectsTabComponent', () => {
       closeBonusMenu: vi.fn(),
       openProjectDetail: vi.fn(),
       closeProjectDetail: vi.fn(),
+      goToPage: vi.fn(),
+      nextPage: vi.fn(),
+      prevPage: vi.fn(),
     };
 
     TestBed.configureTestingModule({

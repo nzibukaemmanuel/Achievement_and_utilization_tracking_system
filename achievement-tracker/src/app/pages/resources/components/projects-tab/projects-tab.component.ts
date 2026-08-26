@@ -17,6 +17,7 @@ import { ProjectsToolbarComponent } from '@pages/resources/components/projects-t
 import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.component';
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { TableComponent } from '@shared/ui-kit/table/table.component';
+import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
 import { TableColumn } from '@core/types/table.types';
 import {
   BONUS_ELIGIBILITY_OPTIONS,
@@ -25,7 +26,6 @@ import {
   PROJECT_TYPE_LABELS,
 } from '@core/data/resource.data';
 import { BonusEligibility, Project } from '@core/types/project.types';
-import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { formatStartDate } from '@helpers/date.utils';
 
 @Component({
@@ -36,6 +36,7 @@ import { formatStartDate } from '@helpers/date.utils';
     ProjectsToolbarComponent,
     EmptyStateComponent,
     TableComponent,
+    SpinnerComponent,
   ],
   templateUrl: './projects-tab.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -46,7 +47,6 @@ export class ProjectsTabComponent {
   private readonly _router = inject(Router);
   protected readonly bonusEligibilityOptions = BONUS_ELIGIBILITY_OPTIONS;
   protected readonly projectTypeFilterOptions = PROJECT_TYPE_FILTER_OPTIONS;
-  protected readonly pageSize = PAGE_SIZE;
 
   protected eligibilityOptionsFor(project: Project): BonusEligibility[] {
     return project.type === 'Internal'
