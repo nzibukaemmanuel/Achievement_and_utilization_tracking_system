@@ -27,7 +27,6 @@ import type { BonusDetailRow } from '@shared/components/add-modal/add-modal.comp
 import { ConfirmationModalComponent } from '@shared/components/confirmation-modal/confirmation-modal.component';
 import { TooltipComponent } from '@shared/ui-kit/tooltip/tooltip.component';
 import type { IndividualMonthlyScoreItem, ViewMode } from '@core/types/bonus-calculator.types';
-import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { BonusPeriodService } from '@core/services/bonus-period/bonus-period.service';
 import { UserService } from '@core/services/user/user.service';
 import { UtilizationBonusExportService } from '@core/services/utilization-bonus/utilization-bonus-export.service';
@@ -74,7 +73,6 @@ import { StaffingView } from '@core/enums/staffing-view.enum';
 })
 export class BonusCalculatorPageComponent implements OnInit {
   protected readonly store = inject(BonusCalculatorStore);
-  protected readonly pageSize = PAGE_SIZE;
 
   private readonly _router = inject(Router);
   private readonly _route = inject(ActivatedRoute);
@@ -103,7 +101,6 @@ export class BonusCalculatorPageComponent implements OnInit {
       this.store.selectedBonusPeriod()?.status === BonusStatus.Closed,
   );
 
-  /** Once a Utilization Period reaches Finance Review, Staffing can no longer recompute scores. */
   protected readonly isPastComputing = computed(
     () =>
       this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||

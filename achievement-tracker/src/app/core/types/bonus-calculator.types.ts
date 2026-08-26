@@ -49,6 +49,7 @@ type IndividualMonthlyScoreFilters = {
 
 export type IndividualMonthlyScoreLoadParams = IndividualMonthlyScoreFilters & {
   page?: number;
+  pageSize?: number;
 };
 
 export type GetIndividualMonthlyScoresVars = {

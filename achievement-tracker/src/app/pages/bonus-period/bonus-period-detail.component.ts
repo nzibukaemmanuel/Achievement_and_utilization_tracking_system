@@ -39,7 +39,6 @@ import type {
   BonusPeriodProjectScore,
 } from '@core/types/bonus-period.types';
 import type { TableColumn } from '@core/types/table.types';
-import { PAGE_SIZE } from '@helpers/pagination.utils';
 import { formatDateLong, formatMonthYear, shortMonth } from '@helpers/date.utils';
 import { toInitials } from '@helpers/string.utils';
 
@@ -79,7 +78,6 @@ export class BonusPeriodDetailComponent implements OnInit {
   private readonly _router = inject(Router);
   private readonly _userService = inject(UserService);
   protected readonly store = inject(BonusPeriodDetailStore);
-  protected readonly pageSize = PAGE_SIZE;
   protected readonly canAddProjectRoles = ADMIN_AND_STAFFING;
   protected readonly toInitials = toInitials;
 
@@ -181,10 +179,12 @@ export class BonusPeriodDetailComponent implements OnInit {
     totalPages: this.store.totalPages(),
     pageRangeEnd: this.store.pageRangeEnd(),
     totalItems: this.store.totalProjects(),
+    pageSize: this.store.pageSize(),
     pageNumbers: this.store.pageNumbers(),
     onPrev: () => this.store.prevPage(),
     onNext: () => this.store.nextPage(),
     onPage: (page: number) => this.store.goToPage(page),
+    onPageSize: (size: number) => this.store.setPageSize(size),
   }));
 
   protected readonly capHistoryItems = computed((): BonusCapOverrideEntry[] =>
@@ -196,13 +196,15 @@ export class BonusPeriodDetailComponent implements OnInit {
 
   protected readonly historyPaginationVm = computed(() => ({
     currentPage: this.store.capHistoryPage(),
-    totalPages: this.store.capHistoryMeta().totalPages,
-    pageRangeEnd: this.store.capHistoryPage() * this.pageSize,
+    totalPages: Math.max(1, this.store.capHistoryMeta().totalPages),
+    pageRangeEnd: this.store.capHistoryPageRangeEnd(),
     totalItems: this.store.capHistoryMeta().totalElements,
-    pageNumbers: [] as number[],
+    pageSize: this.store.capHistoryPageSize(),
+    pageNumbers: this.store.capHistoryPageNumbers(),
     onPrev: () => this.onHistoryPageChange(this.store.capHistoryPage() - 1),
     onNext: () => this.onHistoryPageChange(this.store.capHistoryPage() + 1),
     onPage: (page: number) => this.onHistoryPageChange(page),
+    onPageSize: (size: number) => this.onHistoryPageSizeChange(size),
   }));
 
   protected readonly capHistoryColumns = computed((): TableColumn<BonusCapOverrideEntry>[] => [
@@ -278,6 +280,12 @@ export class BonusPeriodDetailComponent implements OnInit {
     if (!bonusPeriodId) return;
     if (this.store.activeTab() === 'cap-history')
       void this.store.loadCapHistory(bonusPeriodId, page);
+  }
+
+  protected onHistoryPageSizeChange(size: number): void {
+    const bonusPeriodId = this.store.bonusPeriodId();
+    if (!bonusPeriodId) return;
+    this.store.setCapHistoryPageSize(bonusPeriodId, size);
   }
 
   protected onCapHistorySearchChange(search: string): void {

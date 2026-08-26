@@ -28,6 +28,7 @@ export const BonusPeriodDetailStore = signalStore(
     activeTab: 'client',
     clientCurrentPage: 1,
     internalCurrentPage: 1,
+    pageSize: PAGE_SIZE,
     clientProjectScores: [],
     internalProjectScores: [],
     detailLoading: false,
@@ -39,6 +40,7 @@ export const BonusPeriodDetailStore = signalStore(
     availableProjectsLoading: false,
     capHistoryItems: [],
     capHistoryPage: 1,
+    capHistoryPageSize: PAGE_SIZE,
     capHistoryMeta: EMPTY_PAGE_META,
     capHistorySearch: '',
     historyLoading: false,
@@ -56,7 +58,7 @@ export const BonusPeriodDetailStore = signalStore(
       store.activeTab() === 'client' ? store.clientCurrentPage() : store.internalCurrentPage(),
     );
 
-    const totalPages = computed(() => Math.max(1, Math.ceil(activeCount() / PAGE_SIZE)));
+    const totalPages = computed(() => Math.max(1, Math.ceil(activeCount() / store.pageSize())));
 
     const assignedProjectIds = computed(
       () => new Set(store.clientProjectScores().map((p) => p.id)),
@@ -79,16 +81,27 @@ export const BonusPeriodDetailStore = signalStore(
       totalProjects: activeCount,
       totalPages,
       currentPage: activeCurrentPage,
-      pageRangeEnd: computed(() => Math.min(activeCurrentPage() * PAGE_SIZE, activeCount())),
+      pageRangeEnd: computed(() => Math.min(activeCurrentPage() * store.pageSize(), activeCount())),
       pageNumbers: computed(() => buildPageNumbers(totalPages(), activeCurrentPage())),
       paginatedClientProjects: computed(() => {
-        const start = (store.clientCurrentPage() - 1) * PAGE_SIZE;
-        return store.clientProjectScores().slice(start, start + PAGE_SIZE);
+        const size = store.pageSize();
+        const start = (store.clientCurrentPage() - 1) * size;
+        return store.clientProjectScores().slice(start, start + size);
       }),
       paginatedInternalProjectScores: computed(() => {
-        const start = (store.internalCurrentPage() - 1) * PAGE_SIZE;
-        return store.internalProjectScores().slice(start, start + PAGE_SIZE);
+        const size = store.pageSize();
+        const start = (store.internalCurrentPage() - 1) * size;
+        return store.internalProjectScores().slice(start, start + size);
       }),
+      capHistoryPageNumbers: computed(() =>
+        buildPageNumbers(Math.max(1, store.capHistoryMeta().totalPages), store.capHistoryPage()),
+      ),
+      capHistoryPageRangeEnd: computed(() =>
+        Math.min(
+          store.capHistoryPage() * store.capHistoryPageSize(),
+          store.capHistoryMeta().totalElements,
+        ),
+      ),
       assignedProjectIds,
       filteredAvailableProjects,
       newlySelectedProjectCount,
@@ -114,7 +127,7 @@ export const BonusPeriodDetailStore = signalStore(
 
     const PAGE_INPUT = (page: number) => ({
       page: page - 1,
-      pageSize: 10,
+      pageSize: store.capHistoryPageSize(),
       sortBy: 'performedAt',
       sortDirection: 'DESC' as const,
     });
@@ -217,6 +230,13 @@ export const BonusPeriodDetailStore = signalStore(
             ? { clientCurrentPage: Math.max(s.clientCurrentPage - 1, 1) }
             : { internalCurrentPage: Math.max(s.internalCurrentPage - 1, 1) },
         );
+      },
+      setPageSize(size: number): void {
+        patchState(store, { pageSize: size, clientCurrentPage: 1, internalCurrentPage: 1 });
+      },
+      setCapHistoryPageSize(bonusPeriodId: string, size: number): void {
+        patchState(store, { capHistoryPageSize: size });
+        void loadCapHistory(bonusPeriodId, 1);
       },
 
       async openAddProjectModal(): Promise<void> {

@@ -30,13 +30,13 @@ export class BonusScoresService {
   public readonly lastComputedAt = signal<string | null>(null);
   public readonly computing = signal(false);
 
-  private readonly apollo = inject(Apollo);
+  private readonly _apollo = inject(Apollo);
 
   public async loadEarnedBonuses(params: EarnedBonusLoadParams = {}): Promise<void> {
     this.bonusesLoading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query({
+        this._apollo.query({
           query: GET_EARNED_BONUSES,
           variables: {
             input: {
@@ -44,7 +44,7 @@ export class BonusScoresService {
               search: params.search ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
-                pageSize: 10,
+                pageSize: params.pageSize ?? 10,
                 sortBy: 'amount',
                 sortDirection: 'DESC',
               },
@@ -62,13 +62,9 @@ export class BonusScoresService {
     }
   }
 
-  /**
-   * Fetches individualMonthlyScores for the Bonus Period to extract the latest
-   * project and seniority level per employee — used to enrich the bonus scores table.
-   */
   public async loadEnrichmentData(bonusPeriodId: string | null): Promise<void> {
     const { data } = await firstValueFrom(
-      this.apollo.query({
+      this._apollo.query({
         query: GET_INDIVIDUAL_MONTHLY_SCORES,
         variables: {
           input: {
@@ -103,7 +99,7 @@ export class BonusScoresService {
     this.computing.set(true);
     try {
       await firstValueFrom(
-        this.apollo.mutate({
+        this._apollo.mutate({
           mutation: COMPUTE_INDIVIDUAL_MONTHLY_SCORES,
           variables: { bonusPeriodId },
         }),
@@ -113,7 +109,6 @@ export class BonusScoresService {
     }
   }
 
-  /** Loads an employee's backend-aggregated monthly earned bonuses to populate the breakdown modal. */
   public async loadMonthlyEarnedBonuses(params: {
     bonusPeriodId?: string | null;
     employeeId?: string | null;
@@ -121,7 +116,7 @@ export class BonusScoresService {
     this.monthlyLoading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this.apollo.query({
+        this._apollo.query({
           query: GET_MONTHLY_EARNED_BONUSES,
           variables: {
             input: {

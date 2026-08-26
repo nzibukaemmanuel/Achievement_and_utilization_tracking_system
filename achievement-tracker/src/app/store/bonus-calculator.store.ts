@@ -47,6 +47,7 @@ export const BonusCalculatorStore = signalStore(
     employeeSearch: '',
     selectedMonth: '',
     currentPage: 1,
+    pageSize: PAGE_SIZE,
     selectedEmployee: null,
     isEditingSalary: false,
     salaryEdits: {},
@@ -182,7 +183,7 @@ export const BonusCalculatorStore = signalStore(
       totalPages: computed(() => activeMeta().totalPages),
       totalElements: computed(() => activeMeta().totalElements),
       pageRangeEnd: computed(() =>
-        Math.min(store.currentPage() * PAGE_SIZE, activeMeta().totalElements),
+        Math.min(store.currentPage() * store.pageSize(), activeMeta().totalElements),
       ),
       pageNumbers: computed(() => buildPageNumbers(activeMeta().totalPages, store.currentPage())),
       bonusPeriodOptions: computed(() => [
@@ -236,6 +237,7 @@ export const BonusCalculatorStore = signalStore(
         periodMonth: store.selectedMonth() ? Number(store.selectedMonth()) : null,
         search: store.employeeSearch() || null,
         page: store.currentPage(),
+        pageSize: store.pageSize(),
       });
     }
 
@@ -244,6 +246,7 @@ export const BonusCalculatorStore = signalStore(
         bonusPeriodId: store.bonusPeriodId(),
         search: store.employeeSearch() || null,
         page: store.currentPage(),
+        pageSize: store.pageSize(),
       });
     }
 
@@ -251,7 +254,7 @@ export const BonusCalculatorStore = signalStore(
       await service.loadMonthlyEarnedBonuses({
         bonusPeriodId: store.bonusPeriodId(),
         page: store.currentPage(),
-        pageSize: PAGE_SIZE,
+        pageSize: store.pageSize(),
       });
     }
 
@@ -363,6 +366,10 @@ export const BonusCalculatorStore = signalStore(
       },
       async prevPage(): Promise<void> {
         patchState(store, (s) => ({ currentPage: Math.max(s.currentPage - 1, 1) }));
+        await reloadActive();
+      },
+      async setPageSize(size: number): Promise<void> {
+        patchState(store, { pageSize: size, currentPage: 1 });
         await reloadActive();
       },
       async computeScores(): Promise<void> {

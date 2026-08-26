@@ -102,7 +102,7 @@ export class BonusCalculatorService {
               maxScore: params.maxScore ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
-                pageSize: 10,
+                pageSize: params.pageSize ?? 10,
                 sortBy: 'computedAt',
                 sortDirection: 'DESC',
               },
