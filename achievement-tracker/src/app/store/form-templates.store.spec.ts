@@ -38,7 +38,13 @@ describe('FormTemplatesStore', () => {
   let mockTemplateService: {
     templates: ReturnType<typeof signal<FormTemplate[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    tableRows: ReturnType<typeof signal<FormTemplate[]>>;
+    tableMeta: ReturnType<
+      typeof signal<{ totalElements: number; totalPages: number; currentPage: number }>
+    >;
+    tableLoading: ReturnType<typeof signal<boolean>>;
     load: ReturnType<typeof vi.fn>;
+    loadTablePage: ReturnType<typeof vi.fn>;
     getById: ReturnType<typeof vi.fn>;
     create: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
@@ -60,7 +66,11 @@ describe('FormTemplatesStore', () => {
     mockTemplateService = {
       templates: signal<FormTemplate[]>([]),
       loading: signal(false),
+      tableRows: signal<FormTemplate[]>([]),
+      tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      tableLoading: signal(false),
       load: vi.fn(),
+      loadTablePage: vi.fn().mockResolvedValue(undefined),
       getById: vi.fn().mockResolvedValue(makeTemplate()),
       create: vi.fn().mockResolvedValue(makeTemplate()),
       update: vi.fn().mockResolvedValue(makeTemplate()),
@@ -94,44 +104,48 @@ describe('FormTemplatesStore', () => {
     TestBed.resetTestingModule();
   });
 
-  it('search updates searchQuery and resets currentPage', () => {
-    store.goToPage(3);
-    store.search('pi survey');
+  it('search updates searchQuery, resets currentPage, and reloads with the title filter', async () => {
+    await store.goToPage(3);
+    await store.search('pi survey');
     expect(store.searchQuery()).toBe('pi survey');
     expect(store.currentPage()).toBe(1);
+    expect(mockTemplateService.loadTablePage).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'pi survey', page: 1 }),
+    );
   });
 
-  it('filteredTemplates filters by title and status', () => {
-    mockTemplateService.templates.set([
-      makeTemplate({ id: 'ft-1', title: 'End of PI Survey', status: 'DRAFT' }),
-      makeTemplate({ id: 'ft-2', title: 'Client Feedback', status: 'PUBLISHED' }),
-    ]);
-    store.filterByStatus('PUBLISHED');
-    expect(store.filteredTemplates()).toHaveLength(1);
-    expect(store.filteredTemplates()[0].id).toBe('ft-2');
+  it('paginatedTemplates reflects the service tableRows', () => {
+    const rows = [makeTemplate({ id: 'ft-2', title: 'Client Feedback', status: 'PUBLISHED' })];
+    mockTemplateService.tableRows.set(rows);
+    expect(store.paginatedTemplates()).toEqual(rows);
   });
 
-  it('filterByAvailability updates selectedAvailability, resets currentPage, and reloads with isActive: true', () => {
-    store.goToPage(3);
-    store.filterByAvailability('ACTIVE');
+  it('filterByAvailability updates selectedAvailability, resets currentPage, and reloads with isActive: true', async () => {
+    await store.goToPage(3);
+    await store.filterByAvailability('ACTIVE');
     expect(store.selectedAvailability()).toBe('ACTIVE');
     expect(store.currentPage()).toBe(1);
-    expect(mockTemplateService.load).toHaveBeenCalledWith({ isActive: true });
+    expect(mockTemplateService.loadTablePage).toHaveBeenCalledWith(
+      expect.objectContaining({ isActive: true }),
+    );
   });
 
-  it('filterByAvailability reloads with isActive: false for INACTIVE', () => {
-    store.filterByAvailability('INACTIVE');
-    expect(mockTemplateService.load).toHaveBeenCalledWith({ isActive: false });
+  it('filterByAvailability reloads with isActive: false for INACTIVE', async () => {
+    await store.filterByAvailability('INACTIVE');
+    expect(mockTemplateService.loadTablePage).toHaveBeenCalledWith(
+      expect.objectContaining({ isActive: false }),
+    );
   });
 
-  it('filterByAvailability reloads with isActive: undefined when cleared', () => {
-    store.filterByAvailability('');
-    expect(mockTemplateService.load).toHaveBeenCalledWith({ isActive: undefined });
+  it('filterByAvailability reloads with isActive: undefined when cleared', async () => {
+    await store.filterByAvailability('');
+    expect(mockTemplateService.loadTablePage).toHaveBeenCalledWith(
+      expect.objectContaining({ isActive: undefined }),
+    );
   });
 
-  it('totalPages accounts for filtering', () => {
-    const many = Array.from({ length: 11 }, (_, i) => makeTemplate({ id: `ft-${i}` }));
-    mockTemplateService.templates.set(many);
+  it('totalPages reflects the server-reported meta', () => {
+    mockTemplateService.tableMeta.set({ totalElements: 11, totalPages: 2, currentPage: 0 });
     expect(store.totalPages()).toBe(2);
   });
 

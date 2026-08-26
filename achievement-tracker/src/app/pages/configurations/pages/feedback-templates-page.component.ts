@@ -100,11 +100,11 @@ export class FeedbackTemplatesPageComponent implements OnInit {
   ]);
 
   protected onStatusFilter(value: string): void {
-    this.store.filterByStatus(value as TemplateStatus | '');
+    void this.store.filterByStatus(value as TemplateStatus | '');
   }
 
   protected onAvailabilityFilter(value: string): void {
-    this.store.filterByAvailability(value as 'ACTIVE' | 'INACTIVE' | '');
+    void this.store.filterByAvailability(value as 'ACTIVE' | 'INACTIVE' | '');
   }
 
   private async createNewVersion(id: string): Promise<void> {

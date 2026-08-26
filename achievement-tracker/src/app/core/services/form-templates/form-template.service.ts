@@ -27,15 +27,20 @@ import type {
   DeactivateFormTemplateResponse,
   DeleteFormTemplateResponse,
 } from '@core/types/form-template.types';
-import { GqlWithId } from '@core/types/gql-page.types';
+import { GqlWithId, PageMeta } from '@core/types/gql-page.types';
 import { mapGqlQuestion } from './question.service';
 
 const LOAD_ALL_PAGE_SIZE = 1000;
+const EMPTY_PAGE_META: PageMeta = { totalElements: 0, totalPages: 1, currentPage: 0 };
 
 @Injectable({ providedIn: 'root' })
 export class FormTemplateService {
   public readonly templates: Signal<FormTemplate[]>;
   public readonly loading: Signal<boolean>;
+
+  public readonly tableRows = signal<FormTemplate[]>([]);
+  public readonly tableMeta = signal<PageMeta>(EMPTY_PAGE_META);
+  public readonly tableLoading = signal(false);
 
   private readonly _templates = signal<FormTemplate[]>([]);
   private readonly _loading = signal(false);
@@ -46,6 +51,45 @@ export class FormTemplateService {
     this.templates = this._templates.asReadonly();
     this.loading = this._loading.asReadonly();
     this.load();
+  }
+
+  public async loadTablePage(params: {
+    page: number;
+    pageSize: number;
+    title?: string;
+    status?: 'DRAFT' | 'PUBLISHED';
+    isActive?: boolean;
+  }): Promise<void> {
+    this.tableLoading.set(true);
+    try {
+      const { data } = await firstValueFrom(
+        this._apollo.query<GetFormTemplatesResponse, GetFormTemplatesVars>({
+          query: GET_FORM_TEMPLATES,
+          variables: {
+            input: {
+              title: params.title,
+              status: params.status,
+              isActive: params.isActive,
+              page: { page: params.page - 1, pageSize: params.pageSize },
+            },
+          },
+          fetchPolicy: 'network-only',
+          context: { silentForbidden: true },
+        }),
+      );
+      if (!data) return;
+      this.tableRows.set(data.formTemplates.content.map((t) => this.mapTemplate(t)));
+      this.tableMeta.set(data.formTemplates.meta);
+    } catch (error: unknown) {
+      if (
+        CombinedGraphQLErrors.is(error) &&
+        error.errors[0]?.extensions?.['classification'] === 'FORBIDDEN'
+      ) {
+        return;
+      }
+    } finally {
+      this.tableLoading.set(false);
+    }
   }
 
   public loadIfNeeded(): void {
