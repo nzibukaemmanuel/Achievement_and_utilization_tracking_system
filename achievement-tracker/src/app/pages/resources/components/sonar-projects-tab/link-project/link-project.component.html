@@ -1,5 +1,5 @@
-<div class="flex flex-col gap-4 p-6">
-  <div class="flex items-center gap-4">
+<section class="flex flex-col gap-4 p-6">
+  <search class="flex items-center gap-4">
     <auts-search-bar
       placeholder="Search by project name"
       [value]="svc.linkProjectSearch()"
@@ -12,20 +12,19 @@
       [selectedValue]="svc.linkProjectTypeFilter()"
       (selectedValueChange)="onTypeFilter($event)"
     />
-  </div>
+  </search>
 
-  @if (projectsSvc.loading()) {
-    <div class="flex min-h-96 items-center justify-center">
-      <auts-spinner size="md" />
-    </div>
-  } @else if (filteredProjects().length === 0) {
+  @if (!projectsSvc.linkProjectsTableLoading() && filteredProjects().length === 0) {
     <div
       class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
     >
       <auts-empty-state
-        [title]="projectsSvc.projects().length === 0 ? 'No projects yet' : 'No projects found'"
+        [title]="
+          projectsSvc.linkProjectsTableRows().length === 0 ? 'No projects yet' : 'No projects found'
+        "
         [description]="
-          projectsSvc.projects().length === 0
+          projectsSvc.linkProjectsTableRows().length === 0
             ? 'Project records will appear here once data is loaded.'
             : 'Try adjusting your search or type filter.'
         "
@@ -33,28 +32,42 @@
       />
     </div>
   } @else {
-    <auts-table
-      [title]="tableTitle()"
-      [items]="pagination.paginatedItems()"
-      [columns]="columns()"
-      [headerBorder]="true"
-      [clickable]="true"
-      (rowClick)="onRowClick($event)"
-    >
-      <auts-pagination
-        [currentPage]="pagination.currentPage()"
-        [totalPages]="pagination.totalPages()"
-        [pageRangeEnd]="pagination.pageRangeEnd()"
-        [totalItems]="filteredProjects().length"
-        [pageSize]="10"
-        [pageNumbers]="pagination.pageNumbers()"
-        (prevClicked)="pagination.prev()"
-        (nextClicked)="pagination.next()"
-        (pageClicked)="pagination.goTo($event)"
-      />
-    </auts-table>
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [title]="tableTitle()"
+        [items]="filteredProjects()"
+        [columns]="columns()"
+        [headerBorder]="true"
+        [clickable]="true"
+        (rowClick)="onRowClick($event)"
+      >
+        <auts-pagination
+          [currentPage]="projectsSvc.linkProjectsCurrentPage()"
+          [totalPages]="projectsSvc.linkProjectsTotalPages()"
+          [pageRangeEnd]="projectsSvc.linkProjectsPageRangeEnd()"
+          [totalItems]="projectsSvc.linkProjectsTableMeta().totalElements"
+          [pageSize]="projectsSvc.linkProjectsPageSize()"
+          [pageNumbers]="projectsSvc.linkProjectsPageNumbers()"
+          (prevClicked)="projectsSvc.prevLinkProjectsPage(svc.linkProjectTypeFilter())"
+          (nextClicked)="projectsSvc.nextLinkProjectsPage(svc.linkProjectTypeFilter())"
+          (pageClicked)="projectsSvc.goToLinkProjectsPage($event, svc.linkProjectTypeFilter())"
+          (pageSizeChanged)="
+            projectsSvc.setLinkProjectsPageSize($event, svc.linkProjectTypeFilter())
+          "
+        />
+      </auts-table>
+      @if (projectsSvc.linkProjectsTableLoading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
   }
-</div>
+</section>
 
 <ng-template #radioCol let-project>
   <input
