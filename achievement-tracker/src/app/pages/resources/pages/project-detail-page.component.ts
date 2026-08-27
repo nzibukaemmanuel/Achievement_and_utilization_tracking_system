@@ -80,14 +80,12 @@ export class ProjectDetailPageComponent implements OnInit {
     return type ? (PROJECT_TYPE_LABELS[type] ?? type) : '—';
   });
 
-  protected readonly startDateLabel = computed(() => {
+  protected readonly durationLabel = computed(() => {
     const startDate = this.store.project()?.startDate;
-    return startDate ? formatStartDate(startDate) : '—';
-  });
-
-  protected readonly endDateLabel = computed(() => {
     const endDate = this.store.project()?.endDate;
-    return endDate ? formatStartDate(endDate) : '—';
+    const start = startDate ? formatStartDate(startDate) : '—';
+    const end = endDate ? formatStartDate(endDate) : '—';
+    return `${start} - ${end}`;
   });
 
   protected readonly bonusEligibleLabel = computed(() =>
@@ -103,8 +101,7 @@ export class ProjectDetailPageComponent implements OnInit {
     (): { icon?: IconName; iconSrc?: string; label: string; value: string }[] => [
       { icon: 'folder', label: 'Project Type', value: this.projectTypeLabel() },
       { icon: 'user', label: 'Client Name', value: this.store.project()?.clientName ?? '—' },
-      { icon: 'calendar', label: 'Start Date', value: this.startDateLabel() },
-      { icon: 'calendar', label: 'End Date', value: this.endDateLabel() },
+      { icon: 'calendar', label: 'Duration', value: this.durationLabel() },
       {
         iconSrc: '/icons/bonus-period.svg',
         label: 'Bonus Eligible',

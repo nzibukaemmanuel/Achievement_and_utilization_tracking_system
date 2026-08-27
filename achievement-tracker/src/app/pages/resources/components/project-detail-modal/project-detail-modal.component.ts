@@ -37,14 +37,11 @@ export class ProjectDetailModalComponent implements OnInit {
     return type ? (PROJECT_TYPE_LABELS[type] ?? type) : '—';
   });
 
-  protected readonly startDateLabel = computed(() => {
-    const startDate = this.project().startDate;
-    return startDate ? formatStartDate(startDate) : '—';
-  });
-
-  protected readonly endDateLabel = computed(() => {
-    const endDate = this.project().endDate;
-    return endDate ? formatStartDate(endDate) : '—';
+  protected readonly durationLabel = computed(() => {
+    const { startDate, endDate } = this.project();
+    const start = startDate ? formatStartDate(startDate) : '—';
+    const end = endDate ? formatStartDate(endDate) : '—';
+    return `${start} - ${end}`;
   });
 
   protected readonly employeesOnboardCount = signal(0);
