@@ -14,7 +14,6 @@ const makeEarnedBonus = (overrides: Partial<{ id: string; fullName: string }> = 
   score: 80,
   amount: 1000,
   maxBonus: 2000,
-  maxPercentOfSalary: null,
 });
 
 const makeScoreGroup = () => ({
@@ -57,7 +56,6 @@ const mockBonusService = {
   loading: vi.fn(() => false),
   computing: vi.fn(() => false),
   lastComputedAt: vi.fn(() => null),
-  maxPercentOfSalaryMap: vi.fn(() => new Map<string, number>()),
   earnedBonusScoreMap: vi.fn(() => new Map<string, number>()),
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => ReturnType<typeof makeMonthlyEarnedBonus>[]>(() => []),
@@ -69,8 +67,7 @@ const mockBonusService = {
   selectedEmployeeMonthlyLoading: vi.fn(() => false),
   load: vi.fn().mockResolvedValue(undefined),
   compute: vi.fn().mockResolvedValue(undefined),
-  loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
-  updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
+  loadEarnedBonusMaps: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
   loadSelectedEmployeeMonthlyBonuses: vi.fn().mockResolvedValue(undefined),
   overrideBonusCap: vi.fn().mockResolvedValue(undefined),
@@ -150,7 +147,6 @@ describe('BonusCalculatorStore', () => {
       performedAt: '2026-07-29T10:00:00Z',
     });
     mockBonusService.scores.mockReturnValue([]);
-    mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map());
     mockBonusService.monthlyEarnedBonuses.mockReturnValue([]);
@@ -195,14 +191,6 @@ describe('BonusCalculatorStore', () => {
 
     it('selectedEmployee starts as null', () => {
       expect(store.selectedEmployee()).toBeNull();
-    });
-
-    it('isEditingSalary starts as false', () => {
-      expect(store.isEditingSalary()).toBe(false);
-    });
-
-    it('savingSalary starts as false', () => {
-      expect(store.savingSalary()).toBe(false);
     });
 
     it('calls bonusPeriodService.loadIfNeeded on init', () => {
@@ -257,11 +245,6 @@ describe('BonusCalculatorStore', () => {
       expect(store.lastComputedAt()).toBeNull();
     });
 
-    it('maxPercentOfSalaryMap delegates to service.maxPercentOfSalaryMap()', () => {
-      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map([['emp-1', 12.5]]));
-      expect(store.maxPercentOfSalaryMap().get('emp-1')).toBe(12.5);
-    });
-
     it('maxBonusMap delegates to service.earnedBonusMaxBonusMap()', () => {
       mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map([['emp-1', 2000]]));
       expect(store.maxBonusMap().get('emp-1')).toBe(2000);
@@ -291,31 +274,6 @@ describe('BonusCalculatorStore', () => {
 
     it('selectedEmployeeMonthlyBonuses delegates to service.selectedEmployeeMonthlyBonuses()', () => {
       expect(store.selectedEmployeeMonthlyBonuses()).toEqual([]);
-    });
-  });
-
-  describe('hasMissingMaxSalaries computed', () => {
-    it('is true when an employee anywhere in the bonus period has no max % of salary set — even outside the currently loaded page', () => {
-      mockBonusService.earnedBonusScoreMap.mockReturnValue(
-        new Map([
-          ['emp-1', 85],
-          ['emp-2', 70],
-        ]),
-      );
-      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map([['emp-1', 12.5]]));
-      expect(store.hasMissingMaxSalaries()).toBe(true);
-    });
-
-    it('is false when every employee in the bonus period has a max % of salary set', () => {
-      mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map([['emp-1', 85]]));
-      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map([['emp-1', 12.5]]));
-      expect(store.hasMissingMaxSalaries()).toBe(false);
-    });
-
-    it('is false when there are no earned bonuses yet', () => {
-      mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
-      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
-      expect(store.hasMissingMaxSalaries()).toBe(false);
     });
   });
 
@@ -375,7 +333,7 @@ describe('BonusCalculatorStore', () => {
 
     it('loads only monthly earned bonuses for the default Staffing (Bonuses) view', async () => {
       mockBonusService.load.mockClear();
-      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      mockBonusService.loadEarnedBonusMaps.mockClear();
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
       mockBonusScoresService.loadEarnedBonuses.mockClear();
       mockBonusScoresService.loadEnrichmentData.mockClear();
@@ -386,7 +344,7 @@ describe('BonusCalculatorStore', () => {
         expect.objectContaining({ bonusPeriodId: 'bp-1', page: 1 }),
       );
       expect(mockBonusService.load).not.toHaveBeenCalled();
-      expect(mockBonusService.loadMaxPercentOfSalaryMap).not.toHaveBeenCalled();
+      expect(mockBonusService.loadEarnedBonusMaps).not.toHaveBeenCalled();
       expect(mockBonusScoresService.loadEarnedBonuses).not.toHaveBeenCalled();
       expect(mockBonusScoresService.loadEnrichmentData).not.toHaveBeenCalled();
     });
@@ -397,10 +355,10 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
     });
 
-    it('loads scores and max % of salary (not monthly earned bonuses) for a Finance user', async () => {
+    it('loads scores and earned bonus maps (not monthly earned bonuses) for a Finance user', async () => {
       mockUserService.role.mockReturnValue('FINANCE');
       mockBonusService.load.mockClear();
-      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      mockBonusService.loadEarnedBonusMaps.mockClear();
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
 
       await store.initialize('bp-1');
@@ -408,7 +366,7 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusService.load).toHaveBeenCalledWith(
         expect.objectContaining({ bonusPeriodId: 'bp-1', page: 1 }),
       );
-      expect(mockBonusService.loadMaxPercentOfSalaryMap).toHaveBeenCalledWith('bp-1');
+      expect(mockBonusService.loadEarnedBonusMaps).toHaveBeenCalledWith('bp-1');
       expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
     });
   });
@@ -434,7 +392,7 @@ describe('BonusCalculatorStore', () => {
 
     it('loads only monthly earned bonuses for the default Staffing (Bonuses) view', async () => {
       mockBonusService.load.mockClear();
-      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      mockBonusService.loadEarnedBonusMaps.mockClear();
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
       mockBonusScoresService.loadEarnedBonuses.mockClear();
 
@@ -444,7 +402,7 @@ describe('BonusCalculatorStore', () => {
         expect.objectContaining({ bonusPeriodId: 'bp-2' }),
       );
       expect(mockBonusService.load).not.toHaveBeenCalled();
-      expect(mockBonusService.loadMaxPercentOfSalaryMap).not.toHaveBeenCalled();
+      expect(mockBonusService.loadEarnedBonusMaps).not.toHaveBeenCalled();
       expect(mockBonusScoresService.loadEarnedBonuses).not.toHaveBeenCalled();
     });
 
@@ -454,17 +412,17 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
     });
 
-    it('loads scores and max % of salary for a Finance user', async () => {
+    it('loads scores and earned bonus maps for a Finance user', async () => {
       mockUserService.role.mockReturnValue('FINANCE');
       mockBonusService.load.mockClear();
-      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      mockBonusService.loadEarnedBonusMaps.mockClear();
 
       await store.selectBonusPeriod('bp-2');
 
       expect(mockBonusService.load).toHaveBeenCalledWith(
         expect.objectContaining({ bonusPeriodId: 'bp-2' }),
       );
-      expect(mockBonusService.loadMaxPercentOfSalaryMap).toHaveBeenCalledWith('bp-2');
+      expect(mockBonusService.loadEarnedBonusMaps).toHaveBeenCalledWith('bp-2');
     });
   });
 
@@ -620,7 +578,7 @@ describe('BonusCalculatorStore', () => {
     it('reloads only the monthly earned bonus list for the default Staffing (Bonuses) view', async () => {
       await store.initialize('bp-1');
       mockBonusService.load.mockClear();
-      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      mockBonusService.loadEarnedBonusMaps.mockClear();
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
       mockBonusScoresService.loadEarnedBonuses.mockClear();
       mockBonusScoresService.loadEnrichmentData.mockClear();
@@ -631,22 +589,22 @@ describe('BonusCalculatorStore', () => {
         expect.objectContaining({ bonusPeriodId: 'bp-1' }),
       );
       expect(mockBonusService.load).not.toHaveBeenCalled();
-      expect(mockBonusService.loadMaxPercentOfSalaryMap).not.toHaveBeenCalled();
+      expect(mockBonusService.loadEarnedBonusMaps).not.toHaveBeenCalled();
       expect(mockBonusScoresService.loadEarnedBonuses).not.toHaveBeenCalled();
       expect(mockBonusScoresService.loadEnrichmentData).not.toHaveBeenCalled();
     });
 
-    it('reloads scores and max % of salary for a Finance user', async () => {
+    it('reloads scores and earned bonus maps for a Finance user', async () => {
       mockUserService.role.mockReturnValue('FINANCE');
       await store.initialize('bp-1');
       mockBonusService.load.mockClear();
-      mockBonusService.loadMaxPercentOfSalaryMap.mockClear();
+      mockBonusService.loadEarnedBonusMaps.mockClear();
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
 
       await store.computeScores();
 
       expect(mockBonusService.load).toHaveBeenCalled();
-      expect(mockBonusService.loadMaxPercentOfSalaryMap).toHaveBeenCalledWith('bp-1');
+      expect(mockBonusService.loadEarnedBonusMaps).toHaveBeenCalledWith('bp-1');
       expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
     });
 
@@ -762,100 +720,6 @@ describe('BonusCalculatorStore', () => {
       await store.selectEmployee(makeScoreGroup().primary);
       store.closeModal();
       expect(store.selectedEmployee()).toBeNull();
-    });
-  });
-
-  describe('enterEditSalary()', () => {
-    it('seeds salaryEdits from maxPercentOfSalaryMap for each employee in scores', () => {
-      mockBonusService.scores.mockReturnValue([makeScoreGroup()]);
-      mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map([['emp-1', 12.5]]));
-      store.enterEditSalary();
-      expect(store.isEditingSalary()).toBe(true);
-      expect(store.salaryEdits()).toEqual({ 'emp-1': '12.5' });
-    });
-
-    it('seeds an empty string when no mapped value exists', () => {
-      mockBonusService.scores.mockReturnValue([makeScoreGroup()]);
-      store.enterEditSalary();
-      expect(store.salaryEdits()).toEqual({ 'emp-1': '' });
-    });
-  });
-
-  describe('cancelEditSalary()', () => {
-    it('clears editing state', () => {
-      mockBonusService.scores.mockReturnValue([makeScoreGroup()]);
-      store.enterEditSalary();
-      store.cancelEditSalary();
-      expect(store.isEditingSalary()).toBe(false);
-      expect(store.salaryEdits()).toEqual({});
-    });
-  });
-
-  describe('onSalaryEdit()', () => {
-    it('updates salaryEdits for the employee', () => {
-      store.onSalaryEdit('emp-1', '15');
-      expect(store.salaryEdits()['emp-1']).toBe('15');
-    });
-
-    it('sets a Required error for an empty value', () => {
-      store.onSalaryEdit('emp-1', '');
-      expect(store.salaryEditErrors()['emp-1']).toBe('Required');
-    });
-
-    it('sets an error for a value that is not greater than 0', () => {
-      store.onSalaryEdit('emp-1', '0');
-      expect(store.salaryEditErrors()['emp-1']).toBe('Must be greater than 0');
-    });
-
-    it('sets an error for a value exceeding 99,999,999', () => {
-      store.onSalaryEdit('emp-1', '100000000');
-      expect(store.salaryEditErrors()['emp-1']).toBe('Amount cannot exceed 99,999,999');
-    });
-
-    it('clears the error for a valid value', () => {
-      store.onSalaryEdit('emp-1', '15');
-      expect(store.salaryEditErrors()['emp-1']).toBe('');
-    });
-  });
-
-  describe('saveSalaryEdits()', () => {
-    it('does nothing when bonusPeriodId is null', async () => {
-      store.onSalaryEdit('emp-1', '15');
-      await store.saveSalaryEdits();
-      expect(mockBonusService.updateMaxPercentOfSalary).not.toHaveBeenCalled();
-    });
-
-    it('shows an error toast and does not save when there are validation errors', async () => {
-      await store.initialize('bp-1');
-      store.onSalaryEdit('emp-1', '0');
-      await store.saveSalaryEdits();
-      expect(mockToast.error).toHaveBeenCalledWith(
-        'Please fix the highlighted errors before saving.',
-      );
-      expect(mockBonusService.updateMaxPercentOfSalary).not.toHaveBeenCalled();
-    });
-
-    it('calls service.updateMaxPercentOfSalary with valid entries', async () => {
-      await store.initialize('bp-1');
-      store.onSalaryEdit('emp-1', '15');
-      await store.saveSalaryEdits();
-      expect(mockBonusService.updateMaxPercentOfSalary).toHaveBeenCalledWith('bp-1', [
-        { employeeId: 'emp-1', maxPercentOfSalary: 15 },
-      ]);
-    });
-
-    it('exits edit mode after a successful save', async () => {
-      await store.initialize('bp-1');
-      store.onSalaryEdit('emp-1', '15');
-      await store.saveSalaryEdits();
-      expect(store.isEditingSalary()).toBe(false);
-    });
-
-    it('shows a success toast after saving', async () => {
-      await store.initialize('bp-1');
-      store.onSalaryEdit('emp-1', '15');
-      await store.saveSalaryEdits();
-      expect(mockToast.success).toHaveBeenCalledWith('Max % of Salary updated successfully.');
     });
   });
 
