@@ -55,17 +55,15 @@ describe('ProjectDetailModalComponent', () => {
     expect(content).toContain('Project Type: Client');
   });
 
-  it('renders formatted start and end dates', () => {
+  it('renders the duration as formatted start and end dates', () => {
     create({ ...MOCK_PROJECT, startDate: '2025-12-01', endDate: '2025-12-31' });
     const content = fixture.nativeElement.textContent;
-    expect(content).toContain('Start Date: 1 December 2025');
-    expect(content).toContain('End Date: 31 December 2025');
+    expect(content).toContain('Duration: 1 December 2025 - 31 December 2025');
   });
 
-  it('renders a dash when start and end dates are missing', () => {
+  it('renders a dash on either side of the duration when start and end dates are missing', () => {
     const content = fixture.nativeElement.textContent;
-    expect(content).toContain('Start Date: —');
-    expect(content).toContain('End Date: —');
+    expect(content).toContain('Duration: — - —');
   });
 
   it('fetches the active employee count scoped to this project on creation', () => {

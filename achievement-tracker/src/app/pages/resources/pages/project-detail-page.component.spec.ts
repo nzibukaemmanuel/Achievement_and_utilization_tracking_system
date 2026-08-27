@@ -141,12 +141,12 @@ describe('ProjectDetailPageComponent', () => {
     expect(text).toContain('31 December 2025');
   });
 
-  it('renders a dash when start and end dates are missing', () => {
+  it('renders a dash on either side of the duration when start and end dates are missing', () => {
     const fixture = TestBed.createComponent(ProjectDetailPageComponent);
     fixture.detectChanges();
     const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('Start Date');
-    expect(text).toContain('End Date');
+    expect(text).toContain('Duration');
+    expect(text).toContain('— - —');
   });
 
   it('switches to the stakeholders tab on click', () => {

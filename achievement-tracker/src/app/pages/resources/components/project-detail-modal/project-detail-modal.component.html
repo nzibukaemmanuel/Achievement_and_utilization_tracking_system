@@ -34,8 +34,7 @@
         <div class="font-inter text-base text-brandDarkBlue">
           <p class="mb-0 leading-normal">Client Name: {{ project().clientName ?? '—' }}</p>
           <p class="mb-0 leading-normal">Project Type: {{ projectTypeLabel() }}</p>
-          <p class="mb-0 leading-normal">Start Date: {{ startDateLabel() }}</p>
-          <p class="mb-0 leading-normal">End Date: {{ endDateLabel() }}</p>
+          <p class="mb-0 leading-normal">Duration: {{ durationLabel() }}</p>
           <p class="mb-0 leading-normal">Status: {{ project().status ?? '—' }}</p>
           <p class="mb-0 leading-normal">Employees Onboard: {{ employeesOnboardCount() }}</p>
         </div>
