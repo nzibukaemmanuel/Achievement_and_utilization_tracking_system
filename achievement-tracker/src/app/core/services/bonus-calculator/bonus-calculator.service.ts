@@ -7,7 +7,6 @@ import type {
   IndividualMonthlyScoreLoadParams,
 } from '@core/types/bonus-calculator.types';
 import type {
-  EmployeeMaxPercentEntry,
   GetEarnedBonusesResponse,
   GetEarnedBonusesVars,
   GetMonthlyEarnedBonusesResponse,
@@ -16,8 +15,6 @@ import type {
   OverrideBonusCapEntry,
   OverrideBonusCapResponse,
   OverrideBonusCapVars,
-  SetEmployeeMaxPercentResponse,
-  SetEmployeeMaxPercentVars,
 } from '@core/types/bonus-scores.types';
 import { GET_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/queries/bonus-calculator.queries';
 import { COMPUTE_INDIVIDUAL_MONTHLY_SCORES } from '@graphql/mutations/bonus-calculator.mutations';
@@ -25,10 +22,7 @@ import {
   GET_EARNED_BONUSES,
   GET_MONTHLY_EARNED_BONUSES,
 } from '@graphql/queries/bonus-scores.queries';
-import {
-  OVERRIDE_BONUS_CAP,
-  SET_EMPLOYEE_MAX_PERCENT_OF_SALARY,
-} from '@graphql/mutations/bonus-scores.mutations';
+import { OVERRIDE_BONUS_CAP } from '@graphql/mutations/bonus-scores.mutations';
 
 @Injectable({ providedIn: 'root' })
 export class BonusCalculatorService {
@@ -37,7 +31,6 @@ export class BonusCalculatorService {
   public readonly computing: Signal<boolean>;
   public readonly meta: Signal<PageMeta>;
   public readonly lastComputedAt: Signal<string | null>;
-  public readonly maxPercentOfSalaryMap: Signal<Map<string, number>>;
   public readonly earnedBonusScoreMap: Signal<Map<string, number>>;
   public readonly earnedBonusMaxBonusMap: Signal<Map<string, number>>;
   public readonly monthlyEarnedBonuses: Signal<MonthlyEarnedBonusItem[]>;
@@ -51,7 +44,6 @@ export class BonusCalculatorService {
   private readonly _computing = signal(false);
   private readonly _meta = signal<PageMeta>({ totalElements: 0, totalPages: 1, currentPage: 0 });
   private readonly _lastComputedAt = signal<string | null>(null);
-  private readonly _maxPercentOfSalaryMap = signal<Map<string, number>>(new Map());
   private readonly _earnedBonusScoreMap = signal<Map<string, number>>(new Map());
   private readonly _earnedBonusMaxBonusMap = signal<Map<string, number>>(new Map());
   private readonly _monthlyEarnedBonuses = signal<MonthlyEarnedBonusItem[]>([]);
@@ -71,7 +63,6 @@ export class BonusCalculatorService {
     this.computing = this._computing.asReadonly();
     this.meta = this._meta.asReadonly();
     this.lastComputedAt = this._lastComputedAt.asReadonly();
-    this.maxPercentOfSalaryMap = this._maxPercentOfSalaryMap.asReadonly();
     this.earnedBonusScoreMap = this._earnedBonusScoreMap.asReadonly();
     this.earnedBonusMaxBonusMap = this._earnedBonusMaxBonusMap.asReadonly();
     this.monthlyEarnedBonuses = this._monthlyEarnedBonuses.asReadonly();
@@ -136,9 +127,8 @@ export class BonusCalculatorService {
     }
   }
 
-  public async loadMaxPercentOfSalaryMap(bonusPeriodId: string | null): Promise<void> {
+  public async loadEarnedBonusMaps(bonusPeriodId: string | null): Promise<void> {
     if (!bonusPeriodId) {
-      this._maxPercentOfSalaryMap.set(new Map());
       this._earnedBonusScoreMap.set(new Map());
       this._earnedBonusMaxBonusMap.set(new Map());
       return;
@@ -155,34 +145,16 @@ export class BonusCalculatorService {
         fetchPolicy: 'network-only',
       }),
     );
-    const percentMap = new Map<string, number>();
     const scoreMap = new Map<string, number>();
     const maxBonusMap = new Map<string, number>();
     if (data) {
       for (const bonus of data.piEarnedBonuses.content) {
-        if (bonus.maxPercentOfSalary != null) {
-          percentMap.set(bonus.employee.id, bonus.maxPercentOfSalary);
-        }
         scoreMap.set(bonus.employee.id, bonus.score);
         maxBonusMap.set(bonus.employee.id, bonus.maxBonus);
       }
     }
-    this._maxPercentOfSalaryMap.set(percentMap);
     this._earnedBonusScoreMap.set(scoreMap);
     this._earnedBonusMaxBonusMap.set(maxBonusMap);
-  }
-
-  public async updateMaxPercentOfSalary(
-    bonusPeriodId: string,
-    entries: EmployeeMaxPercentEntry[],
-  ): Promise<void> {
-    await firstValueFrom(
-      this._apollo.mutate<SetEmployeeMaxPercentResponse, SetEmployeeMaxPercentVars>({
-        mutation: SET_EMPLOYEE_MAX_PERCENT_OF_SALARY,
-        variables: { input: { bonusPeriodId, entries } },
-      }),
-    );
-    await this.loadMaxPercentOfSalaryMap(bonusPeriodId);
   }
 
   public async loadMonthlyEarnedBonuses(params: {

@@ -6,7 +6,6 @@ export type EarnedBonusItem = {
   score: number;
   amount: number;
   maxBonus: number;
-  maxPercentOfSalary: number | null;
 };
 
 export type EarnedBonusLoadParams = {
@@ -26,22 +25,6 @@ export type GetEarnedBonusesVars = {
 
 export type GetEarnedBonusesResponse = {
   piEarnedBonuses: GqlPage<EarnedBonusItem>;
-};
-
-export type EmployeeMaxPercentEntry = {
-  employeeId: string;
-  maxPercentOfSalary: number;
-};
-
-export type SetEmployeeMaxPercentVars = {
-  input: {
-    bonusPeriodId: string;
-    entries: EmployeeMaxPercentEntry[];
-  };
-};
-
-export type SetEmployeeMaxPercentResponse = {
-  setEmployeeMaxPercentOfSalary: EarnedBonusItem[];
 };
 
 export type MonthlyEarnedBonusItem = {

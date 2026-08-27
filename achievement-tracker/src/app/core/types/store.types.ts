@@ -179,11 +179,6 @@ export type BonusCalculatorState = {
   currentPage: number;
   pageSize: number;
   selectedEmployee: BonusScoresSelectedEmployee | null;
-  isEditingSalary: boolean;
-  salaryEdits: Record<string, string>;
-  salaryEditErrors: Record<string, string>;
-  savingSalary: boolean;
-  maxPercentFilter: 'all' | 'pending' | 'filled';
   countryFilter: string;
   staffingView: StaffingView;
   isEditingCap: boolean;
