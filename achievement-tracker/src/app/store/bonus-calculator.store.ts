@@ -23,16 +23,6 @@ import { COUNTRY_FILTER_OPTIONS, COUNTRY_FROM_BACKEND } from '@core/data/resourc
 import { BonusStatus } from '@core/enums/bonus-status.enum';
 import { StaffingView } from '@core/enums/staffing-view.enum';
 
-const MAX_SALARY_AMOUNT = 99_999_999;
-
-function validateMaxPercentOfSalary(value: string): string {
-  if (!value) return 'Required';
-  const num = Number(value);
-  if (Number.isNaN(num) || num <= 0) return 'Must be greater than 0';
-  if (num > MAX_SALARY_AMOUNT) return 'Amount cannot exceed 99,999,999';
-  return '';
-}
-
 function validateCapOverride(value: string): string {
   if (!value) return 'Required';
   const num = Number(value);
@@ -49,11 +39,6 @@ export const BonusCalculatorStore = signalStore(
     currentPage: 1,
     pageSize: PAGE_SIZE,
     selectedEmployee: null,
-    isEditingSalary: false,
-    salaryEdits: {},
-    salaryEditErrors: {},
-    savingSalary: false,
-    maxPercentFilter: 'all',
     countryFilter: '',
     staffingView: StaffingView.Bonuses,
     isEditingCap: false,
@@ -80,15 +65,9 @@ export const BonusCalculatorStore = signalStore(
       () => isFinanceRole() || (isAdminRole() && store.viewMode() === 'finance'),
     );
 
-    const hasMissingMaxSalaries = computed(
-      () => service.earnedBonusScoreMap().size > service.maxPercentOfSalaryMap().size,
-    );
-
     const filteredScores = computed(() => {
       const q = store.employeeSearch().toLowerCase().trim();
-      const maxFilter = store.maxPercentFilter();
       const country = store.countryFilter();
-      const maxMap = service.maxPercentOfSalaryMap();
 
       let scores = service.scores();
 
@@ -104,12 +83,6 @@ export const BonusCalculatorStore = signalStore(
         scores = scores.filter(
           (g) => (COUNTRY_FROM_BACKEND[g.primary.employee.country] ?? '') === country,
         );
-      }
-
-      if (maxFilter === 'pending') {
-        scores = scores.filter((g) => maxMap.get(g.primary.employee.id) == null);
-      } else if (maxFilter === 'filled') {
-        scores = scores.filter((g) => maxMap.get(g.primary.employee.id) != null);
       }
 
       return scores;
@@ -194,8 +167,6 @@ export const BonusCalculatorStore = signalStore(
       selectedBonusPeriod,
       piMonthOptions,
       isFinanceView,
-      maxPercentOfSalaryMap: computed(() => service.maxPercentOfSalaryMap()),
-      hasMissingMaxSalaries,
       maxBonusMap: computed(() => service.earnedBonusMaxBonusMap()),
       monthlyEarnedBonusesLoading: computed(() => service.monthlyLoading()),
       monthlyEarnedBonuses: computed(() => service.monthlyEarnedBonuses()),
@@ -272,7 +243,7 @@ export const BonusCalculatorStore = signalStore(
     async function loadForActiveView(): Promise<void> {
       const bonusPeriodId = store.bonusPeriodId();
       if (isFinanceView()) {
-        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(bonusPeriodId)]);
+        await Promise.all([reloadScores(), service.loadEarnedBonusMaps(bonusPeriodId)]);
         return;
       }
       const view = store.staffingView();
@@ -284,7 +255,7 @@ export const BonusCalculatorStore = signalStore(
         return;
       }
       if (view === StaffingView.Scores) {
-        await Promise.all([reloadScores(), service.loadMaxPercentOfSalaryMap(bonusPeriodId)]);
+        await Promise.all([reloadScores(), service.loadEarnedBonusMaps(bonusPeriodId)]);
         return;
       }
       if (bonusPeriodId) {
@@ -315,9 +286,6 @@ export const BonusCalculatorStore = signalStore(
       },
       setEmployeeSearch(query: string): void {
         patchState(store, { employeeSearch: query });
-      },
-      setMaxPercentFilter(filter: 'all' | 'pending' | 'filled'): void {
-        patchState(store, { maxPercentFilter: filter });
       },
       setCountryFilter(countryFilter: string): void {
         patchState(store, { countryFilter });
@@ -382,9 +350,6 @@ export const BonusCalculatorStore = signalStore(
           isEditingCap: false,
           capEdits: {},
           capEditErrors: {},
-          isEditingSalary: false,
-          salaryEdits: {},
-          salaryEditErrors: {},
         });
         await service.compute(bonusPeriodId);
         await loadForActiveView();
@@ -422,54 +387,6 @@ export const BonusCalculatorStore = signalStore(
       },
       closeModal(): void {
         patchState(store, { selectedEmployee: null });
-      },
-      enterEditSalary(): void {
-        const maxPercentOfSalaryMap = service.maxPercentOfSalaryMap();
-        const edits: Record<string, string> = {};
-        for (const group of service.scores()) {
-          const employeeId = group.primary.employee.id;
-          const existing = maxPercentOfSalaryMap.get(employeeId);
-          edits[employeeId] = existing != null ? String(existing) : '';
-        }
-        patchState(store, { isEditingSalary: true, salaryEdits: edits, salaryEditErrors: {} });
-      },
-      cancelEditSalary(): void {
-        patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
-      },
-      onSalaryEdit(employeeId: string, value: string): void {
-        const error = validateMaxPercentOfSalary(value);
-        patchState(store, (s) => ({
-          salaryEdits: { ...s.salaryEdits, [employeeId]: value },
-          salaryEditErrors: { ...s.salaryEditErrors, [employeeId]: error },
-        }));
-      },
-      async saveSalaryEdits(): Promise<void> {
-        const bonusPeriodId = store.bonusPeriodId();
-        if (!bonusPeriodId) return;
-
-        const errors = store.salaryEditErrors();
-        if (Object.values(errors).some(Boolean)) {
-          toast.error('Please fix the highlighted errors before saving.');
-          return;
-        }
-
-        const entries = Object.entries(store.salaryEdits())
-          .filter(([, value]) => value !== '')
-          .map(([employeeId, value]) => ({ employeeId, maxPercentOfSalary: Number(value) }));
-
-        if (entries.length === 0) {
-          patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
-          return;
-        }
-
-        patchState(store, { savingSalary: true });
-        try {
-          await service.updateMaxPercentOfSalary(bonusPeriodId, entries);
-          toast.success('Max % of Salary updated successfully.');
-          patchState(store, { isEditingSalary: false, salaryEdits: {}, salaryEditErrors: {} });
-        } finally {
-          patchState(store, { savingSalary: false });
-        }
       },
 
       enterEditCap(): void {

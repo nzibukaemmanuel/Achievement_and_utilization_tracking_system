@@ -31,7 +31,6 @@ export const GET_EARNED_BONUSES = gql<GetEarnedBonusesResponse, GetEarnedBonuses
         score
         amount
         maxBonus
-        maxPercentOfSalary
       }
       ${PAGE_META}
     }

@@ -5,7 +5,6 @@ import type {
   CapEditState,
   EmployeeScoreGroup,
   IndividualMonthlyScoreItem,
-  SalaryEditState,
 } from '@core/types/bonus-calculator.types';
 import type { TableColumn, TableGroup } from '@core/types/table.types';
 import type { TabItem } from '@core/types/tab-nav.types';
@@ -66,30 +65,9 @@ export function buildBonusScoresColumns(
 export function buildMonthlyScoreColumns(
   nameTpl: TemplateRef<{ $implicit: IndividualMonthlyScoreItem }>,
   isFinance = false,
-  maxPercentOfSalaryMap: Map<string, number> = new Map(),
   maxBonusMap: Map<string, number> = new Map(),
-  editState?: SalaryEditState,
 ): TableColumn<IndividualMonthlyScoreItem>[] {
   if (isFinance) {
-    const maxPercentColumn: TableColumn<IndividualMonthlyScoreItem> = editState?.isEditingSalary
-      ? {
-          kind: 'score',
-          header: 'Max Salary',
-          cell: (item) => editState.salaryEdits[item.employee.id] ?? '',
-          onInput: (item, value) => editState.onSalaryEdit(item.employee.id, value),
-          error: (item) => editState.salaryEditErrors[item.employee.id] || null,
-          placeholder: 'e.g., 12.5',
-          colWidth: 'w-40',
-        }
-      : {
-          header: 'Max Salary',
-          cell: (item) => {
-            const value = maxPercentOfSalaryMap.get(item.employee.id);
-            return value == null ? '—' : String(value);
-          },
-          colWidth: 'w-40',
-        };
-
     return [
       { kind: 'template', header: 'Employee Name', templateRef: nameTpl, colWidth: 'w-64' },
       {
@@ -110,8 +88,7 @@ export function buildMonthlyScoreColumns(
         },
         colWidth: 'w-36',
       },
-      maxPercentColumn,
-      { header: 'Bonus Scores', cell: (item) => `${item.score.toFixed(2)}%`, colWidth: 'w-36' },
+      { header: 'Max Salary', cell: (item) => `${item.score.toFixed(2)}%`, colWidth: 'w-36' },
     ];
   }
 

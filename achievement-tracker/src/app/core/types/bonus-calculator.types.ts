@@ -8,13 +8,6 @@ export type CapEditState = {
   readonly onCapEdit: (mebId: string, value: string) => void;
 };
 
-export type SalaryEditState = {
-  readonly isEditingSalary: boolean;
-  readonly salaryEdits: Record<string, string>;
-  readonly salaryEditErrors: Record<string, string>;
-  readonly onSalaryEdit: (employeeId: string, value: string) => void;
-};
-
 export type IndividualMonthlyScoreItem = {
   id: string;
   employee: { id: string; fullName: string; country: string };

@@ -14,7 +14,6 @@ const makeBonus = (overrides: Partial<EarnedBonusItem> = {}): EarnedBonusItem =>
   score: 85,
   amount: 1000,
   maxBonus: 2000,
-  maxPercentOfSalary: 12.5,
   ...overrides,
 });
 

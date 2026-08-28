@@ -113,24 +113,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   });
 
   protected readonly finalizeDisabled = computed(
-    () =>
-      this.store.finalizingBonusPeriod() ||
-      this.isBonusPeriodCompleted() ||
-      this.store.hasMissingMaxSalaries(),
-  );
-
-  protected readonly finalizeBlockedByMissingSalaries = computed(
-    () => !this.isBonusPeriodCompleted() && this.store.hasMissingMaxSalaries(),
-  );
-
-  protected readonly finalizeTooltip =
-    'Set Max Salary for all employees before finalizing this Utilization Period.';
-
-  protected readonly canEditSalary = computed(
-    () =>
-      this.isFinance() &&
-      (this.store.selectedBonusPeriod()?.status === BonusStatus.FinanceReview ||
-        this.isBonusPeriodCompleted()),
+    () => this.store.finalizingBonusPeriod() || this.isBonusPeriodCompleted(),
   );
 
   protected readonly canEditCap = computed(
@@ -150,12 +133,6 @@ export class BonusCalculatorPageComponent implements OnInit {
 
   protected readonly BonusStatus = BonusStatus;
   protected readonly StaffingView = StaffingView;
-
-  protected readonly MAX_PERCENT_FILTER_OPTIONS = [
-    { value: 'all', label: 'All statuses' },
-    { value: 'pending', label: 'Missing' },
-    { value: 'filled', label: 'Complete' },
-  ] as const;
 
   public ngOnInit() {
     this._route.params.subscribe((routeParams) => {
@@ -192,20 +169,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   protected readonly columns = computed(() =>
-    buildMonthlyScoreColumns(
-      this._employeeNameTpl(),
-      this.isFinance(),
-      this.store.maxPercentOfSalaryMap(),
-      this.store.maxBonusMap(),
-      this.canEditSalary()
-        ? {
-            isEditingSalary: this.store.isEditingSalary(),
-            salaryEdits: this.store.salaryEdits(),
-            salaryEditErrors: this.store.salaryEditErrors(),
-            onSalaryEdit: (employeeId, value) => this.store.onSalaryEdit(employeeId, value),
-          }
-        : undefined,
-    ),
+    buildMonthlyScoreColumns(this._employeeNameTpl(), this.isFinance(), this.store.maxBonusMap()),
   );
 
   protected readonly capOverrideColumns = computed(() =>
@@ -300,7 +264,7 @@ export class BonusCalculatorPageComponent implements OnInit {
   );
 
   protected openModal(item: IndividualMonthlyScoreItem): void {
-    if (!this.isFinance() || this.store.isEditingSalary()) return;
+    if (!this.isFinance()) return;
     void this.store.selectEmployee(item);
   }
 

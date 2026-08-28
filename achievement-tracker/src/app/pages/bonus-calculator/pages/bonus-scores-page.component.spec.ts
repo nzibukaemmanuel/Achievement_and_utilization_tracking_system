@@ -223,7 +223,6 @@ describe('BonusScoresPageComponent', () => {
         score: 0,
         amount: 0,
         maxBonus: 0,
-        maxPercentOfSalary: null,
       };
       c.openModal(bonus);
       expect(c.store.selectEmployee).toHaveBeenCalledWith(bonus);
@@ -238,7 +237,6 @@ describe('BonusScoresPageComponent - real template', () => {
     score: 85.5,
     amount: 1200,
     maxBonus: 2000,
-    maxPercentOfSalary: 12.5,
     ...overrides,
   });
 

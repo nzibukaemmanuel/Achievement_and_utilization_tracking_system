@@ -60,7 +60,6 @@ const mockBonusService = {
   loading: vi.fn(() => false),
   computing: vi.fn(() => false),
   lastComputedAt: vi.fn(() => null),
-  maxPercentOfSalaryMap: vi.fn(() => new Map<string, number>()),
   earnedBonusScoreMap: vi.fn(() => new Map<string, number>()),
   earnedBonusMaxBonusMap: vi.fn(() => new Map<string, number>()),
   monthlyEarnedBonuses: vi.fn<() => unknown[]>(() => []),
@@ -68,8 +67,7 @@ const mockBonusService = {
   monthlyLoading: vi.fn(() => false),
   selectedEmployeeMonthlyBonuses: vi.fn<() => unknown[]>(() => []),
   selectedEmployeeMonthlyLoading: vi.fn(() => false),
-  loadMaxPercentOfSalaryMap: vi.fn().mockResolvedValue(undefined),
-  updateMaxPercentOfSalary: vi.fn().mockResolvedValue(undefined),
+  loadEarnedBonusMaps: vi.fn().mockResolvedValue(undefined),
   loadMonthlyEarnedBonuses: vi.fn().mockResolvedValue(undefined),
   loadSelectedEmployeeMonthlyBonuses: vi.fn().mockResolvedValue(undefined),
 };
@@ -178,7 +176,6 @@ describe('BonusCalculatorPageComponent', () => {
     mockUserService.role.mockReturnValue(null);
     mockBonusPeriodService.bonusPeriods.mockReturnValue([]);
     mockBonusService.scores.mockReturnValue([]);
-    mockBonusService.maxPercentOfSalaryMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusScoreMap.mockReturnValue(new Map());
     mockBonusService.earnedBonusMaxBonusMap.mockReturnValue(new Map());
     mockBonusService.monthlyEarnedBonuses.mockReturnValue([]);
@@ -487,29 +484,6 @@ describe('BonusCalculatorPageComponent', () => {
       expect(mockBonusPeriodService.submitFinanceApproval).not.toHaveBeenCalled();
     });
 
-    it('shows the "Edit Max Salary" button when not editing', async () => {
-      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      await flushAsync(fixture);
-      const button = fixture.nativeElement.querySelector('auts-button[label="Edit Max Salary"]');
-      expect(button).not.toBeNull();
-    });
-
-    it('shows the "Save" and "Cancel" buttons while editing, not "Edit Max Salary"', async () => {
-      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      await flushAsync(fixture);
-      asTestable(fixture.componentInstance).store.enterEditSalary();
-      fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('auts-button[label="Save"]')).not.toBeNull();
-      expect(fixture.nativeElement.querySelector('auts-button[label="Cancel"]')).not.toBeNull();
-      expect(
-        fixture.nativeElement.querySelector('auts-button[label="Edit Max Salary"]'),
-      ).toBeNull();
-    });
-
     it('does not show the finalized banner when the bonus period is not finalized', async () => {
       mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinanceReviewBonusPeriod]);
       const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
@@ -526,18 +500,6 @@ describe('BonusCalculatorPageComponent', () => {
       const text = fixture.nativeElement.textContent as string;
       expect(text).toContain('Bonus data finalized for BP‑3');
       expect(text).toContain('Finalized by Augustin');
-    });
-
-    it('shows the "Edit Max Salary" button disabled once the bonus period is finalized', async () => {
-      mockBonusPeriodService.bonusPeriods.mockReturnValue([mockFinalizedBonusPeriod]);
-      const fixture = TestBed.createComponent(BonusCalculatorPageComponent);
-      fixture.detectChanges();
-      await flushAsync(fixture);
-      const button = fixture.nativeElement.querySelector(
-        'auts-button[label="Edit Max Salary"] button',
-      ) as HTMLButtonElement;
-      expect(button).not.toBeNull();
-      expect(button.disabled).toBe(true);
     });
 
     it('shows the "Finalize Data" button disabled once the bonus period is finalized', async () => {

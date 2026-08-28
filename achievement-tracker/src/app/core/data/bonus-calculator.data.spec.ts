@@ -1,7 +1,7 @@
 import type { TemplateRef } from '@angular/core';
 import type { EarnedBonusItem } from '@core/types/bonus-scores.types';
 import type { IndividualMonthlyScoreItem } from '@core/types/bonus-calculator.types';
-import type { ScoreColumn, TextColumn } from '@core/types/table.types';
+import type { TextColumn } from '@core/types/table.types';
 import {
   BONUS_CALCULATOR_TABS,
   BONUS_SCORES_TABS,
@@ -223,9 +223,9 @@ describe('bonus-calculator.data', () => {
   });
 
   describe('buildMonthlyScoreColumns() - finance mode', () => {
-    it('returns 6 columns', () => {
+    it('returns 5 columns', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      expect(cols).toHaveLength(6);
+      expect(cols).toHaveLength(5);
     });
 
     it('first column is the Employee Name template column', () => {
@@ -262,67 +262,14 @@ describe('bonus-calculator.data', () => {
 
     it('Max Amount column cell returns the period-cumulative maxBonus from the map', () => {
       const maxBonusMap = new Map([['emp-1', 6000]]);
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), maxBonusMap);
+      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, maxBonusMap);
       const cell = (cols[3] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('6000');
     });
 
-    it('Max Salary column cell returns the mapped value as a plain amount when not editing', () => {
-      const maxPercentOfSalaryMap = new Map([['emp-1', 12.5]]);
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, maxPercentOfSalaryMap);
-      const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
-      expect(cell({ employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem)).toBe('12.5');
-    });
-
-    it('Max Salary column cell returns "—" for an unmapped employee when not editing', () => {
+    it('Max Salary column cell formats score with 2 decimal places and % suffix', () => {
       const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
       const cell = (cols[4] as TextColumn<IndividualMonthlyScoreItem>).cell;
-      expect(cell({ employee: { id: 'missing' } } as IndividualMonthlyScoreItem)).toBe('—');
-    });
-
-    it('Max Salary column becomes an editable score column when editing', () => {
-      const onSalaryEdit = vi.fn();
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
-        isEditingSalary: true,
-        salaryEdits: { 'emp-1': '15' },
-        salaryEditErrors: {},
-        onSalaryEdit,
-      });
-      expect(cols[4]).toMatchObject({ kind: 'score', header: 'Max Salary' });
-      const scoreColumn = cols[4] as ScoreColumn<IndividualMonthlyScoreItem>;
-      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
-      expect(scoreColumn.cell(employee)).toBe('15');
-      scoreColumn.onInput?.(employee, '20');
-      expect(onSalaryEdit).toHaveBeenCalledWith('emp-1', '20');
-    });
-
-    it('Max Salary editable column cell is blank for an empty edit', () => {
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
-        isEditingSalary: true,
-        salaryEdits: {},
-        salaryEditErrors: {},
-        onSalaryEdit: vi.fn(),
-      });
-      const scoreColumn = cols[4] as ScoreColumn<IndividualMonthlyScoreItem>;
-      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
-      expect(scoreColumn.cell(employee)).toBe('');
-    });
-
-    it('Max Salary editable column surfaces the error for the row', () => {
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true, new Map(), new Map(), {
-        isEditingSalary: true,
-        salaryEdits: {},
-        salaryEditErrors: { 'emp-1': 'Required' },
-        onSalaryEdit: vi.fn(),
-      });
-      const scoreColumn = cols[4] as ScoreColumn<IndividualMonthlyScoreItem>;
-      const employee = { employee: { id: 'emp-1' } } as IndividualMonthlyScoreItem;
-      expect(scoreColumn.error?.(employee)).toBe('Required');
-    });
-
-    it('Bonus Scores column cell formats score with 2 decimal places', () => {
-      const cols = buildMonthlyScoreColumns(mockMonthlyScoreTpl, true);
-      const cell = (cols[5] as TextColumn<IndividualMonthlyScoreItem>).cell;
       expect(cell({ score: 33.33 } as IndividualMonthlyScoreItem)).toBe('33.33%');
     });
   });
