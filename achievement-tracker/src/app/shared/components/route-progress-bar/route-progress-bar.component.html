@@ -1,11 +1,8 @@
 @if (loading()) {
-  <div
-    role="progressbar"
+  <progress
     aria-label="Loading page"
-    class="fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-transparent"
+    class="fixed inset-x-0 top-0 z-50 h-0.5 w-full accent-brandOrange"
     animate.enter="animate-fade-in"
     animate.leave="animate-fade-out"
-  >
-    <div class="h-full w-1/3 rounded-full bg-brandOrange animate-progress-indeterminate"></div>
-  </div>
+  ></progress>
 }

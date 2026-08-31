@@ -94,8 +94,8 @@ export const ResourcesStore = signalStore(
       async filterProjectsByType(type: string): Promise<void> {
         try {
           await projectsSvc.load(type);
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
 
@@ -107,8 +107,8 @@ export const ResourcesStore = signalStore(
             month: store.clockItMonth(),
             year: store.clockItYear(),
           });
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
 
@@ -123,8 +123,8 @@ export const ResourcesStore = signalStore(
             month: period?.month ?? null,
             year: period?.year ?? null,
           });
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
 
@@ -134,8 +134,8 @@ export const ResourcesStore = signalStore(
       ): Promise<void> {
         try {
           await projectsSvc.updateBonusEligibility(projectId, eligibility);
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
 
@@ -143,8 +143,8 @@ export const ResourcesStore = signalStore(
         try {
           await clockItSvc.syncClockEntries();
           void auditLogSvc.loadSyncDates();
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
 
@@ -152,16 +152,16 @@ export const ResourcesStore = signalStore(
         try {
           await projectsSvc.syncResources();
           void auditLogSvc.loadSyncDates();
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
 
       async syncSonarProjects(): Promise<void> {
         try {
           await sonarProjectsSvc.sync();
-        } catch (error) {
-          void error;
+        } catch {
+          /* Apollo errorLink handles the toast */
         }
       },
     };

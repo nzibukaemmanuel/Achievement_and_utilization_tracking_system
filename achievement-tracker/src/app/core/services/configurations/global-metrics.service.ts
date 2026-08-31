@@ -81,8 +81,8 @@ export class GlobalMetricsService {
       if (!data) return;
       this.tableRows.set(data.performanceMetrics.content.map((m) => this.mapMetric(m)));
       this.tableMeta.set(data.performanceMetrics.meta ?? EMPTY_PAGE_META);
-    } catch (error) {
-      void error;
+    } catch {
+      /* Apollo errorLink handles the toast */
     } finally {
       this.tableLoading.set(false);
     }

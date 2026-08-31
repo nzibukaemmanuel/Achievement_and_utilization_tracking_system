@@ -93,8 +93,8 @@ export class ClockItService {
       if (!result.data) return;
       this._entries.set(result.data.clockitEntries.content.map((e) => this._mapEntry(e)));
       this.tableMeta.set(result.data.clockitEntries.meta ?? EMPTY_PAGE_META);
-    } catch (error) {
-      void error;
+    } catch {
+      /* Apollo errorLink handles the toast */
     } finally {
       this._loading.set(false);
       this.tableLoading.set(false);
@@ -122,8 +122,8 @@ export class ClockItService {
       );
       if (!result.data) return;
       this._searchResults.set(result.data.clockitEntries.content.map((e) => this._mapEntry(e)));
-    } catch (error) {
-      void error;
+    } catch {
+      /* Apollo errorLink handles the toast */
     } finally {
       this.tableLoading.set(false);
     }
@@ -161,8 +161,8 @@ export class ClockItService {
       );
       await this.load({});
       this._toast.success('Clock-IT data synced successfully.');
-    } catch (error) {
-      void error;
+    } catch {
+      /* Apollo errorLink handles the toast */
     } finally {
       this._loading.set(false);
     }

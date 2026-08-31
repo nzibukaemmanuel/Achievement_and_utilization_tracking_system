@@ -24,14 +24,14 @@ describe('RouteProgressBarComponent', () => {
 
   it('renders nothing before any navigation event', () => {
     const fixture = create();
-    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('progress')).toBeNull();
   });
 
   it('shows the progress bar on NavigationStart', () => {
     const fixture = create();
     events.next(new NavigationStart(1, '/next'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('progress')).toBeTruthy();
   });
 
   it('hides the progress bar on NavigationEnd', () => {
@@ -40,7 +40,7 @@ describe('RouteProgressBarComponent', () => {
     fixture.detectChanges();
     events.next(new NavigationEnd(1, '/next', '/next'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('progress')).toBeNull();
   });
 
   it('hides the progress bar on NavigationCancel', () => {
@@ -49,6 +49,6 @@ describe('RouteProgressBarComponent', () => {
     fixture.detectChanges();
     events.next(new NavigationCancel(1, '/next', 'cancelled'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[role="progressbar"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('progress')).toBeNull();
   });
 });
