@@ -52,27 +52,9 @@ export class RoleManagementPageComponent {
   protected readonly store = inject(RoleManagementStore);
   protected readonly roleManagementActions = inject(RoleManagementActionsService);
 
-  protected readonly searchTerm = signal('');
-  protected readonly role = signal('');
   protected readonly roleOptions = ROLE_OPTIONS;
   protected readonly addUserRoleOptions = ROLE_OPTIONS.filter((o) => o.value !== '');
   protected readonly formatRoleLabel = formatRoleLabel;
-
-  protected readonly filteredData = computed(() => {
-    const search = this.searchTerm().toLowerCase();
-    const selectedRole = this.role();
-
-    return this.store.tableRows().filter((item) => {
-      const matchesSearch =
-        !search ||
-        item.userName.toLowerCase().includes(search) ||
-        item.userEmail.toLowerCase().includes(search);
-      const matchesRole = !selectedRole || item.role === selectedRole;
-      return matchesSearch && matchesRole;
-    });
-  });
-
-  protected readonly hasData = computed(() => this.filteredData().length > 0);
 
   protected readonly tableColumns = signal<TableColumn<RoleAssignment>[]>([]);
   protected readonly editingRoleItem = signal<RoleAssignment | null>(null);
@@ -92,7 +74,7 @@ export class RoleManagementPageComponent {
   }
 
   protected onSearchChange(value: string): void {
-    this.searchTerm.set(value);
+    this.store.search(value);
   }
 
   protected onEditRole(item: RoleAssignment): void {

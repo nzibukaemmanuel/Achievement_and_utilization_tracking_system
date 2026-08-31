@@ -23,6 +23,7 @@ interface MockClockItSvc {
   currentPage: WritableSignal<number>;
   pageSize: WritableSignal<number>;
   tableMeta: WritableSignal<{ totalElements: number; totalPages: number; currentPage: number }>;
+  totalElements: Signal<number>;
   totalPages: Signal<number>;
   pageRangeEnd: Signal<number>;
   pageNumbers: Signal<(number | '...')[]>;
@@ -58,6 +59,7 @@ describe('ClockItTabComponent', () => {
       currentPage: signal(1),
       pageSize: signal(10),
       tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
+      totalElements: signal(0),
       totalPages: signal(1),
       pageRangeEnd: signal(0),
       pageNumbers: signal([1]),

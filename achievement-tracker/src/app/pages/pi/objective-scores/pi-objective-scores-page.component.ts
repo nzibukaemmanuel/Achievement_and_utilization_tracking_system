@@ -55,7 +55,7 @@ export class PiObjectiveScoresPageComponent implements OnInit {
     >,
     event: Event,
   ): void {
-    const value = (event.target as HTMLInputElement | null)?.value ?? '';
+    const value = (event.target as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? '';
     this.store.updateRow(rowId, field, value);
   }
 }

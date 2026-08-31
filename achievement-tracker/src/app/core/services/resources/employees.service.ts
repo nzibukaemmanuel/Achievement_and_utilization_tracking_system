@@ -49,20 +49,32 @@ export class EmployeesService {
   public readonly tableLoading = signal(false);
 
   public readonly filteredEmployees = computed(() => {
-    const q = this.searchQuery().toLowerCase();
+    const q = this.searchQuery().trim().toLowerCase();
     if (!q) return this.tableRows();
-    return this.tableRows().filter((e) => e.name.toLowerCase().includes(q));
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this._searchResults()
+      .filter((e) => e.name.toLowerCase().includes(q))
+      .slice(start, start + this.pageSize());
   });
 
-  public readonly totalPages = computed(() => Math.max(1, this.tableMeta().totalPages));
+  public readonly totalElements = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return this.tableMeta().totalElements;
+    return this._searchResults().filter((e) => e.name.toLowerCase().includes(q)).length;
+  });
+
+  public readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalElements() / this.pageSize())),
+  );
   public readonly pageRangeEnd = computed(() =>
-    Math.min(this.currentPage() * this.pageSize(), this.tableMeta().totalElements),
+    Math.min(this.currentPage() * this.pageSize(), this.totalElements()),
   );
   public readonly pageNumbers = computed(() =>
     buildPageNumbers(this.totalPages(), this.currentPage()),
   );
 
   private readonly _employees = signal<readonly Employee[]>([]);
+  private readonly _searchResults = signal<readonly Employee[]>([]);
   private readonly _loading = signal(false);
   private readonly _selectedEmployeeLoading = signal(false);
 
@@ -123,45 +135,78 @@ export class EmployeesService {
     }
   }
 
+  public async loadSearchResults(): Promise<void> {
+    if (!this.searchQuery().trim()) {
+      this._searchResults.set([]);
+      return;
+    }
+    this.tableLoading.set(true);
+    try {
+      const country = this.countryFilter()
+        ? (COUNTRY_TO_BACKEND as Record<string, string>)[this.countryFilter()]
+        : undefined;
+      const result = await firstValueFrom(
+        this._apollo.query<GetEmployeesResponse>({
+          query: GET_EMPLOYEES,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+              ...(this.positionFilter() ? { seniorityLevel: this.positionFilter() } : {}),
+              ...(country ? { country } : {}),
+            },
+          },
+        }),
+      );
+      if (!result.data) return;
+      this._searchResults.set(result.data.employees.content.map((e) => this.mapEmployee(e)));
+    } finally {
+      this.tableLoading.set(false);
+    }
+  }
+
   public onSearch(value: string): void {
     this.searchQuery.set(value);
+    this.currentPage.set(1);
+    void this.loadSearchResults();
   }
 
   public onPositionFilter(value: string): void {
     this.positionFilter.set(value);
     this.currentPage.set(1);
     void this.loadTablePage();
+    if (this.searchQuery().trim()) void this.loadSearchResults();
   }
 
   public onCountryFilter(value: string): void {
     this.countryFilter.set(value);
     this.currentPage.set(1);
     void this.loadTablePage();
+    if (this.searchQuery().trim()) void this.loadSearchResults();
   }
 
   public goToPage(page: number): void {
     this.currentPage.set(page);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public nextPage(): void {
     const next = Math.min(this.currentPage() + 1, this.totalPages());
     if (next === this.currentPage()) return;
     this.currentPage.set(next);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public prevPage(): void {
     const prev = Math.max(this.currentPage() - 1, 1);
     if (prev === this.currentPage()) return;
     this.currentPage.set(prev);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public setPageSize(size: number): void {
     this.pageSize.set(size);
     this.currentPage.set(1);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public async openEmployeeDetail(employee: Employee): Promise<void> {

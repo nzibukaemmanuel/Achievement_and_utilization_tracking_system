@@ -42,6 +42,7 @@ export type GetMonthlyEarnedBonusesVars = {
   input: {
     bonusPeriodId?: string | null;
     employeeId?: string | null;
+    periodMonth?: number | null;
     page: PageInput;
   };
 };
