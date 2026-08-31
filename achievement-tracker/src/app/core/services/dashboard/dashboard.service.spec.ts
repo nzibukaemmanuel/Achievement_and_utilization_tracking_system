@@ -16,6 +16,7 @@ import {
   JUST_ENDED_BONUS_PERIOD,
   LIST_BONUS_PERIODS,
 } from '@graphql/queries/bonus-period.queries';
+import { GET_JUST_ENDED_PI } from '@graphql/queries/pi.queries';
 
 type QueryArgs = {
   query: unknown;
@@ -24,9 +25,18 @@ type QueryArgs = {
 
 const SUMMARY = {
   dashboardSummary: {
-    activePiCode: 'PI-2026-Q1',
     totalProjects: 12,
     totalPis: 7,
+  },
+};
+
+const JUST_ENDED_PI_RESPONSE = {
+  justEndedPi: {
+    id: 'pi-1',
+    code: 'PI-2026-Q1',
+    startDate: '2026-01-01',
+    endDate: null,
+    status: 'COMPLETED',
   },
 };
 
@@ -157,6 +167,8 @@ describe('DashboardService', () => {
     switch (query) {
       case GET_DASHBOARD_SUMMARY:
         return of({ data: SUMMARY });
+      case GET_JUST_ENDED_PI:
+        return of({ data: JUST_ENDED_PI_RESPONSE });
       case GET_DASHBOARD_PI_LIST:
         return of({ data: { piPeriods: { content: PI_CONTENT } } });
       case GET_TOP_PERFORMING_PROJECTS:
@@ -240,8 +252,8 @@ describe('DashboardService', () => {
 
     it('counts all PIs as inactive when there is no active PI', async () => {
       setup((args) =>
-        args.query === GET_DASHBOARD_SUMMARY
-          ? of({ data: { dashboardSummary: { ...SUMMARY.dashboardSummary, activePiCode: null } } })
+        args.query === GET_JUST_ENDED_PI
+          ? of({ data: { justEndedPi: null } })
           : routeByBonusPeriodVariables(args),
       );
       await service.load();
@@ -353,11 +365,11 @@ describe('DashboardService', () => {
     });
 
     it('tolerates an empty summary payload', async () => {
-      setup((args) =>
-        args.query === GET_DASHBOARD_SUMMARY
-          ? of({ data: null })
-          : routeByBonusPeriodVariables(args),
-      );
+      setup((args) => {
+        if (args.query === GET_DASHBOARD_SUMMARY) return of({ data: null });
+        if (args.query === GET_JUST_ENDED_PI) return of({ data: { justEndedPi: null } });
+        return routeByBonusPeriodVariables(args);
+      });
       await service.load();
       expect(service.pi().active).toBeNull();
       expect(service.pi().totalProjects).toBe(0);

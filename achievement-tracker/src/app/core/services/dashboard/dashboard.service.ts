@@ -31,6 +31,7 @@ import type {
   ListBonusPeriodsResponse,
   ListBonusPeriodsVars,
 } from '@core/types/bonus-period.types';
+import type { Pi, GetJustEndedPiResponse } from '@core/types/pi.types';
 import type { PageInput } from '@core/types/gql-page.types';
 import {
   GET_DASHBOARD_SUMMARY,
@@ -45,6 +46,7 @@ import {
   JUST_ENDED_BONUS_PERIOD,
   LIST_BONUS_PERIODS,
 } from '@graphql/queries/bonus-period.queries';
+import { GET_JUST_ENDED_PI } from '@graphql/queries/pi.queries';
 import {
   ALL_PERIODS_PAGE,
   BONUS_ELIGIBILITY_LABELS,
@@ -98,12 +100,14 @@ export class DashboardService {
 
       const isAdminOrDC = hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH);
 
-      const [justEndedBonusPeriod, allBonusPeriods, summary, recentPis] = await Promise.all([
-        this.getJustEndedBonusPeriod().catch(() => null),
-        this.fetchAllBonusPeriods(),
-        isAdminOrDC ? this.fetchDashboardSummary() : Promise.resolve(null),
-        isAdminOrDC ? this.fetchRecentPis() : Promise.resolve([] as DashboardPiRow[]),
-      ]);
+      const [justEndedBonusPeriod, allBonusPeriods, summary, justEndedPi, recentPis] =
+        await Promise.all([
+          this.getJustEndedBonusPeriod().catch(() => null),
+          this.fetchAllBonusPeriods(),
+          isAdminOrDC ? this.fetchDashboardSummary() : Promise.resolve(null),
+          isAdminOrDC ? this.getJustEndedPi().catch(() => null) : Promise.resolve(null),
+          isAdminOrDC ? this.fetchRecentPis() : Promise.resolve([] as DashboardPiRow[]),
+        ]);
 
       this.bonusPeriod.update((s) => ({
         ...s,
@@ -114,22 +118,17 @@ export class DashboardService {
       }));
 
       if (isAdminOrDC && summary) {
-        const activePiId = allPiPeriods.find((pi) => pi.code === summary.activePiCode)?.id ?? null;
-
         const [topProjects, projectTypeSlices] = await Promise.all([
-          activePiId ? this.fetchTopProjects(activePiId) : Promise.resolve([]),
+          justEndedPi ? this.fetchTopProjects(justEndedPi.id) : Promise.resolve([]),
           justEndedBonusPeriod
             ? this.fetchBonusComposition(justEndedBonusPeriod.id)
             : Promise.resolve([]),
         ]);
 
         this.pi.set({
-          active:
-            summary.activePiCode && activePiId
-              ? { id: activePiId, code: summary.activePiCode }
-              : null,
+          active: justEndedPi ? { id: justEndedPi.id, code: justEndedPi.code } : null,
           totalProjects: summary.totalProjects,
-          totalInactivePis: summary.totalPis - (summary.activePiCode ? 1 : 0),
+          totalInactivePis: summary.totalPis - (justEndedPi ? 1 : 0),
           recentPis,
           allPiPeriods,
           topProjects,
@@ -258,19 +257,18 @@ export class DashboardService {
   }
 
   public async refreshSummary(): Promise<void> {
-    const summary = await this.fetchDashboardSummary();
-    const activePiId =
-      this.pi().allPiPeriods.find((pi) => pi.code === summary.activePiCode)?.id ?? null;
+    const [summary, justEndedPi] = await Promise.all([
+      this.fetchDashboardSummary(),
+      this.getJustEndedPi().catch(() => null),
+    ]);
     this.pi.update((s) => ({
       ...s,
-      active:
-        summary.activePiCode && activePiId ? { id: activePiId, code: summary.activePiCode } : null,
-      totalInactivePis: summary.totalPis - (summary.activePiCode ? 1 : 0),
+      active: justEndedPi ? { id: justEndedPi.id, code: justEndedPi.code } : null,
+      totalInactivePis: summary.totalPis - (justEndedPi ? 1 : 0),
     }));
   }
 
   private async fetchDashboardSummary(): Promise<{
-    activePiCode: string | null;
     totalProjects: number;
     totalPis: number;
   }> {
@@ -282,10 +280,19 @@ export class DashboardService {
     );
     const s = data?.dashboardSummary;
     return {
-      activePiCode: s?.activePiCode ?? null,
       totalProjects: s?.totalProjects ?? 0,
       totalPis: s?.totalPis ?? 0,
     };
+  }
+
+  private async getJustEndedPi(): Promise<Pi | null> {
+    const { data } = await firstValueFrom(
+      this._apollo.query<GetJustEndedPiResponse>({
+        query: GET_JUST_ENDED_PI,
+        fetchPolicy: 'network-only',
+      }),
+    );
+    return data?.justEndedPi ?? null;
   }
 
   private async fetchRecentPis(page: PageInput = RECENT_PI_PAGE): Promise<DashboardPiRow[]> {

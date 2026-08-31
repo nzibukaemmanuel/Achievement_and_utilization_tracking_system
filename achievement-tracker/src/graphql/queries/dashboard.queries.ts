@@ -16,7 +16,6 @@ import type {
 export const GET_DASHBOARD_SUMMARY = gql<GetDashboardSummaryResponse, Record<string, never>>`
   query GetDashboardSummary {
     dashboardSummary {
-      activePiCode
       totalProjects
       totalPis
     }

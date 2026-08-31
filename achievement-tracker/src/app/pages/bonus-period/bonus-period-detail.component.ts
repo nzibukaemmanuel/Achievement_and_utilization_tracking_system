@@ -45,8 +45,8 @@ import { toInitials } from '@helpers/string.utils';
 function diffBadgeClasses(tone: 'error' | 'success'): string {
   const palette =
     tone === 'error'
-      ? 'border-brandError-100 bg-brandError-50 text-brandError-700'
-      : 'border-brandSuccess-100 bg-brandSuccess-50 text-brandSuccess-700';
+      ? 'border-brandError-100 bg-brandError-50 text-brandError-800'
+      : 'border-brandSuccess-100 bg-brandSuccess-50 text-brandSuccess-800';
   return `inline-flex items-center rounded-md border px-2.5 py-0.5 font-inter text-xs ${palette}`;
 }
 

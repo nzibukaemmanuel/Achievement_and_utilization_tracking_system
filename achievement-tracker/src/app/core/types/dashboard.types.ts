@@ -41,7 +41,6 @@ export type OverviewTableRow = {
 };
 
 export type DashboardSummaryData = {
-  activePiCode: string | null;
   totalProjects: number;
   totalPis: number;
 };
