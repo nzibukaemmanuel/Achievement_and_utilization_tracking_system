@@ -159,6 +159,7 @@ export class BonusCalculatorService {
 
   public async loadMonthlyEarnedBonuses(params: {
     bonusPeriodId?: string | null;
+    periodMonth?: number | null;
     page?: number;
     pageSize?: number;
   }): Promise<void> {
@@ -171,6 +172,7 @@ export class BonusCalculatorService {
             input: {
               employeeId: null,
               bonusPeriodId: params.bonusPeriodId ?? null,
+              periodMonth: params.periodMonth ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
                 pageSize: params.pageSize ?? 100,

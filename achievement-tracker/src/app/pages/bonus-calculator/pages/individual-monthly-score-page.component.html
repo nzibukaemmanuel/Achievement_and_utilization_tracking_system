@@ -127,7 +127,7 @@
       <auts-search-bar
         placeholder="Search by name or project"
         [value]="store.employeeSearch()"
-        (searchChange)="store.setEmployeeSearch($event)"
+        (searchChange)="store.searchEmployees($event)"
         class="w-80"
       />
     </ng-template>

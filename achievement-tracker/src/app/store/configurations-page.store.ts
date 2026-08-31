@@ -11,6 +11,8 @@ import {
 import { ScoringFrameworksService } from '@core/services/configurations/scoring-frameworks.service';
 import { ToastService } from '@core/services/toast/toast.service';
 import { ConfigurationsPageState } from '@core/types/store.types';
+import type { ScoringFramework } from '@core/types/configuration.types';
+import { buildPageNumbers } from '@helpers/pagination.utils';
 
 export const ConfigurationsPageStore = signalStore(
   withState<ConfigurationsPageState>({
@@ -24,15 +26,34 @@ export const ConfigurationsPageStore = signalStore(
   withComputed((store) => {
     const service = inject(ScoringFrameworksService);
 
-    const filteredFrameworks = computed(() => {
+    const matchedFrameworks = computed(() => {
       const query = store.searchQuery().toLowerCase().trim();
       const status = store.selectedStatus();
-      return service.tableRows().filter((f) => {
+      const source: readonly ScoringFramework[] = query
+        ? service.frameworks()
+        : service.tableRows();
+      return source.filter((f) => {
         const matchesSearch = !query || f.name.toLowerCase().includes(query);
         const matchesStatus = !status || f.status === status;
         return matchesSearch && matchesStatus;
       });
     });
+
+    const filteredFrameworks = computed(() => {
+      if (!store.searchQuery().trim()) return matchedFrameworks();
+      const start = (service.currentPage() - 1) * service.pageSize();
+      return matchedFrameworks().slice(start, start + service.pageSize());
+    });
+
+    const isSearching = computed(() => !!store.searchQuery().trim());
+    const totalElements = computed(() =>
+      isSearching() ? matchedFrameworks().length : service.tableMeta().totalElements,
+    );
+    const totalPages = computed(() =>
+      isSearching()
+        ? Math.max(1, Math.ceil(totalElements() / service.pageSize()))
+        : service.totalPages(),
+    );
 
     return {
       frameworks: computed(() => service.frameworks()),
@@ -42,10 +63,18 @@ export const ConfigurationsPageStore = signalStore(
       paginatedFrameworks: computed(() => filteredFrameworks()),
       currentPage: computed(() => service.currentPage()),
       pageSize: computed(() => service.pageSize()),
-      totalPages: computed(() => service.totalPages()),
-      totalElements: computed(() => service.tableMeta().totalElements),
-      pageRangeEnd: computed(() => service.pageRangeEnd()),
-      pageNumbers: computed(() => service.pageNumbers()),
+      totalPages,
+      totalElements,
+      pageRangeEnd: computed(() =>
+        isSearching()
+          ? Math.min(service.currentPage() * service.pageSize(), totalElements())
+          : service.pageRangeEnd(),
+      ),
+      pageNumbers: computed(() =>
+        isSearching()
+          ? buildPageNumbers(totalPages(), service.currentPage())
+          : service.pageNumbers(),
+      ),
     };
   }),
   withMethods((store) => {
@@ -56,20 +85,41 @@ export const ConfigurationsPageStore = signalStore(
     return {
       search(value: string): void {
         patchState(store, { searchQuery: value });
+        service.currentPage.set(1);
       },
       filterByStatus(value: string): void {
         patchState(store, { selectedStatus: value });
+        service.currentPage.set(1);
       },
       goToPage(n: number): void {
+        if (store.searchQuery().trim()) {
+          service.currentPage.set(n);
+          return;
+        }
         service.goToPage(n);
       },
       nextPage(): void {
+        if (store.searchQuery().trim()) {
+          const next = Math.min(service.currentPage() + 1, store.totalPages());
+          if (next !== service.currentPage()) service.currentPage.set(next);
+          return;
+        }
         service.nextPage();
       },
       prevPage(): void {
+        if (store.searchQuery().trim()) {
+          const prev = Math.max(service.currentPage() - 1, 1);
+          if (prev !== service.currentPage()) service.currentPage.set(prev);
+          return;
+        }
         service.prevPage();
       },
       setPageSize(size: number): void {
+        if (store.searchQuery().trim()) {
+          service.pageSize.set(size);
+          service.currentPage.set(1);
+          return;
+        }
         service.setPageSize(size);
       },
       toggleMenu(id: string): void {

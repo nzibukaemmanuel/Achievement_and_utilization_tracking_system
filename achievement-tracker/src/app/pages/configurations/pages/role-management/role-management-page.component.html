@@ -4,7 +4,7 @@
     <auts-search-bar
       inputId="role-management-search"
       placeholder="Search by user name"
-      [value]="searchTerm()"
+      [value]="store.searchQuery()"
       (searchChange)="onSearchChange($event)"
       class="w-full sm:w-91"
     />
@@ -14,11 +14,12 @@
       placeholder="Role"
       width="w-36"
       [pill]="true"
-      [(selectedValue)]="role"
+      [selectedValue]="store.roleFilter()"
+      (selectedValueChange)="store.filterByRole($event)"
     />
   </search>
 
-  @if (!store.tableLoading() && !hasData()) {
+  @if (!store.tableLoading() && !store.hasUsers()) {
     <div
       class="flex flex-1 overflow-hidden border border-brandDarkBlue-50 bg-brandBase-50"
       animate.enter="animate-fade-in"
@@ -33,7 +34,7 @@
     </div>
   } @else {
     <div class="relative" animate.enter="animate-fade-in">
-      <auts-table [items]="filteredData()" [columns]="tableColumns()" [scrollable]="true">
+      <auts-table [items]="store.filteredUsers()" [columns]="tableColumns()" [scrollable]="true">
         <auts-pagination
           [currentPage]="store.currentPage()"
           [totalPages]="store.totalPages()"

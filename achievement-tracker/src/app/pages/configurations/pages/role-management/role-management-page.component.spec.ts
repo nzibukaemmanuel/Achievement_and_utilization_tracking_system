@@ -64,11 +64,11 @@ describe('RoleManagementPageComponent', () => {
     expect(filterButton?.textContent?.trim()).toBe('Role');
   });
 
-  it('updates searchTerm on search change', () => {
+  it('updates the store search query on search change', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
     comp['onSearchChange']('alice');
-    expect(comp['searchTerm']()).toBe('alice');
+    expect(comp['store'].searchQuery()).toBe('alice');
   });
 
   it('sets lastEditedItem when edit action invoked', () => {
@@ -137,16 +137,16 @@ describe('RoleManagementPageComponent', () => {
     expect(comp['editingRoleItem']()).toEqual(item);
   });
 
-  it('filteredData filters by searchTerm', () => {
+  it('filteredUsers filters by search query', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
     comp['onSearchChange']('nonexistent');
-    expect(comp['filteredData']().length).toBe(0);
+    expect(comp['store'].filteredUsers().length).toBe(0);
   });
 
-  it('hasData returns false for empty data', () => {
+  it('hasUsers returns false for empty data', () => {
     const fixture = create();
     const comp = fixture.componentInstance;
-    expect(comp['hasData']()).toBe(false);
+    expect(comp['store'].hasUsers()).toBe(false);
   });
 });
