@@ -2,20 +2,19 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import { GET_PROJECTS } from '@graphql/queries/resource.queries';
-import { LIST_PI_PERIODS } from '@graphql/queries/pi.queries';
+import { GET_PROJECTS, GET_PROJECT_DETAIL } from '@graphql/queries/resource.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_RESOURCES,
 } from '@graphql/mutations/resource.mutations';
 import type {
   GetProjectsResponse,
+  GetProjectDetailResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
   SyncResourcesResponse,
   ProjectPageInput,
 } from '@core/types/resource.types';
-import type { ListPiPeriodsResponse } from '@core/types/pi.types';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { PageMeta } from '@core/types/gql-page.types';
 import { BonusEligibility, Project, ProjectPiHistoryItem } from '@core/types/project.types';
@@ -54,20 +53,29 @@ export class ProjectsService {
   public readonly linkProjectsTableLoading = signal(false);
 
   public readonly filteredProjects = computed(() => {
-    const q = this.searchQuery().toLowerCase();
+    const q = this.searchQuery().trim().toLowerCase();
     const from = this._toIsoDate(this.dateFromFilter());
     const to = this._toIsoDate(this.dateToFilter());
-    return this.tableRows().filter((p) => {
-      if (q && !p.name.toLowerCase().includes(q)) return false;
-      if (from && (!p.startDate || p.startDate < from)) return false;
-      if (to && (!p.endDate || p.endDate > to)) return false;
-      return true;
-    });
+    if (!q) return this.tableRows().filter((p) => this._matchesFilters(p, q, from, to));
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this._searchResults()
+      .filter((p) => this._matchesFilters(p, q, from, to))
+      .slice(start, start + this.pageSize());
   });
 
-  public readonly totalPages = computed(() => Math.max(1, this.tableMeta().totalPages));
+  public readonly totalElements = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return this.tableMeta().totalElements;
+    const from = this._toIsoDate(this.dateFromFilter());
+    const to = this._toIsoDate(this.dateToFilter());
+    return this._searchResults().filter((p) => this._matchesFilters(p, q, from, to)).length;
+  });
+
+  public readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalElements() / this.pageSize())),
+  );
   public readonly pageRangeEnd = computed(() =>
-    Math.min(this.currentPage() * this.pageSize(), this.tableMeta().totalElements),
+    Math.min(this.currentPage() * this.pageSize(), this.totalElements()),
   );
   public readonly pageNumbers = computed(() =>
     buildPageNumbers(this.totalPages(), this.currentPage()),
@@ -87,6 +95,7 @@ export class ProjectsService {
   );
 
   private readonly _projects = signal<readonly Project[]>([]);
+  private readonly _searchResults = signal<readonly Project[]>([]);
   private readonly _loading = signal(false);
   private readonly _piHistory = signal<readonly ProjectPiHistoryItem[]>([]);
   private readonly _piHistoryLoading = signal(false);
@@ -119,6 +128,33 @@ export class ProjectsService {
       this._projects.set(result.data.projects.content.map((p) => this.mapProject(p)));
     } finally {
       this._loading.set(false);
+    }
+  }
+
+  public async loadSearchResults(): Promise<void> {
+    if (!this.searchQuery().trim()) {
+      this._searchResults.set([]);
+      return;
+    }
+    this.tableLoading.set(true);
+    try {
+      const type = this.typeFilter();
+      const result = await firstValueFrom(
+        this._apollo.query<GetProjectsResponse>({
+          query: GET_PROJECTS,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+              ...(type ? { type: type.toUpperCase() } : {}),
+            },
+          },
+          fetchPolicy: 'network-only',
+        }),
+      );
+      if (!result.data) return;
+      this._searchResults.set(result.data.projects.content.map((p) => this.mapProject(p)));
+    } finally {
+      this.tableLoading.set(false);
     }
   }
 
@@ -219,67 +255,34 @@ export class ProjectsService {
     }
   }
 
-  public async getProjectsPageByPeriod(
-    periodId: string,
-    page: number,
-    pageSize: number,
-  ): Promise<{ content: Project[]; meta: PageMeta }> {
-    const result = await firstValueFrom(
-      this._apollo.query<GetProjectsResponse>({
-        query: GET_PROJECTS,
-        variables: {
-          input: {
-            page: { page: page - 1, pageSize },
-            filter: { periodId },
-          },
-        },
-        fetchPolicy: 'network-only',
-      }),
-    );
-    if (!result.data) return { content: [], meta: EMPTY_PAGE_META };
-    return {
-      content: result.data.projects.content.map((p) => this.mapProject(p)),
-      meta: result.data.projects.meta ?? EMPTY_PAGE_META,
-    };
-  }
-
-  public async ensureProjectsLoaded(): Promise<void> {
-    if (this._projects().length === 0) await this.load();
-  }
-
-  public async loadPiHistory(projectId: string): Promise<void> {
+  public async loadProjectDetail(projectId: string): Promise<void> {
+    this._loading.set(true);
     this._piHistoryLoading.set(true);
     try {
-      const periodsResult = await firstValueFrom(
-        this._apollo.query<ListPiPeriodsResponse>({
-          query: LIST_PI_PERIODS,
-          variables: { input: { page: LARGE_PAGE } },
+      const result = await firstValueFrom(
+        this._apollo.query<GetProjectDetailResponse, { id: string }>({
+          query: GET_PROJECT_DETAIL,
+          variables: { id: projectId },
+          fetchPolicy: 'network-only',
         }),
       );
-      const periods = periodsResult.data?.piPeriods.content ?? [];
-
-      const matches = await Promise.all(
-        periods.map(async (period): Promise<ProjectPiHistoryItem | null> => {
-          const result = await firstValueFrom(
-            this._apollo.query<GetProjectsResponse>({
-              query: GET_PROJECTS,
-              variables: {
-                input: { page: LARGE_PAGE, filter: { periodId: period.id } },
-              },
-              fetchPolicy: 'network-only',
-            }),
-          );
-          const includesProject = (result.data?.projects.content ?? []).some(
-            (p) => p.id === projectId,
-          );
-          return includesProject
-            ? { id: period.id, code: period.code, status: String(period.status) }
-            : null;
-        }),
+      const project = result.data?.project;
+      if (!project) return;
+      const mapped = this.mapProject(project);
+      this._projects.update((projects) => {
+        const index = projects.findIndex((p) => p.id === mapped.id);
+        if (index === -1) return [...projects, mapped];
+        return projects.map((p) => (p.id === mapped.id ? mapped : p));
+      });
+      this._piHistory.set(
+        project.piPeriods.map((period) => ({
+          id: period.id,
+          code: period.code,
+          status: String(period.status),
+        })),
       );
-
-      this._piHistory.set(matches.filter((m): m is ProjectPiHistoryItem => m !== null));
     } finally {
+      this._loading.set(false);
       this._piHistoryLoading.set(false);
     }
   }
@@ -349,12 +352,15 @@ export class ProjectsService {
 
   public onSearch(value: string): void {
     this.searchQuery.set(value);
+    this.currentPage.set(1);
+    void this.loadSearchResults();
   }
 
   public onTypeFilter(value: string): void {
     this.typeFilter.set(value);
     this.currentPage.set(1);
     void this.loadTablePage();
+    if (this.searchQuery().trim()) void this.loadSearchResults();
   }
 
   public onDateFromFilter(date: Date | null): void {
@@ -367,27 +373,27 @@ export class ProjectsService {
 
   public goToPage(page: number): void {
     this.currentPage.set(page);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public nextPage(): void {
     const next = Math.min(this.currentPage() + 1, this.totalPages());
     if (next === this.currentPage()) return;
     this.currentPage.set(next);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public prevPage(): void {
     const prev = Math.max(this.currentPage() - 1, 1);
     if (prev === this.currentPage()) return;
     this.currentPage.set(prev);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public setPageSize(size: number): void {
     this.pageSize.set(size);
     this.currentPage.set(1);
-    void this.loadTablePage();
+    if (!this.searchQuery().trim()) void this.loadTablePage();
   }
 
   public openProjectDetail(project: Project): void {
@@ -413,6 +419,13 @@ export class ProjectsService {
     if (!(event.target as HTMLElement).closest('[data-bonus-menu]')) {
       this.openMenuProjectId.set(null);
     }
+  }
+
+  private _matchesFilters(p: Project, q: string, from: string | null, to: string | null): boolean {
+    if (q && !p.name.toLowerCase().includes(q)) return false;
+    if (from && (!p.startDate || p.startDate < from)) return false;
+    if (to && (!p.endDate || p.endDate > to)) return false;
+    return true;
   }
 
   private _toIsoDate(d: Date | null): string | null {

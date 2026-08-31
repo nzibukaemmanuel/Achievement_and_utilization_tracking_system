@@ -41,8 +41,7 @@ describe('ProjectDetailStore', () => {
     loading: ReturnType<typeof signal<boolean>>;
     piHistory: ReturnType<typeof signal<ProjectPiHistoryItem[]>>;
     piHistoryLoading: ReturnType<typeof signal<boolean>>;
-    ensureProjectsLoaded: ReturnType<typeof vi.fn>;
-    loadPiHistory: ReturnType<typeof vi.fn>;
+    loadProjectDetail: ReturnType<typeof vi.fn>;
   };
   let mockEmployeesService: {
     getActiveAssignmentEmployeeCount: ReturnType<typeof vi.fn>;
@@ -65,8 +64,7 @@ describe('ProjectDetailStore', () => {
       loading: signal(false),
       piHistory: piHistorySignal,
       piHistoryLoading: signal(false),
-      ensureProjectsLoaded: vi.fn().mockResolvedValue(undefined),
-      loadPiHistory: vi.fn().mockResolvedValue(undefined),
+      loadProjectDetail: vi.fn().mockResolvedValue(undefined),
     };
     mockEmployeesService = {
       getActiveAssignmentEmployeeCount: vi.fn().mockResolvedValue(0),
@@ -105,8 +103,7 @@ describe('ProjectDetailStore', () => {
     it('sets projectId and triggers all loads', async () => {
       await store.load('p-1');
       expect(store.projectId()).toBe('p-1');
-      expect(mockProjectsService.ensureProjectsLoaded).toHaveBeenCalled();
-      expect(mockProjectsService.loadPiHistory).toHaveBeenCalledWith('p-1');
+      expect(mockProjectsService.loadProjectDetail).toHaveBeenCalledWith('p-1');
       expect(mockEmployeesService.getActiveAssignmentEmployeeCount).toHaveBeenCalledWith('p-1');
       expect(mockStakeholdersService.load).toHaveBeenCalled();
     });
