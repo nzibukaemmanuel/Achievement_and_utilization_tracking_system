@@ -150,21 +150,34 @@ describe('ClockItService', () => {
   describe('onSearch', () => {
     it('sets searchQuery signal', () => {
       setup();
+      mockApollo.query.mockReturnValueOnce(of({ data: { clockitEntries: { content: [] } } }));
       service.onSearch('Alice');
       expect(service.searchQuery()).toBe('Alice');
     });
 
     it('filters entries by employee name', async () => {
-      setup([makeEntry('e-1', 'Alice Smith', 'Alpha'), makeEntry('e-2', 'Bob Jones', 'Beta')]);
+      const entries = [
+        makeEntry('e-1', 'Alice Smith', 'Alpha'),
+        makeEntry('e-2', 'Bob Jones', 'Beta'),
+      ];
+      setup(entries);
       await service.load({});
-      service.onSearch('alice');
+      mockApollo.query.mockReturnValueOnce(of({ data: { clockitEntries: { content: entries } } }));
+      service.searchQuery.set('alice');
+      await service.loadSearchResults();
       expect(service.filteredEntries().length).toBe(1);
     });
 
     it('filters entries by project name', async () => {
-      setup([makeEntry('e-1', 'Alice Smith', 'Alpha'), makeEntry('e-2', 'Bob Jones', 'Beta')]);
+      const entries = [
+        makeEntry('e-1', 'Alice Smith', 'Alpha'),
+        makeEntry('e-2', 'Bob Jones', 'Beta'),
+      ];
+      setup(entries);
       await service.load({});
-      service.onSearch('beta');
+      mockApollo.query.mockReturnValueOnce(of({ data: { clockitEntries: { content: entries } } }));
+      service.searchQuery.set('beta');
+      await service.loadSearchResults();
       expect(service.filteredEntries().length).toBe(1);
       expect(service.filteredEntries()[0].employeeName).toBe('Bob Jones');
     });

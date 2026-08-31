@@ -147,19 +147,24 @@ describe('EmployeesService', () => {
   describe('onSearch', () => {
     it('sets the searchQuery signal', () => {
       setup();
+      queueEmployeesTablePageResponse(mockApollo, []);
       service.onSearch('Alice');
       expect(service.searchQuery()).toBe('Alice');
     });
 
-    it('filters the currently loaded table page by search term', async () => {
+    it('searches across the full loaded dataset by search term', async () => {
       setup();
       mockApollo.query.mockReset();
       queueEmployeesTablePageResponse(mockApollo, [
         makeEmployee('e-1', 'Alice Smith'),
         makeEmployee('e-2', 'Bob Jones'),
       ]);
-      await service.loadTablePage();
-      service.onSearch('alice');
+      queueEmployeesTablePageResponse(mockApollo, [
+        makeEmployee('e-1', 'Alice Smith'),
+        makeEmployee('e-2', 'Bob Jones'),
+      ]);
+      service.searchQuery.set('alice');
+      await service.loadSearchResults();
       expect(service.filteredEmployees().length).toBe(1);
       expect(service.filteredEmployees()[0].name).toBe('Alice Smith');
     });

@@ -30,6 +30,7 @@ export class ClockItService {
   public readonly tableLoading = signal(false);
 
   private readonly _entries = signal<readonly ClockItEntry[]>([]);
+  private readonly _searchResults = signal<readonly ClockItEntry[]>([]);
   private readonly _loading = signal(false);
   private _month: number | null = null;
   private _year: number | null = null;
@@ -38,16 +39,29 @@ export class ClockItService {
   private readonly _toast = inject(ToastService);
 
   public readonly filteredEntries = computed(() => {
-    const q = this.searchQuery().toLowerCase();
+    const q = this.searchQuery().trim().toLowerCase();
     if (!q) return this.entries();
-    return this.entries().filter(
-      (e) => e.employeeName.toLowerCase().includes(q) || e.projectName.toLowerCase().includes(q),
-    );
+    const start = (this.currentPage() - 1) * this.pageSize();
+    return this._searchResults()
+      .filter(
+        (e) => e.employeeName.toLowerCase().includes(q) || e.projectName.toLowerCase().includes(q),
+      )
+      .slice(start, start + this.pageSize());
   });
 
-  public readonly totalPages = computed(() => Math.max(1, this.tableMeta().totalPages));
+  public readonly totalElements = computed(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return this.tableMeta().totalElements;
+    return this._searchResults().filter(
+      (e) => e.employeeName.toLowerCase().includes(q) || e.projectName.toLowerCase().includes(q),
+    ).length;
+  });
+
+  public readonly totalPages = computed(() =>
+    Math.max(1, Math.ceil(this.totalElements() / this.pageSize())),
+  );
   public readonly pageRangeEnd = computed(() =>
-    Math.min(this.currentPage() * this.pageSize(), this.tableMeta().totalElements),
+    Math.min(this.currentPage() * this.pageSize(), this.totalElements()),
   );
   public readonly pageNumbers = computed(() =>
     buildPageNumbers(this.totalPages(), this.currentPage()),
@@ -77,15 +91,7 @@ export class ClockItService {
         }),
       );
       if (!result.data) return;
-      this._entries.set(
-        result.data.clockitEntries.content.map((e) => ({
-          id: e.id,
-          employeeName: e.employee.fullName,
-          employeeInitials: toInitials(e.employee.fullName),
-          projectName: e.project.name,
-          period: `${MONTH_NAMES[e.periodMonth - 1]}-${e.periodYear}`,
-        })),
-      );
+      this._entries.set(result.data.clockitEntries.content.map((e) => this.mapEntry(e)));
       this.tableMeta.set(result.data.clockitEntries.meta ?? EMPTY_PAGE_META);
     } catch (error) {
       void error;
@@ -93,6 +99,50 @@ export class ClockItService {
       this._loading.set(false);
       this.tableLoading.set(false);
     }
+  }
+
+  public async loadSearchResults(): Promise<void> {
+    if (!this.searchQuery().trim()) {
+      this._searchResults.set([]);
+      return;
+    }
+    this.tableLoading.set(true);
+    try {
+      const result = await firstValueFrom(
+        this._apollo.query<GetClockItEntriesResponse>({
+          query: GET_CLOCK_IT_ENTRIES,
+          variables: {
+            input: {
+              page: LARGE_PAGE,
+              ...(this._month === null ? {} : { month: this._month }),
+              ...(this._year === null ? {} : { year: this._year }),
+            },
+          },
+        }),
+      );
+      if (!result.data) return;
+      this._searchResults.set(result.data.clockitEntries.content.map((e) => this.mapEntry(e)));
+    } catch (error) {
+      void error;
+    } finally {
+      this.tableLoading.set(false);
+    }
+  }
+
+  private mapEntry(e: {
+    id: string;
+    employee: { fullName: string };
+    project: { name: string };
+    periodMonth: number;
+    periodYear: number;
+  }): ClockItEntry {
+    return {
+      id: e.id,
+      employeeName: e.employee.fullName,
+      employeeInitials: toInitials(e.employee.fullName),
+      projectName: e.project.name,
+      period: `${MONTH_NAMES[e.periodMonth - 1]}-${e.periodYear}`,
+    };
   }
 
   public async syncClockEntries(): Promise<void> {
@@ -120,6 +170,8 @@ export class ClockItService {
 
   public onSearch(value: string): void {
     this.searchQuery.set(value);
+    this.currentPage.set(1);
+    void this.loadSearchResults();
   }
 
   public onPeriodFilter(period: string): void {
@@ -134,31 +186,32 @@ export class ClockItService {
       this._year = null;
     }
     void this.load({ month: this._month, year: this._year });
+    if (this.searchQuery().trim()) void this.loadSearchResults();
   }
 
   public goToPage(page: number): void {
     this.currentPage.set(page);
-    void this.load({ month: this._month, year: this._year });
+    if (!this.searchQuery().trim()) void this.load({ month: this._month, year: this._year });
   }
 
   public nextPage(): void {
     const next = Math.min(this.currentPage() + 1, this.totalPages());
     if (next === this.currentPage()) return;
     this.currentPage.set(next);
-    void this.load({ month: this._month, year: this._year });
+    if (!this.searchQuery().trim()) void this.load({ month: this._month, year: this._year });
   }
 
   public prevPage(): void {
     const prev = Math.max(this.currentPage() - 1, 1);
     if (prev === this.currentPage()) return;
     this.currentPage.set(prev);
-    void this.load({ month: this._month, year: this._year });
+    if (!this.searchQuery().trim()) void this.load({ month: this._month, year: this._year });
   }
 
   public setPageSize(size: number): void {
     this.pageSize.set(size);
     this.currentPage.set(1);
-    void this.load({ month: this._month, year: this._year });
+    if (!this.searchQuery().trim()) void this.load({ month: this._month, year: this._year });
   }
 
   private async fetchActivePiPeriodId(): Promise<string | null> {
