@@ -46,6 +46,7 @@ export type PiState = {
   currentPage: number;
   pageSize: number;
   pendingDeletePi: Pi | null;
+  pendingFinalizePi: Pi | null;
 };
 
 export type BonusPeriodState = {

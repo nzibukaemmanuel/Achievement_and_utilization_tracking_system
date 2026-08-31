@@ -501,27 +501,62 @@ describe('PiStore', () => {
     });
   });
 
-  describe('finalize', () => {
-    it('calls piService.finalize with pi.id', async () => {
+  describe('openFinalizeConfirm / cancelFinalizeConfirm', () => {
+    it('openFinalizeConfirm sets pendingFinalizePi', () => {
+      const pi = makePi();
+      store.openFinalizeConfirm(pi);
+      expect(store.pendingFinalizePi()?.id).toBe('pi-1');
+    });
+
+    it('cancelFinalizeConfirm clears pendingFinalizePi', () => {
+      store.openFinalizeConfirm(makePi());
+      store.cancelFinalizeConfirm();
+      expect(store.pendingFinalizePi()).toBeNull();
+    });
+  });
+
+  describe('confirmFinalize', () => {
+    it('clears pendingFinalizePi immediately', async () => {
+      store.openFinalizeConfirm(makePi());
+      await store.confirmFinalize();
+      expect(store.pendingFinalizePi()).toBeNull();
+    });
+
+    it('does nothing if pendingFinalizePi was already null', async () => {
+      await store.confirmFinalize();
+      expect(mockPiService.finalize).not.toHaveBeenCalled();
+    });
+
+    it('calls piService.finalize with the pi id', async () => {
       const pi = makePi({ id: 'pi-3', code: 'PI-25.3' });
-      await store.finalize(pi);
+      store.openFinalizeConfirm(pi);
+      await store.confirmFinalize();
       expect(mockPiService.finalize).toHaveBeenCalledWith('pi-3');
     });
 
     it('shows success toast with pi.code', async () => {
-      const pi = makePi({ id: 'pi-3', code: 'PI-25.3' });
-      await store.finalize(pi);
+      store.openFinalizeConfirm(makePi({ id: 'pi-3', code: 'PI-25.3' }));
+      await store.confirmFinalize();
       expect(mockToast.success).toHaveBeenCalledWith('PI-25.3 finalized successfully.');
+    });
+
+    it('refreshes the table page on success', async () => {
+      store.openFinalizeConfirm(makePi({ id: 'pi-3', code: 'PI-25.3' }));
+      mockPiService.loadTablePage.mockClear();
+      await store.confirmFinalize();
+      expect(mockPiService.loadTablePage).toHaveBeenCalledTimes(1);
     });
 
     it('propagates the error to the global error handler when piService.finalize throws', async () => {
       mockPiService.finalize.mockRejectedValue(new Error('Network error'));
-      await expect(store.finalize(makePi())).rejects.toThrow('Network error');
+      store.openFinalizeConfirm(makePi());
+      await expect(store.confirmFinalize()).rejects.toThrow('Network error');
     });
 
     it('does not show success toast when finalize throws', async () => {
       mockPiService.finalize.mockRejectedValue(new Error('Network error'));
-      await store.finalize(makePi()).catch(() => undefined);
+      store.openFinalizeConfirm(makePi());
+      await store.confirmFinalize().catch(() => undefined);
       expect(mockToast.success).not.toHaveBeenCalled();
     });
   });

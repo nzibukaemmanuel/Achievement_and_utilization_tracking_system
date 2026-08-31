@@ -527,7 +527,9 @@
                               role="menuitem"
                               [attr.aria-label]="action.label + ' ' + getCell(columns()[0], item)"
                               (click)="action.handler(item); menuClose.emit()"
-                              class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal text-brandDarkBlue transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-brandDarkBlue-50"
+                              [class.text-brandDarkBlue]="!action.danger"
+                              [class.text-brandError-700]="action.danger"
+                              class="flex w-full items-center whitespace-nowrap px-4 py-2 text-left font-inter text-sm font-normal transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-brandDarkBlue-50"
                             >
                               {{ action.label }}
                             </button>

@@ -46,7 +46,7 @@ export class StakeholdersTabComponent {
 
   protected readonly rowActions = computed((): TableRowAction<Stakeholder>[] => [
     { label: 'Manage Projects', handler: (s) => this.svc.openManageProjects(s.id) },
-    { label: 'Delete', handler: (s) => this.svc.openDeleteConfirm(s.id) },
+    { label: 'Delete', handler: (s) => this.svc.openDeleteConfirm(s.id), danger: true },
   ]);
 
   protected onSaved(result: StakeholderFormResult): void {
