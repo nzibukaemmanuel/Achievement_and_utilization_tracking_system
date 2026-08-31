@@ -74,12 +74,11 @@ export const ProjectDetailStore = signalStore(
       async load(projectId: string): Promise<void> {
         patchState(store, { projectId });
         const [, , employeesOnboardCount] = await Promise.all([
-          projectsService.ensureProjectsLoaded(),
+          projectsService.loadProjectDetail(projectId),
           stakeholdersService.stakeholders().length === 0
             ? stakeholdersService.load()
             : Promise.resolve(),
           employeesService.getActiveAssignmentEmployeeCount(projectId),
-          projectsService.loadPiHistory(projectId),
         ]);
         patchState(store, { employeesOnboardCount });
       },

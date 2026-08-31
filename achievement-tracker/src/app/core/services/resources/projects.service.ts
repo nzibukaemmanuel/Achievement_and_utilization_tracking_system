@@ -2,20 +2,19 @@ import { Injectable, Signal, inject, signal, computed } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
 import { ToastService } from '@core/services/toast/toast.service';
-import { GET_PROJECTS } from '@graphql/queries/resource.queries';
-import { LIST_PI_PERIODS } from '@graphql/queries/pi.queries';
+import { GET_PROJECTS, GET_PROJECT_DETAIL } from '@graphql/queries/resource.queries';
 import {
   UPDATE_PROJECT_BONUS_ELIGIBILITY,
   SYNC_RESOURCES,
 } from '@graphql/mutations/resource.mutations';
 import type {
   GetProjectsResponse,
+  GetProjectDetailResponse,
   UpdateProjectBonusEligibilityResponse,
   UpdateProjectBonusEligibilityVars,
   SyncResourcesResponse,
   ProjectPageInput,
 } from '@core/types/resource.types';
-import type { ListPiPeriodsResponse } from '@core/types/pi.types';
 import { buildPageNumbers, PAGE_SIZE } from '@helpers/pagination.utils';
 import type { PageMeta } from '@core/types/gql-page.types';
 import { BonusEligibility, Project, ProjectPiHistoryItem } from '@core/types/project.types';
@@ -243,43 +242,34 @@ export class ProjectsService {
     };
   }
 
-  public async ensureProjectsLoaded(): Promise<void> {
-    if (this._projects().length === 0) await this.load();
-  }
-
-  public async loadPiHistory(projectId: string): Promise<void> {
+  public async loadProjectDetail(projectId: string): Promise<void> {
+    this._loading.set(true);
     this._piHistoryLoading.set(true);
     try {
-      const periodsResult = await firstValueFrom(
-        this._apollo.query<ListPiPeriodsResponse>({
-          query: LIST_PI_PERIODS,
-          variables: { input: { page: LARGE_PAGE } },
+      const result = await firstValueFrom(
+        this._apollo.query<GetProjectDetailResponse, { id: string }>({
+          query: GET_PROJECT_DETAIL,
+          variables: { id: projectId },
+          fetchPolicy: 'network-only',
         }),
       );
-      const periods = periodsResult.data?.piPeriods.content ?? [];
-
-      const matches = await Promise.all(
-        periods.map(async (period): Promise<ProjectPiHistoryItem | null> => {
-          const result = await firstValueFrom(
-            this._apollo.query<GetProjectsResponse>({
-              query: GET_PROJECTS,
-              variables: {
-                input: { page: LARGE_PAGE, filter: { periodId: period.id } },
-              },
-              fetchPolicy: 'network-only',
-            }),
-          );
-          const includesProject = (result.data?.projects.content ?? []).some(
-            (p) => p.id === projectId,
-          );
-          return includesProject
-            ? { id: period.id, code: period.code, status: String(period.status) }
-            : null;
-        }),
+      const project = result.data?.project;
+      if (!project) return;
+      const mapped = this.mapProject(project);
+      this._projects.update((projects) => {
+        const index = projects.findIndex((p) => p.id === mapped.id);
+        if (index === -1) return [...projects, mapped];
+        return projects.map((p) => (p.id === mapped.id ? mapped : p));
+      });
+      this._piHistory.set(
+        project.piPeriods.map((period) => ({
+          id: period.id,
+          code: period.code,
+          status: String(period.status),
+        })),
       );
-
-      this._piHistory.set(matches.filter((m): m is ProjectPiHistoryItem => m !== null));
     } finally {
+      this._loading.set(false);
       this._piHistoryLoading.set(false);
     }
   }
