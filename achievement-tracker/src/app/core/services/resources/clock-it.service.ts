@@ -91,7 +91,7 @@ export class ClockItService {
         }),
       );
       if (!result.data) return;
-      this._entries.set(result.data.clockitEntries.content.map((e) => this.mapEntry(e)));
+      this._entries.set(result.data.clockitEntries.content.map((e) => this._mapEntry(e)));
       this.tableMeta.set(result.data.clockitEntries.meta ?? EMPTY_PAGE_META);
     } catch (error) {
       void error;
@@ -121,7 +121,7 @@ export class ClockItService {
         }),
       );
       if (!result.data) return;
-      this._searchResults.set(result.data.clockitEntries.content.map((e) => this.mapEntry(e)));
+      this._searchResults.set(result.data.clockitEntries.content.map((e) => this._mapEntry(e)));
     } catch (error) {
       void error;
     } finally {
@@ -129,7 +129,7 @@ export class ClockItService {
     }
   }
 
-  private mapEntry(e: {
+  private _mapEntry(e: {
     id: string;
     employee: { fullName: string };
     project: { name: string };
