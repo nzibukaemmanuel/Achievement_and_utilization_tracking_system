@@ -3,6 +3,7 @@ import type {
   GetEmployeesResponse,
   GetAssignmentsResponse,
   GetProjectsResponse,
+  GetProjectDetailResponse,
   GetClockItEntriesResponse,
   GetPiPeriodsResponse,
   PiPageInput,
@@ -80,6 +81,29 @@ export const GET_PROJECTS = gql<GetProjectsResponse, ProjectPageInput>`
         totalElements
         totalPages
         currentPage
+      }
+    }
+  }
+`;
+
+export const GET_PROJECT_DETAIL = gql<GetProjectDetailResponse, { id: string }>`
+  query GetProjectDetail($id: ID!) {
+    project(id: $id) {
+      id
+      externalId
+      name
+      clientName
+      type
+      bonusEligibility
+      status
+      startDate
+      endDate
+      createdAt
+      updatedAt
+      piPeriods {
+        id
+        code
+        status
       }
     }
   }

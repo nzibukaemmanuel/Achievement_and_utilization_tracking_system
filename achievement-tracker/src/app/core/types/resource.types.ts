@@ -1,6 +1,6 @@
 import { PiStatus } from '@core/types/pi.types';
 import { PageInput, FilterById, GqlPage } from './gql-page.types';
-import { Project } from './project.types';
+import { Project, ProjectPiHistoryItem } from './project.types';
 export type ResourcePageTab =
   | 'projects'
   | 'clock-it'
@@ -118,6 +118,10 @@ export type GetAssignmentsResponse = {
 
 export type GetProjectsResponse = {
   projects: GqlPage<Project>;
+};
+
+export type GetProjectDetailResponse = {
+  project: (Project & { piPeriods: ProjectPiHistoryItem[] }) | null;
 };
 
 export type GetClockItEntriesResponse = {

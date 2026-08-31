@@ -356,67 +356,61 @@ describe('ProjectsService', () => {
     });
   });
 
-  describe('ensureProjectsLoaded()', () => {
-    it('loads projects when none are loaded yet', async () => {
-      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
-      await svc.ensureProjectsLoaded();
+  describe('loadProjectDetail()', () => {
+    const makeDetailResult = (overrides: Record<string, unknown> = {}) =>
+      of({
+        data: {
+          project: {
+            ...makeRaw(),
+            piPeriods: [{ id: 'pi-1', code: 'PI-2024-Q1', status: 'ONGOING' }],
+            ...overrides,
+          },
+        },
+      });
+
+    it('adds the project into the projects list', async () => {
+      mockApollo.query.mockReturnValueOnce(makeDetailResult());
+      await svc.loadProjectDetail('p-1');
       expect(svc.projects()).toHaveLength(1);
+      expect(svc.projects()[0].id).toBe('p-1');
     });
 
-    it('does not reload when projects are already present', async () => {
-      mockApollo.query.mockReturnValue(makeQueryResult([makeRaw()]));
+    it('updates an existing project in place rather than duplicating it', async () => {
+      mockApollo.query.mockReturnValueOnce(makeQueryResult([makeRaw({ name: 'Old Name' })]));
       await svc.load();
-      mockApollo.query.mockClear();
-      await svc.ensureProjectsLoaded();
-      expect(mockApollo.query).not.toHaveBeenCalled();
-    });
-  });
-
-  describe('loadPiHistory()', () => {
-    const makePeriod = (overrides: Record<string, unknown> = {}) => ({
-      id: 'pi-1',
-      code: 'PI-2024-Q1',
-      status: 'ONGOING',
-      ...overrides,
+      mockApollo.query.mockReturnValueOnce(makeDetailResult({ name: 'New Name' }));
+      await svc.loadProjectDetail('p-1');
+      expect(svc.projects()).toHaveLength(1);
+      expect(svc.projects()[0].name).toBe('New Name');
     });
 
-    it('includes a PI period whose projects contain the given project id', async () => {
-      mockApollo.query
-        .mockReturnValueOnce(of({ data: { piPeriods: { content: [makePeriod()] } } }))
-        .mockReturnValueOnce(makeQueryResult([makeRaw({ id: 'p-1' })]));
-
-      await svc.loadPiHistory('p-1');
-
+    it('sets piHistory from the piPeriods on the response', async () => {
+      mockApollo.query.mockReturnValueOnce(makeDetailResult());
+      await svc.loadProjectDetail('p-1');
       expect(svc.piHistory()).toEqual([{ id: 'pi-1', code: 'PI-2024-Q1', status: 'ONGOING' }]);
     });
 
-    it('excludes a PI period whose projects do not contain the given project id', async () => {
-      mockApollo.query
-        .mockReturnValueOnce(of({ data: { piPeriods: { content: [makePeriod()] } } }))
-        .mockReturnValueOnce(makeQueryResult([makeRaw({ id: 'other-project' })]));
-
-      await svc.loadPiHistory('p-1');
-
+    it('does nothing when the project is not found', async () => {
+      mockApollo.query.mockReturnValueOnce(of({ data: { project: null } }));
+      await svc.loadProjectDetail('missing');
+      expect(svc.projects()).toHaveLength(0);
       expect(svc.piHistory()).toEqual([]);
     });
 
-    it('sets piHistoryLoading to false after completing', async () => {
-      mockApollo.query.mockReturnValueOnce(of({ data: { piPeriods: { content: [] } } }));
-
-      await svc.loadPiHistory('p-1');
-
+    it('sets loading and piHistoryLoading to false after completing', async () => {
+      mockApollo.query.mockReturnValueOnce(makeDetailResult());
+      await svc.loadProjectDetail('p-1');
+      expect(svc.loading()).toBe(false);
       expect(svc.piHistoryLoading()).toBe(false);
     });
 
-    it('sets piHistoryLoading to false when the query fails', async () => {
+    it('sets loading and piHistoryLoading to false when the query fails', async () => {
       mockApollo.query.mockImplementation(() => {
         throw new Error('err');
       });
-
-      await expect(svc.loadPiHistory('p-1')).rejects.toThrow('err');
-
+      await expect(svc.loadProjectDetail('p-1')).rejects.toThrow('err');
+      expect(svc.loading()).toBe(false);
       expect(svc.piHistoryLoading()).toBe(false);
-      expect(svc.piHistory()).toEqual([]);
     });
   });
 
