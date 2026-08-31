@@ -94,7 +94,7 @@ export class ClockItService {
       this._entries.set(result.data.clockitEntries.content.map((e) => this._mapEntry(e)));
       this.tableMeta.set(result.data.clockitEntries.meta ?? EMPTY_PAGE_META);
     } catch {
-      /* Apollo errorLink handles the toast */
+      this._toast.error('Failed to load Clock-IT entries.');
     } finally {
       this._loading.set(false);
       this.tableLoading.set(false);
@@ -123,7 +123,7 @@ export class ClockItService {
       if (!result.data) return;
       this._searchResults.set(result.data.clockitEntries.content.map((e) => this._mapEntry(e)));
     } catch {
-      /* Apollo errorLink handles the toast */
+      this._toast.error('Failed to search Clock-IT entries.');
     } finally {
       this.tableLoading.set(false);
     }
@@ -162,7 +162,7 @@ export class ClockItService {
       await this.load({});
       this._toast.success('Clock-IT data synced successfully.');
     } catch {
-      /* Apollo errorLink handles the toast */
+      this._toast.error('Failed to sync Clock-IT data.');
     } finally {
       this._loading.set(false);
     }

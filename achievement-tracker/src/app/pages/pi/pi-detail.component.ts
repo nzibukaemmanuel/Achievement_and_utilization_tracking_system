@@ -237,7 +237,7 @@ export class PiDetailComponent implements OnInit {
       disabled: isCompleted,
       tooltip: completedTooltip,
       showTooltip: isCompleted,
-      click: () => void this.store.openAddProjectModal(),
+      click: () => this.store.openAddProjectModal(),
     };
   }
 

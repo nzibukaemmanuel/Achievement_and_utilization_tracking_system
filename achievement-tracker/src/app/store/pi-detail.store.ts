@@ -902,7 +902,7 @@ export const PiDetailStore = signalStore(
             await assignProjectsToPI(piId, assignableIds);
           }
         } catch {
-          /* Apollo errorLink handles the toast */
+          toast.error('Failed to assign projects to PI.');
         } finally {
           patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
         }

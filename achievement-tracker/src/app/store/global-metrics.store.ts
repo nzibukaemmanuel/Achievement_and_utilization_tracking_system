@@ -95,7 +95,7 @@ export const GlobalMetricsStore = signalStore(
           await service.update(id, metric.name);
           toast.success('Metric updated successfully');
         } catch {
-          /* Apollo errorLink handles the toast */
+          toast.error('Failed to update metric.');
         } finally {
           patchState(store, { editingRowId: null });
         }
@@ -105,7 +105,7 @@ export const GlobalMetricsStore = signalStore(
           await service.add(name);
           toast.success('Metric created successfully');
         } catch {
-          /* Apollo errorLink handles the toast */
+          toast.error('Failed to create metric.');
         } finally {
           patchState(store, { showAddModal: false });
         }
@@ -114,14 +114,14 @@ export const GlobalMetricsStore = signalStore(
         try {
           await service.deactivate(id);
         } catch {
-          /* Apollo errorLink handles the toast */
+          toast.error('Failed to deactivate metric.');
         }
       },
       async activate(id: string): Promise<void> {
         try {
           await service.activate(id);
         } catch {
-          /* Apollo errorLink handles the toast */
+          toast.error('Failed to activate metric.');
         }
       },
     };

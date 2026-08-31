@@ -87,7 +87,7 @@ export class StakeholdersService {
       if (!result.data) return;
       this._stakeholders.set(result.data.stakeholders.content.map((s) => this.mapStakeholder(s)));
     } catch {
-      /* Apollo errorLink handles the toast */
+      this._toast.error('Failed to load stakeholders.');
     } finally {
       this._loading.set(false);
     }
@@ -112,7 +112,7 @@ export class StakeholdersService {
       this.tableRows.set(result.data.stakeholders.content.map((s) => this.mapStakeholder(s)));
       this.tableMeta.set(result.data.stakeholders.meta);
     } catch {
-      /* Apollo errorLink handles the toast */
+      this._toast.error('Failed to load stakeholders.');
     } finally {
       this.tableLoading.set(false);
     }
@@ -149,7 +149,7 @@ export class StakeholdersService {
       this._toast.success('Stakeholder deleted successfully');
       void this.loadTablePage();
     } catch {
-      /* Apollo errorLink handles the toast */
+      this._toast.error('Failed to delete stakeholder.');
     }
   }
 
