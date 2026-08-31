@@ -27,6 +27,17 @@ describe('ConfirmationModalComponent', () => {
     expect(text).toContain('This cannot be undone.');
   });
 
+  it('omits the heading when title is not set, falling back to aria-label', () => {
+    const fixture = TestBed.createComponent(ConfirmationModalComponent);
+    fixture.componentRef.setInput('message', 'This cannot be undone.');
+    fixture.detectChanges();
+    const nativeElement = fixture.nativeElement as HTMLElement;
+    expect(nativeElement.querySelector('h2')).toBeNull();
+    const dialog = nativeElement.querySelector('dialog') as HTMLElement;
+    expect(dialog.getAttribute('aria-labelledby')).toBeNull();
+    expect(dialog.getAttribute('aria-label')).toBe('This cannot be undone.');
+  });
+
   it('defaults to the info icon, "Confirm"/"Cancel" labels, and a primary confirm button', () => {
     const fixture = create();
     const nativeElement = fixture.nativeElement as HTMLElement;

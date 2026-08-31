@@ -24,6 +24,7 @@ export const PiStore = signalStore(
     currentPage: 1,
     pageSize: PAGE_SIZE,
     pendingDeletePi: null,
+    pendingFinalizePi: null,
   }),
   withComputed((store) => {
     const piService = inject(PiService);
@@ -129,7 +130,16 @@ export const PiStore = signalStore(
         void dashboardService.refreshSummary();
         await loadTable();
       },
-      async finalize(pi: Pi): Promise<void> {
+      openFinalizeConfirm(pi: Pi): void {
+        patchState(store, { pendingFinalizePi: pi });
+      },
+      cancelFinalizeConfirm(): void {
+        patchState(store, { pendingFinalizePi: null });
+      },
+      async confirmFinalize(): Promise<void> {
+        const pi = store.pendingFinalizePi();
+        patchState(store, { pendingFinalizePi: null });
+        if (!pi) return;
         await piService.finalize(pi.id);
         toast.success(`${pi.code} finalized successfully.`);
         await loadTable();

@@ -11,6 +11,7 @@ import { PaginationComponent } from '@shared/ui-kit/pagination/pagination.compon
 import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { AddModalComponent } from '@shared/components/add-modal/add-modal.component';
 import { ConfirmDeleteModalComponent } from '@shared/components/confirm-delete-modal/confirm-delete-modal.component';
+import { ConfirmationModalComponent } from '@shared/components/confirmation-modal/confirmation-modal.component';
 import { DatePickerComponent } from '@shared/ui-kit/date-picker/date-picker.component';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import { SpinnerComponent } from '@shared/ui-kit/spinner/spinner.component';
@@ -40,6 +41,7 @@ type NullableDate = Date | null;
     DatePickerComponent,
     IconComponent,
     ConfirmDeleteModalComponent,
+    ConfirmationModalComponent,
     HasRoleDirective,
     SpinnerComponent,
   ],
@@ -83,6 +85,9 @@ export class PiListComponent {
   });
 
   protected readonly periodError = computed<string | null>(() => this.dateError());
+
+  protected readonly finalizeConfirmMessage =
+    "Once finalized, this PI's data including objectives, capacity and assignments will be locked and can no longer be edited. This action cannot be undone.";
 
   protected readonly codeFormatError = computed<string | null>(() =>
     validatePiCodeFormat(this.code()),
@@ -140,13 +145,14 @@ export class PiListComponent {
     },
     {
       label: 'Finalize',
-      handler: (pi) => void this.store.finalize(pi),
+      handler: (pi) => this.store.openFinalizeConfirm(pi),
       show: (pi) => pi.status === 'COMPUTING' && this._canManagePi(),
     },
     {
       label: 'Delete',
       handler: (pi) => this.store.openDeleteConfirm(pi),
       show: (pi) => pi.status === 'UPCOMING' && this._canManagePi(),
+      danger: true,
     },
   ]);
 

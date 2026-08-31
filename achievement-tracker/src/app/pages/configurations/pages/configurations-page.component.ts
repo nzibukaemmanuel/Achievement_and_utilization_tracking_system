@@ -64,6 +64,7 @@ export class ConfigurationsPageComponent {
       label: 'Delete',
       handler: (f) => this.store.openDeleteConfirm(f.id),
       show: () => this.isAdminOrDeliverCoach(),
+      danger: true,
     },
   ]);
 

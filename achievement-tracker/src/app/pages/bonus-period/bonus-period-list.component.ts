@@ -155,6 +155,7 @@ export class BonusPeriodListComponent {
       label: 'Delete',
       handler: (bp) => this.store.openDeleteConfirm(bp),
       show: (bp) => bp.status === 'UPCOMING' && this._canFinalizeStaffingCaps(),
+      danger: true,
     },
   ]);
 

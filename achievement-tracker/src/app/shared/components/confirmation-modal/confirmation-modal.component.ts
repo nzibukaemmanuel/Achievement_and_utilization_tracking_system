@@ -24,7 +24,7 @@ import { IconComponent, IconName } from '@shared/ui-kit/icon/icon.component';
 export class ConfirmationModalComponent {
   private readonly _elementRef = inject(ElementRef<HTMLElement>);
 
-  public readonly title = input.required<string>();
+  public readonly title = input<string>('');
   public readonly message = input.required<string>();
   public readonly icon = input<IconName>('info');
   public readonly confirmLabel = input<string>('Confirm');

@@ -96,6 +96,7 @@ export class FeedbackTemplatesPageComponent implements OnInit {
       label: 'Delete',
       handler: (t) => this.store.openDeleteTemplateConfirm(t.id),
       show: (t) => t.status === 'DRAFT',
+      danger: true,
     },
   ]);
 
