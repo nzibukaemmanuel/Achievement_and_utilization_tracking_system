@@ -76,6 +76,12 @@ describe('PiObjectiveScoresPageComponent', () => {
     expect(getStore(fixture.componentInstance).projectName()).toBe('Project Alpha');
   });
 
+  it('renders description and business value fields as multiline textareas', async () => {
+    const fixture = await create();
+    const textareas = fixture.nativeElement.querySelectorAll('textarea');
+    expect(textareas.length).toBe(2);
+  });
+
   it('addRow appends a new row', async () => {
     const fixture = await create();
     const store = getStore(fixture.componentInstance);
@@ -293,6 +299,26 @@ describe('PiObjectiveScoresPageComponent', () => {
       const fixture = await create();
       const inputs = fixture.nativeElement.querySelectorAll('input');
       expect(inputs.length).toBe(0);
+    });
+
+    it('renders no textareas, and preserves line breaks in description/business value', async () => {
+      mockPiService.getProjectPiObjectives.mockResolvedValue([
+        {
+          id: 'obj-1',
+          objective: 'Test',
+          achievementScore: 80,
+          businessValueRank: 5,
+          description: 'Line 1\nLine 2',
+          businessValue: 'Value A\nValue B',
+        },
+      ]);
+      const fixture = await create();
+      expect(fixture.nativeElement.querySelectorAll('textarea').length).toBe(0);
+      const preLineSpans = Array.from(
+        fixture.nativeElement.querySelectorAll('span.whitespace-pre-line'),
+      ) as HTMLElement[];
+      expect(preLineSpans.some((s) => s.textContent?.trim() === 'Line 1\nLine 2')).toBe(true);
+      expect(preLineSpans.some((s) => s.textContent?.trim() === 'Value A\nValue B')).toBe(true);
     });
 
     it('hides the Actions column', async () => {
