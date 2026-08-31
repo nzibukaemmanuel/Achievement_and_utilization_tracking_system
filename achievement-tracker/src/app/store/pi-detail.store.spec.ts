@@ -61,7 +61,6 @@ describe('PiDetailStore', () => {
     loadByPiPeriod: ReturnType<typeof vi.fn>;
     getAllProjects: ReturnType<typeof vi.fn>;
     updateBonusEligibility: ReturnType<typeof vi.fn>;
-    getProjectsPageByPeriod: ReturnType<typeof vi.fn>;
   };
   let mockToast: { success: ReturnType<typeof vi.fn>; error: ReturnType<typeof vi.fn> };
   let mockSonarProjectsService: { fetchLinkedByProject: ReturnType<typeof vi.fn> };
@@ -93,20 +92,6 @@ describe('PiDetailStore', () => {
       loadByPiPeriod: vi.fn().mockResolvedValue(undefined),
       getAllProjects: vi.fn().mockResolvedValue([]),
       updateBonusEligibility: vi.fn().mockResolvedValue(undefined),
-      getProjectsPageByPeriod: vi
-        .fn()
-        .mockImplementation((_periodId: string, page: number, pageSize: number) => {
-          const all = mockProjectsService.projects();
-          const start = (page - 1) * pageSize;
-          return Promise.resolve({
-            content: all.slice(start, start + pageSize),
-            meta: {
-              totalElements: all.length,
-              totalPages: Math.max(1, Math.ceil(all.length / pageSize)),
-              currentPage: page - 1,
-            },
-          });
-        }),
     };
     mockToast = { success: vi.fn(), error: vi.fn() };
     mockSonarProjectsService = { fetchLinkedByProject: vi.fn().mockResolvedValue([]) };
@@ -190,6 +175,26 @@ describe('PiDetailStore', () => {
       });
       await store.load('pi-1');
       expect(store.visibleMetricColumns()).toContain('Target Achievement');
+    });
+
+    it('does not eagerly fetch the full org-wide project catalog', async () => {
+      await store.load('pi-1');
+      expect(mockProjectsService.getAllProjects).not.toHaveBeenCalled();
+    });
+
+    it('fetches the PI-period project list exactly once (no duplicate paginated call)', async () => {
+      await store.load('pi-1');
+      expect(mockProjectsService.loadByPiPeriod).toHaveBeenCalledTimes(1);
+      expect(mockProjectsService.loadByPiPeriod).toHaveBeenCalledWith('pi-1');
+    });
+
+    it('paginates the already-loaded project list client-side', async () => {
+      mockProjectsService.projects.set(
+        Array.from({ length: 12 }, (_, i) => makeProject({ id: `p-${i}` })),
+      );
+      await store.load('pi-1');
+      expect(store.paginatedProjects().length).toBe(10);
+      expect(store.projectsTotalElements()).toBe(12);
     });
   });
 
@@ -631,6 +636,22 @@ describe('PiDetailStore', () => {
       expect(store.selectedProjectIds()).toEqual(['p-1']);
     });
 
+    it('openAddProjectModal fetches the org-wide project catalog on demand', async () => {
+      await store.load('pi-1');
+      expect(mockProjectsService.getAllProjects).not.toHaveBeenCalled();
+      await store.openAddProjectModal();
+      expect(mockProjectsService.getAllProjects).toHaveBeenCalledTimes(1);
+    });
+
+    it('openAddProjectModal does not refetch the catalog on a second open', async () => {
+      mockProjectsService.getAllProjects.mockResolvedValue([makeProject({ id: 'p-1' })]);
+      await store.load('pi-1');
+      await store.openAddProjectModal();
+      store.closeAddProjectModal();
+      await store.openAddProjectModal();
+      expect(mockProjectsService.getAllProjects).toHaveBeenCalledTimes(1);
+    });
+
     it('closeAddProjectModal resets selection state', () => {
       store.openAddProjectModal();
       store.closeAddProjectModal();
@@ -655,6 +676,7 @@ describe('PiDetailStore', () => {
         }),
       ]);
       await store.load('pi-1');
+      await store.openAddProjectModal();
       store.setProjectSearchQuery('alp');
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
     });
@@ -666,6 +688,7 @@ describe('PiDetailStore', () => {
         makeProject({ id: 'p-3', type: 'Internal', bonusEligibility: 'Client Non-Billable' }),
       ]);
       await store.load('pi-1');
+      await store.openAddProjectModal();
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
     });
 
@@ -675,6 +698,7 @@ describe('PiDetailStore', () => {
         makeProject({ id: 'p-2', type: 'External', bonusEligibility: 'Internal Approved' }),
       ]);
       await store.load('pi-1');
+      await store.openAddProjectModal();
       expect(store.filteredAvailableProjects().map((p) => p.id)).toEqual(['p-1']);
     });
   });
@@ -746,6 +770,7 @@ describe('PiDetailStore', () => {
         makeProject({ id: 'p-2', bonusEligibility: 'Internal Approved' }),
       ]);
       await store.load('pi-1');
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-1');
       store.toggleProjectSelection('p-2');
       await store.confirmAddProjects();
@@ -1272,6 +1297,7 @@ describe('PiDetailStore', () => {
         }),
       ]);
       await store.load('pi-1');
+      await store.openAddProjectModal();
       store.toggleProjectSelection('p-1');
       store.toggleProjectSelection('p-2');
       expect(store.selectedProjects().map((p) => p.id)).toEqual(['p-2']);

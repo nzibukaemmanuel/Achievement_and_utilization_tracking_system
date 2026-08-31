@@ -494,8 +494,8 @@ describe('ProjectsService', () => {
       mockApollo.query.mockReturnValue(
         makeQueryResult([makeRaw({ name: 'Alpha Project' }), makeRaw({ id: 'p-2', name: 'Beta' })]),
       );
-      await svc.loadTablePage();
       svc.searchQuery.set('alpha');
+      await svc.loadSearchResults();
       expect(svc.filteredProjects()).toHaveLength(1);
       expect(svc.filteredProjects()[0].name).toBe('Alpha Project');
     });
