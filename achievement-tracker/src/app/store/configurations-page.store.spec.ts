@@ -149,10 +149,12 @@ describe('ConfigurationsPageStore', () => {
   });
 
   it('filteredFrameworks filters by name search query (case-insensitive)', () => {
-    mockService.tableRows.set([
+    const frameworks = [
       makeFramework({ id: 'fw-1', name: 'Standard', status: 'Active' }),
       makeFramework({ id: 'fw-2', name: 'Extended', status: 'Active' }),
-    ]);
+    ];
+    mockService.tableRows.set(frameworks);
+    mockService.frameworks.set(frameworks);
     store.search('stand');
     expect(store.filteredFrameworks().length).toBe(1);
     expect(store.filteredFrameworks()[0].name).toBe('Standard');
@@ -169,11 +171,13 @@ describe('ConfigurationsPageStore', () => {
   });
 
   it('filteredFrameworks combines search and status filter', () => {
-    mockService.tableRows.set([
+    const frameworks = [
       makeFramework({ id: 'fw-1', name: 'Standard', status: 'Active' }),
       makeFramework({ id: 'fw-2', name: 'Standard Plus', status: 'Deactivated' }),
       makeFramework({ id: 'fw-3', name: 'Extended', status: 'Active' }),
-    ]);
+    ];
+    mockService.tableRows.set(frameworks);
+    mockService.frameworks.set(frameworks);
     store.search('standard');
     store.filterByStatus('Active');
     expect(store.filteredFrameworks().length).toBe(1);

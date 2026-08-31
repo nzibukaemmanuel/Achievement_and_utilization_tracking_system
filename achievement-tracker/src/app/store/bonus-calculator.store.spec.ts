@@ -349,10 +349,12 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusScoresService.loadEnrichmentData).not.toHaveBeenCalled();
     });
 
-    it('skips the monthly earned bonus fetch when no bonus period is selected', async () => {
+    it('loads unscoped monthly earned bonuses when no bonus period is selected', async () => {
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
       await store.initialize(null);
-      expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ bonusPeriodId: null }),
+      );
     });
 
     it('loads scores and earned bonus maps (not monthly earned bonuses) for a Finance user', async () => {
@@ -406,10 +408,12 @@ describe('BonusCalculatorStore', () => {
       expect(mockBonusScoresService.loadEarnedBonuses).not.toHaveBeenCalled();
     });
 
-    it('skips the monthly earned bonus fetch when the resolved bonusPeriodId is null', async () => {
+    it('loads unscoped monthly earned bonuses when the resolved bonusPeriodId is null (e.g. "All Bonus Periods")', async () => {
       mockBonusService.loadMonthlyEarnedBonuses.mockClear();
       await store.selectBonusPeriod('');
-      expect(mockBonusService.loadMonthlyEarnedBonuses).not.toHaveBeenCalled();
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ bonusPeriodId: null }),
+      );
     });
 
     it('loads scores and earned bonus maps for a Finance user', async () => {
@@ -465,7 +469,24 @@ describe('BonusCalculatorStore', () => {
       expect(store.currentPage()).toBe(1);
     });
 
-    it('passes numeric month to service.load', async () => {
+    it('passes numeric month to service.loadMonthlyEarnedBonuses for the default Staffing (Bonuses) view', async () => {
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.filterByMonth('3');
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ periodMonth: 3 }),
+      );
+    });
+
+    it('passes null for empty month string', async () => {
+      mockBonusService.loadMonthlyEarnedBonuses.mockClear();
+      await store.filterByMonth('');
+      expect(mockBonusService.loadMonthlyEarnedBonuses).toHaveBeenCalledWith(
+        expect.objectContaining({ periodMonth: null }),
+      );
+    });
+
+    it('passes numeric month to service.load when staffingView is scores', async () => {
+      await store.setStaffingView(StaffingView.Scores);
       mockBonusService.load.mockClear();
       await store.filterByMonth('3');
       expect(mockBonusService.load).toHaveBeenCalledWith(
@@ -473,11 +494,12 @@ describe('BonusCalculatorStore', () => {
       );
     });
 
-    it('passes null for empty month string', async () => {
+    it('passes numeric month to service.load for a Finance user', async () => {
+      mockUserService.role.mockReturnValue('FINANCE');
       mockBonusService.load.mockClear();
-      await store.filterByMonth('');
+      await store.filterByMonth('3');
       expect(mockBonusService.load).toHaveBeenCalledWith(
-        expect.objectContaining({ periodMonth: null }),
+        expect.objectContaining({ periodMonth: 3 }),
       );
     });
   });

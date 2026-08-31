@@ -224,6 +224,7 @@ export const BonusCalculatorStore = signalStore(
     async function reloadMonthlyEarnedBonuses(): Promise<void> {
       await service.loadMonthlyEarnedBonuses({
         bonusPeriodId: store.bonusPeriodId(),
+        periodMonth: store.selectedMonth() ? Number(store.selectedMonth()) : null,
         page: store.currentPage(),
         pageSize: store.pageSize(),
       });
@@ -258,9 +259,7 @@ export const BonusCalculatorStore = signalStore(
         await Promise.all([reloadScores(), service.loadEarnedBonusMaps(bonusPeriodId)]);
         return;
       }
-      if (bonusPeriodId) {
-        await reloadMonthlyEarnedBonuses();
-      }
+      await reloadMonthlyEarnedBonuses();
     }
 
     const finalizeCaps = async (): Promise<void> => {
@@ -320,7 +319,7 @@ export const BonusCalculatorStore = signalStore(
       },
       async filterByMonth(month: string): Promise<void> {
         patchState(store, { selectedMonth: month, currentPage: 1 });
-        await reloadScores();
+        await reloadActive();
       },
       async goToPage(n: number): Promise<void> {
         patchState(store, { currentPage: n });

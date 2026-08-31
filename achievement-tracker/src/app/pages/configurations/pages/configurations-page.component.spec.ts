@@ -25,7 +25,7 @@ const makeFw = (overrides: Partial<ScoringFramework> = {}): ScoringFramework => 
 });
 
 const makeMockFrameworksService = (tableRows: ScoringFramework[] = []) => ({
-  frameworks: signal<ScoringFramework[]>([]),
+  frameworks: signal<ScoringFramework[]>(tableRows),
   loading: signal(false),
   tableRows: signal(tableRows),
   tableLoading: signal(false),
