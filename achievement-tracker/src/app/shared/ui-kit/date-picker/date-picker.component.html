@@ -1,8 +1,9 @@
 <div class="relative">
   <div
-    class="flex h-11 w-full items-center gap-2.5 rounded-lg border bg-brandGray-50 px-4 font-inter text-sm"
+    class="flex h-11 w-full items-center gap-2.5 rounded-lg border bg-brandGray-50 px-4 font-inter text-sm transition-colors"
     [class.border-brandError]="hasError()"
-    [class.border-brandDarkBlue-100]="!hasError()"
+    [class.border-brandDarkBlue-100]="!hasError() && !isOpen()"
+    [class.border-brandDarkBlue]="!hasError() && isOpen()"
     [class.opacity-50]="disabled()"
   >
     <button
