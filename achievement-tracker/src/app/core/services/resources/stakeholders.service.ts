@@ -86,8 +86,8 @@ export class StakeholdersService {
       );
       if (!result.data) return;
       this._stakeholders.set(result.data.stakeholders.content.map((s) => this.mapStakeholder(s)));
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to load stakeholders.');
     } finally {
       this._loading.set(false);
     }
@@ -111,8 +111,8 @@ export class StakeholdersService {
       if (!result.data) return;
       this.tableRows.set(result.data.stakeholders.content.map((s) => this.mapStakeholder(s)));
       this.tableMeta.set(result.data.stakeholders.meta);
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to load stakeholders.');
     } finally {
       this.tableLoading.set(false);
     }
@@ -148,8 +148,8 @@ export class StakeholdersService {
       this._stakeholders.update((list) => list.filter((s) => s.id !== id));
       this._toast.success('Stakeholder deleted successfully');
       void this.loadTablePage();
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to delete stakeholder.');
     }
   }
 

@@ -225,8 +225,8 @@ export const PiObjectiveScoresStore = signalStore(
             objective: row.objective,
             businessValueRank: Number.isNaN(businessValueRank) ? 0 : businessValueRank,
             achievementScore: Number.isNaN(achievementScore) ? 0 : achievementScore,
-            businessValue: row.businessValue || undefined,
-            description: row.description || undefined,
+            businessValue: row.businessValue === '' ? undefined : row.businessValue,
+            description: row.description === '' ? undefined : row.description,
           };
         });
 

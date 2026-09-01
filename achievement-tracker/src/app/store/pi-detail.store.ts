@@ -901,8 +901,8 @@ export const PiDetailStore = signalStore(
           if (assignableIds.length > 0 && piId) {
             await assignProjectsToPI(piId, assignableIds);
           }
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to assign projects to PI.');
         } finally {
           patchState(store, { showAddProjectModal: false, selectedProjectIds: [] });
         }

@@ -6,6 +6,7 @@ import { ClockItService } from '@core/services/resources/clock-it.service';
 import { SonarProjectsService } from '@core/services/resources/sonar-projects.service';
 import { StakeholdersService } from '@core/services/resources/stakeholders.service';
 import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+import { ToastService } from '@core/services/toast/toast.service';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { BonusEligibility } from '@core/types/project.types';
 import { ResourcePageTab } from '@core/types/resource.types';
@@ -57,6 +58,7 @@ export const ResourcesStore = signalStore(
     const sonarProjectsSvc = inject(SonarProjectsService);
     const stakeholdersSvc = inject(StakeholdersService);
     const auditLogSvc = inject(AuditLogService);
+    const toast = inject(ToastService);
 
     return {
       async loadTab(tab: ResourcePageTab): Promise<void> {
@@ -94,8 +96,8 @@ export const ResourcesStore = signalStore(
       async filterProjectsByType(type: string): Promise<void> {
         try {
           await projectsSvc.load(type);
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to filter projects.');
         }
       },
 
@@ -107,8 +109,8 @@ export const ResourcesStore = signalStore(
             month: store.clockItMonth(),
             year: store.clockItYear(),
           });
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to filter Clock-IT entries.');
         }
       },
 
@@ -123,8 +125,8 @@ export const ResourcesStore = signalStore(
             month: period?.month ?? null,
             year: period?.year ?? null,
           });
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to filter Clock-IT entries.');
         }
       },
 
@@ -134,8 +136,8 @@ export const ResourcesStore = signalStore(
       ): Promise<void> {
         try {
           await projectsSvc.updateBonusEligibility(projectId, eligibility);
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to update bonus eligibility.');
         }
       },
 
@@ -143,8 +145,8 @@ export const ResourcesStore = signalStore(
         try {
           await clockItSvc.syncClockEntries();
           void auditLogSvc.loadSyncDates();
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to sync Clock-IT data.');
         }
       },
 
@@ -152,16 +154,16 @@ export const ResourcesStore = signalStore(
         try {
           await projectsSvc.syncResources();
           void auditLogSvc.loadSyncDates();
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to sync resources.');
         }
       },
 
       async syncSonarProjects(): Promise<void> {
         try {
           await sonarProjectsSvc.sync();
-        } catch (error) {
-          void error;
+        } catch {
+          toast.error('Failed to sync Sonar projects.');
         }
       },
     };

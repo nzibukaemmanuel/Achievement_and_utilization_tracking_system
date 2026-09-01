@@ -102,8 +102,8 @@ export class SonarProjectsService {
       this._allSonarProjects.set(projects);
       const latest = result.data.sonarProjects.content[0]?.lastSyncedAt ?? '';
       this.lastSyncedDate.set(latest ? formatDate(latest, 'd MMM y', 'en-GB') : '');
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to load Sonar projects.');
     } finally {
       this._loadingInitial.set(false);
     }
@@ -120,8 +120,8 @@ export class SonarProjectsService {
       );
       await this.load();
       this._toast.success('Sonar Projects synced successfully.');
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to sync Sonar projects.');
     } finally {
       this._loading.set(false);
     }
@@ -150,8 +150,8 @@ export class SonarProjectsService {
         result.data.linkSonarProject.forEach((sp) => this.updateInList(sp));
         this._toast.success('Project linked successfully.');
       }
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to link project.');
     }
   }
 
@@ -166,8 +166,8 @@ export class SonarProjectsService {
       if (result.data?.unlinkSonarProject) {
         this.updateInList(result.data.unlinkSonarProject);
       }
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to unlink project.');
     }
   }
 
@@ -288,8 +288,8 @@ export class SonarProjectsService {
       if (!result.data) return;
       this._sonarProjects.set(result.data.sonarProjects.content.map(this.mapSonarProject));
       this.tableMeta.set(result.data.sonarProjects.meta ?? EMPTY_PAGE_META);
-    } catch (error) {
-      void error;
+    } catch {
+      this._toast.error('Failed to load Sonar projects.');
     } finally {
       this._loading.set(false);
     }
