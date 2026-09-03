@@ -56,13 +56,13 @@ describe('AppShellComponent', () => {
     const fixture = create();
     expect(fixture.nativeElement.querySelector('[aria-hidden="true"].fixed')).toBeNull();
 
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[aria-hidden="true"].fixed')).toBeTruthy();
   });
 
   it('clicking the backdrop closes the mobile drawer', () => {
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     const fixture = create();
     expect(ui.mobileOpen()).toBe(true);
 
@@ -75,7 +75,7 @@ describe('AppShellComponent', () => {
 
   it('closes the mobile drawer when a route navigation finishes', async () => {
     create();
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     expect(ui.mobileOpen()).toBe(true);
 
     const router = TestBed.inject(Router);

@@ -31,7 +31,7 @@
         icon="x"
         [attr.aria-label]="'Close menu'"
         class="md:hidden"
-        (clicked)="ui.closeMobile()"
+        (clicked)="ui.closeMobileDrawer()"
       />
     </div>
 
@@ -93,7 +93,7 @@
   @if (!ui.tabletHidden()) {
     <button
       type="button"
-      (click)="ui.toggle('tabletHidden')"
+      (click)="ui.toggleTabletHidden()"
       aria-expanded="true"
       aria-label="Hide sidebar"
       aria-controls="main-sidebar"
@@ -106,7 +106,7 @@
 
   <button
     type="button"
-    (click)="ui.toggle('collapsed')"
+    (click)="ui.toggleCollapsed()"
     [attr.aria-expanded]="!ui.collapsed()"
     [attr.aria-label]="ui.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
     aria-controls="main-sidebar"

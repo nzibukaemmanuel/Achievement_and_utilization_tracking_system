@@ -67,7 +67,7 @@ describe('AppSidebarComponent', () => {
   });
 
   it('closes the mobile drawer when the X button is clicked', () => {
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     const fixture = create();
     const closeButton = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
 
@@ -77,7 +77,7 @@ describe('AppSidebarComponent', () => {
   });
 
   it('closes the mobile drawer when the Escape key is pressed', () => {
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     create();
     expect(ui.mobileOpen()).toBe(true);
 
@@ -87,7 +87,7 @@ describe('AppSidebarComponent', () => {
 
   it('Escape key is a no-op when the mobile drawer is already closed', () => {
     create();
-    const closeSpy = vi.spyOn(ui, 'closeMobile');
+    const closeSpy = vi.spyOn(ui, 'closeMobileDrawer');
 
     globalThis.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(closeSpy).not.toHaveBeenCalled();

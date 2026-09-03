@@ -73,7 +73,7 @@ describe('AppNavbarComponent', () => {
     const hamburger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     expect(hamburger.getAttribute('aria-expanded')).toBe('false');
 
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     fixture.detectChanges();
     expect(hamburger.getAttribute('aria-expanded')).toBe('true');
   });
@@ -164,7 +164,7 @@ describe('AppNavbarComponent', () => {
 
   it('shows the show-sidebar chip and re-shows the tablet sidebar when clicked', () => {
     const fixture = createFixture('Patricia', 'Admin');
-    ui.toggle('tabletHidden');
+    ui.toggleTabletHidden();
     fixture.detectChanges();
 
     const showButton = fixture.nativeElement.querySelector(

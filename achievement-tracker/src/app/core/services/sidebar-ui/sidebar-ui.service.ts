@@ -6,16 +6,19 @@ export class SidebarUiService {
   public readonly collapsed = signal(false);
   public readonly tabletHidden = signal(false);
 
-  public toggle(target: 'mobile' | 'collapsed' | 'tabletHidden'): void {
-    const signals = {
-      mobile: this.mobileOpen,
-      collapsed: this.collapsed,
-      tabletHidden: this.tabletHidden,
-    } as const;
-    signals[target].update((v) => !v);
+  public toggleMobileDrawer(): void {
+    this.mobileOpen.update((open) => !open);
   }
 
-  public closeMobile(): void {
+  public toggleCollapsed(): void {
+    this.collapsed.update((collapsed) => !collapsed);
+  }
+
+  public toggleTabletHidden(): void {
+    this.tabletHidden.update((hidden) => !hidden);
+  }
+
+  public closeMobileDrawer(): void {
     this.mobileOpen.set(false);
   }
 }
