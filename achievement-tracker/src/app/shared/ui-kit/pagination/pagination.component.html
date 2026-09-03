@@ -13,25 +13,15 @@
     </span>
 
     <div class="flex items-center gap-4">
-      <div class="relative w-40">
-        <select
-          aria-label="Items per page"
-          (change)="onPageSizeChange($event)"
-          class="block w-full cursor-pointer appearance-none whitespace-nowrap rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 py-2 pl-4 pr-10 text-left font-inter text-sm text-brandDarkBlue focus:border-brandDarkBlue focus:outline-none"
-        >
-          @for (option of pageSizeFilterOptions(); track option.value) {
-            <option [value]="option.value" [selected]="option.value === selectedPageSizeValue()">
-              {{ option.label }}
-            </option>
-          }
-        </select>
-
-        <span
-          class="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center text-brandDarkBlue-300"
-        >
-          <auts-icon name="chevron-down" [size]="16" />
-        </span>
-      </div>
+      <auts-dropdown-filter
+        width="w-40"
+        triggerHeight="h-10"
+        placeholder="Items per page"
+        [openUpward]="true"
+        [options]="pageSizeFilterOptions()"
+        [selectedValue]="selectedPageSizeValue()"
+        (selectedValueChange)="onPageSizeChange($event)"
+      />
 
       <nav aria-label="Pagination navigation">
         <ul class="inline-flex -space-x-px text-sm">

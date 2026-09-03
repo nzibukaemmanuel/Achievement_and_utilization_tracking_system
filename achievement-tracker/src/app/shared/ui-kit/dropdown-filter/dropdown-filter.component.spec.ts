@@ -82,6 +82,47 @@ describe('DropdownFilterComponent', () => {
     });
   });
 
+  describe('openUpward', () => {
+    it('opens the panel downward by default', () => {
+      const fixture = create();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.detectChanges();
+      const panel = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
+      expect(panel.classList.contains('top-full')).toBe(true);
+      expect(panel.classList.contains('bottom-full')).toBe(false);
+    });
+
+    it('opens the panel upward when openUpward is true', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('openUpward', true);
+      fixture.detectChanges();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.detectChanges();
+      const panel = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
+      expect(panel.classList.contains('bottom-full')).toBe(true);
+      expect(panel.classList.contains('top-full')).toBe(false);
+    });
+  });
+
+  describe('triggerHeight', () => {
+    it('defaults the trigger container to h-11', () => {
+      const fixture = create();
+      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
+      expect(container.classList.contains('h-11')).toBe(true);
+    });
+
+    it('applies a custom trigger height when provided', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('triggerHeight', 'h-10');
+      fixture.detectChanges();
+      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
+      expect(container.classList.contains('h-10')).toBe(true);
+      expect(container.classList.contains('h-11')).toBe(false);
+    });
+  });
+
   describe('clearable', () => {
     it('does not render a clear button when clearable is false (default)', () => {
       const fixture = create('client');
@@ -170,6 +211,14 @@ describe('DropdownFilterComponent', () => {
       fixture.detectChanges();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
       outside.remove();
+    });
+
+    it('clicking anywhere on the trigger container opens the dropdown', () => {
+      const fixture = create();
+      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
+      container.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
     });
 
     it('clicking the toggle button via DOM opens the dropdown', () => {
