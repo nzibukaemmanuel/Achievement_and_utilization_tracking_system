@@ -7,12 +7,12 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
 import { FilterOption } from '@core/types/filter-option.types';
 
 @Component({
   selector: 'auts-pagination',
-  imports: [IconComponent],
+  imports: [DropdownFilterComponent],
   templateUrl: './pagination.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -48,8 +48,7 @@ export class PaginationComponent {
     });
   }
 
-  protected onPageSizeChange(event: Event): void {
-    const value = (event.target as HTMLSelectElement).value;
+  protected onPageSizeChange(value: string): void {
     this.selectedPageSizeValue.set(value);
     this.pageSizeChanged.emit(Number(value));
   }
