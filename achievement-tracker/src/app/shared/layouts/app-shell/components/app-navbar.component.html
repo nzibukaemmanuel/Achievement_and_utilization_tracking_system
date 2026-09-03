@@ -11,7 +11,7 @@
     <auts-icon name="menu" [size]="20" aria-hidden="true" />
   </button>
 
-  @if (ui.collapsed()) {
+  @if (ui.tabletHidden()) {
     <div
       class="fixed left-0 top-0 z-40 hidden h-20 w-20 items-center justify-center border-r border-brandDarkBlue-50 bg-brandBase-50 md:flex lg:hidden"
       animate.enter="animate-fade-in"
@@ -22,7 +22,7 @@
         type="button"
         aria-label="Show sidebar"
         aria-expanded="false"
-        (click)="ui.toggle('collapsed')"
+        (click)="ui.toggle('tabletHidden')"
         class="absolute -right-6 top-7 flex h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange"
       >
         <auts-icon name="chevron-right" [size]="16" aria-hidden="true" />

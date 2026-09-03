@@ -161,4 +161,18 @@ describe('AppNavbarComponent', () => {
     const fixture = createFixture('kwame', 'Engineer');
     expect(fixture.componentInstance['initial']()).toBe('K');
   });
+
+  it('shows the show-sidebar chip and re-shows the tablet sidebar when clicked', () => {
+    const fixture = createFixture('Patricia', 'Admin');
+    ui.toggle('tabletHidden');
+    fixture.detectChanges();
+
+    const showButton = fixture.nativeElement.querySelector(
+      'button[aria-label="Show sidebar"]',
+    ) as HTMLButtonElement;
+
+    expect(showButton).toBeTruthy();
+    showButton.click();
+    expect(ui.tabletHidden()).toBe(false);
+  });
 });

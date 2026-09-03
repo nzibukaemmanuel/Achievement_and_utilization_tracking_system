@@ -55,6 +55,17 @@ describe('AppSidebarComponent', () => {
     expect(ui.collapsed()).toBe(true);
   });
 
+  it('hides the tablet sidebar when the tablet hide button is clicked', () => {
+    const fixture = create();
+    const hideButton = fixture.nativeElement.querySelector(
+      'button[aria-label="Hide sidebar"]',
+    ) as HTMLButtonElement;
+
+    expect(ui.tabletHidden()).toBe(false);
+    hideButton.click();
+    expect(ui.tabletHidden()).toBe(true);
+  });
+
   it('closes the mobile drawer when the X button is clicked', () => {
     ui.toggle('mobile');
     const fixture = create();

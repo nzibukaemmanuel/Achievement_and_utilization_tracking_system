@@ -9,9 +9,10 @@ describe('SidebarUiService', () => {
     service = TestBed.inject(SidebarUiService);
   });
 
-  it('starts with mobile drawer closed and desktop sidebar expanded', () => {
+  it('starts with mobile drawer closed, desktop sidebar expanded, and tablet sidebar shown', () => {
     expect(service.mobileOpen()).toBe(false);
     expect(service.collapsed()).toBe(false);
+    expect(service.tabletHidden()).toBe(false);
   });
 
   it('toggleMobile flips mobileOpen on each call', () => {
@@ -41,5 +42,18 @@ describe('SidebarUiService', () => {
     expect(service.collapsed()).toBe(false);
     service.toggle('collapsed');
     expect(service.mobileOpen()).toBe(true);
+  });
+
+  it('toggleTabletHidden flips tabletHidden on each call', () => {
+    service.toggle('tabletHidden');
+    expect(service.tabletHidden()).toBe(true);
+    service.toggle('tabletHidden');
+    expect(service.tabletHidden()).toBe(false);
+  });
+
+  it('tabletHidden moves independently of mobileOpen and collapsed', () => {
+    service.toggle('tabletHidden');
+    expect(service.mobileOpen()).toBe(false);
+    expect(service.collapsed()).toBe(false);
   });
 });

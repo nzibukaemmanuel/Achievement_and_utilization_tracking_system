@@ -1,25 +1,27 @@
 <aside
   id="main-sidebar"
   [attr.aria-label]="ariaLabel()"
-  class="fixed inset-y-0 left-0 z-40 flex h-screen w-75 flex-col border-r border-brandDarkBlue-50 bg-brandBase-50 transition-sidebar duration-200 md:static md:translate-x-0"
+  class="fixed inset-y-0 left-0 z-40 flex h-screen w-75 flex-col border-r border-brandDarkBlue-50 bg-brandBase-50 transition-sidebar duration-200 md:static md:w-20 md:translate-x-0"
   [class.max-md:-translate-x-full]="!ui.mobileOpen()"
-  [class.md:w-20]="ui.collapsed()"
-  [class.md:w-75]="!ui.collapsed()"
+  [class.md:max-lg:w-0]="ui.tabletHidden()"
+  [class.md:max-lg:border-r-0]="ui.tabletHidden()"
+  [class.lg:w-20]="ui.collapsed()"
+  [class.lg:w-75]="!ui.collapsed()"
 >
   <div class="flex flex-1 flex-col overflow-hidden">
     <div
-      class="flex h-20 items-center px-5"
-      [class.md:justify-center]="ui.collapsed()"
-      [class.md:justify-start]="!ui.collapsed()"
-      [class.md:px-2]="ui.collapsed()"
-      [class.md:px-5]="!ui.collapsed()"
+      class="flex h-20 items-center px-5 md:justify-center md:px-2"
+      [class.lg:justify-center]="ui.collapsed()"
+      [class.lg:justify-start]="!ui.collapsed()"
+      [class.lg:px-2]="ui.collapsed()"
+      [class.lg:px-5]="!ui.collapsed()"
     >
       <span
-        class="flex-1 font-poppins text-xl font-medium text-brandDarkBlue"
-        [class.md:text-center]="ui.collapsed()"
-        [class.md:text-sm]="ui.collapsed()"
-        [class.md:text-left]="!ui.collapsed()"
-        [class.md:text-xl]="!ui.collapsed()"
+        class="flex-1 font-poppins text-xl font-medium text-brandDarkBlue md:text-center md:text-sm"
+        [class.lg:text-center]="ui.collapsed()"
+        [class.lg:text-sm]="ui.collapsed()"
+        [class.lg:text-left]="!ui.collapsed()"
+        [class.lg:text-xl]="!ui.collapsed()"
       >
         {{ brand() }}
       </span>
@@ -34,9 +36,9 @@
     </div>
 
     <div
-      class="mx-5 border-b border-brandDarkBlue-50"
-      [class.md:mx-2]="ui.collapsed()"
-      [class.md:mx-5]="!ui.collapsed()"
+      class="mx-5 border-b border-brandDarkBlue-50 md:mx-2"
+      [class.lg:mx-2]="ui.collapsed()"
+      [class.lg:mx-5]="!ui.collapsed()"
     ></div>
 
     <nav
@@ -51,9 +53,9 @@
               routerLinkActive="bg-lightBlue-100 font-medium"
               ariaCurrentWhenActive="page"
               [attr.title]="item.label"
-              class="flex items-center gap-2 rounded-lg px-3 py-2 font-inter text-base text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue"
-              [class.md:justify-center]="ui.collapsed()"
-              [class.md:justify-start]="!ui.collapsed()"
+              class="flex items-center gap-2 rounded-lg px-3 py-2 font-inter text-base text-brandDarkBlue transition-colors hover:bg-brandBase-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandDarkBlue md:justify-center"
+              [class.lg:justify-center]="ui.collapsed()"
+              [class.lg:justify-start]="!ui.collapsed()"
             >
               <span class="flex h-6 w-6 shrink-0 items-center justify-center">
                 @if (item.iconSrc) {
@@ -75,9 +77,9 @@
                 }
               </span>
               <span
-                class="truncate"
-                [class.md:sr-only]="ui.collapsed()"
-                [class.md:not-sr-only]="!ui.collapsed()"
+                class="truncate md:sr-only"
+                [class.lg:sr-only]="ui.collapsed()"
+                [class.lg:not-sr-only]="!ui.collapsed()"
               >
                 {{ item.label }}
               </span>
@@ -88,6 +90,20 @@
     </nav>
   </div>
 
+  @if (!ui.tabletHidden()) {
+    <button
+      type="button"
+      (click)="ui.toggle('tabletHidden')"
+      aria-expanded="true"
+      aria-label="Hide sidebar"
+      aria-controls="main-sidebar"
+      title="Hide sidebar"
+      class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange md:flex lg:hidden"
+    >
+      <auts-icon name="chevron-left" [size]="16" aria-hidden="true" />
+    </button>
+  }
+
   <button
     type="button"
     (click)="ui.toggle('collapsed')"
@@ -95,7 +111,7 @@
     [attr.aria-label]="ui.collapsed() ? 'Expand sidebar' : 'Collapse sidebar'"
     aria-controls="main-sidebar"
     title="Toggle sidebar"
-    class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange md:flex"
+    class="absolute -right-6 top-7 hidden h-6 w-6 items-center justify-center rounded-r-lg bg-brandDarkBlue text-brandBase-50 transition-colors hover:bg-brandDarkBlue-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brandOrange lg:flex"
   >
     <auts-icon
       [name]="ui.collapsed() ? 'chevron-right' : 'chevron-left'"
