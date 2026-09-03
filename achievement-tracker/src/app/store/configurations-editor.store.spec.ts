@@ -18,7 +18,10 @@ describe('ConfigurationsEditorStore', () => {
   let store: InstanceType<typeof ConfigurationsEditorStore>;
   let mockGlobalMetricsService: {
     metrics: ReturnType<typeof signal<readonly GlobalMetric[]>>;
+    activeMetrics: ReturnType<typeof signal<readonly GlobalMetric[]>>;
+    requiredMetrics: ReturnType<typeof signal<readonly GlobalMetric[]>>;
     updateLocalName: ReturnType<typeof vi.fn>;
+    load: ReturnType<typeof vi.fn>;
   };
   let mockFrameworksService: {
     add: ReturnType<typeof vi.fn>;
@@ -28,7 +31,10 @@ describe('ConfigurationsEditorStore', () => {
   beforeEach(() => {
     mockGlobalMetricsService = {
       metrics: signal<readonly GlobalMetric[]>([]),
+      activeMetrics: signal<readonly GlobalMetric[]>([]),
+      requiredMetrics: signal<readonly GlobalMetric[]>([]),
       updateLocalName: vi.fn(),
+      load: vi.fn(),
     };
     mockFrameworksService = {
       add: vi.fn().mockResolvedValue(undefined),
@@ -56,6 +62,10 @@ describe('ConfigurationsEditorStore', () => {
 
   it('initialises with an empty metrics list', () => {
     expect(store.metrics()).toEqual([]);
+  });
+
+  it('refetches from GlobalMetricsService on init, so revisiting the page is never stale', () => {
+    expect(mockGlobalMetricsService.load).toHaveBeenCalledOnce();
   });
 
   it('initialises hasAttemptedSave as false', () => {
@@ -92,24 +102,51 @@ describe('ConfigurationsEditorStore', () => {
 
   // ── availableToAdd computed ───────────────────────────────────────────────
 
-  it('availableToAdd returns only Active global metrics', () => {
-    mockGlobalMetricsService.metrics.set([
+  it('availableToAdd returns the metrics from the active pool', () => {
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
-      makeGlobalMetric({ id: 'm-2', status: 'Deactivated' }),
+      makeGlobalMetric({ id: 'm-2', status: 'Active' }),
     ]);
-    expect(store.availableToAdd().length).toBe(1);
-    expect(store.availableToAdd()[0].id).toBe('m-1');
+    expect(store.availableToAdd().length).toBe(2);
+    expect(store.availableToAdd().map((m) => m.id)).toEqual(['m-1', 'm-2']);
   });
 
-  it('availableToAdd returns empty when no Active metrics exist', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Deactivated' })]);
+  it('availableToAdd returns empty when the active pool is empty', () => {
     expect(store.availableToAdd()).toEqual([]);
+  });
+
+  it('availableToAdd disables metrics that are in requiredMetrics regardless of name', () => {
+    mockGlobalMetricsService.requiredMetrics.set([
+      makeGlobalMetric({ id: 'm-1', name: 'PI Objectives', status: 'Active' }),
+    ]);
+    mockGlobalMetricsService.activeMetrics.set([
+      makeGlobalMetric({ id: 'm-1', name: 'PI Objectives', status: 'Active' }),
+      makeGlobalMetric({ id: 'm-2', name: 'Quality', status: 'Active' }),
+    ]);
+    expect(store.availableToAdd().find((m) => m.id === 'm-1')?.disabled).toBe(true);
+    expect(store.availableToAdd().find((m) => m.id === 'm-2')?.disabled).toBe(false);
+  });
+
+  // ── requiredMetrics auto-seeding ──────────────────────────────────────────
+
+  it('auto-seeds required metrics even when they are absent from the paginated metrics list', () => {
+    // Simulates the dev bug: required metrics come from a dedicated source and can be
+    // present even when the general (paginated) metrics list does not include them.
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-2', status: 'Active' })]);
+    mockGlobalMetricsService.requiredMetrics.set([
+      makeGlobalMetric({ id: 'req-1', name: 'PI Objectives', status: 'Active' }),
+      makeGlobalMetric({ id: 'req-2', name: 'Stakeholders Satisfaction', status: 'Active' }),
+    ]);
+    TestBed.flushEffects();
+    expect(store.metrics().map((m) => m.id)).toEqual(
+      expect.arrayContaining(['req-1', 'req-2']),
+    );
   });
 
   // ── onMetricsApplied ──────────────────────────────────────────────────────
 
   it('onMetricsApplied adds Active metrics from the ids set', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', name: 'Quality', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
     ]);
@@ -117,24 +154,15 @@ describe('ConfigurationsEditorStore', () => {
     expect(store.metrics().length).toBe(2);
   });
 
-  it('onMetricsApplied ignores Deactivated metrics even if id is in the set', () => {
-    mockGlobalMetricsService.metrics.set([
-      makeGlobalMetric({ id: 'm-1', status: 'Active' }),
-      makeGlobalMetric({ id: 'm-2', status: 'Deactivated' }),
-    ]);
-    store.onMetricsApplied(new Set(['m-1', 'm-2']));
-    expect(store.metrics().length).toBe(1);
-    expect(store.metrics()[0].id).toBe('m-1');
-  });
 
   it('onMetricsApplied assigns weight 0 to new metrics', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     expect(store.metrics()[0].weight).toBe(0);
   });
 
   it('onMetricsApplied preserves weight for metrics already in state', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
 
     // simulate weight change then re-apply
@@ -147,13 +175,13 @@ describe('ConfigurationsEditorStore', () => {
 
   it('onMetricsApplied resets currentPage to 1', () => {
     store.goToPage(3);
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     expect(store.currentPage()).toBe(1);
   });
 
   it('onMetricsApplied excludes ids not in the set', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', status: 'Active' }),
     ]);
@@ -178,7 +206,7 @@ describe('ConfigurationsEditorStore', () => {
   // ── confirmDelete ─────────────────────────────────────────────────────────
 
   it('confirmDelete removes the metric when pendingDeleteId is set', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.openDeleteConfirm('m-1');
     store.confirmDelete();
@@ -186,7 +214,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('confirmDelete clears pendingDeleteId after removal', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.openDeleteConfirm('m-1');
     store.confirmDelete();
@@ -194,7 +222,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('confirmDelete shows success toast when metric is removed', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.openDeleteConfirm('m-1');
     store.confirmDelete();
@@ -202,7 +230,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('confirmDelete resets currentPage to 1 after removal', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.goToPage(2);
     store.openDeleteConfirm('m-1');
@@ -220,7 +248,7 @@ describe('ConfigurationsEditorStore', () => {
   // ── onWeightChange ────────────────────────────────────────────────────────
 
   it('onWeightChange updates the weight for the target metric', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     const event = { target: { value: '0.6' } } as unknown as Event;
     store.onWeightChange('m-1', event);
@@ -228,7 +256,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('onWeightChange sets weight to 0 for negative input', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     const event = { target: { value: '-0.5' } } as unknown as Event;
     store.onWeightChange('m-1', event);
@@ -236,7 +264,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('onWeightChange sets weight to 0 for non-numeric input', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     const event = { target: { value: 'abc' } } as unknown as Event;
     store.onWeightChange('m-1', event);
@@ -244,7 +272,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('onWeightChange does not affect other metrics', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
     ]);
@@ -257,7 +285,7 @@ describe('ConfigurationsEditorStore', () => {
   // ── totalWeight computed ──────────────────────────────────────────────────
 
   it('totalWeight sums all metric weights', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
     ]);
@@ -274,14 +302,14 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('weightExceedsLimit is false when total weight equals 1', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     expect(store.weightExceedsLimit()).toBe(false);
   });
 
   it('weightExceedsLimit is true when total weight exceeds 1', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
     ]);
@@ -292,7 +320,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('weightExceedsLimit reverts to false when weight is corrected back within the limit', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
     ]);
@@ -317,7 +345,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('saveConfiguration shows error toast when total weight is not 1', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     // weight is 0, not 1
     store.saveConfiguration();
@@ -327,7 +355,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('saveConfiguration opens save modal when total weight is exactly 1', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     store.saveConfiguration();
@@ -337,7 +365,7 @@ describe('ConfigurationsEditorStore', () => {
   // ── closeSaveModal ────────────────────────────────────────────────────────
 
   it('closeSaveModal sets showSaveModal to false', () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     store.saveConfiguration();
@@ -348,7 +376,7 @@ describe('ConfigurationsEditorStore', () => {
   // ── onSaveConfirmed ───────────────────────────────────────────────────────
 
   it('onSaveConfirmed calls frameworksService.add with name and weights', async () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     await store.onSaveConfirmed('My Framework');
@@ -356,7 +384,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('onSaveConfirmed shows success toast on save', async () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     await store.onSaveConfirmed('My Framework');
@@ -364,7 +392,7 @@ describe('ConfigurationsEditorStore', () => {
   });
 
   it('onSaveConfirmed resets state on success', async () => {
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     store.onWeightChange('m-1', { target: { value: '1' } } as unknown as Event);
     store.saveConfiguration(); // sets hasAttemptedSave = true, showSaveModal = true
@@ -375,7 +403,7 @@ describe('ConfigurationsEditorStore', () => {
 
   it('onSaveConfirmed shows error toast when service throws', async () => {
     mockFrameworksService.add.mockRejectedValue(new Error('network error'));
-    mockGlobalMetricsService.metrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
+    mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
     store.onMetricsApplied(new Set(['m-1']));
     await store.onSaveConfirmed('My Framework');
     expect(mockToast.error).toHaveBeenCalledWith('Failed to save framework.');
@@ -393,7 +421,7 @@ describe('ConfigurationsEditorStore', () => {
     const manyMetrics = Array.from({ length: 11 }, (_, i) =>
       makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
     );
-    mockGlobalMetricsService.metrics.set(manyMetrics);
+    mockGlobalMetricsService.activeMetrics.set(manyMetrics);
     store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
     store.nextPage();
     expect(store.currentPage()).toBe(2);
@@ -410,7 +438,7 @@ describe('ConfigurationsEditorStore', () => {
     const manyMetrics = Array.from({ length: 11 }, (_, i) =>
       makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
     );
-    mockGlobalMetricsService.metrics.set(manyMetrics);
+    mockGlobalMetricsService.activeMetrics.set(manyMetrics);
     store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
     store.goToPage(2);
     store.prevPage();
@@ -427,7 +455,7 @@ describe('ConfigurationsEditorStore', () => {
     const manyMetrics = Array.from({ length: 15 }, (_, i) =>
       makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
     );
-    mockGlobalMetricsService.metrics.set(manyMetrics);
+    mockGlobalMetricsService.activeMetrics.set(manyMetrics);
     store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
     expect(store.paginatedMetrics().length).toBe(10);
   });
@@ -436,7 +464,7 @@ describe('ConfigurationsEditorStore', () => {
     const manyMetrics = Array.from({ length: 15 }, (_, i) =>
       makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
     );
-    mockGlobalMetricsService.metrics.set(manyMetrics);
+    mockGlobalMetricsService.activeMetrics.set(manyMetrics);
     store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
     store.goToPage(2);
     expect(store.paginatedMetrics().length).toBe(5);
@@ -446,7 +474,7 @@ describe('ConfigurationsEditorStore', () => {
     const manyMetrics = Array.from({ length: 11 }, (_, i) =>
       makeGlobalMetric({ id: `m-${i + 1}`, name: `Metric ${i + 1}`, status: 'Active' }),
     );
-    mockGlobalMetricsService.metrics.set(manyMetrics);
+    mockGlobalMetricsService.activeMetrics.set(manyMetrics);
     store.onMetricsApplied(new Set(manyMetrics.map((m) => m.id)));
     expect(store.totalPages()).toBe(2);
   });
@@ -454,7 +482,7 @@ describe('ConfigurationsEditorStore', () => {
   // ── currentMetricIds computed ─────────────────────────────────────────────
 
   it('currentMetricIds reflects the ids of current metrics', () => {
-    mockGlobalMetricsService.metrics.set([
+    mockGlobalMetricsService.activeMetrics.set([
       makeGlobalMetric({ id: 'm-1', status: 'Active' }),
       makeGlobalMetric({ id: 'm-2', name: 'Delivery', status: 'Active' }),
     ]);

@@ -18,12 +18,6 @@ import { ConfigurationsEditorState } from '@core/types/store.types';
 
 const PAGE_SIZE = 10;
 const DEFAULT_METRIC_WEIGHT = 0;
-const PI_OBJECTIVES_NAME = 'PI Objectives';
-const STAKEHOLDER_SATISFACTION_NAME = 'Stakeholders Satisfaction';
-const REQUIRED_METRIC_NAMES: readonly string[] = [
-  PI_OBJECTIVES_NAME,
-  STAKEHOLDER_SATISFACTION_NAME,
-];
 
 function withMissingRequiredMetrics(
   metrics: readonly PerformanceMetric[],
@@ -58,16 +52,16 @@ export const ConfigurationsEditorStore = signalStore(
       return roundWeight(sum);
     });
 
+    const requiredMetrics = globalMetricsService.requiredMetrics;
+
     return {
-      availableToAdd: computed(() =>
-        globalMetricsService
-          .metrics()
-          .filter((m) => m.status === 'Active')
-          .map((m) => ({ ...m, disabled: REQUIRED_METRIC_NAMES.includes(m.name) })),
-      ),
-      requiredMetrics: computed(() =>
-        globalMetricsService.metrics().filter((m) => REQUIRED_METRIC_NAMES.includes(m.name)),
-      ),
+      availableToAdd: computed(() => {
+        const requiredIds = new Set(requiredMetrics().map((m) => m.id));
+        return globalMetricsService
+          .activeMetrics()
+          .map((m) => ({ ...m, disabled: requiredIds.has(m.id) }));
+      }),
+      requiredMetrics,
       totalWeight,
       weightExceedsLimit: computed(() => totalWeight() > 1),
       currentMetricIds: computed(() => new Set(store.metrics().map((m) => m.id))),
@@ -97,8 +91,8 @@ export const ConfigurationsEditorStore = signalStore(
 
         const existingById = new Map(store.metrics().map((m) => [m.id, m]));
         const next: PerformanceMetric[] = [];
-        for (const available of globalMetricsService.metrics()) {
-          if (available.status !== 'Active' || !effectiveIds.has(available.id)) continue;
+        for (const available of globalMetricsService.activeMetrics()) {
+          if (!effectiveIds.has(available.id)) continue;
           next.push(
             existingById.get(available.id) ?? { ...available, weight: DEFAULT_METRIC_WEIGHT },
           );
@@ -204,6 +198,12 @@ export const ConfigurationsEditorStore = signalStore(
   }),
   withHooks((store) => ({
     onInit(): void {
+      // GlobalMetricsService is a root-scoped singleton that only fetches once on first
+      // injection, so re-entering this page via router navigation would otherwise show a
+      // stale snapshot. This store is page-scoped and re-created on every visit, so use
+      // that to force a fresh fetch each time the page is entered.
+      inject(GlobalMetricsService).load();
+
       effect(() => {
         const required = store.requiredMetrics();
         const metrics = store.metrics();

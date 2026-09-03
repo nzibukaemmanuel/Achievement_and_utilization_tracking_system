@@ -13,30 +13,24 @@ import { GlobalMetricsState } from '@core/types/store.types';
 
 export const GlobalMetricsStore = signalStore(
   withState<GlobalMetricsState>({
-    searchQuery: '',
-    selectedStatus: '',
     editingRowId: null,
     openMenuId: null,
     showAddModal: false,
   }),
-  withComputed((store) => {
+  withComputed(() => {
     const service = inject(GlobalMetricsService);
 
-    const filteredMetrics = computed(() => {
-      const query = store.searchQuery().toLowerCase().trim();
-      const status = store.selectedStatus();
-      return service.tableRows().filter((m) => {
-        const matchesSearch = !query || m.name.toLowerCase().includes(query);
-        const matchesStatus = !status || status === 'all' || m.status === status;
-        return matchesSearch && matchesStatus;
-      });
-    });
+    // Search and status are now applied server-side (via loadTablePage), so tableRows
+    // already reflects the correct filtered page — no client-side re-filtering needed.
+    const paginatedMetrics = computed(() => service.tableRows());
 
     return {
       metrics: computed(() => service.metrics()),
       loading: computed(() => service.tableLoading()),
-      filteredMetrics,
-      paginatedMetrics: computed(() => filteredMetrics()),
+      searchQuery: computed(() => service.searchQuery()),
+      selectedStatus: computed(() => service.selectedStatus()),
+      filteredMetrics: paginatedMetrics,
+      paginatedMetrics,
       currentPage: computed(() => service.currentPage()),
       pageSize: computed(() => service.pageSize()),
       totalPages: computed(() => service.totalPages()),
@@ -51,10 +45,10 @@ export const GlobalMetricsStore = signalStore(
 
     return {
       search(value: string): void {
-        patchState(store, { searchQuery: value });
+        service.search(value);
       },
       filterByStatus(value: string): void {
-        patchState(store, { selectedStatus: value });
+        service.filterByStatus(value);
       },
       goToPage(n: number): void {
         service.goToPage(n);

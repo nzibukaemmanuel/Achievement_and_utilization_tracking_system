@@ -83,8 +83,6 @@ export type BonusPeriodDetailState = {
   historyLoading: boolean;
 };
 export type GlobalMetricsState = {
-  searchQuery: string;
-  selectedStatus: string;
   editingRowId: NullableString;
   openMenuId: NullableString;
   showAddModal: boolean;

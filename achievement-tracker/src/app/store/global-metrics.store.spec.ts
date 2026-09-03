@@ -18,6 +18,8 @@ describe('GlobalMetricsStore', () => {
   let mockService: {
     metrics: ReturnType<typeof signal<readonly GlobalMetric[]>>;
     loading: ReturnType<typeof signal<boolean>>;
+    searchQuery: ReturnType<typeof signal<string>>;
+    selectedStatus: ReturnType<typeof signal<string>>;
     tableRows: ReturnType<typeof signal<GlobalMetric[]>>;
     tableLoading: ReturnType<typeof signal<boolean>>;
     tableMeta: ReturnType<
@@ -29,6 +31,8 @@ describe('GlobalMetricsStore', () => {
     pageRangeEnd: ReturnType<typeof signal<number>>;
     pageNumbers: ReturnType<typeof signal<(number | '...')[]>>;
     loadTablePage: ReturnType<typeof vi.fn>;
+    search: ReturnType<typeof vi.fn>;
+    filterByStatus: ReturnType<typeof vi.fn>;
     add: ReturnType<typeof vi.fn>;
     update: ReturnType<typeof vi.fn>;
     deactivate: ReturnType<typeof vi.fn>;
@@ -47,6 +51,8 @@ describe('GlobalMetricsStore', () => {
     mockService = {
       metrics: signal<readonly GlobalMetric[]>([]),
       loading: signal(false),
+      searchQuery: signal(''),
+      selectedStatus: signal('Active'),
       tableRows: tableRowsSignal,
       tableLoading: signal(false),
       tableMeta: signal({ totalElements: 0, totalPages: 1, currentPage: 0 }),
@@ -56,6 +62,8 @@ describe('GlobalMetricsStore', () => {
       pageRangeEnd: signal(0),
       pageNumbers: signal([1]),
       loadTablePage: vi.fn().mockResolvedValue(undefined),
+      search: vi.fn(),
+      filterByStatus: vi.fn(),
       add: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue(undefined),
       deactivate: vi.fn().mockResolvedValue(undefined),
@@ -82,12 +90,12 @@ describe('GlobalMetricsStore', () => {
 
   // ── Initial state ─────────────────────────────────────────────────────────
 
-  it('initialises with empty searchQuery', () => {
+  it('initialises with searchQuery reflecting the service signal', () => {
     expect(store.searchQuery()).toBe('');
   });
 
-  it('initialises with empty selectedStatus', () => {
-    expect(store.selectedStatus()).toBe('');
+  it('initialises with selectedStatus defaulting to Active', () => {
+    expect(store.selectedStatus()).toBe('Active');
   });
 
   it('initialises with null editingRowId', () => {
@@ -106,19 +114,29 @@ describe('GlobalMetricsStore', () => {
     expect(mockService.loadTablePage).toHaveBeenCalledOnce();
   });
 
-  // ── search / filterByStatus ───────────────────────────────────────────────
+  // ── search / filterByStatus (delegated to the service, which fetches server-side) ──
 
   describe('search', () => {
-    it('sets searchQuery', () => {
+    it('delegates to service.search', () => {
       store.search('quality');
+      expect(mockService.search).toHaveBeenCalledWith('quality');
+    });
+
+    it('searchQuery reflects the service signal', () => {
+      mockService.searchQuery.set('quality');
       expect(store.searchQuery()).toBe('quality');
     });
   });
 
   describe('filterByStatus', () => {
-    it('sets selectedStatus', () => {
-      store.filterByStatus('Active');
-      expect(store.selectedStatus()).toBe('Active');
+    it('delegates to service.filterByStatus', () => {
+      store.filterByStatus('Deactivated');
+      expect(mockService.filterByStatus).toHaveBeenCalledWith('Deactivated');
+    });
+
+    it('selectedStatus reflects the service signal', () => {
+      mockService.selectedStatus.set('Deactivated');
+      expect(store.selectedStatus()).toBe('Deactivated');
     });
   });
 
@@ -323,58 +341,24 @@ describe('GlobalMetricsStore', () => {
     });
   });
 
-  // ── computed: filteredMetrics (client-side, over the current server page) ──
+  // ── computed: filteredMetrics / paginatedMetrics ──────────────────────────
+  // Search and status filtering happen server-side (via GlobalMetricsService), so these
+  // computeds are now a direct pass-through of whatever page the service last loaded.
 
-  describe('filteredMetrics', () => {
-    beforeEach(() => {
+  describe('filteredMetrics / paginatedMetrics', () => {
+    it('mirror service.tableRows() as-is', () => {
       tableRowsSignal.set([
         makeMetric({ id: 'm-1', name: 'Delivery', status: 'Active' }),
-        makeMetric({ id: 'm-2', name: 'Quality', status: 'Active' }),
         makeMetric({ id: 'm-3', name: 'Governance', status: 'Deactivated' }),
       ]);
+      expect(store.filteredMetrics().length).toBe(2);
+      expect(store.paginatedMetrics()).toEqual(store.filteredMetrics());
     });
 
-    it('returns all metrics when no query or status filter is set', () => {
-      expect(store.filteredMetrics().length).toBe(3);
-    });
-
-    it('filters by search query (case-insensitive)', () => {
-      store.search('DELIVERY');
-      expect(store.filteredMetrics().length).toBe(1);
-      expect(store.filteredMetrics()[0].name).toBe('Delivery');
-    });
-
-    it('filters by status', () => {
-      store.filterByStatus('Deactivated');
-      expect(store.filteredMetrics().length).toBe(1);
-      expect(store.filteredMetrics()[0].name).toBe('Governance');
-    });
-
-    it('treats status "all" as no filter', () => {
-      store.filterByStatus('all');
-      expect(store.filteredMetrics().length).toBe(3);
-    });
-
-    it('combines search and status filters', () => {
-      store.search('e');
-      store.filterByStatus('Active');
-      // Delivery and Governance have 'e' but only Delivery is Active
-      expect(store.filteredMetrics().length).toBe(1);
-      expect(store.filteredMetrics()[0].name).toBe('Delivery');
-    });
-
-    it('returns empty array when nothing matches', () => {
-      store.search('xyz-nomatch');
-      expect(store.filteredMetrics().length).toBe(0);
-    });
-  });
-
-  // ── computed: paginatedMetrics ────────────────────────────────────────────
-
-  describe('paginatedMetrics', () => {
-    it('reflects the filtered set of the current server-loaded page', () => {
-      tableRowsSignal.set([makeMetric({ id: 'm-1' }), makeMetric({ id: 'm-2' })]);
-      expect(store.paginatedMetrics().length).toBe(2);
+    it('reflects an empty page as an empty array', () => {
+      tableRowsSignal.set([]);
+      expect(store.filteredMetrics()).toEqual([]);
+      expect(store.paginatedMetrics()).toEqual([]);
     });
   });
 });
