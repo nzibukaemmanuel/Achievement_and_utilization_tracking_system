@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { GlobalMetricsService } from './global-metrics.service';
+import { ToastService } from '@core/services/toast/toast.service';
 
 const flush = async () => {
   await Promise.resolve();
@@ -66,6 +67,29 @@ describe('GlobalMetricsService', () => {
   it('sets loading to false after successful load', async () => {
     await create();
     expect(service.loading()).toBe(false);
+  });
+
+  it('shows an error toast and leaves metrics empty when load() fails', async () => {
+    TestBed.resetTestingModule();
+    mockApollo = {
+      query: vi.fn().mockReturnValue(throwError(() => new Error('network error'))),
+      mutate: vi.fn().mockReturnValue(of({ data: null })),
+    };
+    TestBed.configureTestingModule({
+      providers: [GlobalMetricsService, { provide: Apollo, useValue: mockApollo }],
+    });
+    service = TestBed.inject(GlobalMetricsService);
+    const toast = TestBed.inject(ToastService);
+
+    await flush();
+
+    expect(service.metrics()).toHaveLength(0);
+    expect(service.loading()).toBe(false);
+    expect(toast.toasts()).toHaveLength(1);
+    expect(toast.toasts()[0]).toMatchObject({
+      message: 'Failed to load performance metrics.',
+      variant: 'error',
+    });
   });
 
   describe('add()', () => {

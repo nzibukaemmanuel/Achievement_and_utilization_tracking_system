@@ -25,6 +25,23 @@ describe('MetricsTableComponent', () => {
     expect(() => create()).not.toThrow();
   });
 
+  it('renders the empty state component when there are no metrics', () => {
+    const fixture = TestBed.createComponent(MetricsTableComponent);
+    fixture.componentRef.setInput('metrics', []);
+    fixture.detectChanges();
+
+    const emptyState = fixture.nativeElement.querySelector('auts-empty-state');
+    expect(emptyState).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeFalsy();
+  });
+
+  it('renders the table instead of the empty state when metrics are present', () => {
+    const fixture = create();
+
+    expect(fixture.nativeElement.querySelector('auts-table')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('auts-empty-state')).toBeFalsy();
+  });
+
   it('onWeightChange() emits weightChange with the id and event', () => {
     const fixture = create();
     const emitted: { id: string; event: Event }[] = [];

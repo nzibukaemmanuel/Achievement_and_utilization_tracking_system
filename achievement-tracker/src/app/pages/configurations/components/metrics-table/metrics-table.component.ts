@@ -12,12 +12,13 @@ import {
 import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 import { NumericOnlyDirective } from '@core/directives/numeric-only.directive';
 import { TableComponent, TableColumn } from '@shared/ui-kit/table/table.component';
+import { EmptyStateComponent } from '@shared/components/empty-state/empty-state.component';
 import { PerformanceMetric } from '@core/types/configuration.types';
 import { focusNextMatch } from '@helpers/keyboard-nav.utils';
 
 @Component({
   selector: 'auts-metrics-table',
-  imports: [ButtonComponent, NumericOnlyDirective, TableComponent],
+  imports: [ButtonComponent, NumericOnlyDirective, TableComponent, EmptyStateComponent],
   templateUrl: './metrics-table.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

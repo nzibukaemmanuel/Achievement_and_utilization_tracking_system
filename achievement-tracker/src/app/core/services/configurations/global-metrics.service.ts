@@ -66,7 +66,7 @@ export class GlobalMetricsService {
         if (!data) return;
         this._metrics.set(data.allPerformanceMetrics.content.map(this.mapMetric));
       })
-      .catch(() => {})
+      .catch(() => this._toast.error('Failed to load performance metrics.'))
       .finally(() => this._loading.set(false));
   }
 
