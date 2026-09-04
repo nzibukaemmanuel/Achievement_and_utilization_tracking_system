@@ -71,14 +71,20 @@ export type MetricWeightInput = {
 // Performance Metrics query/mutation types
 export type GetAllPerformanceMetricsResponse = {
   allPerformanceMetrics: GqlPage<GqlPerformanceMetric>;
-};
-
-export type GetPerformanceMetricsResponse = {
   performanceMetrics: GqlPage<GqlPerformanceMetric>;
+  requiredPerformanceMetrics: GqlPerformanceMetric[];
 };
 
-export type GetPerformanceMetricsVars = {
-  page?: PageInput;
+export type GetPerformanceMetricsPageResponse = {
+  performanceMetricsPage: GqlPage<GqlPerformanceMetric>;
+};
+
+export type GetPerformanceMetricsPageVars = {
+  input: {
+    search?: string;
+    isActive?: boolean;
+    page?: PageInput;
+  };
 };
 
 export type CreatePerformanceMetricResponse = {
