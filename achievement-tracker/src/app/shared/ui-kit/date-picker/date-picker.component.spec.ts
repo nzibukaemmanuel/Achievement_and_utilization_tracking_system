@@ -91,6 +91,156 @@ describe('DatePickerComponent', () => {
     });
   });
 
+  describe('drill navigation (view level)', () => {
+    it('starts at day view and resets to day view whenever the picker opens', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      expect(comp['view']()).toBe('day');
+      comp['view'].set('year');
+      comp['toggleOpen']();
+      expect(comp['view']()).toBe('day');
+    });
+
+    it('drillUp() moves from day to month, then from month to year', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['view'].set('day');
+      comp['drillUp']();
+      expect(comp['view']()).toBe('month');
+      comp['drillUp']();
+      expect(comp['view']()).toBe('year');
+    });
+
+    it('drillUp() does nothing further once at year view', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['view'].set('year');
+      comp['drillUp']();
+      expect(comp['view']()).toBe('year');
+    });
+
+    it('selectMonthDrill() updates viewDate to the chosen month and drops to day view without emitting', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      const emitted: (Date | null)[] = [];
+      comp.selectedDateChange.subscribe((d: Date | null) => emitted.push(d));
+      comp['viewDate'].set(new Date(2025, 0, 1));
+      comp['view'].set('month');
+
+      comp['selectMonthDrill']({ monthIndex: 5, name: 'Jun', isSelected: false });
+
+      expect(comp['viewDate']().getMonth()).toBe(5);
+      expect(comp['viewDate']().getFullYear()).toBe(2025);
+      expect(comp['view']()).toBe('day');
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('selectYearDrill() updates viewDate to the chosen year and drops to month view without emitting', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      const emitted: (Date | null)[] = [];
+      comp.selectedDateChange.subscribe((d: Date | null) => emitted.push(d));
+      comp['viewDate'].set(new Date(2025, 3, 1));
+      comp['view'].set('year');
+
+      comp['selectYearDrill'](2030);
+
+      expect(comp['viewDate']().getFullYear()).toBe(2030);
+      expect(comp['viewDate']().getMonth()).toBe(3);
+      expect(comp['view']()).toBe('month');
+      expect(emitted).toHaveLength(0);
+    });
+
+    it('prevDecade / nextDecade shift viewDate by 10 years', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['viewDate'].set(new Date(2025, 0, 1));
+      comp['prevDecade']();
+      expect(comp['viewDate']().getFullYear()).toBe(2015);
+      comp['nextDecade']();
+      comp['nextDecade']();
+      expect(comp['viewDate']().getFullYear()).toBe(2035);
+    });
+  });
+
+  describe('panelHeight / isDayGrid computed', () => {
+    it('reports isDayGrid true and 284.8px only for the day-mode day view', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['view'].set('day');
+      expect(comp['isDayGrid']()).toBe(true);
+      expect(comp['panelHeight']()).toBe(284.8);
+    });
+
+    it('reports 233px for the day-mode month (drilled) view', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['view'].set('month');
+      expect(comp['isDayGrid']()).toBe(false);
+      expect(comp['panelHeight']()).toBe(233);
+    });
+
+    it('reports 233px for the day-mode year (decade) view', () => {
+      const fixture = create();
+      const comp = fixture.componentInstance;
+      comp['view'].set('year');
+      expect(comp['isDayGrid']()).toBe(false);
+      expect(comp['panelHeight']()).toBe(233);
+    });
+
+    it('reports 233px for the standalone month mode regardless of view', () => {
+      const fixture = TestBed.createComponent(DatePickerComponent);
+      fixture.componentRef.setInput('mode', 'month');
+      fixture.detectChanges();
+      const comp = fixture.componentInstance;
+      expect(comp['isDayGrid']()).toBe(false);
+      expect(comp['panelHeight']()).toBe(233);
+    });
+  });
+
+  describe('calendarYearRows computed', () => {
+    it('returns 3 rows of 4 years each (12 years total)', () => {
+      const fixture = create();
+      fixture.componentInstance['viewDate'].set(new Date(2025, 0, 1));
+      const rows = fixture.componentInstance['calendarYearRows']();
+      expect(rows).toHaveLength(3);
+      expect(rows.every((r) => r.length === 4)).toBe(true);
+    });
+
+    it('spans one year before and one year after the decade', () => {
+      const fixture = create();
+      fixture.componentInstance['viewDate'].set(new Date(2025, 0, 1));
+      const years = fixture.componentInstance['calendarYearRows']().flat();
+      expect(years[0].value).toBe(2019);
+      expect(years[years.length - 1].value).toBe(2030);
+      expect(years[0].isCurrentDecade).toBe(false);
+      expect(years[years.length - 1].isCurrentDecade).toBe(false);
+    });
+
+    it('marks the selected year as isSelected', () => {
+      const date = new Date(2024, 0, 1);
+      const fixture = create(date);
+      fixture.componentInstance['viewDate'].set(new Date(2025, 0, 1));
+      const years = fixture.componentInstance['calendarYearRows']().flat();
+      const selected = years.find((y) => y.isSelected);
+      expect(selected?.value).toBe(2024);
+    });
+  });
+
+  describe('decadeLabel / decadeStart computed', () => {
+    it('computes the decade start as a floor to the nearest 10', () => {
+      const fixture = create();
+      fixture.componentInstance['viewDate'].set(new Date(2027, 0, 1));
+      expect(fixture.componentInstance['decadeStart']()).toBe(2020);
+    });
+
+    it('formats the decade label as a range', () => {
+      const fixture = create();
+      fixture.componentInstance['viewDate'].set(new Date(2027, 0, 1));
+      expect(fixture.componentInstance['decadeLabel']()).toBe('2020 - 2029');
+    });
+  });
+
   describe('prevMonth() / nextMonth()', () => {
     it('prevMonth decrements the month', () => {
       const fixture = create();

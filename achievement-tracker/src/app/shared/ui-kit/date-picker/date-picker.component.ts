@@ -10,7 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { DAY_HEADERS, MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
-import { CalendarDay, CalendarMonth } from '@core/types/date.types';
+import { CalendarDay, CalendarMonth, CalendarYear, DatePickerView } from '@core/types/date.types';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 
 @Component({
@@ -32,8 +32,21 @@ export class DatePickerComponent {
   protected readonly DAY_HEADERS = DAY_HEADERS;
   protected readonly isOpen = signal(false);
   protected readonly viewDate = signal(new Date());
+  protected readonly view = signal<DatePickerView>('day');
 
   protected readonly yearLabel = computed(() => `${this.viewDate().getFullYear()}`);
+
+  protected readonly decadeStart = computed(
+    () => Math.floor(this.viewDate().getFullYear() / 10) * 10,
+  );
+
+  protected readonly decadeLabel = computed(
+    () => `${this.decadeStart()} - ${this.decadeStart() + 9}`,
+  );
+
+  protected readonly isDayGrid = computed(() => this.mode() === 'day' && this.view() === 'day');
+
+  protected readonly panelHeight = computed(() => (this.isDayGrid() ? 284.8 : 233));
 
   protected readonly monthLabel = computed(() => {
     const d = this.viewDate();
@@ -70,6 +83,27 @@ export class DatePickerComponent {
       rows.push(rowItems);
     }
 
+    return rows;
+  });
+
+  protected readonly calendarYearRows = computed((): CalendarYear[][] => {
+    const decadeStart = this.decadeStart();
+    const selected = this.selectedDate();
+    const years: CalendarYear[] = [];
+
+    for (let i = -1; i <= 10; i++) {
+      const value = decadeStart + i;
+      years.push({
+        value,
+        isSelected: selected !== null && selected.getFullYear() === value,
+        isCurrentDecade: value >= decadeStart && value <= decadeStart + 9,
+      });
+    }
+
+    const rows: CalendarYear[][] = [];
+    for (let row = 0; row < 3; row++) {
+      rows.push(years.slice(row * 4, row * 4 + 4));
+    }
     return rows;
   });
 
@@ -126,8 +160,40 @@ export class DatePickerComponent {
     if (!this.isOpen()) {
       const current = this.selectedDate();
       this.viewDate.set(current ? new Date(current) : new Date());
+      this.view.set('day');
     }
     this.isOpen.update((v) => !v);
+  }
+
+  protected drillUp(): void {
+    if (this.view() === 'day') this.view.set('month');
+    else if (this.view() === 'month') this.view.set('year');
+  }
+
+  protected selectMonthDrill(month: CalendarMonth): void {
+    const d = new Date(this.viewDate());
+    d.setMonth(month.monthIndex);
+    this.viewDate.set(d);
+    this.view.set('day');
+  }
+
+  protected selectYearDrill(year: number): void {
+    const d = new Date(this.viewDate());
+    d.setFullYear(year);
+    this.viewDate.set(d);
+    this.view.set('month');
+  }
+
+  protected prevDecade(): void {
+    const d = new Date(this.viewDate());
+    d.setFullYear(d.getFullYear() - 10);
+    this.viewDate.set(d);
+  }
+
+  protected nextDecade(): void {
+    const d = new Date(this.viewDate());
+    d.setFullYear(d.getFullYear() + 10);
+    this.viewDate.set(d);
   }
 
   protected clearDate(event: Event): void {
