@@ -31,7 +31,13 @@ describe('ConfigurationsEditorComponent', () => {
         provideRouter([]),
         {
           provide: GlobalMetricsService,
-          useValue: { metrics: signal(MOCK_METRICS), loading: signal(false) },
+          useValue: {
+            metrics: signal(MOCK_METRICS),
+            activeMetrics: signal(MOCK_METRICS),
+            requiredMetrics: signal(MOCK_METRICS.filter((m) => m.id === 'pi-objectives')),
+            loading: signal(false),
+            load: vi.fn(),
+          },
         },
         {
           provide: ScoringFrameworksService,
