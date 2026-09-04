@@ -138,9 +138,7 @@ describe('ConfigurationsEditorStore', () => {
       makeGlobalMetric({ id: 'req-2', name: 'Stakeholders Satisfaction', status: 'Active' }),
     ]);
     TestBed.flushEffects();
-    expect(store.metrics().map((m) => m.id)).toEqual(
-      expect.arrayContaining(['req-1', 'req-2']),
-    );
+    expect(store.metrics().map((m) => m.id)).toEqual(expect.arrayContaining(['req-1', 'req-2']));
   });
 
   // ── onMetricsApplied ──────────────────────────────────────────────────────
@@ -153,7 +151,6 @@ describe('ConfigurationsEditorStore', () => {
     store.onMetricsApplied(new Set(['m-1', 'm-2']));
     expect(store.metrics().length).toBe(2);
   });
-
 
   it('onMetricsApplied assigns weight 0 to new metrics', () => {
     mockGlobalMetricsService.activeMetrics.set([makeGlobalMetric({ id: 'm-1', status: 'Active' })]);
