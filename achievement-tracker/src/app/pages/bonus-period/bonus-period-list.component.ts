@@ -244,6 +244,17 @@ export class BonusPeriodListComponent {
 
   protected onStartDateChange(date: NullableDate): void {
     this.startDate.set(date);
+    this.endDate.set(this.deriveQuarterEndDate(date));
+  }
+
+  private deriveQuarterEndDate(start: NullableDate): NullableDate {
+    if (!start) return null;
+    const startMonth = start.getMonth();
+    const quarter = BonusPeriodListComponent._VALID_QUARTERS.find(([qs]) => qs === startMonth);
+    if (!quarter) return null;
+    const [, endMonth] = quarter;
+    const endYear = start.getFullYear() + (startMonth === 11 ? 1 : 0);
+    return new Date(endYear, endMonth, 1);
   }
 
   protected onEndDateChange(date: NullableDate): void {

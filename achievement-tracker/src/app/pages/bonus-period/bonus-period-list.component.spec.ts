@@ -130,6 +130,35 @@ describe('BonusPeriodListComponent', () => {
     expect(comp['startDate']()).toEqual(date);
   });
 
+  it('onStartDateChange derives the endDate for a valid quarter start', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['onStartDateChange'](new Date(2026, 11, 1));
+    expect(comp['endDate']()).toEqual(new Date(2027, 1, 1));
+  });
+
+  it('onStartDateChange derives the endDate within the same year for a non-December quarter start', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['onStartDateChange'](new Date(2026, 2, 1));
+    expect(comp['endDate']()).toEqual(new Date(2026, 4, 1));
+  });
+
+  it('onStartDateChange clears the endDate when the start month is not a valid quarter start', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['onStartDateChange'](new Date(2026, 3, 1));
+    expect(comp['endDate']()).toBeNull();
+  });
+
+  it('onStartDateChange clears the endDate when the start date is null', () => {
+    const fixture = create();
+    const comp = fixture.componentInstance;
+    comp['endDate'].set(new Date(2026, 1, 1));
+    comp['onStartDateChange'](null);
+    expect(comp['endDate']()).toBeNull();
+  });
+
   it('onEndDateChange updates the endDate signal', () => {
     const fixture = create();
     const comp = fixture.componentInstance;

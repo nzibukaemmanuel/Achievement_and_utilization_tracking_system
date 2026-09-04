@@ -11,3 +11,11 @@ export interface CalendarMonth {
   name: string;
   isSelected: boolean;
 }
+
+export interface CalendarYear {
+  value: number;
+  isSelected: boolean;
+  isCurrentDecade: boolean;
+}
+
+export type DatePickerView = 'day' | 'month' | 'year';
