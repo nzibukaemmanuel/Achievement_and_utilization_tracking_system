@@ -25,59 +25,52 @@ const makeMetric = (overrides: Partial<GlobalMetric> = {}): GlobalMetric => ({
   ...overrides,
 });
 
+const toGqlMetric = (m: GlobalMetric) => ({
+  id: m.id,
+  name: m.name,
+  isActive: m.status === 'Active',
+});
+
+// Simulates server-side search + status filtering for the performanceMetricsPage query,
+// since search/status filtering now happens on the backend rather than in the store.
+type QueryVars = { variables?: { input?: { search?: string; isActive?: boolean } } };
+const buildQueryResponse = (options?: QueryVars) => {
+  const search = options?.variables?.input?.search?.toLowerCase().trim() ?? '';
+  const isActive = options?.variables?.input?.isActive;
+  const pageContent = TEST_GLOBAL_METRICS.filter((m) => {
+    const matchesSearch = !search || m.name.toLowerCase().includes(search);
+    const matchesStatus = isActive === undefined || (m.status === 'Active') === isActive;
+    return matchesSearch && matchesStatus;
+  });
+  return of({
+    data: {
+      allPerformanceMetrics: {
+        content: TEST_GLOBAL_METRICS.map(toGqlMetric),
+        meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
+      },
+      performanceMetrics: {
+        content: TEST_GLOBAL_METRICS.filter((m) => m.status === 'Active').map(toGqlMetric),
+        meta: { totalElements: 5, totalPages: 1, currentPage: 0 },
+      },
+      requiredPerformanceMetrics: [],
+      performanceMetricsPage: {
+        content: pageContent.map(toGqlMetric),
+        meta: { totalElements: pageContent.length, totalPages: 1, currentPage: 0 },
+      },
+    },
+    loading: false,
+  });
+};
+
 describe('GlobalMetricsPageComponent', () => {
   const apolloMock = {
-    query: vi.fn().mockReturnValue(
-      of({
-        data: {
-          allPerformanceMetrics: {
-            content: TEST_GLOBAL_METRICS.map((m) => ({
-              id: m.id,
-              name: m.name,
-              isActive: m.status === 'Active',
-            })),
-            meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
-          },
-          performanceMetrics: {
-            content: TEST_GLOBAL_METRICS.map((m) => ({
-              id: m.id,
-              name: m.name,
-              isActive: m.status === 'Active',
-            })),
-            meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
-          },
-        },
-        loading: false,
-      }),
-    ),
+    query: vi.fn((options?: QueryVars) => buildQueryResponse(options)),
     mutate: vi.fn().mockReturnValue(of({ data: null })),
   };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    apolloMock.query.mockReturnValue(
-      of({
-        data: {
-          allPerformanceMetrics: {
-            content: TEST_GLOBAL_METRICS.map((m) => ({
-              id: m.id,
-              name: m.name,
-              isActive: m.status === 'Active',
-            })),
-            meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
-          },
-          performanceMetrics: {
-            content: TEST_GLOBAL_METRICS.map((m) => ({
-              id: m.id,
-              name: m.name,
-              isActive: m.status === 'Active',
-            })),
-            meta: { totalElements: 6, totalPages: 1, currentPage: 0 },
-          },
-        },
-        loading: false,
-      }),
-    );
+    apolloMock.query.mockImplementation((options?: QueryVars) => buildQueryResponse(options));
 
     TestBed.configureTestingModule({
       imports: [GlobalMetricsPageComponent],
@@ -115,15 +108,15 @@ describe('GlobalMetricsPageComponent', () => {
     expect(texts).toEqual(['Performance Metrics', 'Status', 'Actions']);
   });
 
-  it('renders a row for each global metric', async () => {
+  it('renders a row for each Active metric by default', async () => {
     const fixture = await create();
     const rows = fixture.nativeElement.querySelectorAll(
       'tbody tr',
     ) as NodeListOf<HTMLTableRowElement>;
-    expect(rows.length).toBe(6);
+    expect(rows.length).toBe(5);
   });
 
-  it('renders the correct metric names', async () => {
+  it('renders the correct metric names for the default Active filter', async () => {
     const fixture = await create();
     const cells = fixture.nativeElement.querySelectorAll(
       'tbody td:first-child',
@@ -134,13 +127,30 @@ describe('GlobalMetricsPageComponent', () => {
       'Operational Stability',
       'Stakeholder Satisfaction',
       'SonarQube Reports',
-      'Security Rating',
       'AI Usage',
     ]);
   });
 
+  it('shows Deactivated metrics once the status filter is cleared to All', async () => {
+    const fixture = await create();
+    const s = getStore(fixture);
+    s.filterByStatus('');
+    await flushPromises();
+    fixture.detectChanges();
+    const cells = fixture.nativeElement.querySelectorAll(
+      'tbody td:first-child',
+    ) as NodeListOf<HTMLTableCellElement>;
+    const names = Array.from(cells).map((c) => c.textContent?.trim());
+    expect(names).toContain('Security Rating');
+    expect(names.length).toBe(6);
+  });
+
   it('renders Active and Deactivated status badges correctly', async () => {
     const fixture = await create();
+    const s = getStore(fixture);
+    s.filterByStatus('');
+    await flushPromises();
+    fixture.detectChanges();
     const statusCells = fixture.nativeElement.querySelectorAll(
       'tbody td:nth-child(2)',
     ) as NodeListOf<HTMLTableCellElement>;
@@ -150,12 +160,12 @@ describe('GlobalMetricsPageComponent', () => {
     expect(statuses).toEqual(['Active', 'Active', 'Active', 'Active', 'Deactivated', 'Active']);
   });
 
-  it('shows the filter dropdown button with default label "Filter"', async () => {
+  it('shows the filter dropdown button with default label "Active"', async () => {
     const fixture = await create();
     const button = fixture.nativeElement.querySelector(
       '[aria-haspopup="listbox"]',
     ) as HTMLButtonElement;
-    expect(button.querySelector('span')?.textContent?.trim()).toBe('Filter');
+    expect(button.querySelector('span')?.textContent?.trim()).toBe('Active');
   });
 
   it('opens the status filter dropdown when its button is clicked', async () => {
@@ -225,6 +235,7 @@ describe('GlobalMetricsPageComponent', () => {
     const fixture = await create();
     const s = getStore(fixture);
     s.search('pi objective');
+    await flushPromises();
     expect(s.filteredMetrics()).toHaveLength(1);
     expect(s.filteredMetrics()[0]?.name).toBe('PI Objective');
   });
@@ -242,6 +253,8 @@ describe('GlobalMetricsPageComponent', () => {
     const fixture = await create();
     const s = getStore(fixture);
     s.filterByStatus('Deactivated');
+    await flushPromises();
+    expect(s.filteredMetrics().length).toBeGreaterThan(0);
     expect(s.filteredMetrics().every((m) => m.status === 'Deactivated')).toBe(true);
   });
 

@@ -53,7 +53,7 @@ describe('PaginationComponent', () => {
 
   it('keeps rendering the page-size dropdown after a larger page size is chosen, as long as totalItems exceeds the smallest option', () => {
     const fixture = create({ totalItems: 15, pageSize: 100 });
-    const dropdown = fixture.nativeElement.querySelector('select[aria-label="Items per page"]');
+    const dropdown = fixture.nativeElement.querySelector('auts-dropdown-filter');
     expect(dropdown).toBeTruthy();
   });
 
@@ -122,18 +122,22 @@ describe('PaginationComponent', () => {
 
   it('renders the page-size dropdown with the current page size selected', () => {
     const fixture = create({ pageSize: 25 });
-    const dropdown = fixture.nativeElement.querySelector(
-      'select[aria-label="Items per page"]',
-    ) as HTMLSelectElement;
+    const dropdown = fixture.nativeElement.querySelector('auts-dropdown-filter');
     expect(dropdown).toBeTruthy();
-    expect(dropdown.value).toBe('25');
+    expect(dropdown.textContent).toContain('25 per page');
   });
 
   it('renders an option for each configured page size', () => {
     const fixture = create({ pageSize: 10 });
+    const button = fixture.nativeElement.querySelector(
+      'auts-dropdown-filter button[aria-haspopup="menu"]',
+    ) as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
     const options = fixture.nativeElement.querySelectorAll(
-      'select[aria-label="Items per page"] option',
-    ) as NodeListOf<HTMLOptionElement>;
+      'auts-dropdown-filter button[role="menuitem"]',
+    ) as NodeListOf<HTMLButtonElement>;
     expect(Array.from(options).map((o) => o.textContent?.trim())).toEqual([
       '10 per page',
       '25 per page',
@@ -147,11 +151,19 @@ describe('PaginationComponent', () => {
     const emitted: number[] = [];
     fixture.componentInstance.pageSizeChanged.subscribe((size) => emitted.push(size));
 
-    const select = fixture.nativeElement.querySelector(
-      'select[aria-label="Items per page"]',
-    ) as HTMLSelectElement;
-    select.value = '25';
-    select.dispatchEvent(new Event('change'));
+    const button = fixture.nativeElement.querySelector(
+      'auts-dropdown-filter button[aria-haspopup="menu"]',
+    ) as HTMLButtonElement;
+    button.click();
+    fixture.detectChanges();
+
+    const options = fixture.nativeElement.querySelectorAll(
+      'auts-dropdown-filter button[role="menuitem"]',
+    ) as NodeListOf<HTMLButtonElement>;
+    const targetOption = Array.from(options).find(
+      (o) => o.textContent?.trim() === '25 per page',
+    ) as HTMLButtonElement;
+    targetOption.click();
     fixture.detectChanges();
 
     expect(emitted).toEqual([25]);

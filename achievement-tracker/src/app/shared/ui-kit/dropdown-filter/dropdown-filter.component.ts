@@ -26,9 +26,11 @@ export class DropdownFilterComponent {
   public readonly options = input.required<readonly FilterOption[]>();
   public readonly placeholder = input<string>('Filter');
   public readonly width = input<string>('w-full sm:w-40');
+  public readonly triggerHeight = input<string>('h-11');
   public readonly pill = input<boolean>(false);
   public readonly hasError = input<boolean>(false);
   public readonly clearable = input<boolean>(false);
+  public readonly openUpward = input<boolean>(false);
   public readonly selectedValue = model<string>('');
 
   protected readonly dropdownOpen = signal(false);

@@ -5,7 +5,7 @@ import { GlobalMetric } from '@core/types/configuration.types';
 import { ToastService } from '@core/services/toast/toast.service';
 import {
   GET_ALL_PERFORMANCE_METRICS,
-  GET_PERFORMANCE_METRICS,
+  GET_PERFORMANCE_METRICS_PAGE,
 } from '@graphql/queries/configuration.queries';
 import {
   CREATE_PERFORMANCE_METRIC,
@@ -13,8 +13,8 @@ import {
 } from '@graphql/mutations/configuration.mutations';
 import {
   type GetAllPerformanceMetricsResponse,
-  type GetPerformanceMetricsResponse,
-  type GetPerformanceMetricsVars,
+  type GetPerformanceMetricsPageResponse,
+  type GetPerformanceMetricsPageVars,
   type CreatePerformanceMetricResponse,
   type UpdatePerformanceMetricResponse,
   type CreatePerformanceMetricVars,
@@ -28,10 +28,14 @@ const EMPTY_PAGE_META: PageMeta = { totalElements: 0, totalPages: 1, currentPage
 @Injectable({ providedIn: 'root' })
 export class GlobalMetricsService {
   public readonly metrics: Signal<readonly GlobalMetric[]>;
+  public readonly activeMetrics: Signal<readonly GlobalMetric[]>;
+  public readonly requiredMetrics: Signal<readonly GlobalMetric[]>;
   public readonly loading: Signal<boolean>;
 
   public readonly currentPage = signal(1);
   public readonly pageSize = signal(PAGE_SIZE);
+  public readonly searchQuery = signal('');
+  public readonly selectedStatus = signal('Active');
   public readonly tableRows = signal<GlobalMetric[]>([]);
   public readonly tableMeta = signal<PageMeta>(EMPTY_PAGE_META);
   public readonly tableLoading = signal(false);
@@ -45,12 +49,16 @@ export class GlobalMetricsService {
   );
 
   private readonly _metrics = signal<GlobalMetric[]>([]);
+  private readonly _activeMetrics = signal<GlobalMetric[]>([]);
+  private readonly _requiredMetrics = signal<GlobalMetric[]>([]);
   private readonly _loading = signal(false);
   private readonly _apollo = inject(Apollo);
   private readonly _toast = inject(ToastService);
 
   constructor() {
     this.metrics = this._metrics.asReadonly();
+    this.activeMetrics = this._activeMetrics.asReadonly();
+    this.requiredMetrics = this._requiredMetrics.asReadonly();
     this.loading = this._loading.asReadonly();
     this.load();
   }
@@ -60,11 +68,14 @@ export class GlobalMetricsService {
     firstValueFrom(
       this._apollo.query<GetAllPerformanceMetricsResponse>({
         query: GET_ALL_PERFORMANCE_METRICS,
+        fetchPolicy: 'network-only',
       }),
     )
       .then(({ data }) => {
         if (!data) return;
         this._metrics.set(data.allPerformanceMetrics.content.map(this.mapMetric));
+        this._activeMetrics.set(data.performanceMetrics.content.map(this.mapMetric));
+        this._requiredMetrics.set(data.requiredPerformanceMetrics.map(this.mapMetric));
       })
       .catch(() => this._toast.error('Failed to load performance metrics.'))
       .finally(() => this._loading.set(false));
@@ -74,20 +85,38 @@ export class GlobalMetricsService {
     this.tableLoading.set(true);
     try {
       const { data } = await firstValueFrom(
-        this._apollo.query<GetPerformanceMetricsResponse, GetPerformanceMetricsVars>({
-          query: GET_PERFORMANCE_METRICS,
-          variables: { page: { page: this.currentPage() - 1, pageSize: this.pageSize() } },
+        this._apollo.query<GetPerformanceMetricsPageResponse, GetPerformanceMetricsPageVars>({
+          query: GET_PERFORMANCE_METRICS_PAGE,
+          variables: {
+            input: {
+              search: this.searchQuery() || undefined,
+              isActive: this.statusToIsActive(this.selectedStatus()),
+              page: { page: this.currentPage() - 1, pageSize: this.pageSize() },
+            },
+          },
           fetchPolicy: 'network-only',
         }),
       );
       if (!data) return;
-      this.tableRows.set(data.performanceMetrics.content.map((m) => this.mapMetric(m)));
-      this.tableMeta.set(data.performanceMetrics.meta ?? EMPTY_PAGE_META);
+      this.tableRows.set(data.performanceMetricsPage.content.map((m) => this.mapMetric(m)));
+      this.tableMeta.set(data.performanceMetricsPage.meta ?? EMPTY_PAGE_META);
     } catch {
       this._toast.error('Failed to load performance metrics.');
     } finally {
       this.tableLoading.set(false);
     }
+  }
+
+  public search(query: string): void {
+    this.searchQuery.set(query);
+    this.currentPage.set(1);
+    void this.loadTablePage();
+  }
+
+  public filterByStatus(status: string): void {
+    this.selectedStatus.set(status);
+    this.currentPage.set(1);
+    void this.loadTablePage();
   }
 
   public goToPage(page: number): void {
@@ -113,6 +142,12 @@ export class GlobalMetricsService {
     this.pageSize.set(size);
     this.currentPage.set(1);
     void this.loadTablePage();
+  }
+
+  private statusToIsActive(status: string): boolean | undefined {
+    if (status === 'Active') return true;
+    if (status === 'Deactivated') return false;
+    return undefined;
   }
 
   public async add(name: string): Promise<void> {

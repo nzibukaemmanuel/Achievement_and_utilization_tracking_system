@@ -1,8 +1,8 @@
 import { gql } from 'apollo-angular';
 import type {
   GetAllPerformanceMetricsResponse,
-  GetPerformanceMetricsResponse,
-  GetPerformanceMetricsVars,
+  GetPerformanceMetricsPageResponse,
+  GetPerformanceMetricsPageVars,
   GetScoringFrameworksResponse,
   GetScoringFrameworksVars,
   GetScoringFrameworkResponse,
@@ -23,15 +23,32 @@ export const GET_ALL_PERFORMANCE_METRICS = gql<GetAllPerformanceMetricsResponse,
         currentPage
       }
     }
+    performanceMetrics(input: { page: 0 }) {
+      content {
+        id
+        name
+        isActive
+      }
+      meta {
+        totalElements
+        totalPages
+        currentPage
+      }
+    }
+    requiredPerformanceMetrics {
+      id
+      name
+      isActive
+    }
   }
 `;
 
-export const GET_PERFORMANCE_METRICS = gql<
-  GetPerformanceMetricsResponse,
-  GetPerformanceMetricsVars
+export const GET_PERFORMANCE_METRICS_PAGE = gql<
+  GetPerformanceMetricsPageResponse,
+  GetPerformanceMetricsPageVars
 >`
-  query GetPerformanceMetrics($page: PageInput!) {
-    performanceMetrics(input: $page) {
+  query GetPerformanceMetricsPage($input: PerformanceMetricPageInput!) {
+    performanceMetricsPage(input: $input) {
       content {
         id
         name
