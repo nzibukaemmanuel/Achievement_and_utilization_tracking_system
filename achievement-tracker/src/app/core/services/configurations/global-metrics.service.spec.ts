@@ -1,8 +1,7 @@
 import { TestBed } from '@angular/core/testing';
-import { of, throwError } from 'rxjs';
+import { of } from 'rxjs';
 import { Apollo } from 'apollo-angular';
 import { GlobalMetricsService } from './global-metrics.service';
-import { ToastService } from '@core/services/toast/toast.service';
 
 const flush = async () => {
   await Promise.resolve();
