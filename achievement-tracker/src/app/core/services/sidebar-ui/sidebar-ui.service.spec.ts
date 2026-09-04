@@ -9,37 +9,51 @@ describe('SidebarUiService', () => {
     service = TestBed.inject(SidebarUiService);
   });
 
-  it('starts with mobile drawer closed and desktop sidebar expanded', () => {
+  it('starts with mobile drawer closed, desktop sidebar expanded, and tablet sidebar shown', () => {
     expect(service.mobileOpen()).toBe(false);
     expect(service.collapsed()).toBe(false);
+    expect(service.tabletHidden()).toBe(false);
   });
 
-  it('toggleMobile flips mobileOpen on each call', () => {
-    service.toggle('mobile');
+  it('toggleMobileDrawer flips mobileOpen on each call', () => {
+    service.toggleMobileDrawer();
     expect(service.mobileOpen()).toBe(true);
-    service.toggle('mobile');
+    service.toggleMobileDrawer();
     expect(service.mobileOpen()).toBe(false);
   });
 
-  it('closeMobile is idempotent and always lands on false', () => {
-    service.toggle('mobile');
-    service.closeMobile();
+  it('closeMobileDrawer is idempotent and always lands on false', () => {
+    service.toggleMobileDrawer();
+    service.closeMobileDrawer();
     expect(service.mobileOpen()).toBe(false);
-    service.closeMobile();
+    service.closeMobileDrawer();
     expect(service.mobileOpen()).toBe(false);
   });
 
   it('toggleCollapsed flips collapsed on each call', () => {
-    service.toggle('collapsed');
+    service.toggleCollapsed();
     expect(service.collapsed()).toBe(true);
-    service.toggle('collapsed');
+    service.toggleCollapsed();
     expect(service.collapsed()).toBe(false);
   });
 
   it('mobileOpen and collapsed move independently', () => {
-    service.toggle('mobile');
+    service.toggleMobileDrawer();
     expect(service.collapsed()).toBe(false);
-    service.toggle('collapsed');
+    service.toggleCollapsed();
     expect(service.mobileOpen()).toBe(true);
+  });
+
+  it('toggleTabletHidden flips tabletHidden on each call', () => {
+    service.toggleTabletHidden();
+    expect(service.tabletHidden()).toBe(true);
+    service.toggleTabletHidden();
+    expect(service.tabletHidden()).toBe(false);
+  });
+
+  it('tabletHidden moves independently of mobileOpen and collapsed', () => {
+    service.toggleTabletHidden();
+    expect(service.mobileOpen()).toBe(false);
+    expect(service.collapsed()).toBe(false);
   });
 });

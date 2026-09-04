@@ -73,7 +73,7 @@ describe('AppNavbarComponent', () => {
     const hamburger = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
     expect(hamburger.getAttribute('aria-expanded')).toBe('false');
 
-    ui.toggle('mobile');
+    ui.toggleMobileDrawer();
     fixture.detectChanges();
     expect(hamburger.getAttribute('aria-expanded')).toBe('true');
   });
@@ -160,5 +160,19 @@ describe('AppNavbarComponent', () => {
   it('uses an uppercase initial even when a lowercase name is provided', () => {
     const fixture = createFixture('kwame', 'Engineer');
     expect(fixture.componentInstance['initial']()).toBe('K');
+  });
+
+  it('shows the show-sidebar chip and re-shows the tablet sidebar when clicked', () => {
+    const fixture = createFixture('Patricia', 'Admin');
+    ui.toggleTabletHidden();
+    fixture.detectChanges();
+
+    const showButton = fixture.nativeElement.querySelector(
+      'button[aria-label="Show sidebar"]',
+    ) as HTMLButtonElement;
+
+    expect(showButton).toBeTruthy();
+    showButton.click();
+    expect(ui.tabletHidden()).toBe(false);
   });
 });

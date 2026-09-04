@@ -44,6 +44,6 @@ export class AppShellComponent {
         filter((event): event is NavigationEnd => event instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.ui.closeMobile());
+      .subscribe(() => this.ui.closeMobileDrawer());
   }
 }

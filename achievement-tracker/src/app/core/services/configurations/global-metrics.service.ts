@@ -77,7 +77,7 @@ export class GlobalMetricsService {
         this._activeMetrics.set(data.performanceMetrics.content.map(this.mapMetric));
         this._requiredMetrics.set(data.requiredPerformanceMetrics.map(this.mapMetric));
       })
-      .catch(() => {})
+      .catch(() => this._toast.error('Failed to load performance metrics.'))
       .finally(() => this._loading.set(false));
   }
 

@@ -24,7 +24,7 @@ export class AppSidebarComponent {
 
   protected onEscape(): void {
     if (this.ui.mobileOpen()) {
-      this.ui.closeMobile();
+      this.ui.closeMobileDrawer();
     }
   }
 }

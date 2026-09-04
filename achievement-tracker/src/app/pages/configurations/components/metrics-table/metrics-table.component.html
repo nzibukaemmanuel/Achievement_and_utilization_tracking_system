@@ -33,11 +33,18 @@
   }
 </ng-template>
 
-<auts-table
-  [title]="title()"
-  [items]="metrics()"
-  [columns]="columns()"
-  emptyMessage="No metrics yet — use 'Add metrics' to add one."
->
-  <ng-content />
-</auts-table>
+@if (metrics().length > 0) {
+  <auts-table [title]="title()" [items]="metrics()" [columns]="columns()" />
+} @else {
+  <div
+    class="flex min-h-128 flex-1 flex-col rounded-lg border border-brandDarkBlue-50 bg-brandBase-50"
+  >
+    <auts-empty-state
+      title="No metrics yet"
+      description="Use 'Add metrics' to add one."
+      illustrationSrc="/no-data-illustration.png"
+    />
+  </div>
+}
+
+<ng-content />

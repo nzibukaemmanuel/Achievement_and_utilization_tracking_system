@@ -4,13 +4,21 @@ import { Injectable, signal } from '@angular/core';
 export class SidebarUiService {
   public readonly mobileOpen = signal(false);
   public readonly collapsed = signal(false);
+  public readonly tabletHidden = signal(false);
 
-  public toggle(target: 'mobile' | 'collapsed'): void {
-    const signal = target === 'mobile' ? this.mobileOpen : this.collapsed;
-    signal.update((v) => !v);
+  public toggleMobileDrawer(): void {
+    this.mobileOpen.update((open) => !open);
   }
 
-  public closeMobile(): void {
+  public toggleCollapsed(): void {
+    this.collapsed.update((collapsed) => !collapsed);
+  }
+
+  public toggleTabletHidden(): void {
+    this.tabletHidden.update((hidden) => !hidden);
+  }
+
+  public closeMobileDrawer(): void {
     this.mobileOpen.set(false);
   }
 }
