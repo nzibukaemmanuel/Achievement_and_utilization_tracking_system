@@ -42,7 +42,13 @@ export class ThemeService {
   public setPreference(pref: ThemePreference): void {
     this.triggerTransition(); // must precede signal update so .theme-transitioning is on the element when .dark toggles
     this.preference.set(pref);
-    localStorage.setItem(this.STORAGE_KEY, pref);
+    if (isPlatformBrowser(this.platformId) && typeof localStorage !== 'undefined') {
+      try {
+        localStorage.setItem(this.STORAGE_KEY, pref);
+      } catch {
+        // ignore storage errors in restricted contexts
+      }
+    }
   }
 
   /** Toggles between light and dark based on the current resolved state */
@@ -62,9 +68,13 @@ export class ThemeService {
   }
 
   private readStoredPreference(): ThemePreference {
-    if (!isPlatformBrowser(this.platformId)) return 'system';
-    const stored = localStorage.getItem(this.STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+    if (!isPlatformBrowser(this.platformId) || typeof localStorage === 'undefined') return 'system';
+    try {
+      const stored = localStorage.getItem(this.STORAGE_KEY);
+      if (stored === 'light' || stored === 'dark' || stored === 'system') return stored;
+    } catch {
+      return 'system';
+    }
     return 'system';
   }
 }
