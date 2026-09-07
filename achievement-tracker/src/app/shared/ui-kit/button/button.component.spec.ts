@@ -129,4 +129,18 @@ describe('ButtonComponent', () => {
     fixture.componentInstance.onClick();
     expect(callCount).toBe(1);
   });
+
+  it('forwards ariaLabel to the native button so icon-only buttons have an accessible name', () => {
+    const fixture = create();
+    fixture.componentRef.setInput('ariaLabel', 'Delete row');
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(button.getAttribute('aria-label')).toBe('Delete row');
+  });
+
+  it('does not render an aria-label attribute when ariaLabel is unset', () => {
+    const fixture = create();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button');
+    expect(button.hasAttribute('aria-label')).toBe(false);
+  });
 });

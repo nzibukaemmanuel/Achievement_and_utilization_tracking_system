@@ -72,7 +72,7 @@ describe('QuestionsListComponent', () => {
     fixture.componentInstance.editRequest.subscribe((id) => (emitted = id));
 
     const editBtn = (fixture.nativeElement as HTMLElement).querySelector(
-      '[aria-label^="Edit"] button',
+      'button[aria-label^="Edit"]',
     ) as HTMLElement;
     editBtn.click();
 
@@ -85,7 +85,7 @@ describe('QuestionsListComponent', () => {
     fixture.componentInstance.deleteRequest.subscribe((id) => (emitted = id));
 
     const deleteBtn = (fixture.nativeElement as HTMLElement).querySelector(
-      '[aria-label^="Delete"] button',
+      'button[aria-label^="Delete"]',
     ) as HTMLElement;
     deleteBtn.click();
 

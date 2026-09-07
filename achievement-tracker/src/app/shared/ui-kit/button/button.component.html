@@ -3,9 +3,9 @@
   [class]="classes"
   [disabled]="disabled()"
   [routerLink]="link() || null"
+  [attr.aria-label]="ariaLabel() || null"
   (click)="onClick()"
 >
-  <!-- Projected content (e.g. custom logo, spinner) renders before icon+label -->
   <ng-content />
   @if (icon() && iconPosition() === 'left') {
     <auts-icon [name]="iconName" [size]="iconSize()" aria-hidden="true" />

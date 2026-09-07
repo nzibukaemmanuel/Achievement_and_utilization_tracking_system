@@ -110,7 +110,7 @@ describe('EmployeeDetailModalComponent', () => {
     component.modalClose.subscribe(() => (emitted = true));
 
     const closeButton = fixture.nativeElement.querySelector(
-      'auts-button[aria-label="Close modal"] button',
+      'auts-button button[aria-label="Close modal"]',
     ) as HTMLButtonElement;
     closeButton.click();
 
