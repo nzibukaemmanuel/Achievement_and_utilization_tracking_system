@@ -1,7 +1,10 @@
 <div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
-  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
   <div
     class="flex cursor-pointer items-center rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue dropdown-button transition-colors"
+    role="button"
+    tabindex="0"
+    [attr.aria-expanded]="dropdownOpen()"
+    aria-haspopup="menu"
     [class]="triggerHeight()"
     [class.border-brandError]="hasError()"
     [class.border-brandDarkBlue-100]="!hasError() && !dropdownOpen()"
@@ -9,6 +12,7 @@
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
     (click)="toggleDropdown()"
+    (keydown)="onTriggerKeydown($event)"
   >
     <div class="flex min-w-0 items-center gap-1">
       <button
