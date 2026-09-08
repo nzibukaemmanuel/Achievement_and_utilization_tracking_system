@@ -1,18 +1,12 @@
 <div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
   <div
     class="flex cursor-pointer items-center rounded-lg border bg-brandGray-50 px-4 py-3 gap-2.5 font-inter text-sm text-brandDarkBlue dropdown-button transition-colors"
-    role="button"
-    tabindex="0"
-    [attr.aria-expanded]="dropdownOpen()"
-    aria-haspopup="menu"
     [class]="triggerHeight()"
     [class.border-brandError]="hasError()"
     [class.border-brandDarkBlue-100]="!hasError() && !dropdownOpen()"
     [class.border-brandDarkBlue]="!hasError() && dropdownOpen()"
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
-    (click)="toggleDropdown()"
-    (keydown)="onTriggerKeydown($event)"
   >
     <div class="flex min-w-0 items-center gap-1">
       <button
@@ -20,6 +14,7 @@
         aria-haspopup="menu"
         [attr.aria-expanded]="dropdownOpen()"
         [attr.title]="selectedValue() ? selectedLabel() : null"
+        (click)="toggleDropdown()"
         class="min-w-0 whitespace-nowrap text-left focus:outline-none"
         [class.truncate]="!!selectedValue()"
         [class.focus:border-brandError]="hasError()"
@@ -49,6 +44,7 @@
     <div class="min-w-0 flex-1 self-stretch"></div>
     <button
       type="button"
+      (click)="toggleDropdown()"
       class="flex shrink-0 items-center focus:outline-none"
       aria-label="Toggle dropdown"
     >

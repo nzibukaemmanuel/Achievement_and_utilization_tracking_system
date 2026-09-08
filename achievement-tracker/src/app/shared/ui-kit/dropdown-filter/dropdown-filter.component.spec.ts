@@ -213,10 +213,12 @@ describe('DropdownFilterComponent', () => {
       outside.remove();
     });
 
-    it('clicking anywhere on the trigger container opens the dropdown', () => {
+    it('clicking the chevron toggle button opens the dropdown', () => {
       const fixture = create();
-      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
-      container.click();
+      const chevronBtn = fixture.nativeElement.querySelector(
+        'button[aria-label="Toggle dropdown"]',
+      ) as HTMLButtonElement;
+      chevronBtn.click();
       fixture.detectChanges();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
     });

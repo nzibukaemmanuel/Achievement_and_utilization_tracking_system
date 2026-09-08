@@ -165,12 +165,6 @@ export class DatePickerComponent {
     this.isOpen.update((v) => !v);
   }
 
-  protected onTriggerKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    this.toggleOpen();
-  }
-
   protected drillUp(): void {
     if (this.view() === 'day') this.view.set('month');
     else if (this.view() === 'month') this.view.set('year');

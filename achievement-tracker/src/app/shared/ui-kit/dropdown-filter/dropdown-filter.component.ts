@@ -56,12 +56,6 @@ export class DropdownFilterComponent {
     this.dropdownOpen.update((open) => !open);
   }
 
-  protected onTriggerKeydown(event: KeyboardEvent): void {
-    if (event.key !== 'Enter' && event.key !== ' ') return;
-    event.preventDefault();
-    this.toggleDropdown();
-  }
-
   protected closeDropdown(): void {
     this.dropdownOpen.set(false);
   }
