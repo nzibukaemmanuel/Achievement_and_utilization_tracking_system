@@ -429,6 +429,23 @@ pipeline {
             }
         }
 
+        // ── 11a · UAT Sign-off (Production only) ──────────────────────────────
+        // main deploys straight to prod (getTargetEnv() → 'prod') with no
+        // separate promotion step, so this is the only gate between an
+        // automated build and a production rollout. Requires a human to
+        // confirm the staging build has been through UAT — see
+        // docs/uat-gate.md. Wrapped in its own timeout so an unanswered
+        // approval doesn't tie up a Jenkins executor indefinitely.
+        stage('UAT Sign-off (Production)') {
+            when { branch 'main' }
+            steps {
+                timeout(time: 24, unit: 'HOURS') {
+                    input message: 'Staging has been validated end-to-end (see docs/uat-gate.md). Approve production deployment?',
+                          ok: 'Deploy to production'
+                }
+            }
+        }
+
         // ── 12 · Docker Build & Push ──────────────────────────────────────────
         stage('Docker Build & Push') {
             when {
