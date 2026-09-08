@@ -79,7 +79,7 @@
         <button
           type="button"
           role="menuitemradio"
-          [attr.aria-checked]="selectedValue() === option.value"
+          aria-checked="{{ selectedValue() === option.value }}"
           (click)="selectOption(option.value)"
           class="w-full cursor-pointer px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors first:rounded-t-lg last:rounded-b-lg hover:bg-brandDarkBlue-50"
         >
