@@ -1,7 +1,6 @@
 import { Injectable, inject, signal } from '@angular/core';
 import { Apollo } from 'apollo-angular';
 import { firstValueFrom } from 'rxjs';
-import { PAGE_SIZE } from '@helpers/pagination.utils';
 import type { PageMeta } from '@core/types/gql-page.types';
 import type {
   AssignClientProjectsResponse,
@@ -82,7 +81,7 @@ export class BonusPeriodService {
               status: params.status ?? null,
               page: {
                 page: (params.page ?? 1) - 1,
-                pageSize: params.pageSize ?? PAGE_SIZE,
+                pageSize: params.pageSize ?? 1000,
                 sortBy: 'startDate',
                 sortDirection: 'DESC',
               },
