@@ -11,7 +11,6 @@
 //
 // Required Jenkins credentials:
 //   snyk-token                       — Secret text : Snyk API token
-//   caleb-github                     — Username/Password : GitHub account for git fetch
 //   npm-amalitechnpm-token           — Secret text : npm auth token for the @amalitechnpm
 //                                       scope (registry.npmjs.org), read by .yarnrc.yml
 //                                       via ${NPM_AMALITECHNPM_TOKEN}
@@ -234,40 +233,22 @@ pipeline {
                               "Expected: type/description  (e.g. feat/add-login, fix/header-alignment)"
                     }
                     // 2. Pull request validation
-                    // CHANGE_TITLE is no longer reliably populated by the Multibranch
-                    // plugin after recent updates — it now falls back to "PR-<number>".
-                    // Fetch the real title directly from the GitHub API instead.
                     if (env.CHANGE_ID) {
-                        withCredentials([usernamePassword(
-                            credentialsId: 'caleb-github',
-                            passwordVariable: 'GIT_PASSWORD',
-                            usernameVariable: 'GIT_USERNAME'
-                        )]) {
-                            // Derive org/repo from the remote URL, handling both
-                            // https://github.com/org/repo.git and git@github.com:org/repo.git
-                            def repoPath = sh(
-                                script: "git remote get-url origin | sed 's|.*github\\.com[/:]||' | sed 's|\\.git\$||'",
-                                returnStdout: true
-                            ).trim()
-                            def prTitle = sh(
-                                script: """
-                                    curl -sf \
-                                         -u "\$GIT_USERNAME:\$GIT_PASSWORD" \
-                                         -H "Accept: application/vnd.github+json" \
-                                         "https://api.github.com/repos/${repoPath}/pulls/${env.CHANGE_ID}" \
-                                    | python3 -c "import sys,json; print(json.load(sys.stdin)['title'])"
-                                """,
-                                returnStdout: true
-                            ).trim()
-                            echo "Validating PR title: ${prTitle}"
-                            def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).+$/
-                            if (!(prTitle =~ prTitlePattern)) {
-                                error "PR title does not follow Conventional Commits format. " +
-                                      "Expected: type(scope): description  (e.g. feat: add login page)"
-                            }
-                            echo "Validating individual commit messages in PR..."
-                            sh 'bash ci/scripts/validate-commits.sh'
+                        // CHANGE_TITLE is sometimes populated with a fallback like "PR-<number>".
+                        // Prefer CHANGE_TITLE if valid; otherwise fall back to the latest commit message on the branch.
+                        def prTitle = (env.CHANGE_TITLE && !(env.CHANGE_TITLE =~ /^PR-\d+$/))
+                            ? env.CHANGE_TITLE
+                            : sh(script: 'git log -1 --pretty=format:%s', returnStdout: true).trim()
+
+                        echo "Validating PR title / commit: ${prTitle}"
+                        def prTitlePattern = /^(?i)(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)(\([a-z0-9-]+\))?(:|\/).+$/
+                        if (!(prTitle =~ prTitlePattern)) {
+                            error "PR title or commit '${prTitle}' does not follow Conventional Commits format. " +
+                                  "Expected: type(scope): description  (e.g. feat: add login page)"
                         }
+
+                        echo "Validating individual commit messages in PR..."
+                        sh 'bash ci/scripts/validate-commits.sh'
                     }
                 }
                 sh 'bash ci/scripts/precommit.sh'

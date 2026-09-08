@@ -86,6 +86,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 })
 export class ButtonComponent {
   public readonly label = input<string>('');
+  public readonly ariaLabel = input<string>('');
   public readonly variant = input<ButtonVariant>('primary');
   public readonly disabled = input<boolean>(false);
   public readonly type = input<'button' | 'submit' | 'reset'>('button');
