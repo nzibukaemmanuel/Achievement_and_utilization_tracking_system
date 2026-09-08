@@ -8,14 +8,14 @@
     [class.w-full]="!pill()"
     [class.rounded-full]="pill()"
   >
-    <div class="flex min-w-0 items-center gap-1">
+    <div class="flex min-w-0 flex-1 items-center gap-1">
       <button
         type="button"
         aria-haspopup="menu"
         [attr.aria-expanded]="dropdownOpen()"
         [attr.title]="selectedValue() ? selectedLabel() : null"
         (click)="toggleDropdown()"
-        class="min-w-0 whitespace-nowrap text-left focus:outline-none"
+        class="min-w-0 flex-1 whitespace-nowrap text-left focus:outline-none"
         [class.truncate]="!!selectedValue()"
         [class.focus:border-brandError]="hasError()"
         [class.focus:border-brandDarkBlue]="!hasError()"
@@ -41,7 +41,6 @@
         </button>
       }
     </div>
-    <div class="min-w-0 flex-1 self-stretch"></div>
     <button
       type="button"
       (click)="toggleDropdown()"
