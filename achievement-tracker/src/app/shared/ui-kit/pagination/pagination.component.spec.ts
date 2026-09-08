@@ -136,7 +136,7 @@ describe('PaginationComponent', () => {
     fixture.detectChanges();
 
     const options = fixture.nativeElement.querySelectorAll(
-      'auts-dropdown-filter button[role="menuitem"]',
+      'auts-dropdown-filter button[role="menuitemradio"]',
     ) as NodeListOf<HTMLButtonElement>;
     expect(Array.from(options).map((o) => o.textContent?.trim())).toEqual([
       '10 per page',
@@ -158,7 +158,7 @@ describe('PaginationComponent', () => {
     fixture.detectChanges();
 
     const options = fixture.nativeElement.querySelectorAll(
-      'auts-dropdown-filter button[role="menuitem"]',
+      'auts-dropdown-filter button[role="menuitemradio"]',
     ) as NodeListOf<HTMLButtonElement>;
     const targetOption = Array.from(options).find(
       (o) => o.textContent?.trim() === '25 per page',

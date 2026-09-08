@@ -246,7 +246,7 @@ describe('DropdownFilterComponent', () => {
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
       const optBtn = fixture.nativeElement.querySelector(
-        'button[role="menuitem"]',
+        'button[role="menuitemradio"]',
       ) as HTMLButtonElement;
       if (optBtn) {
         optBtn.click();
