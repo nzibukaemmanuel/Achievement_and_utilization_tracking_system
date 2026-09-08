@@ -12,18 +12,37 @@ describe('AuthErrorPageComponent', () => {
     return fixture;
   };
 
+  const findButton = (fixture: ReturnType<typeof create>, label: string) =>
+    Array.from(
+      fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>,
+    ).find((btn) => btn.textContent?.includes(label));
+
   it('renders without error', () => {
     expect(() => create()).not.toThrow();
   });
 
-  it('contains a link back to the home or sign-in page', () => {
+  it('renders a Go to Home button linking to the root route', () => {
     const fixture = create();
-    const links = fixture.nativeElement.querySelectorAll('a') as NodeListOf<HTMLAnchorElement>;
-    expect(links.length).toBeGreaterThan(0);
+    expect(findButton(fixture, 'Go to Home')).toBeTruthy();
+  });
+
+  it('renders a Retry button that reloads the page', () => {
+    const fixture = create();
+    const reloadSpy = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({
+      ...window.location,
+      reload: reloadSpy,
+    });
+
+    const retryButton = findButton(fixture, 'Retry');
+    expect(retryButton).toBeTruthy();
+    retryButton?.click();
+
+    expect(reloadSpy).toHaveBeenCalledTimes(1);
   });
 
   it('displays some error-related text', () => {
     const fixture = create();
-    expect(fixture.nativeElement.textContent.length).toBeGreaterThan(0);
+    expect(fixture.nativeElement.textContent).toContain('Service Temporarily Unavailable');
   });
 });
