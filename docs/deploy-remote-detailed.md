@@ -77,7 +77,7 @@ docker run -d --name "$CONTAINER" ... (promote)
 docker image prune -f
 ```
 
-The nginx/certbot/observability steps are unchanged from before and are not repeated in detail here — see the script itself and `docs/ssl-setup.md` for the TLS/certbot side. This document covers the application-container section, which previously did an **unconditional** `docker rm -f "$CONTAINER"` immediately after `docker pull`, meaning a broken image replaced the working one before anything checked whether it actually worked. The gap: the pipeline's own "Post-Deployment Verification" stage only runs *after* this promotion, against the public URL — so a bad image was live (and broken) for the entire window until that stage caught it.
+The nginx/certbot/observability steps are unchanged from before and are not repeated in detail here — see the script itself and `docs/ssl-setup.md` for the TLS/certbot side. This document covers the application-container section, which previously did an **unconditional** `docker rm -f "$CONTAINER"` immediately after `docker pull`, meaning a broken image replaced the working one before anything checked whether it actually worked. The gap: the pipeline's own "Smoke Test" stage only runs *after* this promotion, against the public URL — so a bad image was live (and broken) for the entire window until that stage caught it.
 
 ## 4. Pre-promotion smoke test — step by step
 
@@ -147,5 +147,5 @@ Then run the application-container section of the script directly on the host (t
 | Symptom | Cause | Fix |
 | --- | --- | --- |
 | `Smoke test FAILED: new image never became healthy` in the Jenkins console | New image crashes on boot, or nginx's `envsubst` template produced an invalid config | Read the diagnostic banner in the console output — it includes the smoke-test container's exit code/state and the full `docker logs`. Production is untouched; fix and re-deploy. |
-| Post-Deployment Verification returns HTTP 000/502 **after** a successful "Deploy to EC2" stage | Host nginx cannot reach the newly-promoted container, or the container crashed after promotion (a failure mode the pre-promotion smoke test does not cover, since it only proves the *previous* image state at pull time) | `docker ps -a` / `docker logs auts-frontend-<env>` on the host via SSM session; check `BACKEND_HOST`/`BACKEND_PORT` are correct. |
+| Smoke Test returns HTTP 000/502 **after** a successful "Deploy to EC2" stage | Host nginx cannot reach the newly-promoted container, or the container crashed after promotion (a failure mode the pre-promotion smoke test does not cover, since it only proves the *previous* image state at pull time) | `docker ps -a` / `docker logs auts-frontend-<env>` on the host via SSM session; check `BACKEND_HOST`/`BACKEND_PORT` are correct. |
 | Two environments' smoke tests interfere with each other | Should not happen — `SMOKE_TEST_PORT` defaults to `APP_PORT + 10000`, which is unique per environment as long as each environment's own `APP_PORT` is unique (required already, since both run production containers on the same host) | Confirm the `frontend_app_port` SSM parameter differs between `dev` and `staging`. |

@@ -595,13 +595,13 @@ export CERTBOT_EMAIL='${certbotEmail}'
             }
         }
 
-        // ── 16 · Post-Deployment Verification ────────────────────────────────
+        // ── 16 · Smoke Test ──────────────────────────────────────────────────
         // Reads the public-facing URL from SSM (published by the IaC repo —
         // typically an ALB DNS name or EC2 EIP) and runs a smoke test.
         //
         // Required SSM parameter (per env):
         //   /<project>/<env>/frontend_url
-        stage('Post-Deployment Verification') {
+        stage('Smoke Test') {
             when {
                 anyOf {
                     branch 'develop'
