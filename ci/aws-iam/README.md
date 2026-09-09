@@ -1,7 +1,7 @@
 # Jenkins → AWS IAM role-based access (auts-frontend)
 
 Migrates the `Fetch Backend Endpoint`, `Docker Build & Push`, `Deploy to EC2`,
-and `Post-Deployment Verification` stages off long-lived `aws-{env}-creds`
+and `Smoke Test` stages off long-lived `aws-{env}-creds`
 access keys onto short-lived STS `AssumeRole` credentials, per
 [Jenkins → AWS: Migration to IAM Role-Based Access](https://amali-tech.atlassian.net/wiki/spaces/DE2/pages/2890006551).
 
