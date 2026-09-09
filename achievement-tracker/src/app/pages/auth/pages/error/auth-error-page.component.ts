@@ -1,10 +1,14 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ButtonComponent } from '@shared/ui-kit/button/button.component';
 
 @Component({
   selector: 'auts-auth-error-page',
-  imports: [RouterLink],
+  imports: [ButtonComponent],
   templateUrl: './auth-error-page.component.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AuthErrorPageComponent {}
+export class AuthErrorPageComponent {
+  protected retry(): void {
+    window.location.reload();
+  }
+}

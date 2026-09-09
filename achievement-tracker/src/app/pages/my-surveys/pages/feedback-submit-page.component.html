@@ -1,14 +1,10 @@
-<div
-  class="flex h-screen w-full flex-col"
-  [class.bg-brandBase-50]="!submitted()"
-  [class.bg-white]="submitted()"
->
+<div class="flex h-screen w-full flex-col bg-brandBase-50">
   <auts-navbar [name]="userSvc.fullName()" [userRole]="formattedRole()" />
 
   <main
     class="flex-1 overflow-y-auto p-4 sm:p-6"
     [class.bg-brandBase-200]="!submitted()"
-    [class.bg-white]="submitted()"
+    [class.bg-brandBase-50]="submitted()"
   >
     <section class="mx-auto flex h-full max-w-5xl flex-col gap-6">
       @if (svc.detailLoading()) {

@@ -294,7 +294,7 @@ describe('AddModalComponent', () => {
       fixture.detectChanges();
 
       const optionButton = Array.from(
-        fixture.nativeElement.querySelectorAll('auts-dropdown-filter button[role="menuitem"]'),
+        fixture.nativeElement.querySelectorAll('auts-dropdown-filter button[role="menuitemradio"]'),
       ).find((b) => (b as HTMLButtonElement).textContent?.trim() === 'Admin') as HTMLButtonElement;
       optionButton.click();
       fixture.detectChanges();

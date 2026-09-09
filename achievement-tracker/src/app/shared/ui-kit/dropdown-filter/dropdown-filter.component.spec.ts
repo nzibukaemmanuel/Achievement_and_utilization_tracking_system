@@ -213,10 +213,12 @@ describe('DropdownFilterComponent', () => {
       outside.remove();
     });
 
-    it('clicking anywhere on the trigger container opens the dropdown', () => {
+    it('clicking the chevron toggle button opens the dropdown', () => {
       const fixture = create();
-      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
-      container.click();
+      const chevronBtn = fixture.nativeElement.querySelector(
+        'button[aria-label="Toggle dropdown"]',
+      ) as HTMLButtonElement;
+      chevronBtn.click();
       fixture.detectChanges();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
     });
@@ -231,15 +233,12 @@ describe('DropdownFilterComponent', () => {
       expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
     });
 
-    it('clicking the empty space between the label and the chevron opens the dropdown', () => {
+    it('label button stretches to fill the space between the label and the chevron so there is no dead click zone', () => {
       const fixture = create();
-      const spacer = fixture.nativeElement.querySelector(
-        '[aria-hidden="true"]',
-      ) as HTMLElement | null;
-      expect(spacer).not.toBeNull();
-      spacer?.click();
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+      const labelBtn = fixture.nativeElement.querySelector(
+        'button[aria-haspopup="menu"]',
+      ) as HTMLElement;
+      expect(labelBtn.classList.contains('flex-1')).toBe(true);
     });
 
     it('clicking an option button via DOM selects it', () => {
@@ -247,7 +246,7 @@ describe('DropdownFilterComponent', () => {
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
       const optBtn = fixture.nativeElement.querySelector(
-        'button[role="menuitem"]',
+        'button[role="menuitemradio"]',
       ) as HTMLButtonElement;
       if (optBtn) {
         optBtn.click();

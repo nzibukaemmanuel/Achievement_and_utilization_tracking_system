@@ -1,5 +1,4 @@
 <div class="relative">
-  <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
   <div
     class="flex w-full items-center gap-2 rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm transition-colors"
     [class.border-brandError]="hasError()"
@@ -7,19 +6,28 @@
     [class.border-brandDarkBlue]="!hasError() && isOpen()"
     [class.opacity-50]="disabled()"
     [class.cursor-pointer]="!disabled()"
-    (click)="toggleOpen()"
   >
     <button
       type="button"
       [disabled]="disabled()"
-      class="min-w-0 flex-1 truncate text-left font-inter text-sm focus:outline-none"
+      (click)="toggleOpen()"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="isOpen()"
+      class="flex min-w-0 flex-1 items-center gap-2 text-left font-inter text-sm focus:outline-none"
       [class.cursor-pointer]="!disabled()"
       [class.cursor-not-allowed]="disabled()"
       [class.text-brandError]="hasError()"
       [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
       [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
     >
-      {{ label() }}
+      <span class="min-w-0 flex-1 truncate">{{ label() }}</span>
+      <auts-icon
+        name="calendar-days"
+        [size]="16"
+        class="shrink-0"
+        [class.text-brandError]="hasError()"
+        [class.text-brandDarkBlue-300]="!hasError()"
+      />
     </button>
     @if (selectedDate()) {
       <button
@@ -34,13 +42,6 @@
         <auts-icon name="x" [size]="14" />
       </button>
     }
-    <auts-icon
-      name="calendar-days"
-      [size]="16"
-      class="shrink-0"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-300]="!hasError()"
-    />
   </div>
 
   @if (isOpen() && !disabled()) {
