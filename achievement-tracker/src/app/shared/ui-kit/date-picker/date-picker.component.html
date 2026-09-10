@@ -1,24 +1,25 @@
 <div class="relative">
   <div
-    class="flex w-full items-center gap-2 rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm transition-colors"
+    class="flex h-11 w-full items-center rounded-lg border bg-brandGray-50 font-inter text-sm transition-colors"
     [class.border-brandError]="hasError()"
     [class.border-brandDarkBlue-100]="!hasError() && !isOpen()"
     [class.border-brandDarkBlue]="!hasError() && isOpen()"
     [class.opacity-50]="disabled()"
-    [class.cursor-pointer]="!disabled()"
   >
     <button
+      #triggerButton
       type="button"
       [disabled]="disabled()"
       (click)="toggleOpen()"
       aria-haspopup="dialog"
       [attr.aria-expanded]="isOpen()"
-      class="flex min-w-0 flex-1 items-center gap-2 text-left font-inter text-sm focus:outline-none"
+      [attr.aria-controls]="panelId"
+      class="flex h-full min-w-0 flex-1 items-center gap-2 rounded-lg px-4 py-3 text-left font-inter text-sm focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
       [class.cursor-pointer]="!disabled()"
       [class.cursor-not-allowed]="disabled()"
       [class.text-brandError]="hasError()"
       [class.text-brandDarkBlue]="!hasError() && !!selectedDate()"
-      [class.text-brandDarkBlue-300]="!hasError() && !selectedDate()"
+      [class.text-brandDarkBlue-400]="!hasError() && !selectedDate()"
     >
       <span class="min-w-0 flex-1 truncate">{{ label() }}</span>
       <auts-icon
@@ -34,7 +35,7 @@
         type="button"
         (click)="clearDate($event)"
         [disabled]="disabled()"
-        class="shrink-0 rounded p-0.5 transition-colors"
+        class="shrink-0 rounded p-2 mr-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
         [class.text-brandError]="hasError()"
         [class.text-brandDarkBlue-300]="!hasError()"
         title="Clear date"
@@ -46,7 +47,17 @@
 
   @if (isOpen() && !disabled()) {
     <div
-      class="absolute left-0 top-full z-20 mt-1 flex w-80 flex-col gap-2"
+      #panel
+      [id]="panelId"
+      role="dialog"
+      aria-modal="true"
+      tabindex="-1"
+      [attr.aria-label]="panelLabel()"
+      class="absolute left-0 z-20 flex w-80 flex-col gap-2"
+      [class.mt-1]="!openUpward()"
+      [class.top-full]="!openUpward()"
+      [class.mb-1]="openUpward()"
+      [class.bottom-full]="openUpward()"
       animate.enter="animate-dropdown-in"
       animate.leave="animate-dropdown-out"
     >
@@ -60,33 +71,44 @@
           >
             <button
               type="button"
+              aria-label="Previous year"
               title="Previous year"
               (click)="prevYear()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-left" [size]="16" />
             </button>
-            <span class="w-16 text-center font-inter text-sm font-semibold text-brandDarkBlue-900">
+            <span
+              aria-live="polite"
+              aria-atomic="true"
+              class="w-16 text-center font-inter text-sm font-semibold text-brandDarkBlue-900"
+            >
               {{ yearLabel() }}
             </span>
             <button
               type="button"
+              aria-label="Next year"
               title="Next year"
               (click)="nextYear()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-right" [size]="16" />
             </button>
           </div>
 
-          <ul class="grid min-h-0 flex-1 grid-cols-3 grid-rows-4 px-2 pb-2">
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- listens for keydown bubbled up from its already-focusable button cells; the grid itself is not a tab stop -->
+          <ul
+            class="grid min-h-0 flex-1 grid-cols-3 grid-rows-4 px-2 pb-2"
+            (keydown)="onGridKeydown($event, 3)"
+          >
             @for (row of calendarMonthRows(); track $index) {
               @for (month of row; track month.monthIndex) {
                 <li>
                   <button
                     type="button"
+                    [attr.aria-pressed]="month.isSelected"
                     (click)="selectMonth(month)"
-                    class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100"
+                    class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
                     [class.bg-brandDarkBlue]="month.isSelected"
                     [class.text-brandBase-50]="month.isSelected"
                     [class.font-semibold]="month.isSelected"
@@ -104,33 +126,44 @@
           >
             <button
               type="button"
+              aria-label="Previous decade"
               title="Previous decade"
               (click)="prevDecade()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-left" [size]="16" />
             </button>
-            <span class="text-center font-inter text-sm font-semibold text-brandDarkBlue-900">
+            <span
+              aria-live="polite"
+              aria-atomic="true"
+              class="text-center font-inter text-sm font-semibold text-brandDarkBlue-900"
+            >
               {{ decadeLabel() }}
             </span>
             <button
               type="button"
+              aria-label="Next decade"
               title="Next decade"
               (click)="nextDecade()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-right" [size]="16" />
             </button>
           </div>
 
-          <ul class="grid min-h-0 flex-1 grid-cols-4 grid-rows-3 px-2 pb-2">
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- listens for keydown bubbled up from its already-focusable button cells; the grid itself is not a tab stop -->
+          <ul
+            class="grid min-h-0 flex-1 grid-cols-4 grid-rows-3 px-2 pb-2"
+            (keydown)="onGridKeydown($event, 4)"
+          >
             @for (row of calendarYearRows(); track $index) {
               @for (year of row; track year.value) {
                 <li>
                   <button
                     type="button"
+                    [attr.aria-pressed]="year.isSelected"
                     (click)="selectYearDrill(year.value)"
-                    class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100"
+                    class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
                     [class.bg-brandDarkBlue]="year.isSelected"
                     [class.text-brandBase-50]="year.isSelected"
                     [class.font-semibold]="year.isSelected"
@@ -149,37 +182,46 @@
           >
             <button
               type="button"
+              aria-label="Previous year"
               title="Previous year"
               (click)="prevYear()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-left" [size]="16" />
             </button>
             <button
               type="button"
               (click)="drillUp()"
-              class="rounded px-2 py-1 font-inter text-sm font-semibold text-brandDarkBlue-900 transition-colors hover:bg-brandDarkBlue-50 focus:outline-none"
+              aria-live="polite"
+              aria-atomic="true"
+              class="rounded px-2 py-1 font-inter text-sm font-semibold text-brandDarkBlue-900 transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               {{ yearLabel() }}
             </button>
             <button
               type="button"
+              aria-label="Next year"
               title="Next year"
               (click)="nextYear()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-right" [size]="16" />
             </button>
           </div>
 
-          <ul class="grid min-h-0 flex-1 grid-cols-3 grid-rows-4 px-2 pb-2">
+          <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- listens for keydown bubbled up from its already-focusable button cells; the grid itself is not a tab stop -->
+          <ul
+            class="grid min-h-0 flex-1 grid-cols-3 grid-rows-4 px-2 pb-2"
+            (keydown)="onGridKeydown($event, 3)"
+          >
             @for (row of calendarMonthRows(); track $index) {
               @for (month of row; track month.monthIndex) {
                 <li>
                   <button
                     type="button"
+                    [attr.aria-pressed]="month.isSelected"
                     (click)="selectMonthDrill(month)"
-                    class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100"
+                    class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
                     [class.bg-brandDarkBlue]="month.isSelected"
                     [class.text-brandBase-50]="month.isSelected"
                     [class.font-semibold]="month.isSelected"
@@ -197,24 +239,28 @@
           >
             <button
               type="button"
+              aria-label="Previous month"
               title="Previous month"
               (click)="prevMonth()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-left" [size]="16" />
             </button>
             <button
               type="button"
               (click)="drillUp()"
-              class="rounded px-2 py-1 font-inter text-sm font-semibold text-brandDarkBlue-900 transition-colors hover:bg-brandDarkBlue-50 focus:outline-none"
+              aria-live="polite"
+              aria-atomic="true"
+              class="rounded px-2 py-1 font-inter text-sm font-semibold text-brandDarkBlue-900 transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               {{ monthLabel() }}
             </button>
             <button
               type="button"
+              aria-label="Next month"
               title="Next month"
               (click)="nextMonth()"
-              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50"
+              class="flex h-8 w-8 items-center justify-center rounded text-brandDarkBlue transition-colors hover:bg-brandDarkBlue-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
             >
               <auts-icon name="chevron-right" [size]="16" />
             </button>
@@ -229,14 +275,20 @@
               }
             </ul>
 
-            <ul class="grid min-h-0 flex-1 grid-cols-7 grid-rows-6">
+            <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- listens for keydown bubbled up from its already-focusable button cells; the grid itself is not a tab stop -->
+            <ul
+              class="grid min-h-0 flex-1 grid-cols-7 grid-rows-6"
+              (keydown)="onGridKeydown($event, 7)"
+            >
               @for (week of calendarWeeks(); track $index) {
                 @for (day of week; track day.date.getTime()) {
                   <li>
                     <button
                       type="button"
+                      [attr.aria-pressed]="day.isSelected"
+                      [attr.aria-current]="day.isToday ? 'date' : null"
                       (click)="selectDay(day)"
-                      class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100"
+                      class="flex h-full w-full items-center justify-center rounded font-inter text-xs transition-colors hover:bg-brandDarkBlue-100 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
                       [class.bg-brandDarkBlue]="day.isSelected"
                       [class.border]="day.isSelected || day.isToday"
                       [class.border-brandDarkBlue-50]="day.isSelected"

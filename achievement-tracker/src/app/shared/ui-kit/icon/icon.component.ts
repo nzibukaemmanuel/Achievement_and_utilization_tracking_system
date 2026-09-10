@@ -43,7 +43,8 @@ export type IconName =
   | 'users'
   | 'lock'
   | 'file-search'
-  | 'grip-vertical';
+  | 'grip-vertical'
+  | 'bonus-period';
 
 @Component({
   selector: 'auts-icon',

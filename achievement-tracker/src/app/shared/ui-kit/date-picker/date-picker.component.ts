@@ -4,14 +4,28 @@ import {
   ElementRef,
   HostListener,
   computed,
+  effect,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { DAY_HEADERS, MONTH_NAMES, MONTH_SHORT_NAMES } from '@core/data/date.data';
 import { CalendarDay, CalendarMonth, CalendarYear, DatePickerView } from '@core/types/date.types';
 import { IconComponent } from '@shared/ui-kit/icon/icon.component';
+import { GridNavKey, focusGridSibling, getFocusableElements } from '@helpers/keyboard-nav.utils';
+
+const GRID_NAV_KEYS: readonly GridNavKey[] = [
+  'ArrowUp',
+  'ArrowDown',
+  'ArrowLeft',
+  'ArrowRight',
+  'Home',
+  'End',
+];
+
+let nextDatePickerId = 0;
 
 @Component({
   selector: 'auts-date-picker',
@@ -26,6 +40,7 @@ export class DatePickerComponent {
   public readonly mode = input<'day' | 'month'>('day');
   public readonly hasError = input<boolean>(false);
   public readonly disabled = input<boolean>(false);
+  public readonly openUpward = input<boolean>(false);
 
   public readonly selectedDateChange = output<Date | null>();
 
@@ -33,6 +48,12 @@ export class DatePickerComponent {
   protected readonly isOpen = signal(false);
   protected readonly viewDate = signal(new Date());
   protected readonly view = signal<DatePickerView>('day');
+
+  protected readonly panelId = `date-picker-panel-${nextDatePickerId++}`;
+
+  protected readonly panelLabel = computed(() =>
+    this.mode() === 'month' ? 'Select month' : 'Select date',
+  );
 
   protected readonly yearLabel = computed(() => `${this.viewDate().getFullYear()}`);
 
@@ -147,11 +168,72 @@ export class DatePickerComponent {
   });
 
   private readonly _elementRef = inject(ElementRef);
+  protected readonly panel = viewChild<ElementRef<HTMLElement>>('panel');
+  protected readonly triggerButton = viewChild<ElementRef<HTMLButtonElement>>('triggerButton');
+
+  constructor() {
+    effect(() => {
+      if (!this.isOpen()) return;
+      const host = this.panel()?.nativeElement;
+      if (!host) return;
+      queueMicrotask(() => {
+        const focusable = getFocusableElements(host);
+        (focusable[0] ?? host).focus();
+      });
+    });
+  }
 
   @HostListener('document:click', ['$event'])
   protected onDocumentClick(event: Event): void {
     if (!this._elementRef.nativeElement.contains(event.target)) {
       this.isOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  protected onEscape(): void {
+    if (!this.isOpen()) return;
+    this.isOpen.set(false);
+    this.triggerButton()?.nativeElement.focus();
+  }
+
+  @HostListener('keydown.tab', ['$event'])
+  protected onTabForward(event: Event): void {
+    this.onTabKey(event, false);
+  }
+
+  @HostListener('keydown.shift.tab', ['$event'])
+  protected onTabBackward(event: Event): void {
+    this.onTabKey(event, true);
+  }
+
+  protected onTabKey(event: Event, shiftKey: boolean): void {
+    if (!this.isOpen()) return;
+    const host = this.panel()?.nativeElement;
+    if (!host) return;
+
+    const focusable = getFocusableElements(host);
+    if (!focusable.length) return;
+
+    const first = focusable[0];
+    const last = focusable.at(-1)!;
+    const active = document.activeElement;
+
+    if (shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!shiftKey && active === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  }
+
+  protected onGridKeydown(event: KeyboardEvent, columns: number): void {
+    if (!GRID_NAV_KEYS.includes(event.key as GridNavKey)) return;
+    const container = event.currentTarget as HTMLElement;
+    const current = event.target as HTMLElement;
+    if (focusGridSibling(container, current, 'button', columns, event.key as GridNavKey)) {
+      event.preventDefault();
     }
   }
 
@@ -230,6 +312,7 @@ export class DatePickerComponent {
     const next = day.isSelected ? null : new Date(day.date);
     this.selectedDateChange.emit(next);
     this.isOpen.set(false);
+    this.triggerButton()?.nativeElement.focus();
   }
 
   protected selectMonth(month: CalendarMonth): void {
@@ -238,5 +321,6 @@ export class DatePickerComponent {
       : new Date(this.viewDate().getFullYear(), month.monthIndex, 1);
     this.selectedDateChange.emit(next);
     this.isOpen.set(false);
+    this.triggerButton()?.nativeElement.focus();
   }
 }

@@ -153,11 +153,7 @@
             [label]="mode.label"
             (clicked)="setTableMode(mode.value)"
           >
-            @if (mode.iconSrc) {
-              <img [src]="mode.iconSrc" alt="" width="16" height="16" aria-hidden="true" />
-            } @else if (mode.iconName) {
-              <auts-icon [name]="mode.iconName" [size]="16" />
-            }
+            <auts-icon [name]="mode.iconName" [size]="16" />
           </auts-button>
           @if (!last) {
             <div class="w-px bg-brandDarkBlue-50"></div>

@@ -87,6 +87,10 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
 export class ButtonComponent {
   public readonly label = input<string>('');
   public readonly ariaLabel = input<string>('');
+  /** Forwarded to the inner native <button> as `role` — set when composing this component into a wider ARIA pattern (e.g. `role="tab"`), since a plain `role` attribute would otherwise land on this component's host element instead of the button it renders. */
+  public readonly role = input<string>('');
+  /** Forwarded to the inner native <button> as `aria-selected` — pair with `role="tab"`. */
+  public readonly ariaSelected = input<boolean | null>(null);
   public readonly variant = input<ButtonVariant>('primary');
   public readonly disabled = input<boolean>(false);
   public readonly type = input<'button' | 'submit' | 'reset'>('button');

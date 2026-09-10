@@ -148,6 +148,9 @@
 .dark .text-brandWarning-700 {
   color: var(--color-brandWarning-400);
 }
+.dark .text-brandWarning-900 {
+  color: var(--color-brandWarning-400);
+}
 
 /* ── Badge dark mode ─────────────────────────────────────────
    Pattern: bg and text swap (-50 ↔ -800), border = base.     */
@@ -390,6 +393,9 @@
   }
   .text-brandWarning-800 {
     color: var(--color-brandWarning-800);
+  }
+  .text-brandWarning-900 {
+    color: var(--color-brandWarning-900);
   }
   .bg-brandSuccess-50 {
     background-color: var(--color-brandSuccess-50);

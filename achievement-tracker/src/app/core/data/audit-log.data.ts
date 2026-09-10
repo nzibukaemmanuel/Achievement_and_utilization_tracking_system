@@ -100,6 +100,8 @@ const ROLE_ENTITY_TYPES: Partial<Record<UserRole, AuditEntityType[]>> = {
   ],
 };
 
+export const DIFF_VALUE_LONG_CHAR_THRESHOLD = 60;
+
 export function getEntityTypeOptions(role: string): FilterOption[] {
   const allowed = ROLE_ENTITY_TYPES[role as UserRole];
   if (!allowed) {

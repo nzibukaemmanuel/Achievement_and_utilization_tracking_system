@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { DatePickerComponent } from './date-picker.component';
 
+/** jsdom never computes real layout, so `offsetParent` is always null — stub it to simulate a rendered (visible) element. */
+const stubVisible = (el: HTMLElement): void => {
+  Object.defineProperty(el, 'offsetParent', { value: document.body, configurable: true });
+};
+
 describe('DatePickerComponent', () => {
   const create = (selectedDate: Date | null = null, mode: 'day' | 'month' = 'day') => {
     const fixture = TestBed.createComponent(DatePickerComponent);
@@ -415,6 +420,121 @@ describe('DatePickerComponent', () => {
       fixture.componentRef.setInput('disabled', false);
       fixture.componentInstance['toggleOpen']();
       expect(fixture.componentInstance['isOpen']()).toBe(true);
+    });
+  });
+
+  describe('onEscape()', () => {
+    it('closes the picker and returns focus to the trigger', () => {
+      const fixture = create();
+      const trigger = fixture.nativeElement.querySelector(
+        '[aria-haspopup="dialog"]',
+      ) as HTMLElement;
+      trigger.focus();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+
+      fixture.componentInstance['onEscape']();
+
+      expect(fixture.componentInstance['isOpen']()).toBe(false);
+      expect(document.activeElement).toBe(trigger);
+    });
+
+    it('does nothing when the picker is already closed', () => {
+      const fixture = create();
+      fixture.componentInstance['onEscape']();
+      expect(fixture.componentInstance['isOpen']()).toBe(false);
+    });
+  });
+
+  describe('onTabKey() focus trap', () => {
+    it('does nothing when the picker is closed', () => {
+      const fixture = create();
+      const event = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+      fixture.componentInstance['onTabKey'](event, false);
+      expect(event.defaultPrevented).toBe(false);
+    });
+
+    it('wraps focus from the last to the first focusable element in the panel', () => {
+      const fixture = create();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+
+      const panel = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+      const buttons = Array.from(panel.querySelectorAll('button')) as HTMLElement[];
+      buttons.forEach(stubVisible);
+      const last = buttons[buttons.length - 1];
+      last.focus();
+
+      const event = new KeyboardEvent('keydown', { key: 'Tab', cancelable: true });
+      fixture.componentInstance['onTabKey'](event, false);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(buttons[0]);
+    });
+
+    it('wraps focus from the first to the last focusable element on shift+tab', () => {
+      const fixture = create();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+
+      const panel = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+      const buttons = Array.from(panel.querySelectorAll('button')) as HTMLElement[];
+      buttons.forEach(stubVisible);
+      buttons[0].focus();
+
+      const event = new KeyboardEvent('keydown', { key: 'Tab', shiftKey: true, cancelable: true });
+      fixture.componentInstance['onTabKey'](event, true);
+
+      expect(event.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(buttons[buttons.length - 1]);
+    });
+  });
+
+  describe('onGridKeydown()', () => {
+    it('moves focus within the day grid (7 columns) with ArrowRight/ArrowDown', () => {
+      const fixture = create();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+
+      const grid = fixture.nativeElement.querySelector('ul.grid-cols-7.grid-rows-6') as HTMLElement;
+      const cells = Array.from(grid.querySelectorAll('button')) as HTMLElement[];
+      cells.forEach(stubVisible);
+      cells[0].focus();
+
+      const rightEvent = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+      Object.defineProperty(rightEvent, 'currentTarget', { value: grid });
+      Object.defineProperty(rightEvent, 'target', { value: cells[0] });
+      fixture.componentInstance['onGridKeydown'](rightEvent, 7);
+
+      expect(rightEvent.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(cells[1]);
+
+      const downEvent = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true });
+      Object.defineProperty(downEvent, 'currentTarget', { value: grid });
+      Object.defineProperty(downEvent, 'target', { value: cells[1] });
+      fixture.componentInstance['onGridKeydown'](downEvent, 7);
+
+      expect(downEvent.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(cells[8]);
+    });
+
+    it('ignores non-navigation keys', () => {
+      const fixture = create();
+      fixture.componentInstance['isOpen'].set(true);
+      fixture.detectChanges();
+
+      const grid = fixture.nativeElement.querySelector('ul.grid-cols-7.grid-rows-6') as HTMLElement;
+      const cells = Array.from(grid.querySelectorAll('button')) as HTMLElement[];
+      cells.forEach(stubVisible);
+      cells[0].focus();
+
+      const event = new KeyboardEvent('keydown', { key: 'a', cancelable: true });
+      Object.defineProperty(event, 'currentTarget', { value: grid });
+      Object.defineProperty(event, 'target', { value: cells[0] });
+      fixture.componentInstance['onGridKeydown'](event, 7);
+
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(cells[0]);
     });
   });
 

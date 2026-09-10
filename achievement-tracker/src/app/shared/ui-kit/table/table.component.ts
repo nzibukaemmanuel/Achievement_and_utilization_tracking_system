@@ -23,6 +23,7 @@ import {
   TableRowAction,
   TableStatusConfig,
 } from '@core/types/table.types';
+import { focusSibling } from '@helpers/keyboard-nav.utils';
 
 export type { GroupedDynamicDetail, TableColumn, TableGroup, TableRowAction, TableStatusConfig };
 
@@ -148,6 +149,44 @@ export class TableComponent<T extends { id: string }> {
     };
     document.addEventListener('click', onDocumentClick);
     this._destroyRef.onDestroy(() => document.removeEventListener('click', onDocumentClick));
+
+    effect(() => {
+      if (this.openMenuId() === null) return;
+      queueMicrotask(() => {
+        document.querySelector<HTMLElement>('[role="menu"] [role="menuitem"]')?.focus();
+      });
+    });
+  }
+
+  protected onMenuKeydown(event: KeyboardEvent): void {
+    const container = event.currentTarget as HTMLElement;
+    const current = document.activeElement as HTMLElement;
+    const itemSelector = '[role="menuitem"]';
+
+    switch (event.key) {
+      case 'ArrowDown':
+        event.preventDefault();
+        focusSibling(container, current, itemSelector, 1);
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        focusSibling(container, current, itemSelector, -1);
+        break;
+      case 'Home':
+        event.preventDefault();
+        container.querySelector<HTMLElement>(itemSelector)?.focus();
+        break;
+      case 'End': {
+        event.preventDefault();
+        const items = container.querySelectorAll<HTMLElement>(itemSelector);
+        items[items.length - 1]?.focus();
+        break;
+      }
+      case 'Escape':
+        event.preventDefault();
+        this.menuClose.emit();
+        break;
+    }
   }
 
   protected onSelectionToggle(id: string, event: Event): void {

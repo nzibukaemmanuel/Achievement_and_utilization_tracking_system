@@ -1,4 +1,5 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
   booleanAttribute,
@@ -7,6 +8,7 @@ import {
   input,
   model,
   inject,
+  OnDestroy,
   output,
   signal,
 } from '@angular/core';
@@ -15,6 +17,7 @@ import { IconComponent } from '@shared/ui-kit/icon/icon.component';
 import type { IconName } from '@shared/ui-kit/icon/icon.component';
 import type { FilterOption } from '@core/types/filter-option.types';
 import { DropdownFilterComponent } from '@shared/ui-kit/dropdown-filter/dropdown-filter.component';
+import { getFocusableElements } from '@helpers/keyboard-nav.utils';
 
 export type AddModalVariant = 'default' | 'role-assignment' | 'add-user' | 'bonus-detail';
 export type BonusDetailRow = { month: string; maxBonus: string; bonus: string };
@@ -32,7 +35,7 @@ export type BonusDetailRow = { month: string; maxBonus: string; bonus: string };
     'aria-modal': 'true',
   },
 })
-export class AddModalComponent {
+export class AddModalComponent implements AfterViewInit, OnDestroy {
   public readonly title = input.required<string>();
   public readonly variant = input<AddModalVariant>('default');
   public readonly confirmLabel = input<string>('Add');
@@ -85,6 +88,7 @@ export class AddModalComponent {
   });
 
   private readonly _elementRef = inject(ElementRef<HTMLElement>);
+  private _previouslyFocusedElement: HTMLElement | null = null;
 
   private static readonly _COMPANY_EMAIL_REGEX = /^[^\s@]+@amalitech\.com$/i;
 
@@ -159,11 +163,7 @@ export class AddModalComponent {
   protected trapFocus(event: Event): void {
     const ke = event as KeyboardEvent;
     const hostEl = this._elementRef.nativeElement as HTMLElement;
-    const focusable = Array.from(
-      hostEl.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      ),
-    ).filter((el) => el.offsetParent !== null);
+    const focusable = getFocusableElements(hostEl);
 
     if (focusable.length === 0) return;
 
@@ -179,5 +179,16 @@ export class AddModalComponent {
       ke.preventDefault();
       first.focus();
     }
+  }
+
+  public ngAfterViewInit(): void {
+    this._previouslyFocusedElement = document.activeElement as HTMLElement | null;
+    const hostEl = this._elementRef.nativeElement as HTMLElement;
+    const focusable = getFocusableElements(hostEl);
+    (focusable[0] ?? hostEl.querySelector<HTMLElement>('dialog'))?.focus();
+  }
+
+  public ngOnDestroy(): void {
+    this._previouslyFocusedElement?.focus();
   }
 }
