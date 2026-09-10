@@ -58,7 +58,7 @@ describe('RoleManagementPageComponent', () => {
     const input = fixture.nativeElement.querySelector(
       '#role-management-search',
     ) as HTMLInputElement;
-    const filterButton = fixture.nativeElement.querySelector('button[aria-haspopup="menu"]');
+    const filterButton = fixture.nativeElement.querySelector('[role="combobox"]');
 
     expect(input?.placeholder).toBe('Search by user name');
     expect(filterButton?.textContent?.trim()).toBe('Role');

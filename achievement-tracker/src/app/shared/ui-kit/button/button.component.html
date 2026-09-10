@@ -4,6 +4,8 @@
   [disabled]="disabled()"
   [routerLink]="link() || null"
   [attr.aria-label]="ariaLabel() || null"
+  [attr.role]="role() || null"
+  [attr.aria-selected]="ariaSelected() === null ? null : ariaSelected()"
   (click)="onClick()"
 >
   <ng-content />

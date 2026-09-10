@@ -6,6 +6,9 @@ const OPTIONS = [
   { value: 'internal', label: 'Internal' },
 ];
 
+const key = (k: string): KeyboardEvent =>
+  new KeyboardEvent('keydown', { key: k, cancelable: true });
+
 describe('DropdownFilterComponent', () => {
   const create = (selectedValue = '') => {
     const fixture = TestBed.createComponent(DropdownFilterComponent);
@@ -15,11 +18,18 @@ describe('DropdownFilterComponent', () => {
     return fixture;
   };
 
+  const getTrigger = (fixture: ReturnType<typeof create>): HTMLElement =>
+    fixture.nativeElement.querySelector('[role="combobox"]');
+
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [DropdownFilterComponent] });
+    vi.useFakeTimers();
   });
 
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
 
   describe('selectedLabel computed', () => {
     it('returns the placeholder when nothing is selected', () => {
@@ -47,28 +57,41 @@ describe('DropdownFilterComponent', () => {
     });
   });
 
-  describe('toggleDropdown()', () => {
-    it('opens the dropdown when it was closed', () => {
+  describe('trigger click target', () => {
+    it('opens the dropdown when clicking anywhere on the trigger, including its padding', () => {
       const fixture = create();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      fixture.componentInstance['toggleDropdown']();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      fixture.detectChanges();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
     });
 
-    it('closes the dropdown when it was open', () => {
+    it('closes the dropdown on a second click', () => {
       const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.componentInstance['toggleDropdown']();
+      const trigger = getTrigger(fixture);
+      trigger.click();
+      fixture.detectChanges();
+      trigger.click();
+      fixture.detectChanges();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+
+    it('highlights the currently selected option when opened', () => {
+      const fixture = create('internal');
+      getTrigger(fixture).click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
     });
   });
 
   describe('closeDropdown()', () => {
-    it('closes the dropdown', () => {
+    it('closes the dropdown and clears the highlighted index', () => {
       const fixture = create();
       fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.componentInstance['highlightedIndex'].set(1);
       fixture.componentInstance['closeDropdown']();
       expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(-1);
     });
   });
 
@@ -82,12 +105,111 @@ describe('DropdownFilterComponent', () => {
     });
   });
 
+  describe('keyboard navigation', () => {
+    it('ArrowDown opens the dropdown when closed', () => {
+      const fixture = create();
+      getTrigger(fixture).dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
+    });
+
+    it('ArrowDown then ArrowDown moves the highlight forward and wraps', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(0);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(0);
+    });
+
+    it('ArrowUp wraps to the last option from the first', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('ArrowUp'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
+    });
+
+    it('Home and End jump to the first and last option', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('End'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
+      trigger.dispatchEvent(key('Home'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(0);
+    });
+
+    it('Enter selects the highlighted option and closes the dropdown', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('Enter'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedValue()).toBe('internal');
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+
+    it('Escape closes the dropdown without changing the selection', () => {
+      const fixture = create('client');
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('Escape'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+      expect(fixture.componentInstance.selectedValue()).toBe('client');
+    });
+
+    it('Tab closes the dropdown', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('Tab'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
+    });
+
+    it('typeahead selects the first matching option when closed', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('i'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedValue()).toBe('internal');
+    });
+
+    it('typeahead highlights (without selecting) the matching option when open', () => {
+      const fixture = create();
+      const trigger = getTrigger(fixture);
+      trigger.dispatchEvent(key('ArrowDown'));
+      fixture.detectChanges();
+      trigger.dispatchEvent(key('i'));
+      fixture.detectChanges();
+      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
+      expect(fixture.componentInstance.selectedValue()).toBe('');
+    });
+  });
+
   describe('openUpward', () => {
     it('opens the panel downward by default', () => {
       const fixture = create();
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
-      const panel = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
+      const panel = fixture.nativeElement.querySelector('[role="listbox"]') as HTMLElement;
       expect(panel.classList.contains('top-full')).toBe(true);
       expect(panel.classList.contains('bottom-full')).toBe(false);
     });
@@ -99,7 +221,7 @@ describe('DropdownFilterComponent', () => {
       fixture.detectChanges();
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
-      const panel = fixture.nativeElement.querySelector('[role="menu"]') as HTMLElement;
+      const panel = fixture.nativeElement.querySelector('[role="listbox"]') as HTMLElement;
       expect(panel.classList.contains('bottom-full')).toBe(true);
       expect(panel.classList.contains('top-full')).toBe(false);
     });
@@ -174,6 +296,18 @@ describe('DropdownFilterComponent', () => {
     });
   });
 
+  describe('empty options', () => {
+    it('renders a "No options" row when the options list is empty', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', []);
+      fixture.detectChanges();
+      fixture.componentInstance['dropdownOpen'].set(true);
+      fixture.detectChanges();
+      const emptyRow = fixture.nativeElement.querySelector('li:not([role="option"])');
+      expect(emptyRow?.textContent?.trim()).toBe('No options');
+    });
+  });
+
   describe('onDocumentClick()', () => {
     it('closes the dropdown when clicking outside the component', () => {
       const fixture = create();
@@ -213,45 +347,14 @@ describe('DropdownFilterComponent', () => {
       outside.remove();
     });
 
-    it('clicking the chevron toggle button opens the dropdown', () => {
-      const fixture = create();
-      const chevronBtn = fixture.nativeElement.querySelector(
-        'button[aria-label="Toggle dropdown"]',
-      ) as HTMLButtonElement;
-      chevronBtn.click();
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
-    });
-
-    it('clicking the toggle button via DOM opens the dropdown', () => {
-      const fixture = create();
-      const btn = fixture.nativeElement.querySelector('button') as HTMLButtonElement;
-      if (btn) {
-        btn.click();
-        fixture.detectChanges();
-      }
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
-    });
-
-    it('label button stretches to fill the space between the label and the chevron so there is no dead click zone', () => {
-      const fixture = create();
-      const labelBtn = fixture.nativeElement.querySelector(
-        'button[aria-haspopup="menu"]',
-      ) as HTMLElement;
-      expect(labelBtn.classList.contains('flex-1')).toBe(true);
-    });
-
-    it('clicking an option button via DOM selects it', () => {
+    it('clicking an option via DOM selects it and closes the dropdown', () => {
       const fixture = create();
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
-      const optBtn = fixture.nativeElement.querySelector(
-        'button[role="menuitemradio"]',
-      ) as HTMLButtonElement;
-      if (optBtn) {
-        optBtn.click();
-        fixture.detectChanges();
-      }
+      const optRow = fixture.nativeElement.querySelector('[role="option"]') as HTMLElement;
+      optRow.click();
+      fixture.detectChanges();
+      expect(fixture.componentInstance.selectedValue()).toBe('client');
       expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
     });
   });

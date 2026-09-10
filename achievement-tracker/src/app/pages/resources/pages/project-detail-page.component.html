@@ -72,7 +72,7 @@
       @for (tab of tabs; track tab.value; let last = $last) {
         <auts-button
           role="tab"
-          [attr.aria-selected]="store.activeTab() === tab.value"
+          [ariaSelected]="store.activeTab() === tab.value"
           [variant]="store.activeTab() === tab.value ? 'toggle-active' : 'toggle-inactive'"
           [label]="tab.label"
           [icon]="tab.icon"

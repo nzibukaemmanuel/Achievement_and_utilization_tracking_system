@@ -541,9 +541,8 @@ export const BONUS_VIEW_MODES: readonly {
 export const OVERVIEW_TABLE_MODES: readonly {
   label: string;
   value: OverviewTableMode;
-  iconName?: IconName;
-  iconSrc?: string;
+  iconName: IconName;
 }[] = [
   { label: 'Program Increment', value: 'pi', iconName: 'calendar' },
-  { label: 'Bonus Period', value: 'bonus-period', iconSrc: 'icons/bonus-period.svg' },
+  { label: 'Bonus Period', value: 'bonus-period', iconName: 'bonus-period' },
 ];

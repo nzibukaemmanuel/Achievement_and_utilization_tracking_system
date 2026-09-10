@@ -1,5 +1,5 @@
 <section class="flex flex-col gap-6 px-6 py-6">
-  <div class="flex flex-wrap items-center gap-3">
+  <search class="flex flex-wrap items-center gap-3">
     @if (canFilterByPi()) {
       <auts-dropdown-filter
         [options]="piOptions()"
@@ -40,7 +40,7 @@
         <auts-icon name="users" [size]="16" aria-hidden="true" class="shrink-0" />
       </auts-button>
     </div>
-  </div>
+  </search>
 
   <ul class="grid grid-cols-2 gap-3 lg:grid-cols-3">
     @for (card of allocationStatCards(); track card.label) {

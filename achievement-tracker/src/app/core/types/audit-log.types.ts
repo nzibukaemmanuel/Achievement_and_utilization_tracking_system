@@ -117,6 +117,8 @@ export type DiffField = {
   key: string;
   before: string[];
   after: string[];
+  beforeLong: boolean;
+  afterLong: boolean;
 };
 
 export type EnrichedAuditEntry = ParsedAuditLogEntry & {

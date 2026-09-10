@@ -19,7 +19,12 @@ import type {
   SonarSyncAfterState,
   SyncState,
 } from '@core/types/audit-log.types';
-import { ACTION_BADGE_STYLES, ACTION_LABELS, ENTITY_TYPE_LABELS } from '@core/data/audit-log.data';
+import {
+  ACTION_BADGE_STYLES,
+  ACTION_LABELS,
+  DIFF_VALUE_LONG_CHAR_THRESHOLD,
+  ENTITY_TYPE_LABELS,
+} from '@core/data/audit-log.data';
 import { formatRoleLabel } from '@core/data/role-management.data';
 import {
   formatDateLong,
@@ -152,11 +157,17 @@ export class AuditLogService {
 
   public enrich(entry: ParsedAuditLogEntry): EnrichedAuditEntry {
     const diffFields = entry.stateDiff
-      ? Object.entries(entry.stateDiff).map(([key, field]) => ({
-          key: camelToTitle(key),
-          before: this.formatAuditValue(field.before),
-          after: this.formatAuditValue(field.after),
-        }))
+      ? Object.entries(entry.stateDiff).map(([key, field]) => {
+          const before = this.formatAuditValue(field.before);
+          const after = this.formatAuditValue(field.after);
+          return {
+            key: camelToTitle(key),
+            before,
+            after,
+            beforeLong: this.isLongValue(before),
+            afterLong: this.isLongValue(after),
+          };
+        })
       : [];
 
     const count = diffFields.length;
@@ -191,6 +202,10 @@ export class AuditLogService {
       return v.length === 0 ? ['[ ]'] : v.map((item) => this.formatScalar(item));
     }
     return [this.formatScalar(v)];
+  }
+
+  private isLongValue(lines: string[]): boolean {
+    return lines.some((line) => line.length > DIFF_VALUE_LONG_CHAR_THRESHOLD);
   }
 
   private formatScalar(v: unknown): string {

@@ -139,6 +139,8 @@ export class AuditLogPageComponent {
     return pages;
   });
 
+  private _hasLoadedOnce = false;
+
   constructor() {
     effect(() => {
       this._filterKey();
@@ -151,7 +153,9 @@ export class AuditLogPageComponent {
     effect(() => {
       const input = this._queryInput();
       untracked(() => {
-        void this._auditLogSvc.loadAuditLogs(input);
+        const force = !this._hasLoadedOnce;
+        this._hasLoadedOnce = true;
+        void this._auditLogSvc.loadAuditLogs(input, { force });
       });
     });
   }
