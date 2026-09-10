@@ -129,15 +129,15 @@ describe('PaginationComponent', () => {
 
   it('renders an option for each configured page size', () => {
     const fixture = create({ pageSize: 10 });
-    const button = fixture.nativeElement.querySelector(
-      'auts-dropdown-filter button[aria-haspopup="menu"]',
-    ) as HTMLButtonElement;
-    button.click();
+    const trigger = fixture.nativeElement.querySelector(
+      'auts-dropdown-filter [role="combobox"]',
+    ) as HTMLElement;
+    trigger.click();
     fixture.detectChanges();
 
     const options = fixture.nativeElement.querySelectorAll(
-      'auts-dropdown-filter button[role="menuitemradio"]',
-    ) as NodeListOf<HTMLButtonElement>;
+      'auts-dropdown-filter [role="option"]',
+    ) as NodeListOf<HTMLElement>;
     expect(Array.from(options).map((o) => o.textContent?.trim())).toEqual([
       '10 per page',
       '25 per page',
@@ -151,18 +151,18 @@ describe('PaginationComponent', () => {
     const emitted: number[] = [];
     fixture.componentInstance.pageSizeChanged.subscribe((size) => emitted.push(size));
 
-    const button = fixture.nativeElement.querySelector(
-      'auts-dropdown-filter button[aria-haspopup="menu"]',
-    ) as HTMLButtonElement;
-    button.click();
+    const trigger = fixture.nativeElement.querySelector(
+      'auts-dropdown-filter [role="combobox"]',
+    ) as HTMLElement;
+    trigger.click();
     fixture.detectChanges();
 
     const options = fixture.nativeElement.querySelectorAll(
-      'auts-dropdown-filter button[role="menuitemradio"]',
-    ) as NodeListOf<HTMLButtonElement>;
+      'auts-dropdown-filter [role="option"]',
+    ) as NodeListOf<HTMLElement>;
     const targetOption = Array.from(options).find(
       (o) => o.textContent?.trim() === '25 per page',
-    ) as HTMLButtonElement;
+    ) as HTMLElement;
     targetOption.click();
     fixture.detectChanges();
 

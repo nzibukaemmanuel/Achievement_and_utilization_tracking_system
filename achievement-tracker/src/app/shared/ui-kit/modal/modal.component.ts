@@ -25,7 +25,7 @@ import { getFocusableElements } from '@helpers/keyboard-nav.utils';
   },
 })
 export class ModalComponent implements AfterViewInit, OnDestroy {
-  private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly _elementRef = inject(ElementRef<HTMLElement>);
   private _previouslyFocusedElement: HTMLElement | null = null;
   public readonly title = input.required<string>();
   public readonly confirmLabel = input<string>('Save');
@@ -46,7 +46,7 @@ export class ModalComponent implements AfterViewInit, OnDestroy {
 
   protected onDocumentClick(event: MouseEvent): void {
     const target = event.target as Node;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     if (!host.contains(target)) return;
     const dialog = host.querySelector('dialog');
     if (dialog?.contains(target)) return;
@@ -55,7 +55,7 @@ export class ModalComponent implements AfterViewInit, OnDestroy {
 
   public ngAfterViewInit(): void {
     this._previouslyFocusedElement = document.activeElement as HTMLElement | null;
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     const focusable = getFocusableElements(host);
     (focusable[0] ?? host.querySelector<HTMLElement>('dialog'))?.focus();
   }
@@ -65,7 +65,7 @@ export class ModalComponent implements AfterViewInit, OnDestroy {
   }
 
   protected onTabKey(event: Event, shiftKey: boolean): void {
-    const host = this.elementRef.nativeElement as HTMLElement;
+    const host = this._elementRef.nativeElement as HTMLElement;
     const focusable = getFocusableElements(host);
     if (!focusable.length) return;
 
