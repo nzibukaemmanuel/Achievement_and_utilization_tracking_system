@@ -71,6 +71,7 @@
           role="option"
           [attr.aria-selected]="selectedValue() === option.value"
           (click)="selectOption(option.value)"
+          (keydown.enter)="selectOption(option.value)"
           (mouseenter)="highlightedIndex.set(i)"
           class="w-full cursor-pointer px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors first:rounded-t-lg last:rounded-b-lg"
           [class.bg-brandDarkBlue-50]="highlightedIndex() === i"
