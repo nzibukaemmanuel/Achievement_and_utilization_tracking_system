@@ -46,14 +46,13 @@
   </div>
 
   @if (isOpen() && !disabled()) {
-    <div
+    <dialog
       #panel
       [id]="panelId"
-      role="dialog"
-      aria-modal="true"
+      open
       tabindex="-1"
       [attr.aria-label]="panelLabel()"
-      class="absolute left-0 z-20 flex w-80 flex-col gap-2"
+      class="absolute left-0 z-20 m-0 flex w-80 flex-col gap-2 border-0 bg-transparent p-0"
       [class.mt-1]="!openUpward()"
       [class.top-full]="!openUpward()"
       [class.mb-1]="openUpward()"
@@ -307,6 +306,6 @@
           </div>
         }
       </div>
-    </div>
+    </dialog>
   }
 </div>

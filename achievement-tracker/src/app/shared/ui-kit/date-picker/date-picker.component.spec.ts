@@ -459,7 +459,7 @@ describe('DatePickerComponent', () => {
       fixture.componentInstance['isOpen'].set(true);
       fixture.detectChanges();
 
-      const panel = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+      const panel = fixture.nativeElement.querySelector('dialog') as HTMLElement;
       const buttons = Array.from(panel.querySelectorAll('button')) as HTMLElement[];
       buttons.forEach(stubVisible);
       const last = buttons[buttons.length - 1];
@@ -477,7 +477,7 @@ describe('DatePickerComponent', () => {
       fixture.componentInstance['isOpen'].set(true);
       fixture.detectChanges();
 
-      const panel = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement;
+      const panel = fixture.nativeElement.querySelector('dialog') as HTMLElement;
       const buttons = Array.from(panel.querySelectorAll('button')) as HTMLElement[];
       buttons.forEach(stubVisible);
       buttons[0].focus();

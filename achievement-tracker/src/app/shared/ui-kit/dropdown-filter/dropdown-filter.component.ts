@@ -80,7 +80,13 @@ export class DropdownFilterComponent {
 
   private openDropdown(): void {
     const selectedIndex = this.options().findIndex((o) => o.value === this.selectedValue());
-    this.highlightedIndex.set(selectedIndex >= 0 ? selectedIndex : this.options().length ? 0 : -1);
+    let highlightIndex = -1;
+    if (selectedIndex >= 0) {
+      highlightIndex = selectedIndex;
+    } else if (this.options().length) {
+      highlightIndex = 0;
+    }
+    this.highlightedIndex.set(highlightIndex);
     this.dropdownOpen.set(true);
   }
 

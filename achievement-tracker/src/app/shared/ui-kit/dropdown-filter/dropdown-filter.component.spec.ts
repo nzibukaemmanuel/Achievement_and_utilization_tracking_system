@@ -303,7 +303,7 @@ describe('DropdownFilterComponent', () => {
       fixture.detectChanges();
       fixture.componentInstance['dropdownOpen'].set(true);
       fixture.detectChanges();
-      const emptyRow = fixture.nativeElement.querySelector('[aria-disabled="true"]');
+      const emptyRow = fixture.nativeElement.querySelector('li:not([role="option"])');
       expect(emptyRow?.textContent?.trim()).toBe('No options');
     });
   });
