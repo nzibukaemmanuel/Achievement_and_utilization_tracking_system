@@ -102,6 +102,12 @@ describe('AuditLogPageComponent', () => {
         sortDirection: 'DESC',
       });
     });
+
+    it('forces a fresh fetch on mount so revisiting the page bypasses the service cache', () => {
+      expect(mockSvc.loadAuditLogs).toHaveBeenCalledOnce();
+      const options = mockSvc.loadAuditLogs.mock.calls[0][1] as { force?: boolean };
+      expect(options).toEqual({ force: true });
+    });
   });
 
   describe('page navigation', () => {

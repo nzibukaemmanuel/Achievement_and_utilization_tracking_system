@@ -164,7 +164,8 @@ export class AuditLogService {
             key: camelToTitle(key),
             before,
             after,
-            bothLong: this.isLongValue(before) && this.isLongValue(after),
+            beforeLong: this.isLongValue(before),
+            afterLong: this.isLongValue(after),
           };
         })
       : [];

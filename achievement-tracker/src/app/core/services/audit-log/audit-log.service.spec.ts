@@ -293,7 +293,8 @@ describe('AuditLogService', () => {
         key: 'Name',
         before: ['old'],
         after: ['new'],
-        bothLong: false,
+        beforeLong: false,
+        afterLong: false,
       });
       expect(enriched.hasDiff).toBe(true);
       expect(enriched.diffLabel).toBe('1 field changed');
