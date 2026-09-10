@@ -58,10 +58,10 @@ describe('RoleManagementPageComponent', () => {
     const input = fixture.nativeElement.querySelector(
       '#role-management-search',
     ) as HTMLInputElement;
-    const filterButton = fixture.nativeElement.querySelector('[role="combobox"]');
+    const filterSelect = fixture.nativeElement.querySelector('select') as HTMLSelectElement;
 
     expect(input?.placeholder).toBe('Search by user name');
-    expect(filterButton?.textContent?.trim()).toBe('Role');
+    expect(filterSelect?.getAttribute('aria-label')).toBe('Role');
   });
 
   it('updates the store search query on search change', () => {

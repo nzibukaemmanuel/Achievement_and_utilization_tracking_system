@@ -1,89 +1,45 @@
-<div class="relative" [class]="width()" [class.z-30]="dropdownOpen()" [class.pill]="pill()">
-  <div
-    role="combobox"
-    tabindex="0"
-    aria-haspopup="listbox"
-    [attr.aria-expanded]="dropdownOpen()"
-    [attr.aria-controls]="menuId"
-    [attr.aria-activedescendant]="activeDescendantId()"
+<div class="relative" [class]="width()" [class.pill]="pill()">
+  <select
+    [id]="selectId"
     [attr.aria-label]="placeholder()"
-    [attr.title]="selectedValue() ? selectedLabel() : null"
-    (click)="toggleDropdown()"
-    (keydown)="onTriggerKeydown($event)"
-    class="flex cursor-pointer items-center gap-2 rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue dropdown-button transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
+    [value]="effectiveValue()"
+    (change)="onSelectionChange($event)"
+    class="dropdown-button w-full cursor-pointer appearance-none rounded-lg border bg-brandGray-50 px-4 py-3 font-inter text-sm text-brandDarkBlue transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
     [class]="triggerHeight()"
+    [class.pr-16]="clearable() && effectiveValue()"
+    [class.pr-10]="!(clearable() && effectiveValue())"
     [class.border-brandError]="hasError()"
-    [class.border-brandDarkBlue-100]="!hasError() && !dropdownOpen()"
-    [class.border-brandDarkBlue]="!hasError() && dropdownOpen()"
-    [class.w-full]="!pill()"
+    [class.border-brandDarkBlue-100]="!hasError()"
+    [class.text-brandDarkBlue-400]="!effectiveValue()"
     [class.rounded-full]="pill()"
   >
-    <span
-      class="dropdown-label min-w-0 flex-1 whitespace-nowrap"
-      [class.truncate]="!!selectedValue()"
-      [class.text-brandError]="hasError()"
-      [class.text-brandDarkBlue-400]="!hasError() && !selectedValue()"
-      >{{ selectedLabel() }}</span
-    >
-    @if (clearable() && selectedValue()) {
-      <button
-        type="button"
-        (click)="clearSelection($event)"
-        class="shrink-0 rounded p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
-        [class.text-brandError]="hasError()"
-        [class.text-brandDarkBlue-300]="!hasError()"
-        title="Clear selection"
-      >
-        <auts-icon name="x" [size]="14" />
-      </button>
+    @if (!hasEmptyOption()) {
+      <option value="" disabled hidden>{{ placeholder() }}</option>
     }
-    <auts-icon
-      name="chevron-down"
-      [size]="16"
-      aria-hidden="true"
-      class="shrink-0 transition-transform"
+    @for (option of options(); track option.value) {
+      <option [value]="option.value">{{ option.label }}</option>
+    }
+  </select>
+
+  @if (clearable() && effectiveValue()) {
+    <button
+      type="button"
+      (click)="clearSelection($event)"
+      class="absolute top-1/2 right-8 -translate-y-1/2 rounded p-0.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brandDarkBlue"
       [class.text-brandError]="hasError()"
       [class.text-brandDarkBlue-300]="!hasError()"
-      [class.rotate-180]="dropdownOpen()"
-    />
-  </div>
-
-  @if (dropdownOpen()) {
-    <ul
-      [id]="menuId"
-      role="listbox"
-      [attr.aria-label]="placeholder() || 'Filter options'"
-      class="absolute z-30 flex w-full flex-col overflow-hidden rounded-lg bg-brandBase-50 shadow-lg"
-      [class.mt-1]="!openUpward()"
-      [class.top-full]="!openUpward()"
-      [class.mb-1]="openUpward()"
-      [class.bottom-full]="openUpward()"
-      [class.max-h-52]="isScrollable()"
-      [class.overflow-y-auto]="isScrollable()"
-      [class.scrollbar-visible]="isScrollable()"
-      animate.enter="animate-dropdown-in"
-      animate.leave="animate-dropdown-out"
+      title="Clear selection"
     >
-      @for (option of options(); track option.value; let i = $index) {
-        <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
-        <li
-          [id]="optionId(i)"
-          role="option"
-          [attr.aria-selected]="selectedValue() === option.value"
-          (click)="selectOption(option.value)"
-          (mouseenter)="highlightedIndex.set(i)"
-          class="w-full cursor-pointer px-4 py-2 text-left font-inter text-sm text-brandDarkBlue transition-colors first:rounded-t-lg last:rounded-b-lg"
-          [class.bg-brandDarkBlue-50]="highlightedIndex() === i"
-        >
-          {{ option.label }}
-        </li>
-      } @empty {
-        <li
-          class="w-full cursor-default px-4 py-2 text-left font-inter text-sm text-brandDarkBlue-300"
-        >
-          No options
-        </li>
-      }
-    </ul>
+      <auts-icon name="x" [size]="14" />
+    </button>
   }
+
+  <auts-icon
+    name="chevron-down"
+    [size]="16"
+    aria-hidden="true"
+    class="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 shrink-0"
+    [class.text-brandError]="hasError()"
+    [class.text-brandDarkBlue-300]="!hasError()"
+  />
 </div>

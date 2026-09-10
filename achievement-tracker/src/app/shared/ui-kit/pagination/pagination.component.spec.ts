@@ -129,16 +129,12 @@ describe('PaginationComponent', () => {
 
   it('renders an option for each configured page size', () => {
     const fixture = create({ pageSize: 10 });
-    const trigger = fixture.nativeElement.querySelector(
-      'auts-dropdown-filter [role="combobox"]',
-    ) as HTMLElement;
-    trigger.click();
-    fixture.detectChanges();
+    const select = fixture.nativeElement.querySelector(
+      'auts-dropdown-filter select',
+    ) as HTMLSelectElement;
 
-    const options = fixture.nativeElement.querySelectorAll(
-      'auts-dropdown-filter [role="option"]',
-    ) as NodeListOf<HTMLElement>;
-    expect(Array.from(options).map((o) => o.textContent?.trim())).toEqual([
+    expect(Array.from(select.options).map((o) => o.textContent?.trim())).toEqual([
+      'Items per page',
       '10 per page',
       '25 per page',
       '50 per page',
@@ -151,19 +147,11 @@ describe('PaginationComponent', () => {
     const emitted: number[] = [];
     fixture.componentInstance.pageSizeChanged.subscribe((size) => emitted.push(size));
 
-    const trigger = fixture.nativeElement.querySelector(
-      'auts-dropdown-filter [role="combobox"]',
-    ) as HTMLElement;
-    trigger.click();
-    fixture.detectChanges();
-
-    const options = fixture.nativeElement.querySelectorAll(
-      'auts-dropdown-filter [role="option"]',
-    ) as NodeListOf<HTMLElement>;
-    const targetOption = Array.from(options).find(
-      (o) => o.textContent?.trim() === '25 per page',
-    ) as HTMLElement;
-    targetOption.click();
+    const select = fixture.nativeElement.querySelector(
+      'auts-dropdown-filter select',
+    ) as HTMLSelectElement;
+    select.value = '25';
+    select.dispatchEvent(new Event('change'));
     fixture.detectChanges();
 
     expect(emitted).toEqual([25]);

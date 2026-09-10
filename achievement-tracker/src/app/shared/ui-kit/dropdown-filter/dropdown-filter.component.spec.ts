@@ -6,9 +6,6 @@ const OPTIONS = [
   { value: 'internal', label: 'Internal' },
 ];
 
-const key = (k: string): KeyboardEvent =>
-  new KeyboardEvent('keydown', { key: k, cancelable: true });
-
 describe('DropdownFilterComponent', () => {
   const create = (selectedValue = '') => {
     const fixture = TestBed.createComponent(DropdownFilterComponent);
@@ -18,220 +15,70 @@ describe('DropdownFilterComponent', () => {
     return fixture;
   };
 
-  const getTrigger = (fixture: ReturnType<typeof create>): HTMLElement =>
-    fixture.nativeElement.querySelector('[role="combobox"]');
+  const getSelect = (fixture: ReturnType<typeof create>): HTMLSelectElement =>
+    fixture.nativeElement.querySelector('select');
 
   beforeEach(() => {
     TestBed.configureTestingModule({ imports: [DropdownFilterComponent] });
-    vi.useFakeTimers();
   });
 
   afterEach(() => {
     vi.clearAllMocks();
-    vi.useRealTimers();
   });
 
-  describe('selectedLabel computed', () => {
-    it('returns the placeholder when nothing is selected', () => {
+  describe('rendering options', () => {
+    it('renders an option per entry, plus a hidden placeholder option', () => {
       const fixture = create();
-      expect(fixture.componentInstance['selectedLabel']()).toBe('Filter');
+      const select = getSelect(fixture);
+      const options = Array.from(select.options);
+      expect(options.map((o) => o.value)).toEqual(['', 'client', 'internal']);
+      expect(options[0].hidden).toBe(true);
+      expect(options[0].disabled).toBe(true);
     });
 
-    it('returns the custom placeholder when set', () => {
+    it('uses the placeholder as the label for the hidden option', () => {
       const fixture = TestBed.createComponent(DropdownFilterComponent);
       fixture.componentRef.setInput('options', OPTIONS);
       fixture.componentRef.setInput('placeholder', 'Project type');
-      fixture.componentRef.setInput('selectedValue', '');
       fixture.detectChanges();
-      expect(fixture.componentInstance['selectedLabel']()).toBe('Project type');
+      const select = getSelect(fixture);
+      expect(select.options[0].textContent).toBe('Project type');
+    });
+  });
+
+  describe('effectiveValue computed', () => {
+    it('is empty when nothing is selected', () => {
+      const fixture = create();
+      expect(fixture.componentInstance['effectiveValue']()).toBe('');
     });
 
-    it('returns the label of the selected option', () => {
+    it('matches the selected value when it is a known option', () => {
       const fixture = create('client');
-      expect(fixture.componentInstance['selectedLabel']()).toBe('Client');
+      expect(fixture.componentInstance['effectiveValue']()).toBe('client');
+      expect(getSelect(fixture).value).toBe('client');
     });
 
-    it('returns placeholder when selected value does not match any option', () => {
+    it('falls back to empty when the selected value does not match any option', () => {
       const fixture = create('unknown');
-      expect(fixture.componentInstance['selectedLabel']()).toBe('Filter');
+      expect(fixture.componentInstance['effectiveValue']()).toBe('');
     });
   });
 
-  describe('trigger click target', () => {
-    it('opens the dropdown when clicking anywhere on the trigger, including its padding', () => {
+  describe('onSelectionChange()', () => {
+    it('updates selectedValue when the native select changes', () => {
       const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
-    });
-
-    it('closes the dropdown on a second click', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.click();
-      fixture.detectChanges();
-      trigger.click();
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-    });
-
-    it('highlights the currently selected option when opened', () => {
-      const fixture = create('internal');
-      getTrigger(fixture).click();
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
-    });
-  });
-
-  describe('closeDropdown()', () => {
-    it('closes the dropdown and clears the highlighted index', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.componentInstance['highlightedIndex'].set(1);
-      fixture.componentInstance['closeDropdown']();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(-1);
-    });
-  });
-
-  describe('selectOption()', () => {
-    it('sets the selected value and closes the dropdown', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.componentInstance['selectOption']('internal');
-      expect(fixture.componentInstance.selectedValue()).toBe('internal');
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-    });
-  });
-
-  describe('keyboard navigation', () => {
-    it('ArrowDown opens the dropdown when closed', () => {
-      const fixture = create();
-      getTrigger(fixture).dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
-    });
-
-    it('ArrowDown then ArrowDown moves the highlight forward and wraps', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(0);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(0);
-    });
-
-    it('ArrowUp wraps to the last option from the first', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('ArrowUp'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
-    });
-
-    it('Home and End jump to the first and last option', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('End'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
-      trigger.dispatchEvent(key('Home'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(0);
-    });
-
-    it('Enter selects the highlighted option and closes the dropdown', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('Enter'));
+      const select = getSelect(fixture);
+      select.value = 'internal';
+      select.dispatchEvent(new Event('change'));
       fixture.detectChanges();
       expect(fixture.componentInstance.selectedValue()).toBe('internal');
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-    });
-
-    it('Escape closes the dropdown without changing the selection', () => {
-      const fixture = create('client');
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('Escape'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      expect(fixture.componentInstance.selectedValue()).toBe('client');
-    });
-
-    it('Tab closes the dropdown', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('Tab'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-    });
-
-    it('typeahead selects the first matching option when closed', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('i'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance.selectedValue()).toBe('internal');
-    });
-
-    it('typeahead highlights (without selecting) the matching option when open', () => {
-      const fixture = create();
-      const trigger = getTrigger(fixture);
-      trigger.dispatchEvent(key('ArrowDown'));
-      fixture.detectChanges();
-      trigger.dispatchEvent(key('i'));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['highlightedIndex']()).toBe(1);
-      expect(fixture.componentInstance.selectedValue()).toBe('');
-    });
-  });
-
-  describe('openUpward', () => {
-    it('opens the panel downward by default', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.detectChanges();
-      const panel = fixture.nativeElement.querySelector('[role="listbox"]') as HTMLElement;
-      expect(panel.classList.contains('top-full')).toBe(true);
-      expect(panel.classList.contains('bottom-full')).toBe(false);
-    });
-
-    it('opens the panel upward when openUpward is true', () => {
-      const fixture = TestBed.createComponent(DropdownFilterComponent);
-      fixture.componentRef.setInput('options', OPTIONS);
-      fixture.componentRef.setInput('openUpward', true);
-      fixture.detectChanges();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.detectChanges();
-      const panel = fixture.nativeElement.querySelector('[role="listbox"]') as HTMLElement;
-      expect(panel.classList.contains('bottom-full')).toBe(true);
-      expect(panel.classList.contains('top-full')).toBe(false);
     });
   });
 
   describe('triggerHeight', () => {
-    it('defaults the trigger container to h-11', () => {
+    it('defaults the select to h-11', () => {
       const fixture = create();
-      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
-      expect(container.classList.contains('h-11')).toBe(true);
+      expect(getSelect(fixture).classList.contains('h-11')).toBe(true);
     });
 
     it('applies a custom trigger height when provided', () => {
@@ -239,9 +86,33 @@ describe('DropdownFilterComponent', () => {
       fixture.componentRef.setInput('options', OPTIONS);
       fixture.componentRef.setInput('triggerHeight', 'h-10');
       fixture.detectChanges();
-      const container = fixture.nativeElement.querySelector('.dropdown-button') as HTMLElement;
-      expect(container.classList.contains('h-10')).toBe(true);
-      expect(container.classList.contains('h-11')).toBe(false);
+      const select = getSelect(fixture);
+      expect(select.classList.contains('h-10')).toBe(true);
+      expect(select.classList.contains('h-11')).toBe(false);
+    });
+  });
+
+  describe('hasError', () => {
+    it('applies the error border class when hasError is true', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('hasError', true);
+      fixture.detectChanges();
+      const select = getSelect(fixture);
+      expect(select.classList.contains('border-brandError')).toBe(true);
+      expect(select.classList.contains('border-brandDarkBlue-100')).toBe(false);
+    });
+  });
+
+  describe('pill', () => {
+    it('applies rounded-full to the select and pill to the wrapper', () => {
+      const fixture = TestBed.createComponent(DropdownFilterComponent);
+      fixture.componentRef.setInput('options', OPTIONS);
+      fixture.componentRef.setInput('pill', true);
+      fixture.detectChanges();
+      expect(getSelect(fixture).classList.contains('rounded-full')).toBe(true);
+      const wrapper = fixture.nativeElement.querySelector('.relative') as HTMLElement;
+      expect(wrapper.classList.contains('pill')).toBe(true);
     });
   });
 
@@ -271,16 +142,14 @@ describe('DropdownFilterComponent', () => {
       expect(clearBtn).not.toBeNull();
     });
 
-    it('clearSelection() resets selectedValue and closes the dropdown', () => {
+    it('clearSelection() resets selectedValue', () => {
       const fixture = create('client');
-      fixture.componentInstance['dropdownOpen'].set(true);
       const event = new MouseEvent('click');
       fixture.componentInstance['clearSelection'](event);
       expect(fixture.componentInstance.selectedValue()).toBe('');
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
     });
 
-    it('clicking the clear button via DOM clears the selection without opening the dropdown', () => {
+    it('clicking the clear button via DOM clears the selection', () => {
       const fixture = TestBed.createComponent(DropdownFilterComponent);
       fixture.componentRef.setInput('options', OPTIONS);
       fixture.componentRef.setInput('clearable', true);
@@ -292,70 +161,6 @@ describe('DropdownFilterComponent', () => {
       clearBtn.click();
       fixture.detectChanges();
       expect(fixture.componentInstance.selectedValue()).toBe('');
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-    });
-  });
-
-  describe('empty options', () => {
-    it('renders a "No options" row when the options list is empty', () => {
-      const fixture = TestBed.createComponent(DropdownFilterComponent);
-      fixture.componentRef.setInput('options', []);
-      fixture.detectChanges();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.detectChanges();
-      const emptyRow = fixture.nativeElement.querySelector('li:not([role="option"])');
-      expect(emptyRow?.textContent?.trim()).toBe('No options');
-    });
-  });
-
-  describe('onDocumentClick()', () => {
-    it('closes the dropdown when clicking outside the component', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-
-      const outside = document.createElement('div');
-      document.body.appendChild(outside);
-      fixture.componentInstance['onDocumentClick'](outside);
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      outside.remove();
-    });
-
-    it('keeps the dropdown open when clicking inside the component', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-
-      const inside = fixture.nativeElement as HTMLElement;
-      fixture.componentInstance['onDocumentClick'](inside);
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
-    });
-
-    it('keeps dropdown open when target is null', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.componentInstance['onDocumentClick'](null);
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(true);
-    });
-
-    it('closes dropdown via DOM event dispatch (covers host binding handler)', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      const outside = document.createElement('div');
-      document.body.appendChild(outside);
-      outside.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-      fixture.detectChanges();
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
-      outside.remove();
-    });
-
-    it('clicking an option via DOM selects it and closes the dropdown', () => {
-      const fixture = create();
-      fixture.componentInstance['dropdownOpen'].set(true);
-      fixture.detectChanges();
-      const optRow = fixture.nativeElement.querySelector('[role="option"]') as HTMLElement;
-      optRow.click();
-      fixture.detectChanges();
-      expect(fixture.componentInstance.selectedValue()).toBe('client');
-      expect(fixture.componentInstance['dropdownOpen']()).toBe(false);
     });
   });
 });

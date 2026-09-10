@@ -287,16 +287,12 @@ describe('AddModalComponent', () => {
 
     it('selecting an option in the dropdown-filter updates selectedRole and marks touched', () => {
       const fixture = createRoleAssignment();
-      const trigger = fixture.nativeElement.querySelector(
-        'auts-dropdown-filter [role="combobox"]',
-      ) as HTMLElement;
-      trigger.click();
-      fixture.detectChanges();
+      const select = fixture.nativeElement.querySelector(
+        'auts-dropdown-filter select',
+      ) as HTMLSelectElement;
 
-      const optionItem = Array.from(
-        fixture.nativeElement.querySelectorAll('auts-dropdown-filter [role="option"]'),
-      ).find((el) => (el as HTMLElement).textContent?.trim() === 'Admin') as HTMLElement;
-      optionItem.click();
+      select.value = 'ADMIN';
+      select.dispatchEvent(new Event('change'));
       fixture.detectChanges();
 
       expect(fixture.componentInstance.selectedRole()).toBe('ADMIN');
