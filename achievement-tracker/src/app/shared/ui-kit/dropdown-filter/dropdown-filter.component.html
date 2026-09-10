@@ -65,10 +65,10 @@
       animate.leave="animate-dropdown-out"
     >
       @for (option of options(); track option.value; let i = $index) {
-        <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -->
         <li
           [id]="optionId(i)"
           role="option"
+          tabindex="-1"
           [attr.aria-selected]="selectedValue() === option.value"
           (click)="selectOption(option.value)"
           (keydown.enter)="selectOption(option.value)"
