@@ -30,6 +30,11 @@ RUN set -eux; \
     # fixes have landed in the stable v3.21 repo, so pin the minimum patched
     # versions to fail the build loudly if a future base image regresses.
     apk add --no-cache 'p11-kit>=0.26.2-r0' 'expat>=2.8.2-r0'; \
+    # `apk update` leaves a 2.4MB package index in /var/cache/apk. The nginx image's
+    # /docker-entrypoint.d/10-listen-on-ipv6-by-default.sh runs `apk manifest nginx`,
+    # whose peak RSS goes from 6MB to 43MB when that index is present — enough to be
+    # OOMKilled at the 32Mi limit before nginx ever starts. Do not drop this line.
+    rm -rf /var/cache/apk/*; \
     OUTPUT_DIR=$(find /tmp/dist -name "index.html" -type f | head -1 | xargs dirname); \
     echo "Angular output located at: $OUTPUT_DIR"; \
     mkdir -p /usr/share/nginx/html; \
