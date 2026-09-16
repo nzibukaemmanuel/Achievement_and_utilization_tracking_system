@@ -4,10 +4,8 @@ node_modules/
 .angular/
 **/.angular/
 
-# Build outputs we want kept (achievement-tracker/dist/ is the artifact the
-# Dockerfile copies in) — only ignore top-level dist/, plus transient
-# scratch directories.
-/dist/
+# dist/ is the build artefact the Dockerfile copies in — never exclude it.
+# Only transient scratch directories are ignored here.
 tmp/
 out-tsc/
 bazel-out/
@@ -22,7 +20,6 @@ Jenkinsfile
 .pre-commit-config.yaml
 .pre-commit-config.yaml.bak
 sonar-project.properties
-nginx.conf
 
 # Git
 .git
@@ -50,3 +47,6 @@ Thumbs.db
 # Other
 venv/
 .qodo/
+
+# Helm chart
+achievement-utilization-tracking-frontend/

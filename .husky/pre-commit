@@ -4,25 +4,24 @@
 BRANCH_NAME=$(git rev-parse --abbrev-ref HEAD)
 BRANCH_PATTERN='^(feat|fix|chore|docs|refactor|test|hotfix|release|build|ci)\/.*'
 
-if ! echo "$BRANCH_NAME" | grep -qE "^(main|develop|staging)$" && ! echo "$BRANCH_NAME" | grep -qE "$BRANCH_PATTERN"; then
+if ! echo "$BRANCH_NAME" | grep -qE "^(develop|testing|staging|production)$" && ! echo "$BRANCH_NAME" | grep -qE "$BRANCH_PATTERN"; then
   echo "ERROR: Branch '$BRANCH_NAME' does not follow naming convention."
   echo "Expected: type/description  (e.g. feat/add-login, fix/header-alignment)"
   exit 1
 fi
 
-# 2. Frontend quality checks (only run when achievement-tracker source files are staged)
+# 2. Frontend quality checks (only run when src files are staged)
 STAGED=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null)
-if echo "$STAGED" | grep -q '^achievement-tracker/src/'; then
+if echo "$STAGED" | grep -q '^src/'; then
   echo ""
-  echo "Pre-commit: running achievement-tracker quality checks..."
-  cd achievement-tracker
+  echo "Pre-commit: running quality checks..."
 
   # ── 1 · Prettier ──────────────────────────────────────────────────────────────
   echo "  [1/3] Prettier formatting check..."
   yarn prettier --check "src/**/*.{ts,html,scss,css}" || {
     echo ""
     echo "  Formatting issues found."
-    echo "  Fix with: cd achievement-tracker && yarn format:fix"
+    echo "  Fix with: yarn format"
     exit 1
   }
 
@@ -31,7 +30,7 @@ if echo "$STAGED" | grep -q '^achievement-tracker/src/'; then
   yarn eslint src/ || {
     echo ""
     echo "  Lint errors found."
-    echo "  Fix with: cd achievement-tracker && yarn lint:fix"
+    echo "  Fix with: yarn lint:fix"
     exit 1
   }
 

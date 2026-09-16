@@ -4,7 +4,9 @@
   "cli": {
     "packageManager": "yarn",
     "analytics": false,
-    "schematicCollections": ["@angular-eslint/schematics"]
+    "schematicCollections": [
+      "@angular-eslint/schematics"
+    ]
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -38,16 +40,12 @@
                 "input": "public"
               }
             ],
-            "styles": ["src/styles.css"]
+            "styles": [
+              "src/styles.css"
+            ]
           },
           "configurations": {
             "production": {
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.prod.ts"
-                }
-              ],
               "budgets": [
                 {
                   "type": "initial",
@@ -95,10 +93,17 @@
               "default",
               [
                 "junit",
-                { "outputFile": "test-results/junit.xml", "suiteName": "achievement-tracker" }
+                {
+                  "outputFile": "test-results/junit.xml",
+                  "suiteName": "achievement-tracker"
+                }
               ]
             ],
-            "coverageReporters": ["lcov", "html", "text-summary"],
+            "coverageReporters": [
+              "lcov",
+              "html",
+              "text-summary"
+            ],
             "coverageExclude": [
               "**/*.spec.ts",
               "**/*.d.ts",
@@ -112,7 +117,10 @@
         "lint": {
           "builder": "@angular-eslint/builder:lint",
           "options": {
-            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+            "lintFilePatterns": [
+              "src/**/*.ts",
+              "src/**/*.html"
+            ]
           }
         }
       }

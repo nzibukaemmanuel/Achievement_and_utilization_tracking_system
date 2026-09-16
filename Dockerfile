@@ -1,9 +1,8 @@
 # ──────────────────────────────────────────────────────────────────────────────
 # Single-stage production image — serve the pre-built Angular SPA via nginx
 #
-# The Jenkins pipeline runs `yarn ng build --configuration production` in the
-# Production Build stage and leaves the artefact at
-#   achievement-tracker/dist/<app-name>/browser/
+# The Jenkins pipeline runs the build (armsBuildNodeApplication) and leaves the
+# artifact at dist/<app-name>/browser/
 # We copy that into nginx instead of recompiling inside the image.
 # ──────────────────────────────────────────────────────────────────────────────
 FROM nginx:1.27-alpine AS production
@@ -15,15 +14,13 @@ LABEL org.opencontainers.image.title="Achievement Utilization Tracking Frontend"
       org.opencontainers.image.revision="${VCS_REF}" \
       org.opencontainers.image.created="${BUILD_DATE}"
 
-# SPA + reverse-proxy config. nginx's entrypoint runs envsubst on
-# /etc/nginx/templates/*.template at startup. NGINX_ENVSUBST_FILTER limits
-# substitution to BACKEND_* vars so nginx's own $variables stay literal.
-COPY nginx.conf.template /etc/nginx/templates/default.conf.template
-ENV NGINX_ENVSUBST_FILTER="^BACKEND_"
+# Static SPA config. No envsubst: the app calls the backend and SSO on absolute
+# URLs baked into the bundle at build time, so the pod needs no runtime env.
+COPY nginx.conf /etc/nginx/conf.d/default.conf
 
 # Angular 16 outputs to dist/<app>/, Angular 17+ to dist/<app>/browser/.
 # Find the directory containing index.html so we don't hardcode the layout.
-COPY achievement-tracker/dist/ /tmp/dist/
+COPY dist/ /tmp/dist/
 RUN set -eux; \
     apk update && apk upgrade --no-cache; \
     # Fix for CVE-2026-6732: libxml2 vulnerability (v2.13.9-r1 is the fixed version).

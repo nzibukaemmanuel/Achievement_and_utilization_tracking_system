@@ -9,7 +9,7 @@
     "lint": "ng lint",
     "lint:fix": "ng lint --fix=true",
     "format": "prettier src/ --write",
-    "test": "ng test",
+    "test": "ng test --watch=false --coverage",
     "test:watch": "ng test --watch",
     "verify": "yarn format && yarn lint:fix &&  yarn lint && yarn tsc --noEmit && yarn ng test --watch=false --coverage",
     "copy-styles": "node node_modules/@amalitechnpm/at-design-system/dist/at-design-system/copy-css-public.cjs",

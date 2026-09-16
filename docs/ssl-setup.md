@@ -1,5 +1,10 @@
 # TLS / SSL setup
 
+> **Superseded for the ARMS migration.** This describes the legacy EC2 deployment
+> (docker on a single host, host-level nginx + certbot TLS). The current target is
+> EKS behind NGINX Gateway Fabric, with TLS terminated at the NLB by an ACM
+> certificate — see [`docs/arms-eks.md`](arms-eks.md).
+
 The frontend is fronted by a **host-level nginx reverse proxy** on the EC2
 instance. The host nginx terminates TLS with a Let's Encrypt certificate and
 forwards plain HTTP to the SPA container, which is bound to `127.0.0.1` only.
