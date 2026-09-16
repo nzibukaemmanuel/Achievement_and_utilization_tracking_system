@@ -2,7 +2,7 @@
 # Single-stage production image — serve the pre-built Angular SPA via nginx
 #
 # The Jenkins pipeline runs the build (armsBuildNodeApplication) and leaves the
-# artefact at dist/<app-name>/browser/
+# artifact at dist/<app-name>/browser/
 # We copy that into nginx instead of recompiling inside the image.
 # ──────────────────────────────────────────────────────────────────────────────
 FROM nginx:1.27-alpine AS production
