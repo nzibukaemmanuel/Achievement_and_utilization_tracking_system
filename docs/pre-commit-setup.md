@@ -32,7 +32,7 @@ This project uses **two complementary hook layers**:
 
 | Layer | Tool | Trigger | Scope |
 |-------|------|---------|-------|
-| Local | Husky (shell script) | `git commit` | Staged achievement-tracker files |
+| Local | Husky (shell script) | `git commit` | Staged src files |
 | CI | Python `pre-commit` | Jenkins build (Stage 4) | All files in repo |
 
 Both layers run the same core checks — Prettier, ESLint, TypeScript. Running them locally means you see failures on your machine before they surface in CI, where fixing them costs a full pipeline run.
@@ -70,11 +70,10 @@ achievement-utilization-tracking-frontend/      ← git root
 ├── .pre-commit-config.yaml     ← Python pre-commit config, used by Jenkins Stage 4
 ├── package.json                ← root package: installs Husky only
 ├── Jenkinsfile                 ← CI/CD pipeline (see stages 2 and 4)
-└── achievement-tracker/
     ├── eslint.config.js        ← ESLint flat config (ESLint 9 + Angular rules)
     ├── .prettierrc             ← Prettier formatting rules
     ├── tsconfig.json           ← TypeScript strict compiler config
-    └── package.json            ← achievement-tracker scripts: lint, format:check, format:fix
+    └── package.json            ← package scripts: lint, format:check, format:fix
 ```
 
 ---
@@ -84,7 +83,7 @@ achievement-utilization-tracking-frontend/      ← git root
 ### 1. Prettier — Code Formatting
 
 **Files:** `src/**/*.ts`, `src/**/*.html`, `src/**/*.scss`, `src/**/*.css`
-**Config:** `achievement-tracker/.prettierrc`
+**Config:** `.prettierrc`
 **Command:** `yarn prettier --check "src/**/*.{ts,html,scss,css}"`
 
 Prettier enforces a single, consistent code style across all contributors. It is opinionated by design — there is no per-author variation. The key rules in this project:
@@ -98,7 +97,6 @@ Prettier enforces a single, consistent code style across all contributors. It is
 The hook runs `--check` (read-only). It reports which files need formatting but **does not auto-fix**. Fix formatting manually and re-stage:
 
 ```bash
-cd achievement-tracker
 yarn format:fix     # rewrites files in-place
 git add -u             # re-stage the formatting changes
 ```
@@ -108,7 +106,7 @@ git add -u             # re-stage the formatting changes
 ### 2. ESLint — Code Quality
 
 **Files:** `src/**/*.ts`, `src/**/*.html`
-**Config:** `achievement-tracker/eslint.config.js`
+**Config:** `.eslintrc.json`
 **Command:** `yarn eslint src/`
 
 ESLint checks for code quality issues beyond formatting. This project uses ESLint 9 flat config with three rule sets stacked:
@@ -134,7 +132,6 @@ ESLint checks for code quality issues beyond formatting. This project uses ESLin
 Fix auto-fixable issues:
 
 ```bash
-cd achievement-tracker
 yarn lint:fix       # fixes what ESLint can auto-fix
 yarn lint           # re-run to see remaining manual fixes
 ```
@@ -162,7 +159,7 @@ The `tsconfig.json` enforces strict mode. Key options:
 TypeScript errors are never auto-fixable — you must fix them manually. The error output always includes file and line number:
 
 ```
-achievement-tracker/src/app/app.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
+src/app/app.ts:12:5 - error TS2322: Type 'string' is not assignable to type 'number'.
 ```
 
 ---
@@ -269,10 +266,9 @@ git config core.hooksPath
 # Expected output: .husky
 ```
 
-### Step 2 — Install achievement-tracker dependencies (ESLint, Prettier)
+### Step 2 — Install dependencies (ESLint, Prettier)
 
 ```bash
-cd achievement-tracker
 yarn install
 ```
 
@@ -288,18 +284,18 @@ This is required on macOS/Linux. Git will silently ignore a hook that is not exe
 
 ### Step 4 — Test the hook
 
-Make a small change to a achievement-tracker source file and commit:
+Make a small change to a source file and commit:
 
 ```bash
-echo "// test" >> achievement-tracker/src/app/app.ts
-git add achievement-tracker/src/app/app.ts
+echo "// test" >> src/app/app.ts
+git add src/app/app.ts
 git commit -m "test: verify pre-commit hooks"
 ```
 
 You should see output like:
 
 ```
-Pre-commit: running achievement-tracker quality checks...
+Pre-commit: running quality checks...
   [1/3] Prettier formatting check...
   [2/3] ESLint...
   [3/3] TypeScript type check...
@@ -334,10 +330,9 @@ pre-commit install
 
 ## Running Checks Manually
 
-All commands run from the `achievement-tracker/` directory:
+All commands run from the repository root:
 
 ```bash
-cd achievement-tracker
 
 # Formatting
 yarn format:check   # report files that need formatting (read-only)
@@ -375,7 +370,7 @@ Understanding this mapping prevents "works locally, fails in CI" surprises:
 
 ### Stage 2 — Code Quality (Jenkins)
 
-Runs the same three checks as the local Husky hook, but from the `achievement-tracker/` directory (Jenkins workspace context). Failures in Stage 2 are **non-fatal warnings** — the pipeline continues to security and test stages. This is intentional: a formatting issue should not block a security scan.
+CI no longer re-runs these checks as a dedicated stage. Linting is enforced by the `Check Linters` stage (`armsNodeLintChecker` → `scripts/code-linter.sh`) on every pull request, and formatting/type errors surface there and in `Run Tests`.
 
 ```groovy
 stage('Prettier') {
@@ -424,7 +419,6 @@ chmod +x .husky/pre-commit
 ### "Prettier found formatting issues"
 
 ```bash
-cd achievement-tracker
 yarn format:fix       # auto-fix formatting
 git add -u               # re-stage changed files
 git commit               # retry commit
@@ -440,7 +434,6 @@ yarn prettier --write src/app/app.ts   # fix a single file
 ### "ESLint found errors"
 
 ```bash
-cd achievement-tracker
 yarn lint             # see all errors with file:line locations
 yarn lint:fix         # auto-fix what ESLint can
 
@@ -472,10 +465,9 @@ git push origin --delete old-branch-name   # optional cleanup
 
 ### "yarn lint" fails with "eslint not found"
 
-ESLint is a devDependency in `achievement-tracker/package.json`. Make sure you installed dependencies:
+ESLint is a devDependency in `package.json`. Make sure you installed dependencies:
 
 ```bash
-cd achievement-tracker
 yarn install
 ```
 
@@ -484,7 +476,6 @@ yarn install
 `angular-eslint` follows Angular's major version numbering. If you see peer dependency warnings, update `angular-eslint` to match your Angular version:
 
 ```bash
-cd achievement-tracker
 yarn install angular-eslint@21 --save-dev   # for Angular 21
 ```
 

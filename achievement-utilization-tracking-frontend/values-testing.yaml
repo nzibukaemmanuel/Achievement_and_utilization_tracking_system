@@ -1,0 +1,58 @@
+# App configuration
+app:
+  name: achievement-utilization-tracking-frontend
+
+# Deployment configuration
+deployment:
+  name: achievement-utilization-tracking-frontend-testing
+  replicaCount: 1
+  namespace: microfrontend-testing
+
+# Image configuration
+image:
+  repository: 938521951901.dkr.ecr.eu-west-1.amazonaws.com/arms-microfrontend-testing
+  tag: "${TAG}"
+  pullPolicy: Always
+
+# Static Nginx frontend baseline
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 32Mi
+    # no cpu limit
+
+# No runtime env, no envFrom and no Reloader annotation: the SSO and GraphQL URLs are
+# baked into the Angular bundle at BUILD time, and nginx.conf is static (no envsubst),
+# so there is no Secret or ConfigMap for a pod to reload.
+
+nodeSelector: {}
+tolerations: []
+affinity: {}
+securityContext: {}
+
+# Rolling update strategy
+rollingUpdate:
+  maxSurge: 25%
+  maxUnavailable: 25%
+
+# Service configuration
+# targetPort 8080 — nginx runs as the non-root `nginx` user and cannot bind 80.
+service:
+  name: achievement-utilization-tracking-frontend
+  type: ClusterIP
+  port: 80
+  targetPort: 8080
+  selector:
+    app: achievement-utilization-tracking-frontend
+
+# Gateway API routing (NGINX Gateway Fabric; NLB terminates TLS via ACM cert).
+gatewayApi:
+  enabled: true
+  gateway:
+    name: arms-gateway
+    namespace: nginx-gateway
+    sectionName: https
+  hostnames:
+    - arms-auts-frontend-test.amalitech-dev.net

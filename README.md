@@ -28,7 +28,7 @@ Built with **Angular** (standalone components, `@ngrx/signals`), talks to the ba
 ```bash
 # 1. Clone the repository
 git clone https://github.com/Amali-Tech/achievement-utilization-tracking-frontend.git
-cd achievement-utilization-tracking-frontend/achievement-tracker
+cd achievement-utilization-tracking-frontend
 
 # 2. Install dependencies
 yarn install
@@ -64,7 +64,6 @@ See  `PROJECT-RULES.md` at the repo root for the full architecture reference and
 ## Project Structure
 
 ```txt
-achievement-tracker/
 ├── public/                 Static assets: icons/, illustrations, logos, favicon
 ├── src/
 │   ├── app/
@@ -91,7 +90,7 @@ achievement-tracker/
 │   │   ├── queries/        One *.queries.ts per domain, gql`` tagged
 │   │   └── mutations/      One *.mutations.ts per domain
 │   ├── helpers/            Shared utils/validators (date, math, pagination, string, permissions)
-│   └── environments/       environment.ts / environment.prod.ts
+│   └── environments/       environment.ts (committed fallback; CI writes it from Vault)
 ├── CLAUDE.md                Full descriptive architecture reference
 ├── PROJECT-RULES.md         Short, prescriptive rule set
 ├── angular.json              Angular CLI workspace config (build/test/lint targets)
@@ -199,11 +198,15 @@ Environment-specific settings are loaded at runtime from `public/config.json` (g
 
 For staging/production, deploy the same frontend build but replace `public/config.json` with the correct values for that environment.
 
-Build-time environment files (`src/environments/environment.ts` / `environment.prod.ts`) resolve the GraphQL endpoint and default SSO URL from the current hostname:
+`src/environments/environment.ts` holds the GraphQL endpoint and the SSO base URL. It is
+committed with the testing values so `ng test`, `ng lint` and `ng serve` always resolve
+`@environments/environment`, and in CI it is overwritten from Vault
+(`secret/<env>/arms-microfrontend/achievement-utilization-tracking-frontend`) before the build —
+one property per Vault key, so the key names are the property names. See
+[`docs/arms-eks.md`](docs/arms-eks.md).
 
-- `localhost` / `127.0.0.1` → `http://localhost:8080/graphql`
-- any other host → `https://<host with "-frontend" replaced by "-backend">/graphql`
-- a `-staging` host uses the staging SSO instance; all other hosts use the default Amalitech SSO instance
+The `production` build configuration deliberately has no `fileReplacements` entry: adding one
+would discard the Vault-written file.
 
 Locally, `proxy.config.json` forwards `/graphql` requests to `https://auts-backend.amalitech-dev.net` when running `ng serve` against a remote backend instead of localhost.
 

@@ -1,5 +1,10 @@
 # Detailed Documentation: `ci/scripts/deploy-remote.sh`
 
+> **Superseded for the ARMS migration.** This describes the legacy EC2 deployment
+> (docker on a single host, host-level nginx + certbot TLS). The current target is
+> EKS behind NGINX Gateway Fabric, with TLS terminated at the NLB by an ACM
+> certificate — see [`docs/arms-eks.md`](arms-eks.md).
+
 `ci/scripts/deploy-remote.sh` is the script the Jenkinsfile's "Deploy to EC2" stage dispatches to the frontend EC2 host via AWS SSM (`AWS-RunShellScript`, runs as root). It provisions the host-level nginx/certbot TLS termination, ships the observability bundle, and — the part this document focuses on — pulls, **smoke-tests**, and promotes the application container.
 
 Unlike the backend's `deploy-ec2.sh` (sent over SSH as an inline double-quoted string), the Jenkinsfile reads this file's raw bytes with `readFile(...)`, prepends an `export VAR='...'` preamble, and passes the whole thing through Groovy's `JsonOutput.toJson(...)` before dispatching via SSM. There is no shell-in-shell string interpolation to worry about here — whatever is valid standalone bash in this file is exactly what runs on the host.
