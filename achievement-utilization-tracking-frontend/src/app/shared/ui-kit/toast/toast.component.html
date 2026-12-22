@@ -1,0 +1,58 @@
+<div
+  aria-live="polite"
+  aria-atomic="false"
+  class="pointer-events-none fixed right-6 top-21 z-100 flex flex-col items-end gap-3"
+>
+  @for (t of toast.toasts(); track t.id) {
+    <div
+      role="alert"
+      class="pointer-events-auto flex min-h-14 w-80 items-center gap-2.5 rounded-md px-4 shadow"
+      [class]="toastBg(t.variant)"
+      animate.enter="animate-slide-in-right"
+      animate.leave="animate-slide-out-right"
+    >
+      @if (t.variant === 'info') {
+        <span class="flex h-5 w-5 shrink-0 items-center justify-center" aria-hidden="true">
+          <auts-icon name="info" [size]="16" class="text-lightBlue-800" />
+        </span>
+
+        <p class="min-w-0 flex-1 font-inter text-sm font-normal text-lightBlue-800">
+          {{ t.message }}
+        </p>
+
+        <button
+          type="button"
+          [attr.aria-label]="'Dismiss ' + t.message"
+          [attr.title]="'Dismiss ' + t.message"
+          (click)="toast.dismiss(t.id)"
+          class="shrink-0 rounded p-1 text-lightBlue-800 transition-colors hover:bg-lightBlue-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-lightBlue-100"
+        >
+          <auts-icon name="x" [size]="14" aria-hidden="true" />
+        </button>
+      } @else {
+        <span
+          class="flex h-6 w-6 shrink-0 items-center justify-center rounded-md"
+          [class]="badgeBg(t.variant)"
+          aria-hidden="true"
+        >
+          <auts-icon [name]="badgeIcon(t.variant)" [size]="14" class="text-brandBase-50" />
+        </span>
+
+        <p class="min-w-0 flex-1 font-inter text-sm font-normal" [class]="textColor(t.variant)">
+          {{ t.message }}
+        </p>
+
+        <button
+          type="button"
+          [attr.aria-label]="'Dismiss ' + t.message"
+          [attr.title]="'Dismiss ' + t.message"
+          (click)="toast.dismiss(t.id)"
+          class="shrink-0 transition-opacity hover:opacity-70 focus-visible:outline-2 focus-visible:outline-offset-2"
+          [class]="textColor(t.variant)"
+        >
+          <auts-icon name="x" [size]="16" aria-hidden="true" />
+        </button>
+      }
+    </div>
+  }
+</div>

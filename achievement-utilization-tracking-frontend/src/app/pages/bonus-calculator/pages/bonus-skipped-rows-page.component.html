@@ -1,0 +1,125 @@
+<section class="flex flex-col gap-6 p-6">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex flex-col gap-1">
+      <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">
+        Skipped from the calculation
+      </h1>
+      @if (store.bonusPeriodCode(); as code) {
+        <p data-testid="period-code" class="m-0 font-inter text-sm text-brandDarkBlue-400">
+          {{ code }}
+        </p>
+      }
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      @if (store.canResyncTab()) {
+        <div data-testid="sync-range" class="flex items-center gap-2">
+          <auts-date-picker
+            class="w-36"
+            placeholder="Start date"
+            [selectedDate]="syncFromDate()"
+            [hasError]="store.syncRangeInvalid()"
+            (selectedDateChange)="pickSyncFrom($event)"
+          />
+          <auts-icon name="arrow-right" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+          <auts-date-picker
+            class="w-36"
+            placeholder="End date"
+            [selectedDate]="syncToDate()"
+            [hasError]="store.syncRangeInvalid()"
+            (selectedDateChange)="pickSyncTo($event)"
+          />
+        </div>
+        <auts-button
+          data-testid="resync-tab"
+          variant="primary"
+          label="Re-sync"
+          icon="refresh-cw"
+          [disabled]="store.syncRangeInvalid()"
+          [title]="store.syncRangeInvalid() ? 'The start date must not be after the end date.' : ''"
+          [ariaLabel]="resyncLabel()"
+          [loading]="store.isResyncing()"
+          (clicked)="store.resyncTab()"
+        />
+      }
+      <auts-button
+        variant="outline"
+        label="Back to Bonus Calculation"
+        icon="chevron-left"
+        iconPosition="left"
+        [iconSize]="16"
+        [link]="backPath"
+        [linkQueryParams]="returnQuery"
+      />
+    </div>
+  </div>
+
+  <p class="m-0 font-inter text-sm text-brandDarkBlue-700">
+    These rows were left out of the last calculation. Everyone else was calculated. Fix the cause
+    below, then run the calculation again.
+  </p>
+
+  @if (!store.loading() && store.groups().length > 0) {
+    <auts-tab-nav
+      data-testid="reason-tabs"
+      [tabs]="tabItems()"
+      [activeValue]="store.activeTab()"
+      (tabSelected)="selectTab($event)"
+    />
+    @if (tabHint(); as hint) {
+      <p data-testid="tab-hint" class="m-0 font-inter text-sm text-brandWarning-700">{{ hint }}</p>
+    }
+  }
+
+  <div class="flex items-center gap-2">
+    <auts-search-bar
+      placeholder="Search by employee name"
+      [value]="store.search()"
+      (searchChange)="store.setSearch($event)"
+      class="min-w-0 flex-1"
+    />
+    <auts-dropdown-filter
+      [options]="billabilityOptions"
+      placeholder="Billability status"
+      width="min-w-0 flex-1"
+      [clearable]="true"
+      [selectedValue]="store.billability()"
+      (selectedValueChange)="store.setBillability($event)"
+    />
+  </div>
+
+  @if (store.loading()) {
+    <div class="flex min-h-40 items-center justify-center">
+      <auts-spinner />
+    </div>
+  } @else {
+    <auts-table
+      [items]="store.pagedGroups()"
+      [columns]="columns()"
+      [emptyMessage]="emptyMessage()"
+      minTableWidth="min-w-[60rem]"
+    >
+      <auts-pagination
+        [currentPage]="store.currentPage()"
+        [totalPages]="store.totalPages()"
+        [pageRangeEnd]="store.pageRangeEnd()"
+        [totalItems]="store.filteredGroups().length"
+        [pageSize]="store.pageSize()"
+        [pageNumbers]="store.pageNumbers()"
+        (prevClicked)="store.prevPage()"
+        (nextClicked)="store.nextPage()"
+        (pageClicked)="store.goToPage($event)"
+        (pageSizeChanged)="store.setPageSize($event)"
+      />
+    </auts-table>
+  }
+</section>
+
+<ng-template #reasonTpl let-group>
+  <p class="m-0 font-inter text-sm text-red-700">
+    {{ group.info.label }}
+    @if (group.detail) {
+      <span data-testid="reason-detail" class="text-brandDarkBlue-700">({{ group.detail }})</span>
+    }
+  </p>
+  <p class="m-0 mt-1 font-inter text-sm text-brandDarkBlue-700">{{ group.info.hint }}</p>
+</ng-template>

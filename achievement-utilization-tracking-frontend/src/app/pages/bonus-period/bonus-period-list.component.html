@@ -1,0 +1,213 @@
+<section class="flex flex-col gap-6 p-6">
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue">Utilization Periods</h1>
+    <auts-button
+      *autsHasRole="canManageBonusPeriod"
+      label="Create Utilization Period"
+      icon="plus"
+      iconPosition="left"
+      [iconSize]="14"
+      (clicked)="store.openCreateModal()"
+    />
+  </div>
+
+  <search class="flex flex-wrap items-center gap-4">
+    <auts-search-bar
+      placeholder="Search by Utilization Period name"
+      [value]="store.searchQuery()"
+      (searchChange)="store.setSearchQuery($event)"
+      class="w-91 max-w-full"
+    />
+    <auts-dropdown-filter
+      [options]="statusOptions"
+      placeholder="Filter"
+      [selectedValue]="store.statusFilter()"
+      (selectedValueChange)="store.filterByStatus($event)"
+    />
+    <div class="flex flex-wrap items-center gap-2">
+      <auts-date-picker
+        placeholder="Start date"
+        [maxDate]="filterEndDate()"
+        [mode]="'month'"
+        [selectedDate]="filterStartDate()"
+        (selectedDateChange)="onFilterStartDateChange($event)"
+      />
+      <auts-icon name="arrow-right" [size]="16" class="shrink-0 text-brandDarkBlue-300" />
+      <auts-date-picker
+        placeholder="End Date"
+        [minDate]="filterStartDate()"
+        [mode]="'month'"
+        [selectedDate]="filterEndDate()"
+        (selectedDateChange)="onFilterEndDateChange($event)"
+      />
+    </div>
+  </search>
+
+  <div class="relative flex flex-1 flex-col">
+    @if (!store.loading() && store.filteredBonusPeriods().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      >
+        @if (showNoResults()) {
+          <auts-empty-state
+            title="No Results Found"
+            [description]="noResultsDescription()"
+            illustrationSrc="no-data-illustration.png"
+          >
+            <auts-button variant="secondary" label="Clear filters" (clicked)="clearFilters()" />
+          </auts-empty-state>
+        } @else {
+          <auts-empty-state
+            title="Nothing Here Yet"
+            description="You haven't added any Utilization Periods. Get started by creating your first entry."
+            illustrationSrc="no-data-illustration.png"
+          />
+        }
+      </div>
+    } @else {
+      <auts-table
+        [items]="store.paginatedBonusPeriods()"
+        [columns]="columns"
+        [rowActions]="rowActions()"
+        [statusConfig]="statusConfig"
+        [openMenuId]="store.openMenuId()"
+        (menuToggle)="store.toggleMenu($event)"
+        (menuClose)="store.closeMenu()"
+      >
+        <auts-pagination
+          [currentPage]="store.currentPage()"
+          [totalPages]="store.totalPages()"
+          [pageRangeEnd]="store.pageRangeEnd()"
+          [totalItems]="store.filteredBonusPeriods().length"
+          [pageSize]="pageSize"
+          [pageNumbers]="store.pageNumbers()"
+          (prevClicked)="store.prevPage()"
+          (nextClicked)="store.nextPage()"
+          (pageClicked)="store.goToPage($event)"
+        />
+      </auts-table>
+    }
+
+    @if (store.loading()) {
+      <div
+        class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+        animate.enter="animate-fade-in"
+        animate.leave="animate-fade-out"
+      >
+        <auts-spinner size="md" />
+      </div>
+    }
+  </div>
+</section>
+
+@if (store.pendingDeleteBonusPeriod()) {
+  <auts-confirm-delete-modal
+    [message]="
+      'Utilization Period ' +
+      store.pendingDeleteBonusPeriod()!.code +
+      '? All associated data will be permanently removed.'
+    "
+    (confirmed)="store.confirmDelete()"
+    (cancelled)="store.cancelDelete()"
+  />
+}
+
+@if (linkingBonusPeriod(); as linking) {
+  <auts-add-modal
+    custom
+    title="Link to PI"
+    confirmLabel="Save"
+    [isValid]="isLinkPiValid()"
+    (confirmed)="onLinkPiConfirmed()"
+    (cancelled)="onCancelLinkPi()"
+  >
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        Link {{ linking.code }} to a Program Increment
+      </p>
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">PI</p>
+        <auts-dropdown-filter
+          [options]="store.piOptions()"
+          placeholder="Select PI"
+          width="w-full"
+          [clearable]="true"
+          [hasError]="!!piError()"
+          [selectedValue]="selectedPi()"
+          (selectedValueChange)="onPiSelectionChange($event)"
+        />
+        @if (piError()) {
+          <p class="font-inter text-xs text-brandError">{{ piError() }}</p>
+        }
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (store.showCreateModal()) {
+  <auts-add-modal
+    custom
+    [title]="modalTitle()"
+    confirmLabel="Save"
+    [isValid]="isCreateBonusPeriodValid()"
+    (confirmed)="onCreateBonusPeriodConfirmed()"
+    (cancelled)="onCancelModal()"
+  >
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        @if (editingBonusPeriod()) {
+          Update the details for this Utilization Period
+        } @else {
+          Fill in the details to add a new Utilization Period
+        }
+      </p>
+
+      <div class="flex flex-col gap-3">
+        <div class="flex flex-col gap-2">
+          <div class="flex items-baseline gap-2">
+            <p class="font-inter text-sm font-medium text-brandDarkBlue">
+              Utilization period (Start-End)
+            </p>
+            <span class="font-inter text-xs text-brandDarkBlue-300"
+              >Must span exactly 3 months</span
+            >
+          </div>
+          <div class="flex items-center gap-2">
+            <auts-date-picker
+              class="flex-1"
+              placeholder="Start month"
+              [mode]="'month'"
+              [selectedDate]="startDate()"
+              [hasError]="!!dateError()"
+              [disabled]="datesLocked()"
+              (selectedDateChange)="onStartDateChange($event)"
+            />
+            <auts-icon
+              name="arrow-right"
+              [size]="16"
+              class="shrink-0"
+              [class.text-brandError]="!!dateError()"
+              [class.text-brandDarkBlue-300]="!dateError()"
+            />
+            <auts-date-picker
+              class="flex-1"
+              placeholder="End month"
+              [mode]="'month'"
+              [selectedDate]="endDate()"
+              [hasError]="!!dateError()"
+              [disabled]="datesLocked()"
+              (selectedDateChange)="onEndDateChange($event)"
+            />
+          </div>
+          @if (dateError()) {
+            <p class="font-inter text-xs text-brandError">{{ dateError() }}</p>
+          } @else if (datesLocked()) {
+            <p class="font-inter text-xs text-brandDarkBlue-300">
+              Dates can only be edited while the utilization period is Upcoming.
+            </p>
+          }
+        </div>
+      </div>
+    </div>
+  </auts-add-modal>
+}

@@ -1,0 +1,86 @@
+<ng-template #nameCell let-employee>
+  <div class="flex items-center gap-2">
+    <div
+      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandGray-100 bg-brandGray-50"
+    >
+      <span class="font-inter text-base font-medium text-brandDarkBlue">
+        {{ employee.initials }}
+      </span>
+    </div>
+    <span class="font-inter text-base font-medium text-brandDarkBlue">
+      {{ employee.name }}
+    </span>
+  </div>
+</ng-template>
+
+<section class="flex flex-col gap-4 p-6">
+  <auts-employees-toolbar
+    [searchQuery]="svc.searchQuery()"
+    [positionFilterOptions]="positionFilterOptions"
+    [selectedPositionFilter]="svc.positionFilter()"
+    [countryFilterOptions]="countryFilterOptions"
+    [selectedCountryFilter]="svc.countryFilter()"
+    [lastSyncedDate]="auditLogSvc.syncState().lastResourceSyncDate ?? ''"
+    (searchChange)="svc.onSearch($event)"
+    (positionFilterChange)="svc.onPositionFilter($event)"
+    (countryFilterChange)="svc.onCountryFilter($event)"
+  />
+
+  @if (!svc.loading() && !projectsSvc.syncing() && svc.filteredEmployees().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
+    >
+      <auts-empty-state
+        size="large"
+        [title]="svc.tableRows().length === 0 ? 'No employees yet' : 'No employees found'"
+        [description]="
+          svc.tableRows().length === 0
+            ? 'Employee records will appear here once data is loaded.'
+            : 'Try adjusting your search, position, or country filter.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.filteredEmployees()"
+        [columns]="columns()"
+        [clickable]="true"
+        [headerBorder]="true"
+        (rowClick)="svc.openEmployeeDetail($event)"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.totalElements()"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading() || projectsSvc.syncing()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (svc.selectedEmployee()) {
+  <auts-employee-detail-modal
+    [employee]="svc.selectedEmployee()!"
+    [loading]="svc.selectedEmployeeLoading()"
+    (modalClose)="svc.closeEmployeeDetail()"
+  />
+}

@@ -1,0 +1,165 @@
+<ng-template #editCellTpl let-row let-column="column">
+  <div class="flex items-center gap-1.5">
+    <input
+      type="text"
+      [attr.aria-label]="'Edit ' + column"
+      [title]="'Edit ' + column"
+      [value]="row[column] ?? ''"
+      (input)="onCellInput(row, column, $event)"
+      class="h-9 w-full min-w-20 rounded-lg border bg-brandGray-50 px-3 font-inter text-sm outline-none transition-colors"
+      [class]="
+        cellError(row, column)
+          ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+          : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue'
+      "
+    />
+    @if (cellError(row, column); as message) {
+      <auts-tooltip [text]="message">
+        <auts-icon name="info" [size]="14" class="shrink-0 text-brandError-600" />
+      </auts-tooltip>
+    }
+  </div>
+</ng-template>
+
+<div class="flex flex-col gap-6 p-6">
+  <!-- Breadcrumb -->
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Program Increments', routerLink: '/pi' },
+      { label: store.piCode() || '...', routerLink: '/pi/' + store.piCode() },
+    ]"
+  />
+
+  <!-- Page header -->
+  <div class="flex items-center justify-between">
+    <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">Upload Preview</h1>
+    <div class="flex items-center gap-2">
+      @if (store.isEditing()) {
+        <auts-button
+          label="Done Editing"
+          icon="check"
+          variant="outline"
+          iconPosition="left"
+          [iconSize]="14"
+          (clicked)="store.stopEditing()"
+        />
+      } @else {
+        <auts-button
+          label="Edit"
+          icon="pencil"
+          variant="outline"
+          iconPosition="left"
+          [iconSize]="14"
+          [disabled]="store.isSubmitting()"
+          (clicked)="store.requestEdit()"
+        />
+      }
+      <auts-button
+        label="Change File"
+        icon="replace"
+        variant="outline"
+        iconPosition="left"
+        [iconSize]="14"
+        (clicked)="store.changeFile()"
+      />
+      <auts-button
+        label="Save"
+        icon="save"
+        variant="filled"
+        iconPosition="left"
+        [iconSize]="14"
+        [disabled]="store.isSubmitting()"
+        (clicked)="store.save()"
+      />
+    </div>
+  </div>
+
+  <!-- Warning banner for PI objectives errors -->
+  @if (store.type() === 'pi-objectives' && store.errorCount() > 0) {
+    <div
+      class="flex w-full items-center gap-3 rounded-lg border border-brandWarning-200 bg-brandWarning-100 px-4 py-3 text-sm text-brandWarning-800"
+    >
+      <auts-icon name="info" [size]="16" />
+      <span>
+        <strong>{{ store.errorCount() }}</strong> of <strong>{{ store.rowCount() }}</strong> rows
+        have errors. Only <strong>{{ store.validCount() }}</strong> valid rows will be saved.
+      </span>
+    </div>
+  }
+
+  <!-- Preview table -->
+  @if (store.isSubmitting()) {
+    <div class="flex min-h-96 items-center justify-center">
+      <auts-spinner size="md" />
+    </div>
+  } @else {
+    <auts-table
+      [title]="
+        store.type() === 'pi-objectives'
+          ? 'PI Objective scores'
+          : store.rowCount() +
+            ' project' +
+            (store.rowCount() !== 1 ? 's' : '') +
+            '. All scores complete'
+      "
+      [items]="store.tableRows()"
+      [columns]="visibleColumns()"
+      [statusConfig]="store.statusConfig()"
+      [scrollable]="true"
+      emptyMessage="No data found in the uploaded file."
+    >
+    </auts-table>
+  }
+</div>
+
+@if (store.editPromptOpen()) {
+  <auts-modal
+    title="Edit Uploaded Values?"
+    confirmLabel="Edit"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmEdit()"
+    (cancelled)="store.cancelEdit()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      Do you want to edit the values from the uploaded file before saving? Your changes only apply
+      to this preview; the file itself is not changed.
+    </p>
+  </auts-modal>
+}
+
+@if (store.duplicateError(); as duplicateError) {
+  <auts-modal
+    title="Duplicate File Detected"
+    confirmLabel="Upload Anyway"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmDuplicate()"
+    (cancelled)="store.cancelDuplicate()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      This file was already uploaded on
+      <strong>{{ duplicateError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
+      by
+      <strong
+        >{{ duplicateError.uploadedBy.firstName }} {{ duplicateError.uploadedBy.lastName }}</strong
+      >
+      ({{ duplicateError.recordCount }}
+      records). Do you want to upload it again?
+    </p>
+  </auts-modal>
+}
+
+@if (store.scoreConflictCount(); as conflictCount) {
+  <auts-modal
+    title="Scores Already Exist"
+    confirmLabel="Overwrite Scores"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmScoreConflict()"
+    (cancelled)="store.cancelScoreConflict()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      <strong>{{ conflictCount }}</strong> project{{ conflictCount !== 1 ? 's' : '' }} already
+      {{ conflictCount !== 1 ? 'have' : 'has' }} scores for this PI period. Do you want to overwrite
+      them with the values from this file?
+    </p>
+  </auts-modal>
+}

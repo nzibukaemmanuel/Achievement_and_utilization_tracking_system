@@ -1,0 +1,78 @@
+<ng-template #nameCell let-entry>
+  <div class="flex items-center gap-2">
+    <div
+      class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-brandGray-100 bg-brandGray-50"
+    >
+      <span class="font-inter text-base font-medium text-brandDarkBlue">
+        {{ entry.employeeInitials }}
+      </span>
+    </div>
+    <span class="font-inter text-base font-medium text-brandDarkBlue">
+      {{ entry.employeeName }}
+    </span>
+  </div>
+</ng-template>
+
+<section class="flex flex-col gap-4 p-6">
+  <auts-tab-nav
+    [tabs]="subTabs"
+    [activeValue]="activeSubTab()"
+    (tabSelected)="onSubTabSelect($event)"
+  />
+
+  @if (activeSubTab() === 'entries') {
+    <auts-clock-it-toolbar
+      [searchQuery]="svc.searchQuery()"
+      [lastSyncedDate]="auditLogSvc.syncState().lastClockItSyncDate ?? 'Never'"
+      [syncStatus]="syncStatus()"
+      (searchChange)="svc.onSearch($event)"
+      (periodChange)="svc.onPeriodFilter($event)"
+    />
+
+    @if (!svc.loading() && svc.filteredEntries().length === 0) {
+      <div
+        class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+        animate.enter="animate-fade-in"
+      >
+        <auts-empty-state
+          size="large"
+          [title]="svc.entries().length === 0 ? 'Nothing Here Yet' : 'No entries found'"
+          [description]="
+            svc.entries().length === 0
+              ? 'Pull the latest entries from the Clock-IT resource.'
+              : 'Try adjusting your search or filters.'
+          "
+          illustrationSrc="/no-data-illustration.png"
+        />
+      </div>
+    } @else {
+      <div class="relative" animate.enter="animate-fade-in">
+        <auts-table [items]="svc.filteredEntries()" [columns]="columns()" [headerBorder]="true">
+          <auts-pagination
+            [currentPage]="svc.currentPage()"
+            [totalPages]="svc.totalPages()"
+            [pageRangeEnd]="svc.pageRangeEnd()"
+            [totalItems]="svc.totalElements()"
+            [pageSize]="svc.pageSize()"
+            [pageNumbers]="svc.pageNumbers()"
+            (prevClicked)="svc.prevPage()"
+            (nextClicked)="svc.nextPage()"
+            (pageClicked)="svc.goToPage($event)"
+            (pageSizeChanged)="svc.setPageSize($event)"
+          />
+        </auts-table>
+        @if (svc.loading()) {
+          <div
+            class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+            animate.enter="animate-fade-in"
+            animate.leave="animate-fade-out"
+          >
+            <auts-spinner size="md" />
+          </div>
+        }
+      </div>
+    }
+  } @else {
+    <auts-clock-it-unmatched />
+  }
+</section>

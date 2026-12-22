@@ -1,0 +1,111 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { filter, map, startWith } from 'rxjs';
+import { UserService } from '@core/services/user/user.service';
+import {
+  ADMIN_AND_DELIVERY_COACH,
+  ADMIN_AND_STAFFING,
+  ADMIN_ONLY,
+  MANAGEMENT_ONLY,
+  hasRole,
+} from '@helpers/permissions';
+import { CONFIGURATION_TABS } from '@core/data/configurations.data';
+import { TabItem } from '@core/types/tab-nav.types';
+import { TabNavComponent, ButtonComponent } from '@shared/ui-kit';
+import { RoleManagementActionsService } from '@core/services/role-management/role-management-actions.service';
+import { AuditLogService } from '@core/services/audit-log/audit-log.service';
+import { BonusConfigurationActionsService } from '@core/services/bonus-configuration/bonus-configuration-actions.service';
+
+@Component({
+  selector: 'auts-configurations-shell',
+  imports: [RouterOutlet, TabNavComponent, ButtonComponent],
+  templateUrl: './configurations-shell.component.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ConfigurationsShellComponent {
+  private readonly _router = inject(Router);
+  private readonly _userService = inject(UserService);
+  private readonly _auditLogSvc = inject(AuditLogService);
+  protected readonly roleManagementActions = inject(RoleManagementActionsService);
+  protected readonly bonusConfigActions = inject(BonusConfigurationActionsService);
+
+  private readonly _activeUrl = toSignal(
+    this._router.events.pipe(
+      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
+      map((e) => e.urlAfterRedirects),
+      startWith(this._router.url),
+    ),
+    { initialValue: this._router.url },
+  );
+
+  protected readonly isAdmin = computed(() => hasRole(this._userService.role(), ADMIN_ONLY));
+  protected readonly canCreateFramework = computed(() =>
+    hasRole(this._userService.role(), ADMIN_ONLY),
+  );
+  protected readonly canAccessScoringFrameworks = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canAccessFeedbackTemplates = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_DELIVERY_COACH),
+  );
+  protected readonly canAccessAuditLog = computed(() =>
+    hasRole(this._userService.role(), MANAGEMENT_ONLY),
+  );
+  protected readonly canAccessStaffingTabs = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_STAFFING),
+  );
+  protected readonly canSeeBonusTab = computed(() =>
+    hasRole(this._userService.role(), ADMIN_AND_STAFFING),
+  );
+  protected readonly canEditBonusConfig = this.canAccessStaffingTabs;
+
+  protected readonly isScoringFrameworks = computed(() =>
+    this._activeUrl().includes('/scoring-frameworks'),
+  );
+
+  protected readonly isFeedbackTemplates = computed(() =>
+    this._activeUrl().includes('/feedback-templates'),
+  );
+
+  protected readonly isRoleManagement = computed(() =>
+    this._activeUrl().includes('/role-management'),
+  );
+
+  protected readonly isAuditLog = computed(() => this._activeUrl().includes('/audit-log'));
+
+  protected readonly isBonusConfiguration = computed(() =>
+    this._activeUrl().includes('/bonus-configuration'),
+  );
+
+  protected readonly auditLogLoading = this._auditLogSvc.loading;
+
+  protected onRefreshAuditLog(): void {
+    void this._auditLogSvc.refresh();
+  }
+
+  protected readonly tabs = computed<TabItem[]>(() =>
+    CONFIGURATION_TABS.map((tab) => {
+      if (tab.route === 'scoring-frameworks') {
+        return { ...tab, visible: this.canAccessScoringFrameworks() };
+      }
+      if (tab.route === 'feedback-templates') {
+        return { ...tab, visible: this.canAccessFeedbackTemplates() };
+      }
+      if (tab.route === 'role-management') {
+        return { ...tab, visible: this.canAccessStaffingTabs() };
+      }
+      if (tab.route === 'bonus-configuration') {
+        return { ...tab, visible: this.canSeeBonusTab() };
+      }
+      if (tab.route === 'audit-log') {
+        return { ...tab, visible: this.canAccessAuditLog() };
+      }
+      return tab;
+    }),
+  );
+
+  protected readonly hasVisibleTabs = computed(() =>
+    this.tabs().some((tab) => tab.visible !== false),
+  );
+}

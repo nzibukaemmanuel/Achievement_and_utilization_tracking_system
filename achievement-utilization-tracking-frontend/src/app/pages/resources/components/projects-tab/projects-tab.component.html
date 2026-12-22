@@ -1,0 +1,70 @@
+<section class="flex flex-col gap-4 p-6">
+  <auts-projects-toolbar
+    [projectSearchQuery]="svc.searchQuery()"
+    [typeFilterOptions]="projectTypeFilterOptions"
+    [selectedTypeFilter]="svc.typeFilter()"
+    [dateFrom]="svc.dateFromFilter()"
+    [dateTo]="svc.dateToFilter()"
+    [lastSyncedDate]="auditLogSvc.syncState().lastResourceSyncDate ?? ''"
+    (projectSearchChange)="svc.onSearch($event)"
+    (typeFilterChange)="svc.onTypeFilter($event)"
+    (dateFromChange)="svc.onDateFromFilter($event)"
+    (dateToChange)="svc.onDateToFilter($event)"
+  />
+
+  @if (!svc.loading() && svc.filteredProjects().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
+    >
+      <auts-empty-state
+        size="large"
+        [title]="svc.tableRows().length === 0 ? 'No projects yet' : 'No projects found'"
+        [description]="
+          svc.tableRows().length === 0
+            ? 'Project records will appear here once data is loaded.'
+            : 'Try adjusting your search or type filter.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.filteredProjects()"
+        [columns]="columns()"
+        [clickable]="true"
+        (rowClick)="viewProject($event)"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.totalElements()"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (svc.selectedProject()) {
+  <auts-project-detail-modal
+    [project]="svc.selectedProject()!"
+    (modalClose)="svc.closeProjectDetail()"
+  />
+}

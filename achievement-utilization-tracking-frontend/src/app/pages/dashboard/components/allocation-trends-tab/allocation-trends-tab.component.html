@@ -1,0 +1,174 @@
+<section class="flex flex-col gap-6 px-6 py-6">
+  <search class="flex flex-wrap items-center gap-3">
+    @if (canFilterByPi()) {
+      <auts-dropdown-filter
+        [options]="piOptions()"
+        placeholder="Filter by PI"
+        width="w-36 lg:w-48"
+        [(selectedValue)]="selectedPi"
+      />
+    } @else {
+      <auts-dropdown-filter
+        [options]="bonusPeriodOptions()"
+        placeholder="Filter by BP"
+        width="w-36 lg:w-48"
+        [(selectedValue)]="selectedBonusPeriod"
+      />
+    }
+
+    <auts-dropdown-filter
+      [options]="countryOptions()"
+      placeholder="Filter by country"
+      width="w-36 lg:w-48"
+      [(selectedValue)]="selectedCountry"
+    />
+
+    <div class="ml-auto flex overflow-hidden rounded-lg border border-brandDarkBlue-50">
+      <auts-button
+        [variant]="store.allocationViewMode() === 'project' ? 'toggle-active' : 'toggle-inactive'"
+        label="Project Types"
+        (clicked)="store.setAllocationViewMode('project')"
+      >
+        <auts-icon name="folders" [size]="16" aria-hidden="true" class="shrink-0" />
+      </auts-button>
+      <div class="w-px bg-brandDarkBlue-50"></div>
+      <auts-button
+        [variant]="store.allocationViewMode() === 'team' ? 'toggle-active' : 'toggle-inactive'"
+        label="Positions"
+        (clicked)="store.setAllocationViewMode('team')"
+      >
+        <auts-icon name="users" [size]="16" aria-hidden="true" class="shrink-0" />
+      </auts-button>
+    </div>
+  </search>
+
+  <ul class="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    @for (card of allocationStatCards(); track card.label) {
+      <li>
+        <auts-card variant="stat" [title]="card.label" [subtitle]="card.value" />
+      </li>
+    }
+  </ul>
+
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-5">
+    <div
+      class="flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 lg:col-span-3"
+    >
+      <div class="flex items-start gap-4">
+        <div class="flex flex-1 flex-col gap-0.5">
+          <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">Headcount by month</h2>
+          <p class="font-inter text-base text-brandDarkBlue-400">{{ chartSubtitle() }}</p>
+        </div>
+        @if (isCountryFiltered()) {
+          <span
+            class="inline-flex shrink-0 items-center rounded-md border border-brandOrange-100 bg-brandOrange-50 px-2.5 py-0.5 text-xs font-medium text-brandOrange-800"
+          >
+            {{ allocationCountryLabel() }}
+          </span>
+        } @else {
+          <span
+            class="inline-flex shrink-0 items-center rounded-md border border-purple-100 bg-purple-50 px-2.5 py-0.5 text-xs font-medium text-purple-800"
+          >
+            All countries
+          </span>
+        }
+      </div>
+
+      @if (hasAllocationData()) {
+        <div class="relative h-55">
+          <canvas
+            baseChart
+            [data]="allocationBarData()"
+            [options]="allocationBarOptions()"
+            type="bar"
+          ></canvas>
+          <auts-tooltip
+            [text]="allocationBarTooltipState().name"
+            [subtitle]="allocationBarTooltipState().value + ' headcount'"
+            [externalVisible]="allocationBarTooltipState().visible"
+            [externalPosition]="{
+              top: allocationBarTooltipState().top,
+              left: allocationBarTooltipState().left,
+            }"
+          />
+        </div>
+        <ul class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
+          @for (item of allocationLegendItems(); track item.label) {
+            <li class="flex items-center gap-1.5">
+              <span
+                class="size-5 shrink-0 rounded-full"
+                [style.background-color]="item.color"
+              ></span>
+              <span class="font-inter text-xs text-brandDarkBlue">{{ item.label }}</span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <ul class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
+          @for (item of allocationLegendItems(); track item.label) {
+            <li class="flex items-center gap-1.5">
+              <span
+                class="size-5 shrink-0 rounded-full"
+                [style.background-color]="item.color"
+              ></span>
+              <span class="font-inter text-xs text-brandDarkBlue">{{ item.label }}</span>
+            </li>
+          }
+        </ul>
+        <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+          No allocation data available.
+        </div>
+      }
+    </div>
+
+    <div
+      class="flex flex-col gap-4 rounded-lg border border-brandDarkBlue-50 bg-brandBase-50 p-4 lg:col-span-2"
+    >
+      <div class="flex flex-col gap-0.5">
+        <h2 class="font-inter text-xl font-bold text-brandDarkBlue-800">FTE by month</h2>
+        <p class="font-inter text-base text-brandDarkBlue-400">{{ fteSubtitle() }}</p>
+      </div>
+
+      @if (store.workforceTrend()) {
+        <div class="relative h-55">
+          <canvas baseChart [data]="fteBarData()" [options]="fteBarOptions()" type="bar"></canvas>
+          <auts-tooltip
+            [text]="fteBarTooltipState().name"
+            [subtitle]="fteBarTooltipState().value.toFixed(2) + ' FTE'"
+            [externalVisible]="fteBarTooltipState().visible"
+            [externalPosition]="{
+              top: fteBarTooltipState().top,
+              left: fteBarTooltipState().left,
+            }"
+          />
+        </div>
+        <ul class="flex flex-wrap justify-center gap-x-4 gap-y-2 px-1">
+          @for (item of fteLegendItems(); track item.month) {
+            <li class="flex items-center gap-1.5">
+              <span
+                class="size-5 shrink-0 rounded-full"
+                [style.background-color]="item.color"
+              ></span>
+              <span class="font-inter text-xs text-brandDarkBlue">
+                {{ item.month }}
+                <span class="font-semibold">{{ item.total.toFixed(2) }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="flex h-48 items-center justify-center text-sm text-brandDarkBlue-300">
+          Select {{ emptyFilterMessageSuffix() }} to view monthly FTE totals.
+        </div>
+      }
+    </div>
+  </div>
+
+  <auts-table
+    title="Allocation Detail"
+    [items]="allocationTableItems()"
+    [columns]="allocationTableColumns()"
+    [footerCells]="allocationTableFooter()"
+    [emptyMessage]="'Select ' + emptyFilterMessageSuffix() + ' to view allocation detail.'"
+  />
+</section>

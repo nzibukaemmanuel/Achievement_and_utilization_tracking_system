@@ -1,0 +1,30 @@
+<section
+  [attr.aria-label]="title()"
+  class="flex w-full flex-1 flex-col items-center justify-center gap-3.5 bg-brandBase-50 px-6 py-12 text-center sm:px-12"
+>
+  <auts-image
+    [src]="illustrationSrc()"
+    [width]="illustrationWidth()"
+    [height]="illustrationHeight()"
+    alt=""
+    [priority]="true"
+  />
+
+  <div class="flex w-full flex-col gap-1">
+    <h2
+      class="font-poppins font-medium text-brandDarkBlue-800"
+      [class]="size() === 'large' ? 'text-xl' : 'text-sm'"
+    >
+      {{ title() }}
+    </h2>
+    <p
+      class="font-inter font-normal text-brandDarkBlue-400"
+      [class]="size() === 'large' ? 'text-base' : 'text-2xs'"
+    >
+      {{ description() }}
+    </p>
+  </div>
+
+  <!-- Slot for a primary CTA the consumer can drop in. -->
+  <ng-content />
+</section>

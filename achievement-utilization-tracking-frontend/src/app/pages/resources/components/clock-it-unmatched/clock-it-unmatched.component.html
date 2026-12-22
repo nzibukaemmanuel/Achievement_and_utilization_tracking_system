@@ -1,0 +1,114 @@
+<section class="flex flex-col gap-4" aria-labelledby="clock-it-unmatched-title">
+  <div class="flex flex-col gap-1">
+    <h2
+      id="clock-it-unmatched-title"
+      class="m-0 font-poppins text-xl font-semibold text-brandDarkBlue"
+    >
+      Unmatched Clock-IT entries
+    </h2>
+    <p class="m-0 font-inter text-sm text-brandDarkBlue-400">
+      Entries received from Clock-IT that could not be matched to an employee or project in AUTS.
+    </p>
+  </div>
+
+  <fieldset
+    class="flex flex-wrap items-center gap-2 border-0 p-0"
+    aria-label="Unmatched entry filters"
+  >
+    <auts-dropdown-filter
+      data-testid="unmatched-year"
+      placeholder="Year"
+      width="w-full sm:w-36"
+      [options]="yearOptions"
+      [clearable]="true"
+      [selectedValue]="svc.year()"
+      (selectedValueChange)="svc.setYear($event)"
+    />
+    <auts-dropdown-filter
+      data-testid="unmatched-month"
+      placeholder="Month"
+      width="w-full sm:w-44"
+      [options]="monthOptions"
+      [clearable]="true"
+      [selectedValue]="svc.month()"
+      (selectedValueChange)="svc.setMonth($event)"
+    />
+    @if (svc.hasFilters()) {
+      <auts-button
+        data-testid="unmatched-clear"
+        variant="outline"
+        label="Clear filters"
+        (clicked)="svc.clearFilters()"
+      />
+    }
+  </fieldset>
+
+  @if (svc.error(); as message) {
+    <div
+      data-testid="unmatched-error"
+      role="alert"
+      class="flex flex-col items-start gap-3 rounded border border-brandError-100 bg-brandError-50 p-4"
+    >
+      <p class="m-0 font-inter text-sm text-brandError-800">{{ message }}</p>
+      <auts-button
+        data-testid="unmatched-retry"
+        variant="outline"
+        label="Try again"
+        icon="refresh-cw"
+        (clicked)="svc.load()"
+      />
+    </div>
+  } @else if (svc.loading() && svc.rows().length === 0) {
+    <div data-testid="unmatched-loading" class="flex min-h-40 items-center justify-center">
+      <auts-spinner />
+    </div>
+  } @else if (svc.rows().length === 0) {
+    <div
+      data-testid="unmatched-empty"
+      class="flex min-h-64 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+    >
+      <auts-empty-state
+        [title]="svc.hasFilters() ? 'No unmatched entries found' : 'No unmatched entries'"
+        [description]="
+          svc.hasFilters()
+            ? 'No Clock-IT entries are unmatched for the selected year and month.'
+            : 'Every entry received from Clock-IT was matched to an employee and project in AUTS.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <div class="relative">
+      <auts-table
+        data-testid="unmatched-table"
+        [items]="svc.rows()"
+        [columns]="columns"
+        [headerBorder]="true"
+        minTableWidth="min-w-[60rem]"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.totalElements()"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading()) {
+        <div
+          data-testid="unmatched-refreshing"
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
+  }
+</section>

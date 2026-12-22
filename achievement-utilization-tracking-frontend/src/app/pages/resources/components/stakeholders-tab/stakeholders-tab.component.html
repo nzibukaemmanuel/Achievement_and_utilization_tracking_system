@@ -1,0 +1,99 @@
+<section class="flex flex-col gap-4 p-6">
+  <label for="search-stakeholders" class="sr-only">Search by name</label>
+  <auts-search-bar
+    inputId="search-stakeholders"
+    placeholder="Search by name"
+    [value]="svc.searchQuery()"
+    (searchChange)="svc.onSearch($event)"
+    class="w-full sm:w-91"
+  />
+
+  @if (!svc.loading() && svc.tableRows().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
+    >
+      <auts-empty-state
+        size="large"
+        [title]="svc.stakeholders().length === 0 ? 'No stakeholders yet' : 'No stakeholders found'"
+        [description]="
+          svc.stakeholders().length === 0
+            ? 'Add a stakeholder to start assigning them to projects.'
+            : 'Try adjusting your search.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.tableRows()"
+        [columns]="columns()"
+        [rowActions]="rowActions()"
+        [openMenuId]="svc.openMenuId()"
+        [headerBorder]="true"
+        (menuToggle)="svc.toggleMenu($event)"
+        (menuClose)="svc.closeMenu()"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.tableMeta().totalElements"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+      @if (svc.loading()) {
+        <div
+          class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+          animate.enter="animate-fade-in"
+          animate.leave="animate-fade-out"
+        >
+          <auts-spinner size="md" />
+        </div>
+      }
+    </div>
+  }
+</section>
+
+@if (svc.showModal()) {
+  <auts-stakeholder-modal
+    [emailValidator]="svc.emailValidator()"
+    (saved)="onSaved($event)"
+    (cancelled)="svc.closeModal()"
+  />
+}
+
+@if (svc.pendingDeleteId()) {
+  <auts-confirm-delete-modal
+    message="stakeholder?"
+    (confirmed)="svc.confirmDelete()"
+    (cancelled)="svc.cancelDelete()"
+  />
+}
+
+@if (svc.managingProjectsStakeholder(); as stakeholder) {
+  <auts-stakeholder-projects-modal
+    [stakeholder]="stakeholder"
+    (closed)="svc.closeManageProjects()"
+  />
+}
+
+<ng-template #nameCell let-item>
+  <div class="flex items-center gap-3">
+    <div
+      class="flex h-12 w-12 items-center justify-center rounded-full border border-brandDarkBlue-100 bg-brandGray-50 font-inter font-medium text-brandDarkBlue-800"
+    >
+      {{ toInitials(item.name) }}
+    </div>
+    <div>
+      <p class="font-inter font-medium text-brandDarkBlue-800">{{ item.name }}</p>
+      <p class="font-inter text-sm text-brandDarkBlue-400">{{ item.email }}</p>
+    </div>
+  </div>
+</ng-template>

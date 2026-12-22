@@ -1,0 +1,1082 @@
+<section class="flex flex-col gap-3 p-6">
+  <auts-breadcrumb
+    [items]="[
+      { label: 'Program Increments', routerLink: '/pi' },
+      { label: store.pi()?.code ?? '' },
+    ]"
+  />
+
+  <div class="flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <h1 class="font-poppins text-2xl font-bold text-brandDarkBlue-800">
+        {{ store.pi()?.code }}
+      </h1>
+      @if (store.pi()?.status) {
+        <span
+          class="rounded-md border px-2.5 py-0.5 text-xs font-medium"
+          [ngClass]="piStatusBadgeClass()"
+        >
+          {{ piStatusLabel() }}
+        </span>
+      }
+    </div>
+    <ul class="flex min-h-8 items-center gap-2 lg:min-h-10">
+      @for (btn of headerButtons(); track btn.label) {
+        <li>
+          <ng-container
+            [ngTemplateOutlet]="actionButton"
+            [ngTemplateOutletContext]="{ $implicit: btn }"
+          />
+        </li>
+      }
+    </ul>
+  </div>
+
+  <auts-tab-nav
+    [tabs]="tabs()"
+    [activeValue]="store.activeTab()"
+    (tabSelected)="onTabSelect($event)"
+  />
+
+  <div class="relative">
+    @if (store.activeTab() === 'overview') {
+      <div class="flex flex-col gap-3" animate.enter="animate-fade-in">
+        <ul class="flex items-stretch gap-3">
+          <li class="flex flex-1">
+            <auts-card
+              variant="detail"
+              title="PROGRAM INCREMENT"
+              [subtitle]="store.pi()?.code ?? '—'"
+            >
+              <div class="flex flex-col gap-0.5">
+                <div class="flex items-center gap-2.5 px-2.5 py-2">
+                  <auts-icon name="calendar" [size]="24" class="shrink-0 text-brandDarkBlue" />
+                  <p class="font-inter text-base text-brandDarkBlue-400">
+                    PI Period: <span class="font-semibold">{{ store.piPeriod() }}</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-2.5 px-2.5 py-2">
+                  <auts-icon name="clock" [size]="24" class="shrink-0 text-brandDarkBlue" />
+                  <p class="font-inter text-base text-brandDarkBlue-400">
+                    Created:
+                    <span class="font-bold">{{ store.pi()?.createdAt | date: 'd MMM yyyy' }}</span>
+                  </p>
+                </div>
+                <div class="flex items-center gap-2.5 px-2.5 py-2">
+                  <auts-icon name="user" [size]="24" class="shrink-0 text-brandDarkBlue" />
+                  <p class="font-inter text-base text-brandDarkBlue-400">
+                    Author:
+                    <span class="font-semibold">{{ store.pi()?.createdBy?.fullName ?? '—' }}</span>
+                  </p>
+                </div>
+              </div>
+            </auts-card>
+          </li>
+
+          <li class="flex flex-1">
+            <auts-card variant="detail" title="TOTAL PROJECTS">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-2.5 px-2.5 py-2">
+                  <auts-icon name="folder" [size]="24" class="shrink-0 text-brandDarkBlue" />
+                  <p class="font-inter text-brandDarkBlue-400">
+                    <span class="text-2xl font-semibold">{{ store.projects().length }}</span>
+                    <span class="text-base font-normal"> active projects</span>
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="flex items-center gap-2.5 border-t border-brandDarkBlue-50 px-2.5 py-2 text-left"
+                  (click)="store.setTab('projects')"
+                >
+                  <span class="font-inter text-base text-brandDarkBlue hover:underline"
+                    >View all projects</span
+                  >
+                  <auts-icon name="arrow-right" [size]="24" class="text-brandDarkBlue" />
+                </button>
+              </div>
+            </auts-card>
+          </li>
+
+          <li class="flex flex-1">
+            <auts-card variant="detail" title="SCORING FRAMEWORKS">
+              <div class="flex flex-col gap-3">
+                <div class="flex items-center gap-2.5 px-2.5 py-2">
+                  <auts-icon name="layout-grid" [size]="24" class="shrink-0 text-brandDarkBlue" />
+                  <p class="font-inter text-brandDarkBlue-400">
+                    <span class="text-2xl font-semibold">{{ piFrameworkOverview().length }}</span>
+                    <span class="text-base font-normal">
+                      {{ piFrameworkOverview().length === 1 ? 'framework' : 'frameworks' }}</span
+                    >
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  class="flex items-center gap-2.5 border-t border-brandDarkBlue-50 px-2.5 py-2 text-left"
+                  (click)="openPiFrameworkOverview()"
+                >
+                  <span class="font-inter text-base text-brandDarkBlue hover:underline"
+                    >View scoring frameworks</span
+                  >
+                  <auts-icon name="arrow-right" [size]="24" class="text-brandDarkBlue" />
+                </button>
+              </div>
+            </auts-card>
+          </li>
+        </ul>
+
+        <auts-table
+          title="Scoring Framework"
+          [items]="store.piFrameworks()"
+          [columns]="piFrameworkColumns"
+          [rowActions]="piFrameworkActions"
+          [openMenuId]="piFrameworkMenuId()"
+          [emptyMessage]="'No scoring framework associated with this PI.'"
+          (menuToggle)="piFrameworkMenuId.set($event)"
+          (menuClose)="piFrameworkMenuId.set(null)"
+        >
+          <div tableHeaderAction>
+            @if (canManagePiFrameworks()) {
+              <auts-button
+                label="Assign framework"
+                icon="plus"
+                variant="outline"
+                (clicked)="openAssignPiFramework()"
+              />
+            }
+          </div>
+        </auts-table>
+      </div>
+    }
+
+    @if (store.activeTab() === 'projects') {
+      @if (!store.loading() && store.projects().length === 0) {
+        <div
+          class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+          animate.enter="animate-fade-in"
+        >
+          <auts-empty-state
+            title="No Projects Yet"
+            description="No projects have been added to this PI yet. Use the Add Project button above to get started."
+            illustrationSrc="no-data-illustration.png"
+          />
+        </div>
+      } @else {
+        <div class="mb-3 flex flex-wrap items-center gap-4" animate.enter="animate-fade-in">
+          <auts-search-bar
+            placeholder="Search by project name"
+            [value]="store.projectTableSearch()"
+            (searchChange)="store.setProjectTableSearch($event)"
+            class="w-full sm:w-96"
+          />
+          <auts-dropdown-filter
+            width="w-64"
+            placeholder="All scoring frameworks"
+            [options]="projectFrameworkFilterOptions()"
+            [selectedValue]="store.projectFrameworkFilter()"
+            (selectedValueChange)="store.setProjectFrameworkFilter($event)"
+          />
+        </div>
+        <auts-table
+          animate.enter="animate-fade-in"
+          [items]="store.paginatedProjects()"
+          [columns]="projectColumns()"
+          emptyMessage="No projects match your search or filter."
+          [rowActions]="projectRowActions()"
+          [openMenuId]="store.projectOpenMenuId()"
+          [centerActions]="true"
+          (menuToggle)="store.setProjectOpenMenuId($event)"
+          (menuClose)="store.setProjectOpenMenuId(null)"
+        >
+          <auts-pagination
+            [currentPage]="store.projectCurrentPage()"
+            [totalPages]="store.projectTotalPages()"
+            [pageRangeEnd]="store.projectPageRangeEnd()"
+            [totalItems]="store.projectsTotalElements()"
+            [pageSize]="store.projectsPageSize()"
+            [pageNumbers]="store.projectPageNumbers()"
+            (prevClicked)="store.prevProjectPage()"
+            (nextClicked)="store.nextProjectPage()"
+            (pageClicked)="store.setProjectPage($event)"
+            (pageSizeChanged)="store.setProjectsPageSize($event)"
+          />
+        </auts-table>
+      }
+    }
+
+    @if (store.activeTab() === 'project-scores') {
+      <div class="flex flex-col gap-3" animate.enter="animate-fade-in">
+        @if (store.showManageColumns()) {
+          <div
+            class="fixed z-50 w-64 rounded-lg bg-brandBase-50 shadow-dropdown"
+            [style.top.px]="manageColumnsPosition().top"
+            [style.left.px]="manageColumnsPosition().left"
+            animate.enter="animate-dropdown-in"
+            animate.leave="animate-dropdown-out"
+            data-manage-columns
+          >
+            <div class="px-4 pt-3 pb-1">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input
+                  type="checkbox"
+                  class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                  [checked]="store.isAllMetricColumnsSelected()"
+                  (change)="store.toggleAllMetrics()"
+                />
+                <span class="font-inter text-sm font-medium text-brandDarkBlue">Select All</span>
+              </label>
+              @if (store.selectedMetricCount() > 0) {
+                <p class="mt-1 font-inter text-xs text-brandDarkBlue-400">
+                  Selected Options({{ store.selectedMetricCount() }})
+                </p>
+              }
+            </div>
+
+            <div class="max-h-60 overflow-y-auto">
+              @for (col of store.allMetricColumnNames(); track col) {
+                @if (store.draftMetricColumns().includes(col)) {
+                  <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+                    <input
+                      type="checkbox"
+                      class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                      [checked]="true"
+                      (change)="store.toggleMetricColumn(col)"
+                    />
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                  </label>
+                }
+              }
+
+              @if (store.selectedMetricCount() < store.allMetricColumnNames().length) {
+                <div class="border-t border-brandDarkBlue-50 px-4 pt-2 pb-1">
+                  <p class="font-inter text-xs text-brandDarkBlue-400">
+                    Select multiple options({{
+                      store.allMetricColumnNames().length - store.selectedMetricCount()
+                    }})
+                  </p>
+                </div>
+                @for (col of store.allMetricColumnNames(); track col) {
+                  @if (!store.draftMetricColumns().includes(col)) {
+                    <label class="flex cursor-pointer items-center gap-2 px-4 py-1.5">
+                      <input
+                        type="checkbox"
+                        class="h-4 w-4 cursor-pointer accent-brandDarkBlue"
+                        [checked]="false"
+                        (change)="store.toggleMetricColumn(col)"
+                      />
+                      <span class="font-inter text-sm text-brandDarkBlue">{{ col }}</span>
+                    </label>
+                  }
+                }
+              }
+            </div>
+
+            <div
+              class="flex items-center justify-between border-t border-brandDarkBlue-50 px-4 py-3"
+            >
+              <auts-button
+                variant="text-danger"
+                label="Clear all"
+                (clicked)="store.clearMetricColumns()"
+              />
+              <auts-button
+                variant="text"
+                label="Apply Changes"
+                (clicked)="store.applyColumns(store.draftMetricColumns())"
+              />
+            </div>
+          </div>
+        }
+
+        @if (store.heldStabilityCount() > 0) {
+          <output
+            class="flex items-start gap-2 rounded-md border border-brandWarning-300 bg-brandWarning-50 px-4 py-3 font-inter text-sm text-brandWarning-900"
+          >
+            <auts-icon name="info" [size]="18" class="mt-0.5 shrink-0 text-brandWarning-700" />
+            <span>{{ store.heldStabilityNote() }}</span>
+          </output>
+        }
+
+        <!-- With a framework selected, keep the table (and its filter) so the filter can be changed. -->
+        @if (showNoProjectScores()) {
+          <div
+            class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+            animate.enter="animate-fade-in"
+          >
+            <auts-empty-state
+              title="No Project Scores Yet"
+              description="No project scores are available for this PI."
+              illustrationSrc="no-data-illustration.png"
+            />
+          </div>
+        } @else {
+          <auts-table
+            [title]="projectScoresTitle()"
+            [items]="store.paginatedProjectScores()"
+            [columns]="displayScoreColumns()"
+            [emptyMessage]="projectScoresEmptyMessage()"
+            [scrollable]="true"
+          >
+            <div tableHeaderAction class="flex items-center gap-2">
+              <auts-search-bar
+                placeholder="Search by project name"
+                [value]="store.projectScoresSearch()"
+                (searchChange)="store.setProjectScoresSearch($event)"
+                class="w-64"
+              />
+              <auts-dropdown-filter
+                width="w-56"
+                placeholder="Filter by Framework"
+                [options]="projectScoresFrameworkFilterOptions()"
+                [selectedValue]="store.projectScoresFrameworkFilter()"
+                (selectedValueChange)="store.setProjectScoresFrameworkFilter($event)"
+              />
+              <div *autsHasRole="deliveryCoachOnly" class="relative" data-export-dropdown>
+                <ng-template #exportButton>
+                  <auts-button
+                    label="Export"
+                    icon="download"
+                    variant="outline"
+                    iconPosition="left"
+                    [iconSize]="16"
+                    [disabled]="!store.hasComputedScores() || store.isExporting()"
+                    (click)="toggleExportDropdown($event)"
+                    (keydown.enter)="toggleExportDropdown($event)"
+                  />
+                </ng-template>
+                @if (!store.hasComputedScores()) {
+                  <auts-tooltip
+                    text="Export is available once at least one project score is computed"
+                  >
+                    <ng-container *ngTemplateOutlet="exportButton" />
+                  </auts-tooltip>
+                } @else {
+                  <ng-container *ngTemplateOutlet="exportButton" />
+                }
+                @if (exportDropdownOpen()) {
+                  <div
+                    class="fixed z-50 w-48 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+                    [style.top.px]="exportMenuPosition().top"
+                    [style.left.px]="exportMenuPosition().left"
+                    animate.enter="animate-dropdown-in"
+                    animate.leave="animate-dropdown-out"
+                  >
+                    @for (item of exportFormats; track item.format) {
+                      <auts-button
+                        variant="menu-item"
+                        [label]="item.label"
+                        icon="download"
+                        [iconSize]="14"
+                        (clicked)="exportProjectScores(item.format)"
+                      />
+                    }
+                  </div>
+                }
+              </div>
+
+              <ng-template #computeAllButton>
+                <auts-button
+                  *autsHasRole="deliveryCoachOnly"
+                  label="Compute All"
+                  icon="check"
+                  variant="outline"
+                  iconPosition="left"
+                  [iconSize]="16"
+                  [disabled]="isCompletedPi() || !store.canComputeAll()"
+                  (clicked)="store.finalizeAll()"
+                />
+              </ng-template>
+              @if (isCompletedPi() || !store.canComputeAll()) {
+                <auts-tooltip [text]="computeAllTooltipText()">
+                  <ng-container *ngTemplateOutlet="computeAllButton" />
+                </auts-tooltip>
+              } @else {
+                <ng-container *ngTemplateOutlet="computeAllButton" />
+              }
+              <auts-button
+                label="Manage Columns"
+                icon="columns-2"
+                variant="outline"
+                iconPosition="left"
+                [iconSize]="16"
+                (click)="toggleManageColumns($event)"
+                (keydown.enter)="toggleManageColumns($event)"
+              />
+            </div>
+            <auts-pagination
+              [currentPage]="store.projectScoresCurrentPage()"
+              [totalPages]="store.projectScoresTotalPages()"
+              [pageRangeEnd]="store.projectScoresPageRangeEnd()"
+              [totalItems]="store.projectScoresTotalElements()"
+              [pageSize]="store.projectScoresPageSize()"
+              [pageNumbers]="store.projectScoresPageNumbers()"
+              (prevClicked)="store.prevProjectScoresPage()"
+              (nextClicked)="store.nextProjectScoresPage()"
+              (pageClicked)="store.setProjectScoresPage($event)"
+              (pageSizeChanged)="store.setProjectScoresPageSize($event)"
+            />
+          </auts-table>
+        }
+      </div>
+    }
+
+    @if (store.loading()) {
+      <div
+        class="absolute inset-0 z-10 flex items-start justify-center bg-brandBase-50/70 pt-24"
+        animate.enter="animate-fade-in"
+        animate.leave="animate-fade-out"
+      >
+        <auts-spinner size="md" />
+      </div>
+    }
+  </div>
+</section>
+
+@if (store.uploadScoresType() && !store.duplicateFileUploadError()) {
+  <auts-upload-scores-preview-modal
+    [type]="store.uploadScoresType()!"
+    [previewColumns]="store.uploadPreviewColumns()"
+    [previewRows]="store.uploadPreviewRows()"
+    [parseError]="store.uploadParseError()"
+    [isSubmitting]="store.uploadSubmitting()"
+    [rowErrors]="store.uploadRowErrors() ?? {}"
+    [savedCount]="store.uploadSavedCount()"
+    [validRowCount]="store.uploadValidRowCount()"
+    (fileSelected)="store.handleUploadFile($event)"
+    (confirmed)="store.submitUploadedScores()"
+    (cancelled)="store.closeUploadScores()"
+    (back)="store.clearUploadPreview()"
+    (submitValidRows)="store.submitValidRowsOnly()"
+    (dismissChoice)="store.dismissValidationChoice()"
+  />
+}
+
+@if (store.duplicateFileUploadError(); as dupError) {
+  <auts-modal
+    title="Duplicate File Detected"
+    confirmLabel="Upload Anyway"
+    cancelLabel="Cancel"
+    (confirmed)="store.confirmDuplicateUpload()"
+    (cancelled)="store.cancelDuplicateUpload()"
+  >
+    <p class="text-sm text-brandDarkBlue-700">
+      This file was already uploaded on
+      <strong>{{ dupError.uploadedAt | date: "d MMM yyyy 'at' HH:mm" }}</strong>
+      by <strong>{{ dupError.uploadedBy.firstName }} {{ dupError.uploadedBy.lastName }}</strong> ({{
+        dupError.recordCount
+      }}
+      records). Do you want to upload it again?
+    </p>
+  </auts-modal>
+}
+
+@if (store.showAddScoresModal()) {
+  <auts-add-modal
+    custom
+    [title]="addScoresModalTitle()"
+    confirmLabel="Save"
+    [isValid]="store.hasScoreInput() && !store.hasScoreErrors() && !isCompletedPi()"
+    [singleCloseAction]="isCompletedPi()"
+    (confirmed)="store.confirmAddScores()"
+    (cancelled)="store.closeAddScoresModal()"
+  >
+    <div class="flex flex-col gap-5">
+      <div class="flex justify-end">
+        <span class="font-inter text-lg text-brandDarkBlue">Scores</span>
+      </div>
+
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <label for="pi-objectives-readonly" class="font-inter text-base text-brandDarkBlue"
+            >PI Objectives</label
+          >
+          <input
+            id="pi-objectives-readonly"
+            title="PI Objectives score (read-only)"
+            type="text"
+            readonly
+            [value]="store.piObjectivesScore() !== null ? store.piObjectivesScore() + '%' : '—'"
+            class="h-10 w-score-input cursor-not-allowed rounded-lg border border-brandBase bg-brandGray-50 px-4 font-inter text-sm text-brandBase focus:outline-none"
+          />
+        </div>
+
+        @for (metric of store.metricsWithWeights(); track metric.id) {
+          @if (metric.name !== 'PI Objectives') {
+            <div class="flex flex-col gap-1">
+              <div class="flex items-center justify-between">
+                <label [for]="metric.id" class="font-inter text-base text-brandDarkBlue">
+                  @if (metric.name.toLowerCase().includes('sonarqube')) {
+                    <a
+                      routerLink="/resources/sonar-projects"
+                      [queryParams]="{
+                        projectFilter: store.selectedProjectId(),
+                        projectName: selectedProjectName(),
+                        returnUrl: selectedReturnUrl(),
+                      }"
+                      class="underline"
+                      title="Go to Sonar Projects"
+                    >
+                      SonarQube
+                    </a>
+                  } @else if (isStabilityMetric(metric.name) && stabilityLink()) {
+                    <a
+                      [href]="stabilityLink()"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="underline"
+                      title="Open the Operational Stability dashboard in Grafana"
+                    >
+                      {{ metric.name }}
+                    </a>
+                  } @else if (
+                    metric.name === 'Stakeholders Satisfaction' && activeFeedbackTemplateId()
+                  ) {
+                    <a
+                      [routerLink]="[
+                        '/configurations/feedback-templates',
+                        activeFeedbackTemplateId(),
+                        'responses',
+                      ]"
+                      [queryParams]="{
+                        piPeriodId: store.pi()?.id,
+                        projectName: selectedProjectName(),
+                      }"
+                      class="underline"
+                      title="View feedback responses"
+                    >
+                      {{ metric.name }}
+                    </a>
+                  } @else {
+                    {{ metric.name }}
+                  }
+                </label>
+                <input
+                  autsNumericOnly
+                  data-score-input
+                  [allowPercent]="true"
+                  [id]="metric.id"
+                  [title]="'Enter a percentage value for ' + metric.name"
+                  placeholder="e.g., 85"
+                  type="text"
+                  [disabled]="isCompletedPi()"
+                  [value]="
+                    store.metricScoresMap()[metric.id]
+                      ? store.metricScoresMap()[metric.id] + '%'
+                      : ''
+                  "
+                  (input)="store.onScoreInput(metric.id, $any($event.target).value)"
+                  (keydown.enter)="onScoreEnter($event)"
+                  [class]="
+                    'h-10 w-score-input rounded-lg border bg-brandGray-50 px-4 font-inter text-sm focus:outline-none ' +
+                    (isCompletedPi()
+                      ? 'cursor-not-allowed border-brandDarkBlue-100 text-brandDarkBlue-400'
+                      : store.metricScoreErrors()[metric.id]
+                        ? 'border-brandError-700 text-brandError-700 focus:border-brandError-700'
+                        : 'border-brandDarkBlue-100 text-brandDarkBlue-400 focus:border-brandDarkBlue')
+                  "
+                />
+              </div>
+              @if (isStabilityMetric(metric.name) && canManagePiFrameworks()) {
+                <button
+                  type="button"
+                  class="self-end rounded-full border border-brandDarkBlue/30 bg-brandDarkBlue/10 px-2.5 py-0.5 font-inter text-xs font-medium text-brandDarkBlue hover:bg-brandDarkBlue/20 disabled:cursor-not-allowed disabled:opacity-50"
+                  [disabled]="store.isSyncingStability()"
+                  title="Fetch this project's Operational Stability from SLA Monitor"
+                  (click)="store.syncProjectStability()"
+                >
+                  {{ store.isSyncingStability() ? 'Syncing…' : 'Sync from SLA Monitor' }}
+                </button>
+              }
+              @if (store.metricScoreErrors()[metric.id]) {
+                <p class="self-end font-inter text-xs text-brandError">
+                  {{ store.metricScoreErrors()[metric.id] }}
+                </p>
+              }
+            </div>
+          }
+        }
+
+        <div class="flex flex-col gap-2 border-t border-brandDarkBlue-50 pt-4">
+          <span class="font-inter text-sm font-medium text-brandDarkBlue"
+            >Linked Sonar Projects</span
+          >
+          @if (store.linkedSonarProjects().length > 0) {
+            <ul
+              [class]="
+                store.linkedSonarProjects().length > 1
+                  ? 'scrollbar-visible flex max-h-32 flex-col gap-2 overflow-y-auto'
+                  : 'flex flex-col gap-2'
+              "
+            >
+              @for (sp of store.linkedSonarProjects(); track sp.id) {
+                <li>
+                  <a
+                    [href]="sp.sonarUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="flex items-center gap-2 rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2 hover:border-brandDarkBlue hover:bg-brandGray-100"
+                  >
+                    <auts-icon name="link" [size]="14" class="shrink-0 text-brandDarkBlue-400" />
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ sp.name }}</span>
+                    <span class="font-inter text-xs text-brandDarkBlue-400"
+                      >({{ sp.sonarKey }})</span
+                    >
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="font-inter text-sm text-brandDarkBlue-400">No linked Sonar projects.</p>
+          }
+        </div>
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (showSendSurveyModal()) {
+  <auts-send-survey-modal
+    [piPeriodId]="store.pi()?.id ?? ''"
+    [projects]="store.projects()"
+    (closed)="showSendSurveyModal.set(false)"
+  />
+}
+
+@if (store.showAddProjectModal()) {
+  <auts-add-modal
+    custom
+    title="Add project to PI"
+    confirmLabel="Assign"
+    [isValid]="store.newlySelectedProjectCount() > 0"
+    (confirmed)="store.confirmAddProjects()"
+    (cancelled)="store.closeAddProjectModal()"
+  >
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-2" data-dropdown data-add-project-dropdown>
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Select Project</span>
+
+        <auts-button
+          variant="select-trigger"
+          (click)="toggleAddProjectDropdown($event)"
+          (keydown.enter)="toggleAddProjectDropdown($event)"
+        >
+          <span class="font-inter text-sm text-brandDarkBlue-400">{{
+            store.addProjectTriggerLabel()
+          }}</span>
+          <auts-icon name="chevron-down" [size]="16" class="text-brandDarkBlue" />
+        </auts-button>
+
+        @if (store.addProjectDropdownOpen()) {
+          <div
+            class="rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-md"
+            animate.enter="animate-dropdown-in"
+            animate.leave="animate-dropdown-out"
+          >
+            <div class="border-b border-brandDarkBlue-100 px-3 py-2">
+              <input
+                type="text"
+                aria-label="Search projects"
+                placeholder="Search projects..."
+                class="w-full bg-transparent font-inter text-sm text-brandDarkBlue placeholder:text-brandDarkBlue-300 focus:outline-none"
+                [value]="store.projectSearchQuery()"
+                (input)="store.setProjectSearchQuery($any($event.target).value)"
+              />
+            </div>
+            <ul class="scrollbar-visible max-h-52 overflow-y-auto">
+              @for (project of store.filteredAvailableProjects(); track project.id) {
+                <li>
+                  <button
+                    type="button"
+                    class="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-brandGray-50"
+                    [class.cursor-not-allowed]="store.assignedProjectIds().has(project.id)"
+                    [class.opacity-60]="store.assignedProjectIds().has(project.id)"
+                    [disabled]="store.assignedProjectIds().has(project.id)"
+                    (click)="store.toggleProjectSelection(project.id)"
+                  >
+                    <span
+                      class="flex h-4 w-4 shrink-0 items-center justify-center rounded border"
+                      [class.border-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                      [class.bg-brandDarkBlue]="store.selectedProjectIds().includes(project.id)"
+                      [class.border-brandDarkBlue-100]="
+                        !store.selectedProjectIds().includes(project.id)
+                      "
+                    >
+                      @if (store.selectedProjectIds().includes(project.id)) {
+                        <auts-icon name="check" [size]="10" class="text-white" />
+                      }
+                    </span>
+                    <span class="font-inter text-sm text-brandDarkBlue">{{ project.name }}</span>
+                  </button>
+                </li>
+              } @empty {
+                <li class="px-4 py-3 font-inter text-sm text-brandDarkBlue-300">
+                  No projects match your search.
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Scoring framework</span>
+        <auts-dropdown-filter
+          [options]="assignFrameworkOptions()"
+          placeholder="Select framework"
+          width="w-full"
+          [selectedValue]="store.addProjectFrameworkId()"
+          (selectedValueChange)="store.setAddProjectFramework($event)"
+        />
+        @if (assignFrameworkOptions().length === 0) {
+          <p class="font-inter text-xs text-brandDarkBlue-400">
+            No active scoring framework is associated with this PI. Assign one from the Scoring
+            Framework table on the Overview tab first; projects can be given a framework later.
+          </p>
+        }
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Selected Projects</span>
+        <ul
+          class="flex max-h-48 min-h-11 flex-wrap content-start gap-1 overflow-y-auto rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-4 py-2"
+        >
+          @for (project of store.selectedProjects(); track project.id) {
+            <li
+              class="flex items-center gap-1 rounded-md border border-brandGray-100 bg-brandGray-50 px-2.5 py-0.5"
+            >
+              <span class="font-inter text-xs font-medium text-brandGray-800">{{
+                project.name
+              }}</span>
+              <auts-button
+                variant="icon-sm"
+                icon="x"
+                [title]="'Remove ' + project.name + ' from selection'"
+                (clicked)="store.removeSelectedProject(project.id)"
+              />
+            </li>
+          }
+        </ul>
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+<ng-template #actionButton let-btn>
+  <ng-template #dropdownTriggerButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (click)="toggleUploadDropdown($event)"
+      (keydown.enter)="toggleUploadDropdown($event)"
+    />
+  </ng-template>
+  <ng-template #surveyDropdownTriggerButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (click)="toggleSurveyDropdown($event)"
+      (keydown.enter)="toggleSurveyDropdown($event)"
+    />
+  </ng-template>
+  <ng-template #plainButton>
+    <auts-button
+      [label]="btn.label"
+      [icon]="btn.icon"
+      [iconPosition]="btn.iconPosition"
+      [iconSize]="btn.iconSize"
+      [variant]="btn.variant"
+      [disabled]="btn.disabled"
+      (clicked)="btn.click()"
+    />
+  </ng-template>
+  @if (btn.isDropdownTrigger) {
+    <div class="relative" data-upload-dropdown>
+      @if (btn.showTooltip) {
+        <auts-tooltip [text]="btn.tooltip">
+          <ng-container *ngTemplateOutlet="dropdownTriggerButton" />
+        </auts-tooltip>
+      } @else {
+        <ng-container *ngTemplateOutlet="dropdownTriggerButton" />
+      }
+      @if (store.uploadDropdownOpen()) {
+        <div
+          class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          [style.top.px]="uploadMenuPosition().top"
+          [style.left.px]="uploadMenuPosition().left"
+          animate.enter="animate-dropdown-in"
+          animate.leave="animate-dropdown-out"
+        >
+          @for (item of piObjectivesMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler()"
+            />
+          }
+          <div class="border-t border-brandDarkBlue-50"></div>
+          @for (item of projectScoreMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler()"
+            />
+          }
+        </div>
+      }
+    </div>
+  } @else if (btn.isSurveyDropdownTrigger) {
+    <div class="relative" data-survey-dropdown>
+      @if (btn.showTooltip) {
+        <auts-tooltip [text]="btn.tooltip">
+          <ng-container *ngTemplateOutlet="surveyDropdownTriggerButton" />
+        </auts-tooltip>
+      } @else {
+        <ng-container *ngTemplateOutlet="surveyDropdownTriggerButton" />
+      }
+      @if (surveyDropdownOpen()) {
+        <div
+          class="fixed z-50 w-72 rounded-lg border border-brandDarkBlue-100 bg-brandBase-50 shadow-dropdown"
+          [style.top.px]="surveyMenuPosition().top"
+          [style.left.px]="surveyMenuPosition().left"
+          animate.enter="animate-dropdown-in"
+          animate.leave="animate-dropdown-out"
+        >
+          @for (item of surveyMenuItems; track item.label) {
+            <auts-button
+              variant="menu-item"
+              [label]="item.label"
+              [icon]="item.icon"
+              [iconSize]="14"
+              (clicked)="item.handler(); surveyDropdownOpen.set(false)"
+            />
+          }
+        </div>
+      }
+    </div>
+  } @else {
+    @if (btn.showTooltip) {
+      <auts-tooltip [text]="btn.tooltip">
+        <ng-container *ngTemplateOutlet="plainButton" />
+      </auts-tooltip>
+    } @else {
+      <ng-container *ngTemplateOutlet="plainButton" />
+    }
+  }
+</ng-template>
+
+@if (store.pendingDeleteProjectId()) {
+  <auts-confirm-delete-modal
+    action="unassign"
+    message="project from the PI?"
+    (confirmed)="store.removeProject()"
+    (cancelled)="store.cancelDelete()"
+  />
+}
+
+@if (store.assignFrameworkProjectId() && canAssignFramework() && !store.pendingForcedAssignment()) {
+  <auts-add-modal
+    custom
+    [title]="frameworkDialogTitle()"
+    [confirmLabel]="currentProjectFramework() ? 'Change' : 'Assign'"
+    [isValid]="canConfirmFramework()"
+    (confirmed)="onAssignFrameworkConfirmed()"
+    (cancelled)="onAssignFrameworkCancelled()"
+  >
+    <div class="flex flex-col gap-4">
+      @if (currentProjectFramework(); as current) {
+        <p class="font-inter text-base text-brandDarkBlue-400">
+          This project is currently scored with {{ current.name }}. A project has one scoring
+          framework, so choosing another one replaces it.
+        </p>
+        @if (canConfirmFramework()) {
+          <p class="font-inter text-sm text-brandDarkBlue-400">
+            {{ current.name }} is no longer active for this project once it is replaced.
+          </p>
+          <p class="font-inter text-sm text-brandDarkBlue-400">
+            Scores already calculated for previous PIs are not changed.
+          </p>
+        }
+      } @else {
+        <p class="font-inter text-base text-brandDarkBlue-400">
+          Choose the active scoring framework this project will be evaluated with.
+        </p>
+      }
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">Scoring framework</p>
+        <auts-dropdown-filter
+          [options]="assignFrameworkOptions()"
+          placeholder="Select framework"
+          width="w-full"
+          [(selectedValue)]="frameworkToAssign"
+        />
+        @if (assignFrameworkOptions().length === 0) {
+          <p class="font-inter text-xs text-brandDarkBlue-400">
+            No active scoring framework is associated with this PI. Assign one from the Scoring
+            Framework table on the Overview tab first.
+          </p>
+        }
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (store.showAssignPiFramework() && canManagePiFrameworks()) {
+  <auts-add-modal
+    custom
+    title="Assign Scoring Frameworks"
+    confirmLabel="Assign"
+    [isValid]="piFrameworksChosen().size > 0"
+    (confirmed)="onAssignPiFrameworkConfirmed()"
+    (cancelled)="onAssignPiFrameworkCancelled()"
+  >
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        Choose the active scoring frameworks to make available for this PI's projects.
+      </p>
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">Scoring frameworks</p>
+        <auts-checkbox-dropdown
+          appearance="field"
+          [triggerLabel]="piFrameworkTriggerLabel()"
+          [items]="piFrameworkItems()"
+          [selected]="piFrameworksChosen()"
+          [searchable]="true"
+          searchPlaceholder="Search framework"
+          clearLabel="Clear all"
+          (applied)="onPiFrameworksApplied($event)"
+        />
+        @if (piFrameworkOptions().length === 0) {
+          <p class="font-inter text-xs text-brandDarkBlue-400">
+            There are no active scoring frameworks left to assign. Activate one under Configurations
+            first.
+          </p>
+        }
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (!store.pendingForcedAssignment() && assigningFramework(); as framework) {
+  <auts-add-modal
+    custom
+    title="Assign to projects"
+    confirmLabel="Assign"
+    [isValid]="projectsChosen().size > 0"
+    (confirmed)="onAssignToProjectsConfirmed()"
+    (cancelled)="onAssignToProjectsCancelled()"
+  >
+    <div class="flex flex-col gap-4">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        Choose the projects that will be scored with {{ framework.name }}. A project has one scoring
+        framework, so this replaces the one it has now.
+      </p>
+      <div class="flex flex-col gap-2">
+        <p class="font-inter text-sm font-medium text-brandDarkBlue">Projects</p>
+        <auts-checkbox-dropdown
+          appearance="field"
+          [triggerLabel]="projectsTriggerLabel()"
+          [items]="projectItems()"
+          [selected]="projectsChosen()"
+          [searchable]="true"
+          searchPlaceholder="Search projects"
+          clearLabel="Clear all"
+          (applied)="onProjectsApplied($event)"
+        />
+        @if (projectItems().length === 0) {
+          <p class="font-inter text-xs text-brandDarkBlue-400">
+            Every project on this PI already uses {{ framework.name }}.
+          </p>
+        }
+      </div>
+    </div>
+  </auts-add-modal>
+}
+
+@if (store.pendingForcedAssignment(); as pending) {
+  <auts-add-modal
+    custom
+    title="Scores already submitted"
+    confirmLabel="Change and delete scores"
+    [isValid]="true"
+    (confirmed)="onForcedAssignmentConfirmed()"
+    (cancelled)="store.cancelForcedAssignment()"
+  >
+    <div class="flex flex-col gap-3">
+      <p class="font-inter text-base text-brandDarkBlue-400">
+        Scores have already been submitted for {{ pending.blockedProjectNames.join(', ') }} in this
+        PI. Changing the scoring framework to {{ pending.frameworkName }} deletes those scores,
+        including Target Achievement, so the project can be scored again under the new framework.
+      </p>
+      <p class="font-inter text-base font-medium text-brandDarkBlue">This cannot be undone.</p>
+    </div>
+  </auts-add-modal>
+}
+
+@if (store.viewingPiFrameworkId(); as viewingId) {
+  <auts-view-framework-modal
+    [frameworkId]="viewingId"
+    layout="details"
+    [canModifyFramework]="false"
+    (closed)="store.closeViewPiFramework()"
+  />
+}
+
+@if (piFrameworkOverviewOpen()) {
+  <auts-add-modal
+    custom
+    singleCloseAction
+    title="Scoring Frameworks"
+    (cancelled)="piFrameworkOverviewOpen.set(false)"
+  >
+    <ul class="flex max-h-80 flex-col overflow-y-auto">
+      <li
+        class="flex items-center justify-between gap-3 border-b border-brandDarkBlue-50 px-2.5 py-2"
+      >
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Scoring framework</span>
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">Metrics</span>
+      </li>
+      @for (framework of piFrameworkOverview(); track framework.id) {
+        <li class="flex items-center justify-between gap-3 px-2.5 py-2">
+          <span class="truncate font-inter text-base text-brandDarkBlue-400">
+            {{ framework.name }}
+          </span>
+          <span class="shrink-0 font-inter text-base font-semibold text-brandDarkBlue-400">
+            {{ framework.metricCount ?? '—' }}
+          </span>
+        </li>
+      } @empty {
+        <li class="px-2.5 py-2 font-inter text-base text-brandDarkBlue-400">
+          No scoring framework associated with this PI.
+        </li>
+      }
+    </ul>
+  </auts-add-modal>
+}
+
+@if (store.stabilityConflict(); as conflict) {
+  <auts-confirmation-modal
+    [title]="conflict.projectName + ' keeps its manual score'"
+    [message]="
+      'Operation Stability is ' +
+      conflict.saved +
+      '% (entered manually). SLA Monitor reports ' +
+      conflict.synced +
+      '%.'
+    "
+    [confirmLabel]="'Use ' + conflict.synced + '%'"
+    [cancelLabel]="'Keep ' + conflict.saved + '%'"
+    (confirmed)="store.useSyncedStability()"
+    (cancelled)="store.keepManualStability()"
+  />
+}

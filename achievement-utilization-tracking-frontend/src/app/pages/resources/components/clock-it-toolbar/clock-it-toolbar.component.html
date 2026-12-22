@@ -1,0 +1,40 @@
+<search class="flex flex-wrap items-center gap-4">
+  <auts-search-bar
+    placeholder="Search by name or project"
+    [value]="searchQuery()"
+    (searchChange)="searchChange.emit($event)"
+    class="w-full sm:w-96"
+  />
+
+  <auts-date-picker
+    placeholder="Select period"
+    mode="month"
+    [selectedDate]="selectedPickerDate()"
+    (selectedDateChange)="onDateSelected($event)"
+  />
+
+  <div class="ml-auto flex min-w-0 max-w-full flex-col items-end gap-1">
+    <div class="flex shrink-0 items-center gap-2">
+      <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+      <span class="font-inter text-sm font-medium text-brandDarkBlue">
+        Last synced: {{ lastSyncedDate() }}
+      </span>
+      @if (syncStatus(); as sync) {
+        <auts-badge
+          data-testid="sync-status"
+          [label]="sync.label"
+          [color]="sync.status === 'FAILED' ? 'red' : 'green'"
+        />
+      }
+    </div>
+    @if (syncStatus()?.error; as error) {
+      <p
+        data-testid="sync-error"
+        role="alert"
+        class="m-0 max-w-md text-right font-inter text-sm text-brandError-700"
+      >
+        {{ error }}
+      </p>
+    }
+  </div>
+</search>

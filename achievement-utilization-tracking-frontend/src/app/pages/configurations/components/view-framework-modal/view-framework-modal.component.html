@@ -1,0 +1,186 @@
+@if (!store.loading()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-brandGray-90080"
+    animate.enter="animate-fade-in"
+    animate.leave="animate-fade-out"
+  >
+    <dialog
+      open
+      aria-modal="true"
+      aria-labelledby="view-framework-title"
+      class="relative flex w-120 flex-col gap-6 rounded-xl bg-brandBase-50 p-6 shadow-xl"
+      animate.enter="animate-fade-scale-in"
+      animate.leave="animate-fade-scale-out"
+    >
+      <div class="flex flex-col gap-1">
+        @if (store.isEditing()) {
+          <input
+            id="view-framework-title"
+            type="text"
+            [ngModel]="store.editName()"
+            (ngModelChange)="store.setEditName($event)"
+            class="w-full rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-2 font-poppins text-xl font-bold text-brandDarkBlue-800 outline-none focus:border-brandPrimary-500"
+            placeholder="Framework name"
+            aria-label="Framework name"
+          />
+        } @else {
+          <div class="flex flex-wrap items-center gap-3">
+            <h2
+              id="view-framework-title"
+              class="font-poppins text-xl font-bold text-brandDarkBlue-800"
+            >
+              {{ store.frameworkName() }}
+            </h2>
+            @if (layout() === 'details' && store.frameworkStatus()) {
+              <span
+                class="inline-flex items-center rounded-md border px-3 py-0.5 font-inter text-sm font-medium"
+                [class.border-green-200]="store.frameworkStatus() === 'Active'"
+                [class.bg-green-50]="store.frameworkStatus() === 'Active'"
+                [class.text-green-800]="store.frameworkStatus() === 'Active'"
+                [class.border-brandDarkBlue-100]="store.frameworkStatus() !== 'Active'"
+                [class.bg-brandGray-50]="store.frameworkStatus() !== 'Active'"
+                [class.text-brandDarkBlue-800]="store.frameworkStatus() !== 'Active'"
+              >
+                {{ store.frameworkStatus() }}
+              </span>
+            }
+          </div>
+        }
+        <p class="font-inter text-sm text-brandDarkBlue-800">Scoring Framework Details</p>
+      </div>
+
+      @if (layout() === 'full') {
+        <div class="flex flex-col gap-2">
+          <p class="font-inter text-sm text-brandDarkBlue-800">
+            <span class="font-medium">Usage:</span>
+            @if (!store.piCodes()?.length) {
+              {{ store.usage() }}
+            }
+          </p>
+          @if (store.piCodes()?.length) {
+            <ul class="flex flex-wrap gap-2" aria-label="PIs using this framework">
+              @for (code of usedBy.paginatedItems(); track code) {
+                <li
+                  class="rounded-md border border-brandDarkBlue-100 bg-brandGray-50 px-2 py-0.5 font-inter text-sm text-brandDarkBlue-800"
+                >
+                  {{ code }}
+                </li>
+              }
+            </ul>
+            <div class="-mx-4">
+              <auts-pagination
+                [currentPage]="usedBy.currentPage()"
+                [totalPages]="usedBy.totalPages()"
+                [pageRangeEnd]="usedBy.pageRangeEnd()"
+                [totalItems]="store.piCodes()?.length ?? 0"
+                [pageSize]="usedBy.pageSize()"
+                [pageNumbers]="usedBy.pageNumbers()"
+                (prevClicked)="usedBy.prev()"
+                (nextClicked)="usedBy.next()"
+                (pageClicked)="usedBy.goTo($event)"
+                (pageSizeChanged)="usedBy.setPageSize($event)"
+              />
+            </div>
+          }
+        </div>
+      }
+
+      <div class="flex flex-col">
+        <div class="flex items-center pb-3">
+          <span class="flex-1 font-inter text-sm font-medium text-brandDarkBlue-400">Metric</span>
+          <span class="w-24 text-right font-inter text-sm font-medium text-brandDarkBlue-400"
+            >Weight</span
+          >
+        </div>
+
+        <ul class="max-h-72 overflow-y-auto scrollbar-hidden">
+          @if (store.isEditing()) {
+            @for (row of store.editMetrics(); track row.id) {
+              <li class="flex items-center py-3">
+                <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
+                <input
+                  type="number"
+                  min="0"
+                  max="1"
+                  step="0.01"
+                  [value]="row.weight"
+                  (change)="store.onEditWeightChange(row.id, $event)"
+                  class="inline-flex w-24 items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400 outline-none focus:border-brandPrimary-500"
+                  [attr.aria-label]="'Weight for ' + row.name"
+                />
+              </li>
+            }
+          } @else {
+            @for (row of store.metricRows(); track row.name) {
+              <li class="flex items-center py-3">
+                <span class="flex-1 font-inter text-sm text-brandDarkBlue">{{ row.name }}</span>
+                <span
+                  class="inline-flex w-24 cursor-not-allowed items-center rounded-lg border border-brandDarkBlue-100 bg-brandGray-50 px-3 py-1.5 font-inter text-sm text-brandDarkBlue-400"
+                >
+                  {{ row.weight }}
+                </span>
+              </li>
+            }
+          }
+        </ul>
+
+        <div class="flex items-center border-t border-brandDarkBlue-50 pt-4">
+          <span class="flex-1 font-inter text-sm text-brandDarkBlue-400">Total weight</span>
+          <span
+            class="inline-flex w-24 cursor-not-allowed items-center rounded-lg border px-3 py-1.5 font-inter text-sm"
+            [class.border-brandError-300]="store.isEditing() && store.editTotalWeight() !== 1"
+            [class.text-brandError-700]="store.isEditing() && store.editTotalWeight() !== 1"
+            [class.border-brandDarkBlue-100]="!store.isEditing() || store.editTotalWeight() === 1"
+            [class.text-brandDarkBlue-400]="!store.isEditing() || store.editTotalWeight() === 1"
+            [class.bg-brandGray-50]="true"
+          >
+            {{ store.isEditing() ? store.editTotalWeight() : store.totalWeight() }}
+          </span>
+        </div>
+      </div>
+
+      @if (layout() === 'details') {
+        <div class="flex justify-end">
+          <auts-button label="Close" variant="secondary" (clicked)="closed.emit()" />
+        </div>
+      } @else {
+        <div class="flex justify-end gap-3">
+          @if (store.isEditing()) {
+            <auts-button
+              label="Cancel"
+              variant="secondary"
+              class="w-1/2"
+              [fullWidth]="true"
+              (clicked)="store.cancelEdit()"
+            />
+            <auts-button
+              label="Save"
+              variant="primary"
+              class="w-1/2"
+              [fullWidth]="true"
+              [disabled]="store.saving()"
+              (clicked)="store.saveEdit()"
+            />
+          } @else {
+            <auts-button
+              label="Close"
+              variant="secondary"
+              class="w-1/2"
+              [fullWidth]="true"
+              (clicked)="closed.emit()"
+            />
+            @if (store.canEdit()) {
+              <auts-button
+                label="Edit"
+                variant="primary"
+                class="w-1/2"
+                [fullWidth]="true"
+                (clicked)="store.startEdit()"
+              />
+            }
+          }
+        </div>
+      }
+    </dialog>
+  </div>
+}

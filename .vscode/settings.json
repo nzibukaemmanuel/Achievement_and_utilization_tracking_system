@@ -1,0 +1,6 @@
+{
+    "java.compile.nullAnalysis.mode": "automatic",
+    "eslint.workingDirectories": [
+        { "directory": "achievement-utilization-tracking-frontend", "changeProcessCWD": true }
+    ]
+}

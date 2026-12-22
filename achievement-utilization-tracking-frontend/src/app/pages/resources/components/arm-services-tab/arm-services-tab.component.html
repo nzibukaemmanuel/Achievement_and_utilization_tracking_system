@@ -1,0 +1,80 @@
+<section class="flex flex-col gap-4 p-6">
+  <search class="flex flex-wrap items-center gap-4">
+    <auts-search-bar
+      placeholder="Search by Service"
+      [value]="svc.searchQuery()"
+      (searchChange)="svc.onSearchSubmit($event)"
+      class="w-full sm:w-96"
+    />
+
+    <auts-dropdown-filter
+      [options]="svc.projectOptions()"
+      placeholder="Filter by project"
+      [selectedValue]="svc.projectFilter()"
+      (selectedValueChange)="svc.onProjectFilter($event)"
+    />
+
+    <auts-dropdown-filter
+      [options]="svc.piOptions()"
+      placeholder="Filter by PI"
+      [selectedValue]="svc.piFilter()"
+      (selectedValueChange)="svc.onPiFilter($event)"
+    />
+
+    @if (svc.lastSyncedDate()) {
+      <div class="ml-auto flex shrink-0 items-center gap-2">
+        <img src="/icons/clock.svg" alt="" aria-hidden="true" class="h-5 w-5" />
+        <span class="font-inter text-sm font-medium text-brandDarkBlue">
+          Last synced: {{ svc.lastSyncedDate() }}
+        </span>
+      </div>
+    }
+  </search>
+
+  @if (!svc.loading() && svc.tableRows().length === 0) {
+    <div
+      class="flex min-h-128 flex-1 flex-col rounded border border-brandDarkBlue-50 bg-brandBase-50"
+      animate.enter="animate-fade-in"
+    >
+      <auts-empty-state
+        size="large"
+        [title]="
+          svc.searchQuery() || svc.projectFilter() || svc.piFilter()
+            ? 'No services found'
+            : 'No services yet'
+        "
+        [description]="
+          svc.searchQuery() || svc.projectFilter() || svc.piFilter()
+            ? 'Try adjusting your search or filter.'
+            : 'ARM services will appear here once they are synced.'
+        "
+        illustrationSrc="/no-data-illustration.png"
+      />
+    </div>
+  } @else {
+    <div class="relative" animate.enter="animate-fade-in">
+      <auts-table
+        [items]="svc.tableRows()"
+        [columns]="columns"
+        [rowActions]="rowActions"
+        [openMenuId]="openMenuId()"
+        [headerBorder]="true"
+        (menuToggle)="onMenuToggle($event)"
+        (menuClose)="onMenuClose()"
+      >
+        <auts-pagination
+          [currentPage]="svc.currentPage()"
+          [totalPages]="svc.totalPages()"
+          [pageRangeEnd]="svc.pageRangeEnd()"
+          [totalItems]="svc.tableMeta().totalElements"
+          [pageSize]="svc.pageSize()"
+          [pageNumbers]="svc.pageNumbers()"
+          (prevClicked)="svc.prevPage()"
+          (nextClicked)="svc.nextPage()"
+          (pageClicked)="svc.goToPage($event)"
+          (pageSizeChanged)="svc.setPageSize($event)"
+        />
+      </auts-table>
+    </div>
+  }
+</section>
